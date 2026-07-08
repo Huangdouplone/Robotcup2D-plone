@@ -1,0 +1,435 @@
+// -*-c++-*-
+
+/*!
+  \file tactical_helpers.cpp
+  \brief 防守战术辅助函数实现 — 全部基于 WorldModel 局部感知
+
+  所有计算仅使用:
+  - wm.ball().pos() — 球的可见位置
+  - wm.teammates() / wm.opponents() — 可见球员
+  - wm.interceptTable() — 拦截表
+  - Strategy::i().getPosition() — 阵型位置
+  - ServerParam — 场地参数
+
+  无任何"全知"数据源。
+*/
+
+/////////////////////////////////////////////////////////////////////
+
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
+
+#include "tactical_helpers.h"
+
+#include "strategy.h"
+
+#include <rcsc/player/world_model.h>
+#include <rcsc/player/intercept_table.h>
+#include <rcsc/player/player_object.h>
+#include <rcsc/common/server_param.h>
+#include <rcsc/common/logger.h>
+#include <rcsc/geom/vector_2d.h>
+
+#include <cmath>
+#include <algorithm>
+
+using namespace rcsc;
+
+namespace tactical {
+
+/*-------------------------------------------------------------------*/
+/*!
+  1. getDefensiveLineX — 统一防线 X 坐标
+
+  所有后卫/DM 使用同一公式，保证防线水平对齐。
+  公式: 85% 阵型锚点 + 15% 球位偏移
+  越位陷阱: ball_x > 20 → 前推 5m
+  深度防守: ball_x < -20 → 收缩 (90%/10%)
+*/
+double
+getDefensiveLineX( const WorldModel & wm,
+                   double ball_x )
+{
+    // 取所有后卫 (unum 2-5) 的阵型 X 均值作为锚点
+    double anchor_x = 0.0;
+    int cb_count = 0;
+    for ( int unum = 2; unum <= 5; ++unum )
+    {
+        Vector2D pos = Strategy::i().getPosition( unum );
+        anchor_x += pos.x;
+        ++cb_count;
+    }
+    if ( cb_count > 0 )
+    {
+        anchor_x /= cb_count;
+    }
+
+    // 基础公式: 85% 阵型 + 15% 球位
+    double line_x = anchor_x * 0.85 + ( ball_x - 8.0 ) * 0.15;
+
+    // 越位陷阱: 球在对方半场 → 防线前推
+    if ( ball_x > 20.0 )
+    {
+        line_x += 5.0;
+    }
+    // 深度防守: 球在我方深位 → 防线收缩
+    else if ( ball_x < -20.0 )
+    {
+        line_x = anchor_x * 0.90 + ( ball_x - 8.0 ) * 0.10;
+    }
+
+    // clamp: 不超过球后方 5m, 不超过 +10 (越位陷阱上限)
+    line_x = std::min( line_x, ball_x - 5.0 );
+    line_x = std::max( line_x, -47.0 );
+    line_x = std::min( line_x,  10.0 );
+
+    return line_x;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  2. getDefensiveShiftY — 防线横向平移量
+
+  防线整体向球侧平移，压缩有球侧空间。
+  平移量 = ball_y * 0.3, clamp [-8, 8]
+*/
+double
+getDefensiveShiftY( const WorldModel & wm )
+{
+    const double ball_y = wm.ball().pos().y;
+
+    // 平移量: 球 Y 的 30%, 最大 8m
+    double shift = ball_y * 0.3;
+    shift = std::max( -8.0, std::min( 8.0, shift ) );
+
+    return shift;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  3. getWeakSideTuckOffset — 弱侧内收偏移
+
+  远离球的后卫向中路收缩。
+  收缩量 = (球到该侧距离 / 场地半宽) * 最大内收量
+  球在同侧 → 不内收; 球在对侧 → 最大内收 6m
+*/
+double
+getWeakSideTuckOffset( const WorldModel & wm,
+                       int self_unum,
+                       double home_y )
+{
+    const double ball_y = wm.ball().pos().y;
+
+    // 判断该后卫在哪一侧
+    // unum 4 = 左后卫 (home_y < 0), unum 5 = 右后卫 (home_y > 0)
+    // unum 2,3 = CB, 不需要内收 (在中路)
+    if ( self_unum == 2 || self_unum == 3 )
+    {
+        return 0.0; // CB 不内收
+    }
+
+    // 判断球是否在该后卫的同侧
+    const bool is_left_sb = ( self_unum == 4 );
+    const bool ball_on_my_side = is_left_sb ? ( ball_y < 0.0 ) : ( ball_y > 0.0 );
+
+    if ( ball_on_my_side )
+    {
+        return 0.0; // 球在同侧，不需要内收
+    }
+
+    // 球在弱侧 → 向中路内收
+    // 内收量与球到该侧的距离成正比
+    const double ball_dist_to_my_side = std::abs( ball_y - home_y );
+    const double max_tuck = 6.0; // 最大内收 6m
+    const double pitch_half_width = ServerParam::i().pitchHalfWidth(); // 34m
+
+    // 归一化: 球在场地另一侧最远处时内收最大
+    double tuck_ratio = std::min( 1.0, ball_dist_to_my_side / pitch_half_width );
+    double tuck_offset = tuck_ratio * max_tuck;
+
+    // 方向: 向球侧 (即向中路方向)
+    // 左后卫 (home_y < 0): 内收 = 正方向 (+y)
+    // 右后卫 (home_y > 0): 内收 = 负方向 (-y)
+    if ( is_left_sb )
+    {
+        tuck_offset = std::min( tuck_offset, -home_y ); // 不超过中路
+    }
+    else
+    {
+        tuck_offset = -std::min( tuck_offset, home_y ); // 不超过中路
+    }
+
+    return tuck_offset;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  4. getDefensiveSpacing — 后卫间距
+
+  计算指定后卫到最近的后卫队友 (unum 2-5, 排除自己) 的距离。
+  用于检测防线是否出现过大空隙。
+*/
+double
+getDefensiveSpacing( const WorldModel & wm,
+                     int self_unum )
+{
+    const Vector2D self_pos = wm.self().pos();
+    double min_dist = 999.0;
+
+    // 遍历可见队友
+    for ( auto & mate : wm.teammates() )
+    {
+        const int mate_unum = mate.unum();
+        // 只看后卫 (unum 2-5), 排除自己
+        if ( mate_unum < 2 || mate_unum > 5 ) continue;
+        if ( mate_unum == self_unum ) continue;
+        if ( mate.posCount() > 10 ) continue; // 位置信息太旧
+
+        double dist = self_pos.dist( mate.pos() );
+        if ( dist < min_dist )
+        {
+            min_dist = dist;
+        }
+    }
+
+    return min_dist;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  5. countOpponentsInZone — 区域对手计数
+
+  统计可见范围内距 center 在 radius 以内的对手数量。
+*/
+int
+countOpponentsInZone( const WorldModel & wm,
+                      const Vector2D & center,
+                      double radius )
+{
+    int count = 0;
+    const double r2 = radius * radius;
+
+    for ( auto & opp : wm.opponents() )
+    {
+        if ( opp.posCount() > 10 ) continue; // 位置太旧
+        const double dx = opp.pos().x - center.x;
+        const double dy = opp.pos().y - center.y;
+        if ( dx * dx + dy * dy <= r2 )
+        {
+            ++count;
+        }
+    }
+
+    return count;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  6. countTeammatesInZone — 区域队友计数
+
+  统计可见范围内距 center 在 radius 以内的队友数量 (含自己)。
+*/
+int
+countTeammatesInZone( const WorldModel & wm,
+                      const Vector2D & center,
+                      double radius )
+{
+    int count = 0;
+    const double r2 = radius * radius;
+
+    // 包含自己
+    {
+        const double dx = wm.self().pos().x - center.x;
+        const double dy = wm.self().pos().y - center.y;
+        if ( dx * dx + dy * dy <= r2 )
+        {
+            ++count;
+        }
+    }
+
+    for ( auto & mate : wm.teammates() )
+    {
+        if ( mate.posCount() > 10 ) continue;
+        const double dx = mate.pos().x - center.x;
+        const double dy = mate.pos().y - center.y;
+        if ( dx * dx + dy * dy <= r2 )
+        {
+            ++count;
+        }
+    }
+
+    return count;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  7. isDefensiveOverload — 区域过载检测
+
+  区域内对手比队友多 >= 2 人视为过载。
+*/
+bool
+isDefensiveOverload( const WorldModel & wm,
+                     const Vector2D & center,
+                     double radius )
+{
+    int opps = countOpponentsInZone( wm, center, radius );
+    int mates = countTeammatesInZone( wm, center, radius );
+
+    return ( opps - mates ) >= 2;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  8. getCounterAttackTarget — 反击目标位置
+
+  断球后寻找反击方向:
+  - 找对手防线最薄弱的区域 (对手密度最低的前场区域)
+  - 目标在对方半场, 偏向对手防守空当
+
+  方法: 将对方半场分为 3 条通道 (左/中/右),
+  找对手最少的通道, 在该通道内选择前插目标点。
+*/
+Vector2D
+getCounterAttackTarget( const WorldModel & wm,
+                        const Vector2D & ball_pos )
+{
+    const double pitch_half_length = ServerParam::i().pitchHalfLength(); // 52.5
+    const Vector2D their_goal( pitch_half_length, 0.0 );
+
+    // 三条通道: 左(y<-11), 中(-11~11), 右(y>11)
+    const double channel_half_width = 11.0;
+    Vector2D channel_centers[3] = {
+        Vector2D( 30.0, -20.0 ), // 左通道
+        Vector2D( 35.0,   0.0 ), // 中通道
+        Vector2D( 30.0,  20.0 )  // 右通道
+    };
+
+    int channel_opps[3] = { 0, 0, 0 };
+
+    // 统计每条通道内的对手数量
+    for ( auto & opp : wm.opponents() )
+    {
+        if ( opp.posCount() > 10 ) continue;
+        if ( opp.pos().x < 0.0 ) continue; // 只看对方半场的对手
+
+        const double oy = opp.pos().y;
+        if ( oy < -channel_half_width )
+            ++channel_opps[0];
+        else if ( oy > channel_half_width )
+            ++channel_opps[2];
+        else
+            ++channel_opps[1];
+    }
+
+    // 找对手最少的通道
+    int best_channel = 1; // 默认中通道
+    int min_opps = channel_opps[1];
+    for ( int c = 0; c < 3; ++c )
+    {
+        if ( channel_opps[c] < min_opps )
+        {
+            min_opps = channel_opps[c];
+            best_channel = c;
+        }
+    }
+
+    // 目标点: 在最佳通道内, 球前方 15-25m, 偏向对方球门
+    Vector2D target = channel_centers[best_channel];
+
+    // X: 球前方 15-25m, 但不超过对方球门前 15m
+    double target_x = ball_pos.x + 20.0;
+    target_x = std::max( target_x, ball_pos.x + 10.0 );
+    target_x = std::min( target_x, pitch_half_length - 15.0 );
+    target.x = target_x;
+
+    // Y: 通道中心, 但受球 Y 位置轻微吸引
+    double target_y = target.y * 0.7 + ball_pos.y * 0.3;
+    target.y = target_y;
+
+    return target;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  9. getCounterPressUrgency — 反抢紧迫度
+
+  丢球后判断是否需要立即反抢。
+  紧迫度基于:
+  - 球附近对手数量 (对手少 → 反抢成功率高)
+  - 球附近队友数量 (队友多 → 反抢更有价值)
+  - 距球距离 (近 → 更紧迫)
+  - 球的位置 (在前场丢球 → 更紧迫, 因为离对方球门近)
+  - 比赛局势 (落后 → 更紧迫)
+
+  返回 0.0~1.0:
+    0.0 = 不反抢, 回防落位
+    0.5 = 适度反抢
+    1.0 = 全力反抢
+*/
+double
+getCounterPressUrgency( const WorldModel & wm,
+                        int self_unum )
+{
+    const Vector2D ball_pos = wm.ball().pos();
+    const Vector2D self_pos = wm.self().pos();
+    const double self_ball_dist = self_pos.dist( ball_pos );
+
+    // 条件 1: 距球太远 (> 15m) → 不值得反抢
+    if ( self_ball_dist > 15.0 )
+    {
+        return 0.0;
+    }
+
+    // 条件 2: 对手已经控球且球在快速远离 → 回防
+    if ( wm.existKickableOpponent() )
+    {
+        const double ball_speed = wm.ball().vel().r();
+        if ( ball_speed > 2.0 && self_ball_dist > 8.0 )
+        {
+            return 0.0; // 对手已控球且球速快, 放弃反抢
+        }
+    }
+
+    // 基础紧迫度: 距球越近越紧迫
+    double urgency = 1.0 - ( self_ball_dist / 15.0 );
+
+    // 修正 1: 球附近对手数量 (对手少 → 反抢成功率高)
+    int nearby_opps = countOpponentsInZone( wm, ball_pos, 10.0 );
+    if ( nearby_opps == 0 ) urgency += 0.2;
+    else if ( nearby_opps == 1 ) urgency += 0.1;
+    else if ( nearby_opps >= 3 ) urgency -= 0.2;
+
+    // 修正 2: 球附近队友数量 (队友多 → 反抢更有价值)
+    int nearby_mates = countTeammatesInZone( wm, ball_pos, 10.0 );
+    if ( nearby_mates >= 3 ) urgency += 0.15;
+    else if ( nearby_mates >= 2 ) urgency += 0.1;
+    else if ( nearby_mates <= 1 ) urgency -= 0.1;
+
+    // 修正 3: 球在前场 → 反抢更有价值 (离对方球门近)
+    if ( ball_pos.x > 20.0 )
+    {
+        urgency += 0.15;
+    }
+    else if ( ball_pos.x > 0.0 )
+    {
+        urgency += 0.05;
+    }
+
+    // 修正 4: 比赛局势 (落后 → 更紧迫)
+    int our_score = wm.ourSide() == LEFT
+        ? wm.gameMode().scoreLeft() : wm.gameMode().scoreRight();
+    int opp_score = wm.ourSide() == LEFT
+        ? wm.gameMode().scoreRight() : wm.gameMode().scoreLeft();
+    int score_diff = our_score - opp_score;
+
+    if ( score_diff < 0 )
+    {
+        urgency += 0.1 * std::abs( score_diff );
+    }
+
+    // clamp [0.0, 1.0]
+    return std::max( 0.0, std::min( 1.0, urgency ) );
+}
+
+} // namespace tactical

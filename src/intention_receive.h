@@ -1,0 +1,99 @@
+// -*-c++-*-
+
+/*
+ *Copyright:
+
+ Copyright (C) Hidehisa AKIYAMA
+
+ This code is free software; you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation; either version 3, or (at your option)
+ any later version.
+
+ This code is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with this code; see the file COPYING.  If not, write to
+ the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
+
+ *EndCopyright:
+ */
+
+/////////////////////////////////////////////////////////////////////
+
+#ifndef TOKYOTECH_INTENAION_RECEIVE_H
+#define TOKYOTECH_INTENAION_RECEIVE_H
+
+#include "receiver_intelligence.h"
+
+#include <rcsc/game_time.h>
+#include <rcsc/geom/vector_2d.h>
+
+#include <rcsc/player/soccer_intention.h>
+
+/*!
+  \class IntentionReceive
+  \brief 增强版接球意图 — 集成 ReceiverIntelligence 智能定位、体力策略、行动链预规划
+*/
+class IntentionReceive
+    : public rcsc::SoccerIntention {
+private:
+    const rcsc::Vector2D M_target_point;       // 原始传球目标点（全局坐标）
+    const rcsc::Vector2D M_ball_vel;           // 球速（用于到达时间估算）
+    const double M_dash_power;                 // 基准冲刺力度（若智能模块不可用）
+    const double M_buffer;
+    int M_step;
+
+    rcsc::GameTime M_last_execute_time;
+
+    // ─── 智能模块集成 ───
+    ReceivePlan M_plan;                        // 智能规划结果
+    bool M_plan_computed_;                     // 是否已完成智能规划
+
+public:
+    /*!
+      \brief 构造函数
+      \param target_point 原始传球目标点
+      \param ball_vel 预判的球速度
+      \param dash_power 基准冲刺力度
+      \param buf 到达缓冲距离
+      \param max_step 最大执行步数
+      \param start_time 开始时间
+    */
+    IntentionReceive( const rcsc::Vector2D & target_point,
+                      const rcsc::Vector2D & ball_vel,
+                      const double & dash_power,
+                      const double & buf,
+                      const int max_step,
+                      const rcsc::GameTime & start_time );
+
+    bool finished( const rcsc::PlayerAgent * agent );
+
+    bool execute( rcsc::PlayerAgent * agent );
+
+private:
+    /*!
+      \brief 执行智能规划（在第一个 execute 周期调用）
+    */
+    void computeSmartPlan( const rcsc::PlayerAgent * agent );
+
+    /*!
+      \brief 执行截球模式
+    */
+    bool doIntercept( rcsc::PlayerAgent * agent );
+
+    /*!
+      \brief 执行卡位移动模式
+    */
+    bool doShieldMove( rcsc::PlayerAgent * agent );
+
+    /*!
+      \brief 执行普通移动模式
+    */
+    bool doNormalMove( rcsc::PlayerAgent * agent );
+};
+
+#endif

@@ -1,0 +1,446 @@
+// -*-c++-*-
+
+/*
+ *Copyright:
+
+ Copyright (C) Hidehisa AKIYAMA
+
+ This code is free software; you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation; either version 3, or (at your option)
+ any later version.
+
+ This code is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with this code; see the file COPYING.  If not, write to
+ the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
+
+ *EndCopyright:
+ */
+
+/////////////////////////////////////////////////////////////////////
+
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
+
+#include "role_side_back.h"
+
+#include "fm_params.h"
+#include "tactical_context.h"
+#include "tactical_helpers.h"
+#include "voronoi_positioning.h"
+#include "bhv_chain_action.h"
+#include "bhv_basic_offensive_kick.h"
+#include "bhv_basic_tackle.h"
+#include "strategy.h"
+#include "neck_offensive_intercept_neck.h"
+#include "neck_default_intercept_neck.h"
+
+#include <rcsc/player/player_agent.h>
+#include <rcsc/player/intercept_table.h>
+#include <rcsc/player/player_object.h>
+#include <rcsc/player/debug_client.h>
+
+#include <rcsc/common/logger.h>
+#include <rcsc/common/server_param.h>
+
+#include <algorithm>
+
+#include <rcsc/action/basic_actions.h>
+#include <rcsc/action/body_go_to_point.h>
+#include <rcsc/action/body_intercept.h>
+#include <rcsc/action/body_hold_ball.h>
+#include <rcsc/action/neck_turn_to_ball.h>
+#include <rcsc/action/neck_turn_to_ball_or_scan.h>
+#include <rcsc/action/neck_turn_to_low_conf_teammate.h>
+
+using namespace rcsc;
+
+const std::string RoleSideBack::NAME( "SideBack" );
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+namespace {
+rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleSideBack::create,
+                                                       RoleSideBack::NAME );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+bool
+RoleSideBack::execute( PlayerAgent * agent )
+{
+    bool kickable = agent->world().self().isKickable();
+    if ( agent->world().existKickableTeammate()
+         && agent->world().teammatesFromBall().front()->distFromBall()
+         < agent->world().ball().distFromSelf() )
+    {
+        kickable = false;
+    }
+
+    if ( kickable )
+    {
+        doKick( agent );
+    }
+    else
+    {
+        doMove( agent );
+    }
+
+    return true;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+void
+RoleSideBack::doKick( PlayerAgent * agent )
+{
+    const WorldModel & wm = agent->world();
+
+    // 1. Try chain action first
+    if ( Bhv_ChainAction().execute( agent ) )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doKick) chain action" );
+        agent->debugClient().addMessage( "SBChain" );
+        return;
+    }
+
+    // 2. Hold ball if nearest opponent is very close (< 5m)
+    const PlayerPtrCont & opps = wm.opponentsFromSelf();
+    const double nearest_opp_dist
+        = ( opps.empty()
+            ? 1000.0
+            : opps.front()->distFromSelf() );
+
+    if ( nearest_opp_dist < 5.0 )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doKick) hold ball. nearest_opp=%.1f",
+                      nearest_opp_dist );
+        agent->debugClient().addMessage( "SBHold" );
+        Body_HoldBall().execute( agent );
+        agent->setNeckAction( new Neck_TurnToLowConfTeammate() );
+        return;
+    }
+
+    // 3. Default: basic offensive kick
+    dlog.addText( Logger::TEAM,
+                  __FILE__": (doKick) basic offensive kick" );
+    agent->debugClient().addMessage( "SBOffKick" );
+    Bhv_BasicOffensiveKick().execute( agent );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+void
+RoleSideBack::doMove( PlayerAgent * agent )
+{
+    const WorldModel & wm = agent->world();
+    const int unum = wm.self().unum();
+
+    // Determine which side this SB plays on
+    const bool is_left = ( unum == 4 );
+
+    // === 战术角色评估 ===
+    const TacticalRole tactical_role = TacticalContext::instance().evaluate(
+        wm, unum );
+    agent->debugClient().addMessage( "SB_%s",
+        TacticalContext::roleName( tactical_role ) );
+
+    // Home position from formation
+    const Vector2D home_pos = Strategy::i().getPosition( unum );
+    const double home_y = home_pos.y;
+
+    const Vector2D ball_pos = wm.ball().pos();
+    const double ball_x = ball_pos.x;
+    const double ball_y = ball_pos.y;
+
+    double dash_power = Strategy::get_normal_dash_power( wm, tactical_role );
+
+    //=============================================================
+    // Step 1: Tackle with FM-derived SB probability (0.69)
+    //=============================================================
+    if ( Bhv_BasicTackle( fm::tackleProb( fm::POS_SB ), 85.0 ).execute( agent ) )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) tackle" );
+        agent->debugClient().addMessage( "SBTackle" );
+        return;
+    }
+
+    //=============================================================
+    // Step 2: Intercept — only if self_min <= 3 and intercept
+    //         point is within 12m of home position
+    //=============================================================
+    const int self_min = wm.interceptTable()->selfReachCycle();
+    const int mate_min = wm.interceptTable()->teammateReachCycle();
+
+    if ( ! wm.existKickableTeammate()
+         && self_min <= 3
+         && self_min <= mate_min )
+    {
+        // Estimate intercept point: ball pos + ball vel * self_min
+        const Vector2D intercept_pos
+            = wm.ball().inertiaPoint( self_min );
+        const double intercept_dist = intercept_pos.dist( home_pos );
+
+        if ( intercept_dist < 12.0 || self_min <= 1 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": (doMove) intercept. self_min=%d dist=%.1f",
+                          self_min, intercept_dist );
+            agent->debugClient().addMessage( "SBIntercept" );
+            Body_Intercept().execute( agent );
+            agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
+            return;
+        }
+    }
+
+    //=============================================================
+    // Step 3: 统一防线定位 — 使用 tactical_helpers 确保 CB/SB/DM 对齐
+    //=============================================================
+
+    // --- X: 与 CB 使用同一防线公式 ---
+    const double def_line_x = tactical::getDefensiveLineX( wm, ball_x );
+    const double def_shift_y = tactical::getDefensiveShiftY( wm );
+
+    // --- Y: 阵型 Y + 横向平移 + 弱侧内收 ---
+    const double tuck_offset = tactical::getWeakSideTuckOffset(
+        wm, unum, home_y );
+
+    double target_y = home_y + def_shift_y + tuck_offset;
+
+    // Clamp Y to home_y +/- 18m
+    const double y_min = home_y - 18.0;
+    const double y_max = home_y + 18.0;
+    if ( target_y < y_min ) target_y = y_min;
+    if ( target_y > y_max ) target_y = y_max;
+
+    Vector2D base_target( def_line_x, target_y );
+
+    // 判断球是否在该 SB 的同侧 (用于后续逼抢/套边逻辑)
+    const bool ball_on_my_flank
+        = ( is_left ? ( ball_y < 0.0 ) : ( ball_y > 0.0 ) );
+
+    // ─── Convert to offset from formation position ───
+    Vector2D offset = base_target - home_pos;
+
+    double max_offset_x = TacticalContext::getRoleMaxOffsetX( tactical_role );
+    double max_offset_y = TacticalContext::getRoleMaxOffsetY( tactical_role );
+
+    /*--------------------------------------------------------*/
+    // 3.4) Tactical role offset (bounded)
+    if ( tactical_role == TACTICAL_PRESSER
+         && ball_on_my_flank
+         && wm.ball().distFromSelf() < 15.0 )
+    {
+        // PRESSER enhancement: block flank passing lane goal-side
+        Vector2D press_target = ball_pos;
+
+        if ( wm.existKickableOpponent() )
+        {
+            const AbstractPlayerObject * opp = wm.interceptTable()->fastestOpponent();
+            if ( opp && opp->pos().isValid() )
+            {
+                const Vector2D our_goal( -52.5, 0.0 );
+                Vector2D opp_to_goal = our_goal - opp->pos();
+                double dist = opp_to_goal.r();
+                if ( dist < 0.1 ) dist = 0.1;
+                // Position goal-side of opponent to block forward pass
+                press_target = opp->pos() + ( opp_to_goal / dist ) * 2.0;
+            }
+        }
+
+        offset = press_target - home_pos;
+
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) PRESSER offset=(%.1f %.1f)",
+                      offset.x, offset.y );
+        agent->debugClient().addMessage( "SBPress_TC" );
+    }
+    else if ( tactical_role == TACTICAL_COVER )
+    {
+        offset.y *= 0.5;
+        offset.x *= 0.7;
+
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) COVER offset=(%.1f %.1f)",
+                      offset.x, offset.y );
+        agent->debugClient().addMessage( "SBCover" );
+    }
+    else if ( tactical_role == TACTICAL_MARK )
+    {
+        // MARK enhancement: dynamic marking distance
+        const int mark_unum = TacticalContext::instance().getMarkTarget( unum );
+        const AbstractPlayerObject * mark_opp = wm.theirPlayer( mark_unum );
+
+        if ( mark_opp && mark_opp->posCount() <= 5 )
+        {
+            const Vector2D goal( -52.5, 0.0 );
+            const Vector2D opp_pos = mark_opp->pos();
+
+            const double ball_to_opp = ball_pos.dist( opp_pos );
+            double mark_dist;
+            if      ( ball_to_opp < 5.0 )  mark_dist = 0.6;
+            else if ( ball_to_opp < 12.0 ) mark_dist = 1.5;
+            else                           mark_dist = 2.5;
+
+            const Vector2D to_goal = goal - opp_pos;
+            const double to_goal_len = to_goal.r();
+
+            if ( to_goal_len > 1.0 )
+            {
+                Vector2D mark_pos = opp_pos + ( to_goal / to_goal_len ) * mark_dist;
+
+                // Ball-side awareness bias
+                Vector2D opp_to_ball = ball_pos - opp_pos;
+                double ob_dist = opp_to_ball.r();
+                if ( ob_dist > 0.1 )
+                {
+                    mark_pos.x += ( opp_to_ball.x / ob_dist ) * mark_dist * 0.2;
+                    mark_pos.y += ( opp_to_ball.y / ob_dist ) * mark_dist * 0.2;
+                }
+
+                if ( mark_pos.x < -51.0 ) mark_pos.x = -51.0;
+                if ( mark_pos.x >  51.0 ) mark_pos.x =  51.0;
+                if ( mark_pos.y < -33.0 ) mark_pos.y = -33.0;
+                if ( mark_pos.y >  33.0 ) mark_pos.y =  33.0;
+
+                offset = mark_pos - home_pos;
+            }
+
+            dlog.addText( Logger::TEAM,
+                          __FILE__": (doMove) MARK opp#%d offset=(%.1f %.1f)",
+                          mark_unum, offset.x, offset.y );
+            agent->debugClient().addMessage( "SBMark#%d", mark_unum );
+        }
+    }
+    else if ( tactical_role == TACTICAL_OVERLAP )
+    {
+        double overlap_x = std::min( ball_x + 10.0, 35.0 );
+        double overlap_y = ( is_left ? -28.0 : 28.0 );
+        Vector2D overlap_pos( overlap_x, overlap_y );
+        offset = overlap_pos - home_pos;
+
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) OVERLAP offset=(%.1f %.1f)",
+                      offset.x, offset.y );
+        agent->debugClient().addMessage( "SBOverlap" );
+    }
+
+    // ─── Clamp offset to role limits ───
+    if ( offset.x >  max_offset_x ) offset.x =  max_offset_x;
+    if ( offset.x < -max_offset_x ) offset.x = -max_offset_x;
+    if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
+    if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
+
+    // ─── Voronoi spatial optimization (HOLD_POSITION only) ───
+    if ( tactical_role == TACTICAL_HOLD_POSITION )
+    {
+        Vector2D voronoi_pos = VoronoiPositioning::computeOptimalPosition(
+            wm, unum, home_pos + offset );
+        offset = voronoi_pos - home_pos;
+    }
+
+    // ─── Formation spring ───
+    int role_duration = TacticalContext::instance().getRoleDuration( unum );
+    double spring_decay = 1.0;
+    if ( role_duration > 15 )       spring_decay = 0.75;
+    else if ( role_duration > 5 )   spring_decay = 0.88;
+    else                            spring_decay = 0.95;
+    offset *= spring_decay;
+
+    // ─── Coordination offset ───
+    Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, unum, tactical_role );
+
+    // ─── Final target ───
+    Vector2D target = home_pos + offset + coord_offset;
+
+    //=============================================================
+    // Step 4: Flank pressing — opponent kickable on my flank
+    //=============================================================
+    if ( wm.existKickableOpponent()
+         && ball_on_my_flank
+         && wm.ball().distFromSelf() < 12.0
+         && ball_x < -15.0 )
+    {
+        Vector2D press_offset = ball_pos - home_pos;
+        double px = TacticalContext::getRoleMaxOffsetX( TACTICAL_PRESSER );
+        double py = TacticalContext::getRoleMaxOffsetY( TACTICAL_PRESSER );
+        if ( press_offset.x >  px ) press_offset.x =  px;
+        if ( press_offset.x < -px ) press_offset.x = -px;
+        if ( press_offset.y >  py ) press_offset.y =  py;
+        if ( press_offset.y < -py ) press_offset.y = -py;
+        target = home_pos + press_offset + coord_offset;
+
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) flank press. target=(%.1f %.1f)",
+                      target.x, target.y );
+        agent->debugClient().addMessage( "SBPress" );
+    }
+    //=============================================================
+    // Step 5: Attacking support — teammate has ball in opp half
+    //=============================================================
+    else if ( wm.existKickableTeammate()
+              && ball_x > 0.0 )
+    {
+        double support_x = std::min( ball_x - 5.0, 25.0 );
+        Vector2D support_target( support_x, target.y );
+        target = support_target;
+
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) attack support. target=(%.1f %.1f)",
+                      target.x, target.y );
+        agent->debugClient().addMessage( "SBSupport" );
+    }
+    else
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) normal move. target=(%.1f %.1f)",
+                      target.x, target.y );
+        agent->debugClient().addMessage( "SBMove" );
+    }
+
+    //=============================================================
+    // Step 6: Execute movement
+    //=============================================================
+
+    agent->debugClient().setTarget( target );
+    agent->debugClient().addCircle( target, 1.5 );
+
+    // Final field boundary clamp (pitch: x=[-52.5,52.5] y=[-34,34])
+    if ( target.x < -51.5 ) target.x = -51.5;
+    if ( target.x >  51.5 ) target.x =  51.5;
+    if ( target.y < -33.5 ) target.y = -33.5;
+    if ( target.y >  33.5 ) target.y =  33.5;
+
+    if ( ! Body_GoToPoint( target, 1.5, dash_power ).execute( agent ) )
+    {
+        Body_TurnToBall().execute( agent );
+    }
+
+    // Neck action: watch ball if opponent kickable nearby, else scan
+    if ( wm.existKickableOpponent()
+         && wm.ball().distFromSelf() < 18.0 )
+    {
+        agent->setNeckAction( new Neck_TurnToBall() );
+    }
+    else
+    {
+        agent->setNeckAction( new Neck_TurnToBallOrScan() );
+    }
+}

@@ -1,0 +1,1342 @@
+// -*-c++-*-
+
+/*!
+  \file strategy.cpp
+  \brief team strategh Source File
+*/
+
+/*
+ *Copyright:
+
+ Copyright (C) Hidehisa AKIYAMA
+
+ This code is free software; you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation; either version 3, or (at your option)
+ any later version.
+
+ This code is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with this code; see the file COPYING.  If not, write to
+ the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
+
+ *EndCopyright:
+ */
+
+/////////////////////////////////////////////////////////////////////
+
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
+
+#include "strategy.h"
+
+#include "soccer_role.h"
+
+
+#ifndef USE_GENERIC_FACTORY
+#include "role_sample.h"
+
+#include "role_center_back.h"
+#include "role_center_forward.h"
+#include "role_defensive_half.h"
+#include "role_goalie.h"
+#include "role_offensive_half.h"
+#include "role_side_back.h"
+#include "role_side_forward.h"
+#include "role_side_half.h"
+
+#include "role_keepaway_keeper.h"
+#include "role_keepaway_taker.h"
+
+#include <rcsc/formation/formation_static.h>
+#include <rcsc/formation/formation_dt.h>
+#endif
+
+#include <rcsc/player/intercept_table.h>
+#include <rcsc/player/world_model.h>
+
+#include <rcsc/common/logger.h>
+#include <rcsc/common/server_param.h>
+#include <rcsc/param/cmd_line_parser.h>
+#include <rcsc/param/param_map.h>
+#include <rcsc/game_mode.h>
+
+#include <set>
+#include <fstream>
+#include <iostream>
+#include <cstdio>
+
+#include "fm_params.h"
+#include "stamina_manager.h"
+#include "tactical_helpers.h"
+
+using namespace rcsc;
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief map uniform number to FM position category (4-2-3-1)
+*/
+static int
+getPositionCategoryFromUnum( const int unum )
+{
+    if ( unum == 1 ) return fm::POS_GK;
+    if ( unum == 2 || unum == 3 ) return fm::POS_CB;
+    if ( unum == 4 || unum == 5 ) return fm::POS_SB;
+    if ( unum == 6 ) return fm::POS_DM;
+    if ( unum == 7 || unum == 8 ) return fm::POS_OH;
+    if ( unum == 9 || unum == 10 ) return fm::POS_SF;
+    if ( unum == 11 ) return fm::POS_CF;
+    return fm::POS_OH; // default
+}
+
+const std::string Strategy::BEFORE_KICK_OFF_CONF = "before-kick-off.conf";
+const std::string Strategy::NORMAL_FORMATION_CONF = "normal-formation.conf";
+const std::string Strategy::DEFENSE_FORMATION_CONF = "defense-formation.conf";
+const std::string Strategy::OFFENSE_FORMATION_CONF = "offense-formation.conf";
+const std::string Strategy::GOAL_KICK_OPP_FORMATION_CONF = "goal-kick-opp.conf";
+const std::string Strategy::GOAL_KICK_OUR_FORMATION_CONF = "goal-kick-our.conf";
+const std::string Strategy::GOALIE_CATCH_OPP_FORMATION_CONF = "goalie-catch-opp.conf";
+const std::string Strategy::GOALIE_CATCH_OUR_FORMATION_CONF = "goalie-catch-our.conf";
+const std::string Strategy::KICKIN_OUR_FORMATION_CONF = "kickin-our-formation.conf";
+const std::string Strategy::SETPLAY_OPP_FORMATION_CONF = "setplay-opp-formation.conf";
+const std::string Strategy::SETPLAY_OUR_FORMATION_CONF = "setplay-our-formation.conf";
+const std::string Strategy::INDIRECT_FREEKICK_OPP_FORMATION_CONF = "indirect-freekick-opp-formation.conf";
+const std::string Strategy::INDIRECT_FREEKICK_OUR_FORMATION_CONF = "indirect-freekick-our-formation.conf";
+
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+Strategy::Strategy()
+    : M_goalie_unum( Unum_Unknown ),
+      M_current_situation( Normal_Situation ),
+      M_role_number( 11, 0 ),
+      M_position_types( 11, Position_Center ),
+      M_positions( 11 )
+{
+#ifndef USE_GENERIC_FACTORY
+    //
+    // roles
+    //
+
+    M_role_factory[RoleSample::name()] = &RoleSample::create;
+
+    M_role_factory[RoleGoalie::name()] = &RoleGoalie::create;
+    M_role_factory[RoleCenterBack::name()] = &RoleCenterBack::create;
+    M_role_factory[RoleSideBack::name()] = &RoleSideBack::create;
+    M_role_factory[RoleDefensiveHalf::name()] = &RoleDefensiveHalf::create;
+    M_role_factory[RoleOffensiveHalf::name()] = &RoleOffensiveHalf::create;
+    M_role_factory[RoleSideHalf::name()] = &RoleSideHalf::create;
+    M_role_factory[RoleSideForward::name()] = &RoleSideForward::create;
+    M_role_factory[RoleCenterForward::name()] = &RoleCenterForward::create;
+
+    // keepaway
+    M_role_factory[RoleKeepawayKeeper::name()] = &RoleKeepawayKeeper::create;
+    M_role_factory[RoleKeepawayTaker::name()] = &RoleKeepawayTaker::create;
+
+    //
+    // formations
+    //
+
+    M_formation_factory[FormationStatic::name()] = &FormationStatic::create;
+    M_formation_factory[FormationDT::name()] = &FormationDT::create;
+#endif
+
+    for ( size_t i = 0; i < M_role_number.size(); ++i )
+    {
+        M_role_number[i] = i + 1;
+    }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+Strategy &
+Strategy::instance()
+{
+    static Strategy s_instance;
+    return s_instance;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+bool
+Strategy::init( CmdLineParser & cmd_parser )
+{
+    ParamMap param_map( "HELIOS_base options" );
+
+    // std::string fconf;
+    //param_map.add()
+    //    ( "fconf", "", &fconf, "another formation file." );
+
+    //
+    //
+    //
+
+    if ( cmd_parser.count( "help" ) > 0 )
+    {
+        param_map.printHelp( std::cout );
+        return false;
+    }
+
+    //
+    //
+    //
+
+    cmd_parser.parse( param_map );
+
+    return true;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+bool
+Strategy::read( const std::string & formation_dir )
+{
+    static bool s_initialized = false;
+
+    if ( s_initialized )
+    {
+        std::cerr << __FILE__ << ' ' << __LINE__ << ": already initialized."
+                  << std::endl;
+        return false;
+    }
+
+    std::string configpath = formation_dir;
+    if ( ! configpath.empty()
+         && configpath[ configpath.length() - 1 ] != '/' )
+    {
+        configpath += '/';
+    }
+
+    // before kick off
+    M_before_kick_off_formation = readFormation( configpath + BEFORE_KICK_OFF_CONF );
+    if ( ! M_before_kick_off_formation )
+    {
+        std::cerr << "Failed to read before_kick_off formation" << std::endl;
+        return false;
+    }
+
+    ///////////////////////////////////////////////////////////
+    M_normal_formation = readFormation( configpath + NORMAL_FORMATION_CONF );
+    if ( ! M_normal_formation )
+    {
+        std::cerr << "Failed to read normal formation" << std::endl;
+        return false;
+    }
+
+    M_defense_formation = readFormation( configpath + DEFENSE_FORMATION_CONF );
+    if ( ! M_defense_formation )
+    {
+        std::cerr << "Failed to read defense formation" << std::endl;
+        return false;
+    }
+
+    M_offense_formation = readFormation( configpath + OFFENSE_FORMATION_CONF );
+    if ( ! M_offense_formation )
+    {
+        std::cerr << "Failed to read offense formation" << std::endl;
+        return false;
+    }
+
+    M_goal_kick_opp_formation = readFormation( configpath + GOAL_KICK_OPP_FORMATION_CONF );
+    if ( ! M_goal_kick_opp_formation )
+    {
+        return false;
+    }
+
+    M_goal_kick_our_formation = readFormation( configpath + GOAL_KICK_OUR_FORMATION_CONF );
+    if ( ! M_goal_kick_our_formation )
+    {
+        return false;
+    }
+
+    M_goalie_catch_opp_formation = readFormation( configpath + GOALIE_CATCH_OPP_FORMATION_CONF );
+    if ( ! M_goalie_catch_opp_formation )
+    {
+        return false;
+    }
+
+    M_goalie_catch_our_formation = readFormation( configpath + GOALIE_CATCH_OUR_FORMATION_CONF );
+    if ( ! M_goalie_catch_our_formation )
+    {
+        return false;
+    }
+
+    M_kickin_our_formation = readFormation( configpath + KICKIN_OUR_FORMATION_CONF );
+    if ( ! M_kickin_our_formation )
+    {
+        std::cerr << "Failed to read kickin our formation" << std::endl;
+        return false;
+    }
+
+    M_setplay_opp_formation = readFormation( configpath + SETPLAY_OPP_FORMATION_CONF );
+    if ( ! M_setplay_opp_formation )
+    {
+        std::cerr << "Failed to read setplay opp formation" << std::endl;
+        return false;
+    }
+
+    M_setplay_our_formation = readFormation( configpath + SETPLAY_OUR_FORMATION_CONF );
+    if ( ! M_setplay_our_formation )
+    {
+        std::cerr << "Failed to read setplay our formation" << std::endl;
+        return false;
+    }
+
+    M_indirect_freekick_opp_formation = readFormation( configpath + INDIRECT_FREEKICK_OPP_FORMATION_CONF );
+    if ( ! M_indirect_freekick_opp_formation )
+    {
+        std::cerr << "Failed to read indirect freekick opp formation" << std::endl;
+        return false;
+    }
+
+    M_indirect_freekick_our_formation = readFormation( configpath + INDIRECT_FREEKICK_OUR_FORMATION_CONF );
+    if ( ! M_indirect_freekick_our_formation )
+    {
+        std::cerr << "Failed to read indirect freekick our formation" << std::endl;
+        return false;
+    }
+
+
+    s_initialized = true;
+    return true;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+Formation::Ptr
+Strategy::readFormation( const std::string & filepath )
+{
+    Formation::Ptr f;
+
+    std::ifstream fin( filepath.c_str() );
+    if ( ! fin.is_open() )
+    {
+        std::cerr << __FILE__ << ':' << __LINE__ << ':'
+                  << " ***ERROR*** failed to open file [" << filepath << "]"
+                  << std::endl;
+        return f;
+    }
+
+    std::string temp, type;
+    fin >> temp >> type; // read training method type name
+    fin.seekg( 0 );
+
+    f = createFormation( type );
+
+    if ( ! f )
+    {
+        std::cerr << __FILE__ << ':' << __LINE__ << ':'
+                  << " ***ERROR*** failed to create formation [" << filepath << "]"
+                  << std::endl;
+        return f;
+    }
+
+    //
+    // read data from file
+    //
+    if ( ! f->read( fin ) )
+    {
+        std::cerr << __FILE__ << ':' << __LINE__ << ':'
+                  << " ***ERROR*** failed to read formation [" << filepath << "]"
+                  << std::endl;
+        f.reset();
+        return f;
+    }
+
+
+    //
+    // check role names
+    //
+    for ( int unum = 1; unum <= 11; ++unum )
+    {
+        const std::string role_name = f->getRoleName( unum );
+        if ( role_name == "Savior"
+             || role_name == "Goalie" )
+        {
+            if ( M_goalie_unum == Unum_Unknown )
+            {
+                M_goalie_unum = unum;
+            }
+
+            if ( M_goalie_unum != unum )
+            {
+                std::cerr << __FILE__ << ':' << __LINE__ << ':'
+                          << " ***ERROR*** Illegal goalie's uniform number"
+                          << " read unum=" << unum
+                          << " expected=" << M_goalie_unum
+                          << std::endl;
+                f.reset();
+                return f;
+            }
+        }
+
+
+#ifdef USE_GENERIC_FACTORY
+        SoccerRole::Ptr role = SoccerRole::create( role_name );
+        if ( ! role )
+        {
+            std::cerr << __FILE__ << ':' << __LINE__ << ':'
+                      << " ***ERROR*** Unsupported role name ["
+                      << role_name << "] is appered in ["
+                      << filepath << "]" << std::endl;
+            f.reset();
+            return f;
+        }
+#else
+        if ( M_role_factory.find( role_name ) == M_role_factory.end() )
+        {
+            std::cerr << __FILE__ << ':' << __LINE__ << ':'
+                      << " ***ERROR*** Unsupported role name ["
+                      << role_name << "] is appered in ["
+                      << filepath << "]" << std::endl;
+            f.reset();
+            return f;
+        }
+#endif
+    }
+
+    return f;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+Formation::Ptr
+Strategy::createFormation( const std::string & type_name ) const
+{
+    Formation::Ptr f;
+
+#ifdef USE_GENERIC_FACTORY
+    f = Formation::create( type_name );
+#else
+    FormationFactory::const_iterator creator = M_formation_factory.find( type_name );
+    if ( creator == M_formation_factory.end() )
+    {
+        std::cerr << __FILE__ << ": " << __LINE__
+                  << " ***ERROR*** unsupported formation type ["
+                  << type_name << "]"
+                  << std::endl;
+        return f;
+    }
+    f = creator->second();
+#endif
+
+    if ( ! f )
+    {
+        std::cerr << __FILE__ << ": " << __LINE__
+                  << " ***ERROR*** unsupported formation type ["
+                  << type_name << "]"
+                  << std::endl;
+    }
+
+    return f;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+Strategy::update( const WorldModel & wm )
+{
+    static GameTime s_update_time( -1, 0 );
+
+    if ( s_update_time == wm.time() )
+    {
+        return;
+    }
+    s_update_time = wm.time();
+
+    // v4.0: 更新仿生体力状态（每球员每周期一次）
+    StaminaManager::updatePlayer( wm );
+
+    updateSituation( wm );
+    updatePosition( wm );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+Strategy::exchangeRole( const int unum0,
+                        const int unum1 )
+{
+    if ( unum0 < 1 || 11 < unum0
+         || unum1 < 1 || 11 < unum1 )
+    {
+        std::cerr << __FILE__ << ':' << __LINE__ << ':'
+                  << "(exchangeRole) Illegal uniform number. "
+                  << unum0 << ' ' << unum1
+                  << std::endl;
+        dlog.addText( Logger::TEAM,
+                      __FILE__":(exchangeRole) Illegal unum. %d %d",
+                      unum0, unum1 );
+        return;
+    }
+
+    if ( unum0 == unum1 )
+    {
+        std::cerr << __FILE__ << ':' << __LINE__ << ':'
+                  << "(exchangeRole) same uniform number. "
+                  << unum0 << ' ' << unum1
+                  << std::endl;
+        dlog.addText( Logger::TEAM,
+                      __FILE__":(exchangeRole) same unum. %d %d",
+                      unum0, unum1 );
+        return;
+    }
+
+    int role0 = M_role_number[unum0 - 1];
+    int role1 = M_role_number[unum1 - 1];
+
+    dlog.addText( Logger::TEAM,
+                  __FILE__":(exchangeRole) unum=%d(role=%d) <-> unum=%d(role=%d)",
+                  unum0, role0,
+                  unum1, role1 );
+
+    M_role_number[unum0 - 1] = role1;
+    M_role_number[unum1 - 1] = role0;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+bool
+Strategy::isMarkerType( const int unum ) const
+{
+    int number = roleNumber( unum );
+
+    if ( number == 2
+         || number == 3
+         || number == 4
+         || number == 5 )
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+SoccerRole::Ptr
+Strategy::createRole( const int unum,
+                      const WorldModel & world ) const
+{
+    const int number = roleNumber( unum );
+
+    SoccerRole::Ptr role;
+
+    if ( number < 1 || 11 < number )
+    {
+        std::cerr << __FILE__ << ": " << __LINE__
+                  << " ***ERROR*** Invalid player number " << number
+                  << std::endl;
+        return role;
+    }
+
+    Formation::Ptr f = getFormation( world );
+    if ( ! f )
+    {
+        std::cerr << __FILE__ << ": " << __LINE__
+                  << " ***ERROR*** faled to create role. Null formation" << std::endl;
+        return role;
+    }
+
+    const std::string role_name = f->getRoleName( number );
+
+#ifdef USE_GENERIC_FACTORY
+    role = SoccerRole::create( role_name );
+#else
+    RoleFactory::const_iterator factory = M_role_factory.find( role_name );
+    if ( factory != M_role_factory.end() )
+    {
+        role = factory->second();
+    }
+#endif
+
+    if ( ! role )
+    {
+        std::cerr << __FILE__ << ": " << __LINE__
+                  << " ***ERROR*** unsupported role name ["
+                  << role_name << "]"
+                  << std::endl;
+    }
+    return role;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+Strategy::updateSituation( const WorldModel & wm )
+{
+    M_current_situation = Normal_Situation;
+
+    if ( wm.gameMode().type() != GameMode::PlayOn )
+    {
+        if ( wm.gameMode().isPenaltyKickMode() )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": Situation PenaltyKick" );
+            M_current_situation = PenaltyKick_Situation;
+        }
+        else if ( wm.gameMode().isOurSetPlay( wm.ourSide() ) )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": Situation OurSetPlay" );
+            M_current_situation = OurSetPlay_Situation;
+        }
+        else
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": Situation OppSetPlay" );
+            M_current_situation = OppSetPlay_Situation;
+        }
+        return;
+    }
+
+    int self_min = wm.interceptTable()->selfReachCycle();
+    int mate_min = wm.interceptTable()->teammateReachCycle();
+    int opp_min = wm.interceptTable()->opponentReachCycle();
+    int our_min = std::min( self_min, mate_min );
+
+    if ( opp_min <= our_min - 2 )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": Situation Defense" );
+        M_current_situation = Defense_Situation;
+        return;
+    }
+
+    if ( our_min <= opp_min - 2 )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": Situation Offense" );
+        M_current_situation = Offense_Situation;
+        return;
+    }
+
+    dlog.addText( Logger::TEAM,
+                  __FILE__": Situation Normal" );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+Strategy::updatePosition( const WorldModel & wm )
+{
+    static GameTime s_update_time( 0, 0 );
+    if ( s_update_time == wm.time() )
+    {
+        return;
+    }
+    s_update_time = wm.time();
+
+    Formation::Ptr f = getFormation( wm );
+    if ( ! f )
+    {
+        std::cerr << wm.teamName() << ':' << wm.self().unum() << ": "
+                  << wm.time()
+                  << " ***ERROR*** could not get the current formation" << std::endl;
+        return;
+    }
+
+    int ball_step = 0;
+    if ( wm.gameMode().type() == GameMode::PlayOn
+         || wm.gameMode().type() == GameMode::GoalKick_ )
+    {
+        ball_step = std::min( 1000, wm.interceptTable()->teammateReachCycle() );
+        ball_step = std::min( ball_step, wm.interceptTable()->opponentReachCycle() );
+        ball_step = std::min( ball_step, wm.interceptTable()->selfReachCycle() );
+    }
+
+    Vector2D ball_pos = wm.ball().inertiaPoint( ball_step );
+
+    dlog.addText( Logger::TEAM,
+                  __FILE__": HOME POSITION: ball pos=(%.1f %.1f) step=%d",
+                  ball_pos.x, ball_pos.y,
+                  ball_step );
+
+    M_positions.clear();
+    f->getPositions( ball_pos, M_positions );
+
+    if ( ServerParam::i().useOffside() )
+    {
+        double max_x = wm.offsideLineX();
+        if ( ServerParam::i().kickoffOffside()
+             && ( wm.gameMode().type() == GameMode::BeforeKickOff
+                  || wm.gameMode().type() == GameMode::AfterGoal_ ) )
+        {
+            max_x = 0.0;
+        }
+        else
+        {
+            int mate_step = wm.interceptTable()->teammateReachCycle();
+            if ( mate_step < 50 )
+            {
+                Vector2D trap_pos = wm.ball().inertiaPoint( mate_step );
+                if ( trap_pos.x > max_x ) max_x = trap_pos.x;
+            }
+
+            max_x -= 1.0;
+        }
+
+        for ( int unum = 1; unum <= 11; ++unum )
+        {
+            if ( M_positions[unum-1].x > max_x )
+            {
+                dlog.addText( Logger::TEAM,
+                              "____ %d offside. home_pos_x %.2f -> %.2f",
+                              unum,
+                              M_positions[unum-1].x, max_x );
+                M_positions[unum-1].x = max_x;
+            }
+        }
+    }
+
+    M_position_types.clear();
+    for ( int unum = 1; unum <= 11; ++unum )
+    {
+        PositionType type = Position_Center;
+        if ( f->isSideType( unum ) )
+        {
+            type = Position_Left;
+        }
+        else if ( f->isSymmetryType( unum ) )
+        {
+            type = Position_Right;
+        }
+
+        M_position_types.push_back( type );
+
+        dlog.addText( Logger::TEAM,
+                      "__ %d home pos (%.2f %.2f) type=%d",
+                      unum,
+                      M_positions[unum-1].x, M_positions[unum-1].y,
+                      type );
+        dlog.addCircle( Logger::TEAM,
+                        M_positions[unum-1], 0.5,
+                        "#000000" );
+    }
+}
+
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+PositionType
+Strategy::getPositionType( const int unum ) const
+{
+    const int number = roleNumber( unum );
+
+    if ( number < 1 || 11 < number )
+    {
+        std::cerr << __FILE__ << ' ' << __LINE__
+                  << ": Illegal number : " << number
+                  << std::endl;
+        return Position_Center;
+    }
+
+    try
+    {
+        return M_position_types.at( number - 1 );
+    }
+    catch ( std::exception & e )
+    {
+        std::cerr<< __FILE__ << ':' << __LINE__ << ':'
+                 << " Exception caught! " << e.what()
+                 << std::endl;
+        return Position_Center;
+    }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+Vector2D
+Strategy::getPosition( const int unum ) const
+{
+    const int number = roleNumber( unum );
+
+    if ( number < 1 || 11 < number )
+    {
+        std::cerr << __FILE__ << ' ' << __LINE__
+                  << ": Illegal number : " << number
+                  << std::endl;
+        return Vector2D::INVALIDATED;
+    }
+
+    try
+    {
+        return M_positions.at( number - 1 );
+    }
+    catch ( std::exception & e )
+    {
+        std::cerr<< __FILE__ << ':' << __LINE__ << ':'
+                 << " Exception caught! " << e.what()
+                 << std::endl;
+        return Vector2D::INVALIDATED;
+    }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief 查询指定球员的动态战术角色
+
+  委托给 TacticalContext 单例进行评估。
+  可在 role_*.cpp 的 doMove 中通过 Strategy::i().getTacticalRole() 调用，
+  也可直接使用 TacticalContext::instance().evaluate()。
+*/
+TacticalRole
+Strategy::getTacticalRole( const int unum,
+                           const WorldModel & wm ) const
+{
+    if ( unum < 1 || 11 < unum )
+    {
+        return TACTICAL_HOLD_POSITION;
+    }
+
+    return TacticalContext::instance().evaluate( wm, unum );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+Formation::Ptr
+Strategy::getFormation( const WorldModel & wm ) const
+{
+    //
+    // play on
+    //
+    if ( wm.gameMode().type() == GameMode::PlayOn )
+    {
+        switch ( M_current_situation ) {
+        case Defense_Situation:
+            return M_defense_formation;
+        case Offense_Situation:
+            return M_offense_formation;
+        default:
+            break;
+        }
+        return M_normal_formation;
+    }
+
+    //
+    // kick in, corner kick
+    //
+    if ( wm.gameMode().type() == GameMode::KickIn_
+         || wm.gameMode().type() == GameMode::CornerKick_ )
+    {
+        if ( wm.ourSide() == wm.gameMode().side() )
+        {
+            // our kick-in or corner-kick
+            return M_kickin_our_formation;
+        }
+        else
+        {
+            return M_setplay_opp_formation;
+        }
+    }
+
+    //
+    // our indirect free kick
+    //
+    if ( ( wm.gameMode().type() == GameMode::BackPass_
+           && wm.gameMode().side() == wm.theirSide() )
+         || ( wm.gameMode().type() == GameMode::IndFreeKick_
+              && wm.gameMode().side() == wm.ourSide() ) )
+    {
+        return M_indirect_freekick_our_formation;
+    }
+
+    //
+    // opponent indirect free kick
+    //
+    if ( ( wm.gameMode().type() == GameMode::BackPass_
+           && wm.gameMode().side() == wm.ourSide() )
+         || ( wm.gameMode().type() == GameMode::IndFreeKick_
+              && wm.gameMode().side() == wm.theirSide() ) )
+    {
+        return M_indirect_freekick_opp_formation;
+    }
+
+    //
+    // after foul
+    //
+    if ( wm.gameMode().type() == GameMode::FoulCharge_
+         || wm.gameMode().type() == GameMode::FoulPush_ )
+    {
+        if ( wm.gameMode().side() == wm.ourSide() )
+        {
+            //
+            // opponent (indirect) free kick
+            //
+            if ( wm.ball().pos().x < ServerParam::i().ourPenaltyAreaLineX() + 1.0
+                 && wm.ball().pos().absY() < ServerParam::i().penaltyAreaHalfWidth() + 1.0 )
+            {
+                return M_indirect_freekick_opp_formation;
+            }
+            else
+            {
+                return M_setplay_opp_formation;
+            }
+        }
+        else
+        {
+            //
+            // our (indirect) free kick
+            //
+            if ( wm.ball().pos().x > ServerParam::i().theirPenaltyAreaLineX()
+                 && wm.ball().pos().absY() < ServerParam::i().penaltyAreaHalfWidth() )
+            {
+                return M_indirect_freekick_our_formation;
+            }
+            else
+            {
+                return M_setplay_our_formation;
+            }
+        }
+    }
+
+    //
+    // goal kick
+    //
+    if ( wm.gameMode().type() == GameMode::GoalKick_ )
+    {
+        if ( wm.gameMode().side() == wm.ourSide() )
+        {
+            return M_goal_kick_our_formation;
+        }
+        else
+        {
+            return M_goal_kick_opp_formation;
+        }
+    }
+
+    //
+    // goalie catch
+    //
+    if ( wm.gameMode().type() == GameMode::GoalieCatch_ )
+    {
+        if ( wm.gameMode().side() == wm.ourSide() )
+        {
+            return M_goalie_catch_our_formation;
+        }
+        else
+        {
+            return M_goalie_catch_opp_formation;
+        }
+    }
+
+    //
+    // before kick off
+    //
+    if ( wm.gameMode().type() == GameMode::BeforeKickOff
+         || wm.gameMode().type() == GameMode::AfterGoal_ )
+    {
+        return M_before_kick_off_formation;
+    }
+
+    //
+    // other set play
+    //
+    if ( wm.gameMode().isOurSetPlay( wm.ourSide() ) )
+    {
+        return M_setplay_our_formation;
+    }
+
+    if ( wm.gameMode().type() != GameMode::PlayOn )
+    {
+        return M_setplay_opp_formation;
+    }
+
+    //
+    // unknown
+    //
+    switch ( M_current_situation ) {
+    case Defense_Situation:
+        return M_defense_formation;
+    case Offense_Situation:
+        return M_offense_formation;
+    default:
+        break;
+    }
+
+    return M_normal_formation;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+Strategy::BallArea
+Strategy::get_ball_area( const WorldModel & wm )
+{
+    int ball_step = 1000;
+    ball_step = std::min( ball_step, wm.interceptTable()->teammateReachCycle() );
+    ball_step = std::min( ball_step, wm.interceptTable()->opponentReachCycle() );
+    ball_step = std::min( ball_step, wm.interceptTable()->selfReachCycle() );
+
+    return get_ball_area( wm.ball().inertiaPoint( ball_step ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+Strategy::BallArea
+Strategy::get_ball_area( const Vector2D & ball_pos )
+{
+    dlog.addLine( Logger::TEAM,
+                  52.5, -17.0, -52.5, -17.0,
+                  "#999999" );
+    dlog.addLine( Logger::TEAM,
+                  52.5, 17.0, -52.5, 17.0,
+                  "#999999" );
+    dlog.addLine( Logger::TEAM,
+                  36.0, -34.0, 36.0, 34.0,
+                  "#999999" );
+    dlog.addLine( Logger::TEAM,
+                  -1.0, -34.0, -1.0, 34.0,
+                  "#999999" );
+    dlog.addLine( Logger::TEAM,
+                  -30.0, -17.0, -30.0, 17.0,
+                  "#999999" );
+    dlog.addLine( Logger::TEAM,
+                  //-36.5, -34.0, -36.5, 34.0,
+                  -35.5, -34.0, -35.5, 34.0,
+                  "#999999" );
+
+    if ( ball_pos.x > 36.0 )
+    {
+        if ( ball_pos.absY() > 17.0 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": get_ball_area: Cross" );
+            dlog.addRect( Logger::TEAM,
+                          36.0, -34.0, 52.5 - 36.0, 34.0 - 17.0,
+                          "#00ff00" );
+            dlog.addRect( Logger::TEAM,
+                          36.0, 17.0, 52.5 - 36.0, 34.0 - 17.0,
+                          "#00ff00" );
+            return BA_Cross;
+        }
+        else
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": get_ball_area: ShootChance" );
+            dlog.addRect( Logger::TEAM,
+                          36.0, -17.0, 52.5 - 36.0, 34.0,
+                          "#00ff00" );
+            return BA_ShootChance;
+        }
+    }
+    else if ( ball_pos.x > -1.0 )
+    {
+        if ( ball_pos.absY() > 17.0 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": get_ball_area: DribbleAttack" );
+            dlog.addRect( Logger::TEAM,
+                          -1.0, -34.0, 36.0 + 1.0, 34.0 - 17.0,
+                          "#00ff00" );
+            dlog.addRect( Logger::TEAM,
+                          -1.0, 17.0, 36.0 + 1.0, 34.0 - 17.0,
+                          "#00ff00" );
+            return BA_DribbleAttack;
+        }
+        else
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": get_ball_area: OffMidField" );
+            dlog.addRect( Logger::TEAM,
+                          -1.0, -17.0, 36.0 + 1.0, 34.0,
+                          "#00ff00" );
+            return BA_OffMidField;
+        }
+    }
+    else if ( ball_pos.x > -30.0 )
+    {
+        if ( ball_pos.absY() > 17.0 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": get_ball_area: DribbleBlock" );
+            dlog.addRect( Logger::TEAM,
+                          -30.0, -34.0, -1.0 + 30.0, 34.0 - 17.0,
+                          "#00ff00" );
+            dlog.addRect( Logger::TEAM,
+                          -30.0, 17.0, -1.0 + 30.0, 34.0 - 17.0,
+                          "#00ff00" );
+            return BA_DribbleBlock;
+        }
+        else
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": get_ball_area: DefMidField" );
+            dlog.addRect( Logger::TEAM,
+                          -30.0, -17.0, -1.0 + 30.0, 34.0,
+                          "#00ff00" );
+            return BA_DefMidField;
+        }
+    }
+    // 2009-06-17 akiyama: -36.5 -> -35.5
+    //else if ( ball_pos.x > -36.5 )
+    else if ( ball_pos.x > -35.5 )
+    {
+        if ( ball_pos.absY() > 17.0 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": get_ball_area: CrossBlock" );
+            dlog.addRect( Logger::TEAM,
+                          //-36.5, -34.0, 36.5 - 30.0, 34.0 - 17.0,
+                          -35.5, -34.0, 35.5 - 30.0, 34.0 - 17.0,
+                          "#00ff00" );
+            dlog.addRect( Logger::TEAM,
+                          -35.5, 17.0, 35.5 - 30.0, 34.0 - 17.0,
+                          "#00ff00" );
+            return BA_CrossBlock;
+        }
+        else
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": get_ball_area: Stopper" );
+            dlog.addRect( Logger::TEAM,
+                          //-36.5, -17.0, 36.5 - 30.0, 34.0,
+                          -35.5, -17.0, 35.5 - 30.0, 34.0,
+                          "#00ff00" );
+            // 2009-06-17 akiyama: Stopper -> DefMidField
+            //return BA_Stopper;
+            return BA_DefMidField;
+        }
+    }
+    else
+    {
+        if ( ball_pos.absY() > 17.0 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": get_ball_area: CrossBlock" );
+            dlog.addRect( Logger::TEAM,
+                          -52.5, -34.0, 52.5 - 36.5, 34.0 - 17.0,
+                          "#00ff00" );
+            dlog.addRect( Logger::TEAM,
+                          -52.5, 17.0, 52.5 - 36.5, 34.0 - 17.0,
+                          "#00ff00" );
+            return BA_CrossBlock;
+        }
+        else
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": get_ball_area: Danger" );
+            dlog.addRect( Logger::TEAM,
+                          -52.5, -17.0, 52.5 - 36.5, 34.0,
+                          "#00ff00" );
+            return BA_Danger;
+        }
+    }
+
+    dlog.addText( Logger::TEAM,
+                  __FILE__": get_ball_area: unknown area" );
+    return BA_None;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief 统一体力决策入口 — 委托给 StaminaManager v3.0
+
+  自动检测紧急情况（禁区防守、防线穿透、越位、空球），
+  所有位置特定逻辑由 StaminaProfile 管理。
+*/
+double
+Strategy::get_normal_dash_power( const WorldModel & wm )
+{
+    const double max_power = ServerParam::i().maxDashPower();
+    const double stamina = wm.self().stamina();
+    const double stamina_max = ServerParam::i().staminaMax();
+    const double stamina_rate = stamina / stamina_max;
+    const int pos_cat = getPositionCategoryFromUnum( wm.self().unum() );
+
+    // ─── 物理极限: capacity empty ───
+    if ( wm.self().staminaModel().capacityIsEmpty() )
+    {
+        return std::min( max_power,
+                         wm.self().stamina() + wm.self().playerType().extraStamina() );
+    }
+
+    // ─── 紧急检测 ───
+    bool is_urgent = false;
+
+    // 禁区防守紧急
+    if ( wm.ball().pos().x < -36.0 && wm.ball().pos().absY() < 20.0 )
+    {
+        is_urgent = true;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (dash) DEF_EMERGENCY → max" );
+        return max_power; // 禁区防守 100% max — 无视所有体力策略
+    }
+
+    // 防线被穿透回追
+    if ( wm.ourDefenseLineX() > wm.self().pos().x
+         && wm.ball().pos().x < wm.ourDefenseLineX() + 20.0 )
+    {
+        is_urgent = true;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (dash) LINE_BREACH → max" );
+        return max_power; // 防线被穿透 100% max
+    }
+
+    // 越位位置回撤
+    if ( wm.self().pos().x > wm.offsideLineX() )
+    {
+        is_urgent = true;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (dash) OFFSIDE → max" );
+        return max_power; // 越位 100% max
+    }
+
+    // 空球抢球
+    if ( ! wm.existKickableTeammate()
+         && ! wm.existKickableOpponent()
+         && wm.ball().distFromSelf() < 20.0 )
+    {
+        is_urgent = true;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (dash) FREE_BALL → urgent" );
+    }
+
+    // 得分机会
+    if ( wm.ball().pos().x > 30.0
+         && wm.ball().pos().absY() < 20.0
+         && wm.self().pos().x > 10.0
+         && wm.ball().distFromSelf() < 25.0 )
+    {
+        is_urgent = true;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (dash) SCORING_CHANCE → urgent" );
+    }
+
+    // ─── 委托 StaminaManager v4.0 ───
+    const double ratio = StaminaManager::getDashPowerRatio(
+        pos_cat, wm, is_urgent
+    );
+
+    const double dash_power = max_power * ratio;
+
+    dlog.addText( Logger::TEAM,
+                  __FILE__": (dash) pos=%d rate=%.2f urgent=%d ratio=%.3f power=%.1f",
+                  pos_cat, stamina_rate, is_urgent ? 1 : 0,
+                  ratio, dash_power );
+
+    return dash_power;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief 带战术角色的体力决策 — 替代角色文件中的硬编码乘数
+
+  BALL_CHASER → 100% max_power（紧急追球，无视体力策略）
+  其他角色 → 基础功率 × StaminaManager::getRoleDashModifier()
+*/
+double
+Strategy::get_normal_dash_power( const WorldModel & wm,
+                                  TacticalRole role )
+{
+    const double max_power = ServerParam::i().maxDashPower();
+
+    // BALL_CHASER 永远 max（紧急追球）
+    if ( role == TACTICAL_BALL_CHASER )
+    {
+        return max_power;
+    }
+
+    // 获取基础 dash power
+    const double base = get_normal_dash_power( wm );
+
+    // 应用角色修饰符
+    const int pos_cat = getPositionCategoryFromUnum( wm.self().unum() );
+    const double stamina_rate = wm.self().stamina() / ServerParam::i().staminaMax();
+    const double modifier = StaminaManager::getRoleDashModifier(
+        pos_cat,
+        static_cast< int >( role ),
+        stamina_rate
+    );
+
+    const double dash_power = base * modifier;
+
+    dlog.addText( Logger::TEAM,
+                  __FILE__": (dash+role) role=%s pos=%d base=%.1f mod=%.2f → %.1f",
+                  TacticalContext::roleName( role ),
+                  pos_cat, base, modifier, dash_power );
+
+    return std::min( max_power, std::max( max_power * 0.05, dash_power ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief 计算防守重心 — 防线整体应朝向的中心点
+
+  X: 使用 tactical::getDefensiveLineX() 统一防线
+  Y: 后卫阵型 Y 均值 + 球侧平移 (tactical::getDefensiveShiftY)
+
+  所有后卫/DM 的 doMove 应以此为锚点对齐。
+*/
+Vector2D
+Strategy::getDefensiveCenter( const WorldModel & wm )
+{
+    const double ball_x = wm.ball().pos().x;
+
+    // X: 统一防线 X (来自 tactical_helpers)
+    double center_x = tactical::getDefensiveLineX( wm, ball_x );
+
+    // Y: 后卫阵型 Y 均值 + 横向平移
+    double anchor_y = 0.0;
+    int cb_count = 0;
+    for ( int unum = 2; unum <= 5; ++unum )
+    {
+        Vector2D pos = Strategy::i().getPosition( unum );
+        anchor_y += pos.y;
+        ++cb_count;
+    }
+    if ( cb_count > 0 )
+    {
+        anchor_y /= cb_count;
+    }
+
+    double shift_y = tactical::getDefensiveShiftY( wm );
+    double center_y = anchor_y + shift_y;
+
+    // clamp Y to pitch bounds
+    center_y = std::max( -30.0, std::min( 30.0, center_y ) );
+
+    dlog.addText( Logger::TEAM,
+                  __FILE__": DefCenter=(%.1f, %.1f) ball_x=%.1f shift_y=%.1f",
+                  center_x, center_y, ball_x, shift_y );
+
+    return Vector2D( center_x, center_y );
+}
