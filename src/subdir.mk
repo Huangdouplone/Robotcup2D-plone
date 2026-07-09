@@ -8,6 +8,7 @@ Player_Obj	+=	\
 		$(Dst_SrcObj)/bhv_basic_move.o \
 		$(Dst_SrcObj)/bhv_basic_offensive_kick.o \
 		$(Dst_SrcObj)/bhv_basic_tackle.o \
+		$(Dst_SrcObj)/formation_coverage.o \
 		$(Dst_SrcObj)/bhv_custom_before_kick_off.o \
 		$(Dst_SrcObj)/bhv_go_to_static_ball.o \
 		$(Dst_SrcObj)/bhv_goalie_basic_move.o \
@@ -19,6 +20,7 @@ Player_Obj	+=	\
 		$(Dst_SrcObj)/bhv_set_play_goal_kick.o \
 		$(Dst_SrcObj)/bhv_set_play_indirect_free_kick.o \
 		$(Dst_SrcObj)/bhv_set_play_kick_in.o \
+		$(Dst_SrcObj)/bhv_set_play_corner_kick.o \
 		$(Dst_SrcObj)/bhv_set_play_kick_off.o \
 		$(Dst_SrcObj)/bhv_their_goal_kick_move.o \
 		$(Dst_SrcObj)/bhv_penalty_kick.o \

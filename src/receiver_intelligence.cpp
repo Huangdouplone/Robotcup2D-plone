@@ -54,7 +54,6 @@ ReceiverIntelligence::buildContext( const WorldModel & wm,
     ctx.self_pos_ = self.pos();
     ctx.self_vel_ = self.vel();
     ctx.self_stamina_ = self.stamina();
-    ctx.self_recovery_ = self.playerType().staminaIncMax();
     ctx.max_dash_power_ = ServerParam::i().maxDashPower();
     ctx.kickable_area_ = self.playerType().kickableArea();
     ctx.self_unum_ = self.unum();
@@ -197,7 +196,7 @@ ReceiverIntelligence::computeShieldPosition( const ReceiveContext & ctx )
     {
         // 对手已经在接球点上,向球的方向偏移
         Vector2D ball_to_target = target - ctx.ball_pos_;
-        double shift_dist = ball_to_target.r() > 0.01 ? SHIELD_DISTANCE : SHIELD_DISTANCE;
+        double shift_dist = SHIELD_DISTANCE;
         return target + ball_to_target.setLengthVector( shift_dist );
     }
 
@@ -223,15 +222,8 @@ ReceiverIntelligence::computeShieldPosition( const ReceiveContext & ctx )
 double
 ReceiverIntelligence::computeOptimalDashPower( const ReceiveContext & ctx )
 {
-    // ─── 位置类别 ───
-    int pos_cat;
-    if ( ctx.self_unum_ == 1 ) pos_cat = fm::POS_GK;
-    else if ( ctx.self_unum_ <= 3 ) pos_cat = fm::POS_CB;
-    else if ( ctx.self_unum_ <= 5 ) pos_cat = fm::POS_SB;
-    else if ( ctx.self_unum_ == 6 ) pos_cat = fm::POS_DM;
-    else if ( ctx.self_unum_ <= 8 ) pos_cat = fm::POS_OH;
-    else if ( ctx.self_unum_ <= 10 ) pos_cat = fm::POS_SF;
-    else pos_cat = fm::POS_CF;
+    // ─── 位置类别 (统一映射见 fm::posCategory) ───
+    int pos_cat = static_cast< int >( fm::posCategory( ctx.self_unum_ ) );
 
     const double stamina_rate = ctx.self_stamina_ / ServerParam::i().staminaMax();
     const double dist_to_target = ctx.self_pos_.dist( ctx.heard_pos_ );

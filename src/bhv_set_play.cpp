@@ -37,6 +37,7 @@
 #include "bhv_set_play_goal_kick.h"
 #include "bhv_set_play_kick_off.h"
 #include "bhv_set_play_kick_in.h"
+#include "bhv_set_play_corner_kick.h"
 #include "bhv_set_play_indirect_free_kick.h"
 #include "bhv_their_goal_kick_move.h"
 
@@ -122,10 +123,20 @@ Bhv_SetPlay::execute( PlayerAgent * agent )
         }
         break;
     case GameMode::KickIn_:
-    case GameMode::CornerKick_:
         if ( wm.gameMode().side() == wm.ourSide() )
         {
             return Bhv_SetPlayKickIn().execute( agent );
+        }
+        else
+        {
+            doBasicTheirSetPlayMove( agent );
+            return true;
+        }
+        break;
+    case GameMode::CornerKick_:
+        if ( wm.gameMode().side() == wm.ourSide() )
+        {
+            return Bhv_SetPlayCornerKick().execute( agent );
         }
         else
         {
@@ -266,7 +277,7 @@ can_go_to( const int count,
 {
     Segment2D move_line( wm.self().pos(), target_point );
 
-    int n_intersection = ball_circle.intersection( move_line, NULL, NULL );
+    int n_intersection = ball_circle.intersection( move_line, nullptr, nullptr );
 
     dlog.addText( Logger::TEAM,
                   "%d: (can_go_to) check target=(%.2f %.2f) intersection=%d",
@@ -468,8 +479,8 @@ Bhv_SetPlay::is_kicker( const PlayerAgent * agent )
                   __FILE__": (is_kicker) kicker_unum=%d second_kicker_unum=%d",
                   kicker_unum, second_kicker_unum );
 
-    const AbstractPlayerObject * kicker = static_cast< AbstractPlayerObject* >( 0 );
-    const AbstractPlayerObject * second_kicker = static_cast< AbstractPlayerObject* >( 0 );
+    const AbstractPlayerObject * kicker = nullptr;
+    const AbstractPlayerObject * second_kicker = nullptr;
 
     if ( kicker_unum != 0 )
     {

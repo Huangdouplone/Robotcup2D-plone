@@ -381,8 +381,12 @@ RoleCenterBack::doMove( PlayerAgent * agent )
     if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
     if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-    // ─── Voronoi spatial optimization (HOLD_POSITION only) ───
-    if ( tactical_role == TACTICAL_HOLD_POSITION )
+    // ─── Voronoi spatial optimization (HOLD / SUPPORT / COVER) ───
+    // 扩展到支援与补位角色: 让自决定站位始终落在自己的空间单元内,
+    // 与队友保持间距 → 阵型有配合、不扎堆。
+    if ( tactical_role == TACTICAL_HOLD_POSITION
+         || tactical_role == TACTICAL_SUPPORT
+         || tactical_role == TACTICAL_COVER )
     {
         Vector2D voronoi_pos = VoronoiPositioning::computeOptimalPosition(
             wm, self_unum, home_pos + offset );

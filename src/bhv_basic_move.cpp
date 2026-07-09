@@ -31,6 +31,7 @@
 #include "bhv_basic_move.h"
 
 #include "strategy.h"
+#include "formation_coverage.h"
 
 #include "bhv_basic_tackle.h"
 #include "fm_params.h"
@@ -63,13 +64,7 @@ Bhv_BasicMove::execute( PlayerAgent * agent )
                   __FILE__": Bhv_BasicMove" );
 
     const WorldModel & wm = agent->world();
-    const int pos_cat = ( wm.self().unum() == 1 ) ? fm::POS_GK
-                      : ( wm.self().unum() <= 3 ) ? fm::POS_CB
-                      : ( wm.self().unum() <= 5 ) ? fm::POS_SB
-                      : ( wm.self().unum() == 6 ) ? fm::POS_DM
-                      : ( wm.self().unum() <= 8 ) ? fm::POS_OH
-                      : ( wm.self().unum() <= 10 ) ? fm::POS_SF
-                      : fm::POS_CF;
+    const int pos_cat = static_cast<int>( fm::posCategory( wm.self().unum() ) );
 
     //-----------------------------------------------
     // tackle with FM-derived probability
@@ -112,11 +107,18 @@ Bhv_BasicMove::execute( PlayerAgent * agent )
         }
     }
 
-    Vector2D target_point = Strategy::i().getPosition( wm.self().unum() );
+    // 智能目标站位：覆盖分析 + 协调补位 + Voronoi 间距
+    // 让默认无球移动也具备"明确何时整型、如何配合"的能力，
+    // 不再只是盲目贴着球位重算的阵型基点（避免混杂式 / 被球带跑）。
+    Vector2D target_point = FormationCoverage::decidePosition(
+        wm, wm.self().unum() );
     const double dash_power = Strategy::get_normal_dash_power( wm );
 
-    double dist_thr = wm.ball().distFromSelf() * 0.1;
-    if ( dist_thr < 1.0 ) dist_thr = 1.0;
+    // 减少自身微调：到达阈值改为与球距弱相关的小常数，
+    // 不再随球距线性放大（原 dist_thr = ball_dist*0.1 会让球员持续小幅挪动）。
+    double dist_thr = 1.2;
+    const double ball_dist = wm.ball().distFromSelf();
+    if ( ball_dist < 5.0 ) dist_thr = 0.6; // 球近时需精确到位
 
     dlog.addText( Logger::TEAM,
                   __FILE__": Bhv_BasicMove target=(%.1f %.1f) dist_thr=%.2f",

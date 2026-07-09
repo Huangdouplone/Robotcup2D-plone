@@ -71,6 +71,16 @@ round_coordinates( const double & x,
                      rint( y / SampleData::PRECISION ) * SampleData::PRECISION );
 }
 
+inline
+void
+stripCR( std::string & s )
+{
+    if ( ! s.empty() && s.back() == '\r' )
+    {
+        s.pop_back();
+    }
+}
+
 }
 
 /*-------------------------------------------------------------------*/
@@ -927,6 +937,7 @@ SampleDataSet::read( std::istream & is )
     int n_line = 0;
     while ( std::getline( is, line_buf ) )
     {
+        stripCR( line_buf );
         ++n_line;
         if ( line_buf.empty()
              || line_buf[0] == '#'
@@ -988,6 +999,7 @@ SampleDataSet::readOld( std::istream & is )
     int n_data = 0;
     while ( std::getline( is, line_buf ) )
     {
+        stripCR( line_buf );
         ++n_data;
 
         std::istringstream istr( line_buf );
@@ -1052,8 +1064,15 @@ SampleDataSet::readV2( std::istream & is,
     // read End tag
     //
 
-    if ( ! std::getline( is, line_buf )
-         || line_buf != "End Samples" )
+    if ( ! std::getline( is, line_buf ) )
+    {
+        std::cerr << " *** ERROR *** Failed to read End Samples tag"
+                  << std::endl;
+        clear();
+        return false;
+    }
+    stripCR( line_buf );
+    if ( line_buf != "End Samples" )
 
     {
         std::cerr << __FILE__ << ':' << __LINE__ << ':'
@@ -1091,6 +1110,8 @@ SampleDataSet::readSample( std::istream & is,
     //
     while ( std::getline( is, line_buf ) )
     {
+        stripCR( line_buf );
+
         if ( line_buf.empty()
              || line_buf[0] == '#'
              || ! line_buf.compare( 0, 2, "//" ) )
@@ -1133,6 +1154,7 @@ SampleDataSet::readSample( std::istream & is,
                   << std::endl;
         return false;
     }
+    stripCR( line_buf );
 
     if ( std::sscanf( line_buf.c_str(),
                       " Ball %lf %lf ",
@@ -1163,6 +1185,7 @@ SampleDataSet::readSample( std::istream & is,
                       << std::endl;
             return false;
         }
+        stripCR( line_buf );
 
         if ( std::sscanf( line_buf.c_str(),
                           " %d %lf %lf ",
@@ -1205,6 +1228,7 @@ SampleDataSet::readConstraints( std::istream & is )
         // no constraint data
         return true;
     }
+    stripCR( line_buf );
 
     if ( line_buf.compare( 0, std::strlen( "Begin Constraints" ), "Begin Constraints" ) != 0 )
     {
@@ -1237,6 +1261,7 @@ SampleDataSet::readConstraints( std::istream & is )
                       << std::endl;
             return false;
         }
+        stripCR( line_buf );
 
         int idx0 = -1, idx1 = -1;
         if ( std::sscanf( line_buf.c_str(),
@@ -1256,8 +1281,15 @@ SampleDataSet::readConstraints( std::istream & is )
     //
     // read end tag
     //
-    if ( ! std::getline( is, line_buf )
-         || line_buf != "End Constraints" )
+    if ( ! std::getline( is, line_buf ) )
+    {
+        std::cerr << __FILE__ << ':' << __LINE__ << ':'
+                  << " *** ERROR *** readConstraints(). Failed to read End Constraints tag"
+                  << std::endl;
+        return false;
+    }
+    stripCR( line_buf );
+    if ( line_buf != "End Constraints" )
     {
         std::cerr << __FILE__ << ':' << __LINE__ << ':'
                   << " readConstraints(). No end tag"

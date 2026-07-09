@@ -26,7 +26,6 @@ struct ReceiveContext {
     rcsc::Vector2D self_pos_;
     rcsc::Vector2D self_vel_;
     double self_stamina_;
-    double self_recovery_;
     double max_dash_power_;
     double kickable_area_;
     int self_min_;                   // 截球到达周期
@@ -43,7 +42,6 @@ struct ReceiveContext {
 
     ReceiveContext()
         : self_stamina_( 0.0 )
-        , self_recovery_( 0.0 )
         , max_dash_power_( 100.0 )
         , kickable_area_( 1.0 )
         , self_min_( 100 )

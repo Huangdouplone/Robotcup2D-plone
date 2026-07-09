@@ -107,6 +107,8 @@ const std::string Strategy::SETPLAY_OPP_FORMATION_CONF = "setplay-opp-formation.
 const std::string Strategy::SETPLAY_OUR_FORMATION_CONF = "setplay-our-formation.conf";
 const std::string Strategy::INDIRECT_FREEKICK_OPP_FORMATION_CONF = "indirect-freekick-opp-formation.conf";
 const std::string Strategy::INDIRECT_FREEKICK_OUR_FORMATION_CONF = "indirect-freekick-our-formation.conf";
+const std::string Strategy::CORNERKICK_OUR_FORMATION_CONF = "corner-kick-our-formation.conf";
+const std::string Strategy::CORNERKICK_OPP_FORMATION_CONF = "corner-kick-opp-formation.conf";
 
 
 /*-------------------------------------------------------------------*/
@@ -306,6 +308,28 @@ Strategy::read( const std::string & formation_dir )
     if ( ! M_indirect_freekick_our_formation )
     {
         std::cerr << "Failed to read indirect freekick our formation" << std::endl;
+        return false;
+    }
+
+    //
+    // corner kick (our attacking corner / opponent's corner)
+    // NOTE: active formation dir is data/formations-dt/ (see data/start config_dir).
+    //       The valid DT-format files corner-kick-our-formation.conf /
+    //       corner-kick-opp-formation.conf already exist there; they were simply
+    //       never loaded before. We load them now so CornerKick_ uses a dedicated
+    //       corner formation instead of falling back to the kick-in formation.
+    //
+    M_cornerkick_our_formation = readFormation( configpath + CORNERKICK_OUR_FORMATION_CONF );
+    if ( ! M_cornerkick_our_formation )
+    {
+        std::cerr << "Failed to read corner kick our formation" << std::endl;
+        return false;
+    }
+
+    M_cornerkick_opp_formation = readFormation( configpath + CORNERKICK_OPP_FORMATION_CONF );
+    if ( ! M_cornerkick_opp_formation )
+    {
+        std::cerr << "Failed to read corner kick opp formation" << std::endl;
         return false;
     }
 
@@ -849,19 +873,32 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // kick in, corner kick
+    // kick in
     //
-    if ( wm.gameMode().type() == GameMode::KickIn_
-         || wm.gameMode().type() == GameMode::CornerKick_ )
+    if ( wm.gameMode().type() == GameMode::KickIn_ )
     {
         if ( wm.ourSide() == wm.gameMode().side() )
         {
-            // our kick-in or corner-kick
             return M_kickin_our_formation;
         }
         else
         {
             return M_setplay_opp_formation;
+        }
+    }
+
+    //
+    // corner kick (dedicated corner formations, no longer routed to kick-in)
+    //
+    if ( wm.gameMode().type() == GameMode::CornerKick_ )
+    {
+        if ( wm.ourSide() == wm.gameMode().side() )
+        {
+            return M_cornerkick_our_formation;
+        }
+        else
+        {
+            return M_cornerkick_opp_formation;
         }
     }
 

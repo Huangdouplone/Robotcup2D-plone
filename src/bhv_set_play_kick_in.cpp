@@ -49,6 +49,8 @@
 #include <rcsc/action/view_wide.h>
 
 #include <rcsc/player/player_agent.h>
+#include <rcsc/player/player_object.h>
+#include <rcsc/player/abstract_player_object.h>
 #include <rcsc/player/debug_client.h>
 #include <rcsc/player/say_message_builder.h>
 
@@ -61,6 +63,43 @@
 #include <limits>
 
 using namespace rcsc;
+
+namespace {
+
+/*---------------------------------------------------------------*/
+/*!
+  simple passing-lane clearance test against visible opponents,
+  used for kick-in forward / safe pass selection.
+*/
+bool
+laneClearKickIn( const WorldModel & wm,
+                 const Vector2D & from,
+                 const Vector2D & to,
+                 const double tolerance = 2.5 )
+{
+    const Vector2D dir = to - from;
+    const double len = dir.r();
+    if ( len < 0.01 ) return true;
+
+    const Vector2D unit = dir / len;
+    const PlayerPtrCont & oppos = wm.opponentsFromBall();
+    for ( PlayerPtrCont::const_iterator it = oppos.begin();
+          it != oppos.end(); ++it )
+    {
+        if ( ! (*it) ) continue;
+        if ( (*it)->posCount() > 10 ) continue;
+
+        const Vector2D rel = (*it)->pos() - from;
+        const double proj = rel.innerProduct( unit );
+        if ( proj < 0.0 || proj > len ) continue;
+
+        const Vector2D perp = rel - unit * proj;
+        if ( perp.r() < tolerance ) return false;
+    }
+    return true;
+}
+
+} // namespace
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -105,6 +144,29 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
+    // quick restart (setplayCount < 2)
+    //
+    {
+        Vector2D qp;
+        double qsp = 0.0;
+        int qrecv = 0;
+        const double qmax = wm.self().kickRate() * ServerParam::i().maxPower();
+        if ( Body_Pass::get_best_pass( wm, &qp, &qsp, &qrecv )
+             && qsp < qmax * 1.05 )
+        {
+            agent->debugClient().addMessage( "KickIn:Quick" );
+            agent->debugClient().setTarget( qp );
+            dlog.addText( Logger::TEAM,
+                          __FILE__": (doKick) quick restart to (%.1f %.1f) speed=%.2f",
+                          qp.x, qp.y, qsp );
+            Body_KickOneStep( qp, qsp ).execute( agent );
+            agent->setIntention( new IntentionWaitAfterSetPlayKick() );
+            agent->setNeckAction( new Neck_ScanField() );
+            return;
+        }
+    }
+
+    //
     // wait
     //
 
@@ -120,7 +182,97 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     const double max_ball_speed = wm.self().kickRate() * ServerParam::i().maxPower();
 
     //
-    // pass
+    // front / back court kick-in decision
+    //
+    {
+        // own half: x < 0 (back court), opponent half: x > 0 (front court)
+        const bool in_front_court = wm.self().pos().x > 0.0;
+
+        const PlayerPtrCont & mates = wm.teammatesFromBall();
+        const double max_pass_dist = in_front_court ? 35.0 : 15.0;
+
+        Vector2D target_point;
+        double ball_speed = 0.0;
+        int receiver_unum = 0;
+        double best_score = -1e9;
+        bool found = false;
+
+        for ( PlayerPtrCont::const_iterator it = mates.begin();
+              it != mates.end(); ++it )
+        {
+            const PlayerObject * m = (*it);
+            if ( ! m ) continue;
+            if ( m->unum() == wm.self().unum() ) continue;
+            if ( m->posCount() > 10 ) continue;
+            const double d = m->distFromSelf();
+            if ( d < 1.0 || d > max_pass_dist ) continue;
+
+            const Vector2D recv = m->inertiaFinalPoint();
+            if ( ! laneClearKickIn( wm, wm.ball().pos(), recv ) ) continue;
+
+            const double advance = recv.x - wm.self().pos().x;
+            double score = 0.0;
+            if ( in_front_court )
+            {
+                if ( advance < 5.0 ) continue; // must progress toward opponent goal
+                score = advance * 2.0 - d * 0.3 - m->posCount() * 1.0;
+            }
+            else
+            {
+                if ( advance < -8.0 ) continue; // avoid dangerous backward long ball
+                score = -d * 1.0 - m->posCount() * 2.0 + advance * 0.5;
+            }
+
+            if ( score > best_score )
+            {
+                best_score = score;
+                target_point = recv;
+                receiver_unum = m->unum();
+                found = true;
+            }
+        }
+
+        if ( found )
+        {
+            double ball_move_dist = wm.ball().pos().dist( target_point );
+            int ball_reach_step
+                = static_cast< int >( std::ceil( calc_length_geom_series( max_ball_speed,
+                                                                          ball_move_dist,
+                                                                          ServerParam::i().ballDecay() ) ) );
+            if ( ball_reach_step > 3 )
+            {
+                ball_speed = calc_first_term_geom_series( ball_move_dist,
+                                                          ServerParam::i().ballDecay(),
+                                                          ball_reach_step );
+            }
+            else
+            {
+                ball_speed = calc_first_term_geom_series_last( 1.4,
+                                                               ball_move_dist,
+                                                               ServerParam::i().ballDecay() );
+                ball_reach_step
+                    = static_cast< int >( std::ceil( calc_length_geom_series( ball_speed,
+                                                                              ball_move_dist,
+                                                                              ServerParam::i().ballDecay() ) ) );
+            }
+            ball_speed = std::min( ball_speed, max_ball_speed );
+
+            agent->debugClient().addMessage( "KickIn:%s",
+                                             in_front_court ? "FrontPass" : "BackPass" );
+            agent->debugClient().setTarget( target_point );
+            dlog.addText( Logger::TEAM,
+                          __FILE__": (doKick) %s pass to unum=%d (%.1f %.1f) speed=%.2f",
+                          in_front_court ? "front" : "back",
+                          receiver_unum, target_point.x, target_point.y, ball_speed );
+            Body_KickOneStep( target_point, ball_speed ).execute( agent );
+            agent->setIntention( new IntentionWaitAfterSetPlayKick() );
+            agent->setNeckAction( new Neck_ScanField() );
+            return;
+        }
+    }
+
+    //
+    // default chain action (pass / dribble / shoot)
     //
     if ( Bhv_ChainAction().execute( agent ) )
     {

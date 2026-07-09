@@ -271,7 +271,7 @@ TacticalContext::evaluate( const WorldModel & wm,
         }
 
         // ─── 反击模式检测: 持球者在我方半场 → 快速反击 ───
-        const bool is_counter_attack = ( holder_x < -5.0 );
+        const bool is_counter_attack = ( holder_x < -ServerParam::i().pitchHalfLength() * 0.1 );
 
         if ( is_counter_attack )
         {
@@ -319,7 +319,7 @@ TacticalContext::evaluate( const WorldModel & wm,
         // 在射门区域内 → 终结
         else
         {
-            const Vector2D goal( 52.5, 0.0 );
+            const Vector2D goal( ServerParam::i().pitchHalfLength(), 0.0 );
             if ( self_pos.dist( goal ) < 25.0
                  && std::fabs( self_pos.y ) < 15.0 )
             {
@@ -442,16 +442,9 @@ TacticalContext::hasStaminaForRole( const WorldModel & wm,
     const double stamina = wm.self().stamina();
     const double stamina_rate = stamina / ServerParam::i().staminaMax();
 
-    // 位置类别
+    // 位置类别 (统一映射见 fm::posCategory)
     const int unum = wm.self().unum();
-    int pos_cat;
-    if ( unum == 1 ) pos_cat = fm::POS_GK;
-    else if ( unum <= 3 ) pos_cat = fm::POS_CB;
-    else if ( unum <= 5 ) pos_cat = fm::POS_SB;
-    else if ( unum == 6 ) pos_cat = fm::POS_DM;
-    else if ( unum <= 8 ) pos_cat = fm::POS_OH;
-    else if ( unum <= 10 ) pos_cat = fm::POS_SF;
-    else pos_cat = fm::POS_CF;
+    int pos_cat = static_cast< int >( fm::posCategory( unum ) );
 
     const bool ok = StaminaManager::canExecuteRole( unum, pos_cat, stamina_rate,
                                                     static_cast< int >( role ) );
@@ -944,7 +937,7 @@ TacticalContext::countOpponentsBetweenBallAndGoal( const WorldModel & wm,
     {
         // 对手在球前方（更靠近对方球门）且不太远
         if ( it->pos().x > ball_pos.x + 2.0
-             && it->pos().x < 52.5
+             && it->pos().x < ServerParam::i().pitchHalfLength()
              && std::fabs( it->pos().y ) < 25.0 ) // 只看场内
         {
             count++;
@@ -1290,12 +1283,23 @@ TacticalContext::computeGapFillOffset( const WorldModel & wm,
         if ( ! isSlotVacant( wm, unum ) ) continue;
 
         const Vector2D slot_pos = Strategy::i().getPosition( unum );
-        const double dist = self_pos.dist( slot_pos );
 
-        if ( dist > MAX_FILL_RANGE ) continue;
+        // ─── 去中心化"唯一认领者" ───
+        // 仅当自己是当前离该空当阵型位最近的外场球员时才认领，
+        // 保证每个空缺只有一名球员去补，杜绝多人扎堆同一空当。
+        double nearest = self_pos.dist( slot_pos );
+        bool self_is_claimant = true;
+        for ( auto & mate : wm.teammates() )
+        {
+            if ( mate.unum() == unum ) continue;
+            const double d = mate.pos().dist( slot_pos );
+            if ( d < nearest ) { nearest = d; self_is_claimant = false; break; }
+        }
+        if ( ! self_is_claimant ) continue;
+        if ( nearest > MAX_FILL_RANGE ) continue;
 
         const double adj   = formationAdjacency( self_unum, unum );
-        const double score = ( 1.0 / ( dist + 1.0 ) ) * ( 0.6 + 0.4 * adj );
+        const double score = ( 1.0 / ( nearest + 1.0 ) ) * ( 0.6 + 0.4 * adj );
 
         if ( score > best_score )
         {

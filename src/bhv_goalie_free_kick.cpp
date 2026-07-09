@@ -90,7 +90,6 @@ Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
     // first move
     if ( ! s_first_move )
     {
-        //rcsc::Vector2D move_target( rcsc::ServerParam::i().ourPenaltyAreaLine() - 0.8, 0.0 );
         rcsc::Vector2D move_target( rcsc::ServerParam::i().ourPenaltyAreaLineX() - 1.5,
                                     agent->world().ball().pos().y > 0.0 ? -13.0 : 13.0 );
         //rcsc::Vector2D move_target( -45.0, 0.0 );

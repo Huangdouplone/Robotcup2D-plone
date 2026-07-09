@@ -291,8 +291,10 @@ RoleSideHalf::doMove( PlayerAgent * agent )
     if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
     if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-    // ─── Voronoi (HOLD_POSITION) ───
-    if ( tactical == TACTICAL_HOLD_POSITION )
+    // ─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
+    if ( tactical == TACTICAL_HOLD_POSITION
+         || tactical == TACTICAL_SUPPORT
+         || tactical == TACTICAL_COVER )
     {
         Vector2D voronoi_pos = VoronoiPositioning::computeOptimalPosition(
             wm, self_unum, home_pos + offset );

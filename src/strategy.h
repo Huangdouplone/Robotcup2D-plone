@@ -81,6 +81,8 @@ public:
     static const std::string SETPLAY_OUR_FORMATION_CONF;
     static const std::string INDIRECT_FREEKICK_OPP_FORMATION_CONF;
     static const std::string INDIRECT_FREEKICK_OUR_FORMATION_CONF;
+    static const std::string CORNERKICK_OUR_FORMATION_CONF;
+    static const std::string CORNERKICK_OPP_FORMATION_CONF;
 
     enum BallArea {
         BA_CrossBlock, BA_DribbleBlock, BA_DribbleAttack, BA_Cross,
@@ -122,6 +124,8 @@ private:
     rcsc::Formation::Ptr M_setplay_our_formation;
     rcsc::Formation::Ptr M_indirect_freekick_opp_formation;
     rcsc::Formation::Ptr M_indirect_freekick_our_formation;
+    rcsc::Formation::Ptr M_cornerkick_our_formation;
+    rcsc::Formation::Ptr M_cornerkick_opp_formation;
 
 
     int M_goalie_unum;

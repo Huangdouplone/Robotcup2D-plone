@@ -218,13 +218,7 @@ StaminaManager::updatePlayerImpl( const WorldModel & wm )
     if ( unum < 1 || unum > 11 ) return;
 
     PlayerStaminaState & state = M_states[unum];
-    const StaminaProfile & p = getProfile(
-        fm::POS_GK + ( unum == 1 ? 0 :
-                       unum <= 3 ? 1 :
-                       unum <= 5 ? 2 :
-                       unum == 6 ? 3 :
-                       unum <= 8 ? 4 :
-                       unum <= 10 ? 5 : 6 ) );
+    const StaminaProfile & p = getProfile( fm::posCategory( unum ) );
 
     const int cycle = wm.time().cycle();
     const double current_stamina = wm.self().stamina();
@@ -823,15 +817,8 @@ StaminaManager::getFatigueDecisionModifier( int unum )
 
     const PlayerStaminaState & state = instance().M_states[unum];
 
-    // 位置类别
-    int pos_cat;
-    if ( unum == 1 ) pos_cat = 0;
-    else if ( unum <= 3 ) pos_cat = 1;
-    else if ( unum <= 5 ) pos_cat = 2;
-    else if ( unum == 6 ) pos_cat = 3;
-    else if ( unum <= 8 ) pos_cat = 4;
-    else if ( unum <= 10 ) pos_cat = 5;
-    else pos_cat = 6;
+    // 位置类别 (统一映射见 fm::posCategory)
+    int pos_cat = static_cast< int >( fm::posCategory( unum ) );
 
     const StaminaProfile & p = getProfile( pos_cat );
 

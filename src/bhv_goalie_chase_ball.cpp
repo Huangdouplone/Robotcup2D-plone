@@ -45,6 +45,7 @@
 #include <rcsc/common/logger.h>
 #include <rcsc/common/server_param.h>
 #include <rcsc/geom/line_2d.h>
+#include <rcsc/geom/rect_2d.h>
 
 using namespace rcsc;
 
@@ -136,8 +137,18 @@ Bhv_GoalieChaseBall::execute( PlayerAgent * agent )
                           wm.ball().vel().th().degree(),
                           wm.self().body().degree() );
             // ball vel angle is same to my body angle
+            // BUG FIX: 将追球目标夹取在场地内, 避免追出场地
+            Vector2D catch_target = wm.ball().pos();
+            if ( catch_target.x < -SP.pitchHalfLength() ) catch_target.x = -SP.pitchHalfLength();
+            else if ( catch_target.x > SP.pitchHalfLength() ) catch_target.x = SP.pitchHalfLength();
+            if ( catch_target.absY() > SP.pitchHalfWidth() )
+            {
+                catch_target.y = ( catch_target.y > 0.0
+                                   ? SP.pitchHalfWidth()
+                                   : -SP.pitchHalfWidth() );
+            }
             agent->debugClient().addMessage( "GoToCatch(1)" );
-            doGoToCatchPoint( agent, wm.ball().pos() );
+            doGoToCatchPoint( agent, catch_target );
             return true;
         }
     }
@@ -309,6 +320,17 @@ Bhv_GoalieChaseBall::is_ball_chase_situation( const PlayerAgent  * agent )
     }
 
     const ServerParam & SP = ServerParam::i();
+
+    // BUG FIX: 不在场地内的球不追 (防止门将追出场地导致防守空缺)
+    {
+        const Rect2D field = Rect2D::from_corners(
+            Vector2D( -SP.pitchHalfLength(), -SP.pitchHalfWidth() ),
+            Vector2D(  SP.pitchHalfLength(),  SP.pitchHalfWidth() ) );
+        if ( ! field.contains( wm.ball().pos() ) )
+        {
+            return false;
+        }
+    }
 
     int self_min = wm.interceptTable()->selfReachCycle();
     int opp_min = wm.interceptTable()->opponentReachCycle();

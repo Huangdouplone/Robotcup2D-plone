@@ -57,6 +57,21 @@ round_coord( const double & val )
     return rint( val / SampleData::PRECISION ) * SampleData::PRECISION;
 }
 
+/*!
+  \brief Strip trailing carriage-return character from a line buffer.
+  This prevents parse failures when CRLF-ended files are read on Linux,
+  where std::getline strips only the '\n' and leaves the '\r'.
+*/
+inline
+void
+stripCR( std::string & s )
+{
+    if ( ! s.empty() && s.back() == '\r' )
+    {
+        s.pop_back();
+    }
+}
+
 }
 
 /*-------------------------------------------------------------------*/
@@ -551,6 +566,7 @@ FormationDT::readRoles( std::istream & is )
                   << std::endl;
         return false;
     }
+    stripCR( line_buf );
 
     const char * msg = line_buf.c_str();
 
@@ -606,6 +622,8 @@ FormationDT::readVertices( std::istream & is )
 
     while ( std::getline( is, line_buf ) )
     {
+        stripCR( line_buf );
+
         if ( line_buf == "End" )
         {
             return true;
@@ -680,6 +698,8 @@ FormationDT::readV2( std::istream & is )
     std::string line_buf;
     while ( std::getline( is, line_buf ) )
     {
+        stripCR( line_buf );
+
         if ( line_buf.empty()
              || line_buf[0] == '#'
              || ! line_buf.compare( 0, 2, "//" ) )
@@ -723,6 +743,8 @@ FormationDT::readRolesV2( std::istream & is )
 
     while ( std::getline( is, line_buf ) )
     {
+        stripCR( line_buf );
+
         if ( line_buf.empty()
              || line_buf[0] == '#'
              || ! line_buf.compare( 0, 2, "//" ) )
@@ -750,6 +772,8 @@ FormationDT::readRolesV2( std::istream & is )
     {
         while ( std::getline( is, line_buf ) )
         {
+            stripCR( line_buf );
+
             if ( line_buf.empty()
                  || line_buf[0] == '#'
                  || ! line_buf.compare( 0, 2, "//" ) )
@@ -804,6 +828,8 @@ FormationDT::readRolesV2( std::istream & is )
 
     while ( std::getline( is, line_buf ) )
     {
+        stripCR( line_buf );
+
         if ( line_buf.empty()
              || line_buf[0] == '#'
              || ! line_buf.compare( 0, 2, "//" ) )

@@ -36,6 +36,25 @@ namespace fm {
     };
 
     /*!
+      \brief 将球员号码映射为位置类别 (PosCategory).
+
+      统一 4-2-3-1 阵型的角色划分, 消除各模块中重复的
+      `unum→pos_cat` 硬编码分支 (stamina_manager / receiver_intelligence
+      / tactical_context 各有一份, 易在改阵型时漏改).
+      映射: 1→GK, ≤3→CB, ≤5→SB, ==6→DM, ≤8→OH, ≤10→SF, else→CF.
+    */
+    inline PosCategory posCategory( const int unum )
+    {
+        if ( unum == 1 )  return POS_GK;
+        if ( unum <= 3 )  return POS_CB;
+        if ( unum <= 5 )  return POS_SB;
+        if ( unum == 6 )  return POS_DM;
+        if ( unum <= 8 )  return POS_OH;
+        if ( unum <= 10 ) return POS_SF;
+        return POS_CF;
+    }
+
+    /*!
       \brief 铲球概率阈值（基于FM侵略性属性）
       映射范围: [0.25, 0.85]
       越高越愿意铲球，越低越保守

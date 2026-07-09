@@ -97,24 +97,137 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
         return;
     }
 
-    //
-    // wait
-    //
+    const WorldModel & wm = agent->world();
+    const double max_ball_speed = wm.self().kickRate() * ServerParam::i().maxPower();
 
+    const Vector2D ball_pos = wm.ball().pos();
+    const double goal_x = ServerParam::i().theirTeamGoalLineX();
+    const Vector2D opp_goal( goal_x, 0.0 );
+
+    //
+    // ===== quick restart: setplayCount < 2 and an open forward option exists =====
+    //
+    if ( wm.setplayCount() < 2 )
+    {
+        Vector2D qp;
+        double qsp = 0.0;
+        int qrecv = 0;
+        if ( Body_Pass::get_best_pass( wm, &qp, &qsp, &qrecv )
+             && qp.x > ball_pos.x + 3.0
+             && qsp < max_ball_speed * 1.05 )
+        {
+            agent->debugClient().addMessage( "FreeKick:Quick" );
+            agent->debugClient().setTarget( qp );
+            dlog.addText( Logger::TEAM,
+                          __FILE__": (doKick) quick restart to (%.1f %.1f) speed=%.2f",
+                          qp.x, qp.y, qsp );
+            Body_KickOneStep( qp, qsp ).execute( agent );
+            agent->setIntention( new IntentionWaitAfterSetPlayKick() );
+            agent->setNeckAction( new Neck_ScanField() );
+            return;
+        }
+    }
+
+    //
+    // wait (unless forced)
+    //
     if ( doKickWait( agent ) )
     {
         return;
     }
 
     //
-    // kick
+    // ===== attack enhancements =====
     //
 
-    const WorldModel & wm = agent->world();
-    const double max_ball_speed = wm.self().kickRate() * ServerParam::i().maxPower();
+    // count opponents forming a wall between ball and goal
+    int wall_count = 0;
+    {
+        Vector2D dir = opp_goal - ball_pos;
+        const double len = dir.r();
+        if ( len > 0.01 )
+        {
+            Vector2D u = dir / len;
+            for ( auto & opp : wm.opponentsFromBall() )
+            {
+                if ( opp->posCount() > 10 ) continue;
+                Vector2D rel = opp->pos() - ball_pos;
+                double proj = rel.innerProduct( u );
+                if ( proj < 0.0 || proj > len ) continue;
+                Vector2D perp = rel - u * proj;
+                if ( perp.r() < 3.0 && proj < 25.0 ) ++wall_count;
+            }
+        }
+    }
+
+    const double goal_dist = ball_pos.dist( opp_goal );
+
+    // direct shot when in range and the shooting lane is clear
+    if ( goal_dist < 25.0 && wall_count <= 1 )
+    {
+        bool shoot_lane_clear = true;
+        Vector2D dir = opp_goal - ball_pos;
+        const double len = dir.r();
+        if ( len > 0.01 )
+        {
+            Vector2D u = dir / len;
+            for ( auto & opp : wm.opponentsFromBall() )
+            {
+                if ( opp->posCount() > 10 ) continue;
+                Vector2D rel = opp->pos() - ball_pos;
+                double proj = rel.innerProduct( u );
+                if ( proj < 0.0 || proj > len ) continue;
+                Vector2D perp = rel - u * proj;
+                if ( perp.r() < 2.0 ) { shoot_lane_clear = false; break; }
+            }
+        }
+
+        if ( shoot_lane_clear )
+        {
+            double d = goal_dist;
+            int reach = static_cast< int >( std::ceil( calc_length_geom_series( max_ball_speed,
+                                                                                d,
+                                                                                ServerParam::i().ballDecay() ) ) );
+            double speed = ( reach > 3
+                             ? calc_first_term_geom_series( d, ServerParam::i().ballDecay(), reach )
+                             : calc_first_term_geom_series_last( 1.4, d, ServerParam::i().ballDecay() ) );
+            speed = std::min( speed, max_ball_speed );
+
+            agent->debugClient().addMessage( "FreeKick:Shoot" );
+            agent->debugClient().setTarget( opp_goal );
+            dlog.addText( Logger::TEAM,
+                          __FILE__": (doKick) direct shot dist=%.1f speed=%.2f",
+                          d, speed );
+            Body_KickOneStep( opp_goal, speed ).execute( agent );
+            agent->setIntention( new IntentionWaitAfterSetPlayKick() );
+            agent->setNeckAction( new Neck_ScanField() );
+            return;
+        }
+    }
+
+    // wall too big (>=3) -> prefer a pass around the wall
+    if ( wall_count >= 3 )
+    {
+        Vector2D tp;
+        double sp = 0.0;
+        int recv = 0;
+        if ( Body_Pass::get_best_pass( wm, &tp, &sp, &recv )
+             && sp < max_ball_speed * 1.05 )
+        {
+            agent->debugClient().addMessage( "FreeKick:WallPass" );
+            agent->debugClient().setTarget( tp );
+            dlog.addText( Logger::TEAM,
+                          __FILE__": (doKick) wall bypass pass to (%.1f %.1f) speed=%.2f",
+                          tp.x, tp.y, sp );
+            Body_KickOneStep( tp, sp ).execute( agent );
+            agent->setIntention( new IntentionWaitAfterSetPlayKick() );
+            agent->setNeckAction( new Neck_ScanField() );
+            return;
+        }
+    }
 
     //
-    // pass
+    // pass (default chain action)
     //
     if ( Bhv_ChainAction().execute( agent ) )
     {
