@@ -33,10 +33,12 @@
 #include "fm_params.h"
 #include "tactical_context.h"
 #include "voronoi_positioning.h"
+#include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
 #include "strategy.h"
 #include "bhv_chain_action.h"
 #include "bhv_basic_offensive_kick.h"
+#include "bhv_strict_check_shoot.h"
 #include "neck_offensive_intercept_neck.h"
 #include "neck_default_intercept_neck.h"
 
@@ -106,12 +108,17 @@ void
 RoleCenterForward::doKick( PlayerAgent * agent )
 {
     // ============================================================
-    // 1) Chain action — unified shoot/pass/dribble planning
-    //
-    // REMOVED: hardcoded SHOOT FIRST block (dist<40, |y|<22, self_x>10).
-    // The chain now evaluates shooting directly (Shoot min=1) plus
-    // pass/dribble alternatives (DirectPass, SimpleDribble at step 1+),
-    // so it will choose the optimal action without role-level bypassing.
+    // 1) 优先尝试射门 — 只要在进攻三区(x>20)就先检查能否射门
+    // ============================================================
+    if (agent->world().self().pos().x > 20.0
+        && Bhv_StrictCheckShoot().execute(agent)) {
+        dlog.addText(Logger::TEAM, __FILE__": (doKick) CF shoot!");
+        agent->debugClient().addMessage("CF_ShootFirst");
+        return;
+    }
+
+    // ============================================================
+    // 2) Chain action — unified shoot/pass/dribble planning
     // ============================================================
     if ( Bhv_ChainAction().execute( agent ) )
     {
@@ -336,7 +343,18 @@ RoleCenterForward::doMove( PlayerAgent * agent )
 
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, wm.self().unum(), tactical );
 
-    Vector2D target = home_pos + offset + coord_offset;
+    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    Vector2D target;
+    if ( tactical == TACTICAL_HOLD_POSITION
+         || tactical == TACTICAL_SUPPORT
+         || tactical == TACTICAL_COVER )
+    {
+        target = FormationCoverage::decidePosition( wm, wm.self().unum() );
+    }
+    else
+    {
+        target = home_pos + offset + coord_offset;
+    }
 
     // =========================================================
     // 4. Counter-attack trigger

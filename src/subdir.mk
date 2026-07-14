@@ -5,7 +5,6 @@
 #===============================================================
 
 Player_Obj	+=	\
-		$(Dst_SrcObj)/bhv_basic_move.o \
 		$(Dst_SrcObj)/bhv_basic_offensive_kick.o \
 		$(Dst_SrcObj)/bhv_basic_tackle.o \
 		$(Dst_SrcObj)/formation_coverage.o \
@@ -36,7 +35,6 @@ Player_Obj	+=	\
 		$(Dst_SrcObj)/role_defensive_half.o \
 		$(Dst_SrcObj)/role_goalie.o \
 		$(Dst_SrcObj)/role_offensive_half.o \
-		$(Dst_SrcObj)/role_sample.o \
 		$(Dst_SrcObj)/role_side_back.o \
 		$(Dst_SrcObj)/role_side_forward.o \
 		$(Dst_SrcObj)/role_side_half.o \

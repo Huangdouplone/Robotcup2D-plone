@@ -34,6 +34,7 @@
 #include "tactical_context.h"
 #include "tactical_helpers.h"
 #include "voronoi_positioning.h"
+#include "formation_coverage.h"
 #include "bhv_chain_action.h"
 #include "bhv_basic_offensive_kick.h"
 #include "bhv_basic_tackle.h"
@@ -190,19 +191,22 @@ RoleSideBack::doMove( PlayerAgent * agent )
     const int mate_min = wm.interceptTable()->teammateReachCycle();
 
     if ( ! wm.existKickableTeammate()
-         && self_min <= 3
-         && self_min <= mate_min )
+         && self_min <= 6  // 从3放宽到6周期
+         && self_min <= mate_min + 1 )
     {
         // Estimate intercept point: ball pos + ball vel * self_min
         const Vector2D intercept_pos
             = wm.ball().inertiaPoint( self_min );
-        const double intercept_dist = intercept_pos.dist( home_pos );
 
-        if ( intercept_dist < 12.0 || self_min <= 1 )
+        // 只要拦截点在我方半场就允许拦截，不限制距离home位置
+        const bool threat_to_goal = ( intercept_pos.x < 0.0 );
+        const bool near_goal = ( intercept_pos.dist( Vector2D( -52.5, 0 ) ) < 40.0 );
+
+        if ( threat_to_goal || near_goal || self_min <= 1 )
         {
             dlog.addText( Logger::TEAM,
-                          __FILE__": (doMove) intercept. self_min=%d dist=%.1f",
-                          self_min, intercept_dist );
+                          __FILE__": (doMove) intercept threat ball self_min=%d int_pt=(%.1f,%.1f)",
+                          self_min, intercept_pos.x, intercept_pos.y );
             agent->debugClient().addMessage( "SBIntercept" );
             Body_Intercept().execute( agent );
             agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
@@ -370,7 +374,18 @@ RoleSideBack::doMove( PlayerAgent * agent )
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, unum, tactical_role );
 
     // ─── Final target ───
-    Vector2D target = home_pos + offset + coord_offset;
+    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    Vector2D target;
+    if ( tactical_role == TACTICAL_HOLD_POSITION
+         || tactical_role == TACTICAL_SUPPORT
+         || tactical_role == TACTICAL_COVER )
+    {
+        target = FormationCoverage::decidePosition( wm, wm.self().unum() );
+    }
+    else
+    {
+        target = home_pos + offset + coord_offset;
+    }
 
     //=============================================================
     // Step 4: Flank pressing — opponent kickable on my flank

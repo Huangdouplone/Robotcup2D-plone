@@ -322,7 +322,7 @@ evaluate_state( const PredictState & state )
     // and ran the full projection for all 11 opponents unconditionally.
     //
     {
-        const Vector2D goal( 52.5, 0.0 );
+        const Vector2D goal = ServerParam::i().theirTeamGoalPos();
         const Vector2D holder_pos = holder->pos();
         const Vector2D to_goal = ( goal - holder_pos );
         const double to_goal_len = to_goal.r();

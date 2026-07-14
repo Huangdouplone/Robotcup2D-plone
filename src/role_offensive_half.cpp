@@ -36,6 +36,7 @@
 #include "fm_params.h"
 #include "tactical_context.h"
 #include "voronoi_positioning.h"
+#include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
 #include "strategy.h"
 
@@ -330,7 +331,18 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     // ─── Coordination offset ───
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, self_unum, tactical );
 
-    Vector2D target_point = home_pos + offset + coord_offset;
+    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    Vector2D target_point;
+    if ( tactical == TACTICAL_HOLD_POSITION
+         || tactical == TACTICAL_SUPPORT
+         || tactical == TACTICAL_COVER )
+    {
+        target_point = FormationCoverage::decidePosition( wm, wm.self().unum() );
+    }
+    else
+    {
+        target_point = home_pos + offset + coord_offset;
+    }
 
     /*--------------------------------------------------------*/
     // 4) Support run: when a teammate has the ball and

@@ -36,6 +36,7 @@
 #include "fm_params.h"
 #include "tactical_context.h"
 #include "voronoi_positioning.h"
+#include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
 #include "strategy.h"
 
@@ -306,7 +307,18 @@ RoleSideHalf::doMove( PlayerAgent * agent )
     // ─── Coordination offset ───
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, self_unum, tactical );
 
-    Vector2D target = home_pos + offset + coord_offset;
+    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    Vector2D target;
+    if ( tactical == TACTICAL_HOLD_POSITION
+         || tactical == TACTICAL_SUPPORT
+         || tactical == TACTICAL_COVER )
+    {
+        target = FormationCoverage::decidePosition( wm, wm.self().unum() );
+    }
+    else
+    {
+        target = home_pos + offset + coord_offset;
+    }
 
     const double dash_power = Strategy::get_normal_dash_power( wm );
 

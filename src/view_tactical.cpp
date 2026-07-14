@@ -113,6 +113,31 @@ View_Tactical::doDefault( PlayerAgent * agent )
     const Vector2D ball_pos = wm.ball().inertiaPoint( ball_reach_cycle );
     const double ball_dist = agent->effector().queuedNextSelfPos().dist( ball_pos );
 
+    // ball localization accuracy:
+    // if the ball has just dropped out of the view cone (posCount >= 2) while
+    // it is still in a relevant range, widen the view to bring it back into the
+    // cone as fast as possible. otherwise the ball position is only predicted by
+    // ballDecay and keeps drifting every cycle.
+    if ( wm.ball().posCount() >= 3 )
+    {
+        // ball lost for 3+ cycles — position estimate is unreliable regardless
+        // of (predicted) distance. Force WIDE to rescan and re-acquire visual
+        // contact quickly; staying on NARROW/NORMAL would keep missing it.
+        dlog.addText( Logger::TEAM,
+                      __FILE__": ball lost(posCount=%d) force wide to rescan",
+                      wm.ball().posCount() );
+        return agent->doChangeView( ViewWidth::WIDE );
+    }
+
+    if ( wm.ball().posCount() >= 2
+         && ball_dist <= 25.0 )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": ball lost(posCount=%d) dist=%.2f wide to reacquire",
+                      wm.ball().posCount(), ball_dist );
+        return agent->doChangeView( ViewWidth::WIDE );
+    }
+
     if ( wm.self().goalie()
          && ! wm.self().isKickable() )
     {

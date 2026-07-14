@@ -74,7 +74,6 @@ SoccerRole::create( const std::string & name )
     {
         ptr = creator();
     }
-    // else if ( RoleSample::NAME == name ) ptr = RoleSample::create();
     // else if ( RoleGoalie::NAME == name ) ptr = RoleGoalie::create();
     // else if ( RoleSavior::NAME == name ) ptr = RoleSavior::create();
     // else if ( RoleCenterBack::NAME == name ) ptr = RoleCenterBack::create();

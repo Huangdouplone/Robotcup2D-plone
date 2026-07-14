@@ -33,6 +33,7 @@
 #include "fm_params.h"
 #include "tactical_context.h"
 #include "voronoi_positioning.h"
+#include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
 #include "strategy.h"
 #include "bhv_chain_action.h"
@@ -195,6 +196,38 @@ RoleSideForward::doMove( PlayerAgent * agent )
     const double home_y = home_pos.y;
     const Vector2D ball_pos = wm.ball().pos();
 
+    // === 新增：边锋内切逻辑 ===
+    // 边路1v1时优先内切
+    if (wm.self().pos().absY() > 18.0 && wm.self().pos().x > 12.0) {
+        double nearest_opp_dist = 1000.0;
+        const PlayerCont::const_iterator o_end = wm.opponents().end();
+        for (PlayerCont::const_iterator o = wm.opponents().begin(); o != o_end; ++o) {
+            double dist = wm.self().pos().dist(o->pos());
+            if (dist < nearest_opp_dist) {
+                nearest_opp_dist = dist;
+            }
+        }
+
+        if (nearest_opp_dist > 2.5) {
+            // 向中路内切
+            double target_y = std::max(-10.0, std::min(wm.self().pos().y * 0.5, 10.0));
+            Vector2D cut_in_target(wm.self().pos().x + 5.0, target_y);
+            cut_in_target.x = std::min(cut_in_target.x, wm.offsideLineX() - 1.0);
+
+            dlog.addText(Logger::TEAM,
+                        __FILE__": doMove() cut in from wing (%.1f, %.1f)",
+                        cut_in_target.x, cut_in_target.y);
+            agent->debugClient().addMessage("SF_CutIn");
+
+            if (!Body_GoToPoint(cut_in_target, 1.5,
+                            ServerParam::i().maxDashPower()).execute(agent)) {
+                Body_TurnToBall().execute(agent);
+            }
+            agent->setNeckAction(new Neck_TurnToBall());
+            return;
+        }
+    }
+
     // X: push forward with the ball, but don't drop behind home position
     double sf_x = std::max( home_x, ball_pos.x + 5.0 );
     sf_x = std::max( -5.0, std::min( sf_x, 42.0 ) );
@@ -342,7 +375,18 @@ RoleSideForward::doMove( PlayerAgent * agent )
 
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, wm.self().unum(), tactical );
 
-    Vector2D target = home_pos + offset + coord_offset;
+    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    Vector2D target;
+    if ( tactical == TACTICAL_HOLD_POSITION
+         || tactical == TACTICAL_SUPPORT
+         || tactical == TACTICAL_COVER )
+    {
+        target = FormationCoverage::decidePosition( wm, wm.self().unum() );
+    }
+    else
+    {
+        target = home_pos + offset + coord_offset;
+    }
 
     //
     // Dash power: use tactical role-aware dash power

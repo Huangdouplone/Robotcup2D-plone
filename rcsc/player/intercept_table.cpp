@@ -50,7 +50,7 @@
 
 namespace rcsc {
 
-const std::size_t InterceptTable::MAX_CYCLE = 30;
+const std::size_t InterceptTable::MAX_CYCLE = 50;
 
 /*-------------------------------------------------------------------*/
 /*!

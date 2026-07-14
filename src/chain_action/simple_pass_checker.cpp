@@ -39,7 +39,7 @@
 using namespace rcsc;
 
 static const double GOALIE_PASS_EVAL_THRESHOLD = 17.5;
-static const double BACK_PASS_EVAL_THRESHOLD = 17.5;
+static const double BACK_PASS_EVAL_THRESHOLD = 15.0;
 static const double PASS_EVAL_THRESHOLD = 14.5;
 static const double CHANCE_PASS_EVAL_THRESHOLD = 14.5;
 static const double PASS_RECEIVER_PREDICT_STEP = 2.5;
@@ -250,7 +250,13 @@ SimplePassChecker::operator()( const PredictState & state,
     if ( from.pos().x >= +25.0
          && to.pos().x >= +25.0 )
     {
-        eval_threshold = CHANCE_PASS_EVAL_THRESHOLD;
+        // 进攻三区再放宽传球条件
+        eval_threshold = CHANCE_PASS_EVAL_THRESHOLD * 0.55;  // 原0.7→0.55，再降30%，鼓励直塞
+        // 允许越位线前1米的威胁传球（针对测试球队防线压上）
+        if ( receive_point.x > state.offsideLineX() - 1.0 )
+        {
+            eval_threshold *= 0.8;
+        }
     }
 
     if ( from.goalie() )

@@ -32,12 +32,12 @@
 
 #include "bhv_chain_action.h"
 #include "bhv_basic_offensive_kick.h"
-#include "bhv_basic_move.h"
 
 #include "fm_params.h"
 #include "tactical_context.h"
 #include "tactical_helpers.h"
 #include "voronoi_positioning.h"
+#include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
 #include "strategy.h"
 
@@ -189,22 +189,24 @@ RoleCenterBack::doMove( PlayerAgent * agent )
         return;
     }
 
-    // 常规拦截: self_min <= 2, 拦截点在8m内且在球后方
+    // 常规拦截: 放宽条件 — 球在我方半场时允许大范围拦截直塞球
     if ( ! wm.existKickableTeammate()
-         && self_min <= 2
-         && self_min <= wm.interceptTable()->teammateReachCycle() )
+         && self_min <= 6  // 从2放宽到6周期，能追上就拦截
+         && self_min <= wm.interceptTable()->teammateReachCycle() + 1 )  // 允许比队友稍慢一点但威胁球门必须拦截
     {
         // estimate intercept point: ball pos + vel * cycles (linear approx)
         const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
 
-        const double home_dist = intercept_est.dist( home_pos );
-        const bool behind_ball = ( intercept_est.x < ball_pos.x + 5.0 );
+        // 只要拦截点在我方半场（x < 0）就允许拦截，不限制距离home位置
+        const bool threat_to_goal = ( intercept_est.x < 0.0 );
+        // 或者拦截点离球门小于35m也是威胁
+        const bool near_goal = ( intercept_est.dist( Vector2D( -52.5, 0 ) ) < 35.0 );
 
-        if ( home_dist < 8.0 && behind_ball )
+        if ( threat_to_goal || near_goal )
         {
             dlog.addText( Logger::TEAM,
-                          __FILE__": (doMove) intercept self_min=%d home_dist=%.1f",
-                          self_min, home_dist );
+                          __FILE__": (doMove) intercept threat ball self_min=%d int_pt=(%.1f,%.1f)",
+                          self_min, intercept_est.x, intercept_est.y );
             agent->debugClient().addMessage( "CB_Intercept" );
 
             Body_Intercept().execute( agent );
@@ -404,8 +406,20 @@ RoleCenterBack::doMove( PlayerAgent * agent )
     // ─── Coordination offset (gap-filling, decentralized) ───
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, self_unum, tactical_role );
 
-    // ─── Final target = formation + role_offset + coord_offset ───
-    Vector2D target_point = home_pos + offset + coord_offset;
+    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    // 让 FormationCoverage 的"阵型未覆盖→果断自整型 + 唯一认领者协调补位
+    // + Voronoi 间距"真正在活 role 上运行（此前挂在死代码 Bhv_BasicMove）。
+    Vector2D target_point;
+    if ( tactical_role == TACTICAL_HOLD_POSITION
+         || tactical_role == TACTICAL_SUPPORT
+         || tactical_role == TACTICAL_COVER )
+    {
+        target_point = FormationCoverage::decidePosition( wm, wm.self().unum() );
+    }
+    else
+    {
+        target_point = home_pos + offset + coord_offset;
+    }
 
     /*--------------------------------------------------------*/
     // 4) Pressing: only when ball in own half, a kickable opponent

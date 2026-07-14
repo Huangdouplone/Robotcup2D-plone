@@ -571,7 +571,7 @@ SamplePlayer::doPreprocess()
     //
     // ball localization error
     //
-    const int count_thr = 5;
+    const int count_thr = 2;
     if ( wm.ball().posCount() > count_thr
          || ( wm.gameMode().type() != GameMode::PlayOn
               && wm.ball().seenPosCount() > count_thr + 10 ) )
@@ -714,7 +714,6 @@ SamplePlayer::doHeardPassReceive()
 
     int self_min = wm.interceptTable()->selfReachCycle();
     int opp_min = wm.interceptTable()->opponentReachCycle();
-    Vector2D intercept_pos = wm.ball().inertiaPoint( self_min );
     Vector2D heard_pos = wm.audioMemory().pass().front().receive_pos_;
 
     // ─── 提取球速信息（PassMessage 同时设置了 ball 和 pass 信息）───
@@ -900,13 +899,13 @@ SamplePlayer::createActionGenerator() const
     // strict check pass
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
-                     ( new ActGen_StrictCheckPass(), 1 ) );
+                     ( new ActGen_StrictCheckPass(), 2 ) );  // 原1→2，允许最多2步
 
     //
     // cross
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
-                     ( new ActGen_Cross(), 1 ) );
+                     ( new ActGen_Cross(), 2 ) );  // 原1→2，允许最多2步
 
     //
     // direct pass
@@ -924,13 +923,13 @@ SamplePlayer::createActionGenerator() const
     // short dribble
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
-                     ( new ActGen_ShortDribble(), 1 ) );
+                     ( new ActGen_ShortDribble(), 2 ) );  // 原1→2，允许最多2步
 
     //
     // self pass (long dribble)
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
-                     ( new ActGen_SelfPass(), 1 ) );
+                     ( new ActGen_SelfPass(), 2 ) );  // 原1→2，允许最多2步
 
     //
     // simple dribble

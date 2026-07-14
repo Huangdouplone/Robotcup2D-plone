@@ -128,8 +128,8 @@ TacticalContext::evaluate( const WorldModel & wm,
     const int opp_min  = wm.interceptTable()->opponentReachCycle();
 
     // ─── 激进度调整的阈值 ───
-    // PRESSER 逼抢距离: 激进度越高，逼抢范围越大 (10~20m)
-    const double press_dist = 15.0 + ( M_aggression - 0.5 ) * 10.0;
+    // PRESSER 逼抢距离: 收紧逼抢范围，防止后卫盲目压上被打直塞 (5~10m)
+    const double press_dist = 5.0 + ( M_aggression - 0.5 ) * 10.0;
 
     // RUNNER 前插条件: 激进度越高，前插越积极
     const double run_x_threshold = 10.0 - ( M_aggression - 0.5 ) * 20.0;
@@ -1279,6 +1279,7 @@ TacticalContext::computeGapFillOffset( const WorldModel & wm,
     for ( int unum = 1; unum <= 11; ++unum )
     {
         if ( unum == self_unum ) continue;
+        if ( unum == 1 ) continue; // 跳过门将，不要补门将的位置
 
         if ( ! isSlotVacant( wm, unum ) ) continue;
 

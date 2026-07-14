@@ -4,7 +4,7 @@
   \file formation_coverage.h
   \brief 阵型覆盖智能分析 —— 去中心化的"何时整型 / 如何配合"决策
 
-  本模块把之前分散在 7 个 role 与 Bhv_BasicMove 中的"站位移微调"
+  本模块把之前分散在 7 个 role（含已删除的 Bhv_BasicMove）中的"站位移微调"
   收敛为一个统一、可共享的智能分析，解决比赛中出现的
   "没有阵型策略的混杂式 / 群体扎堆被对方带跑" 问题。
 
@@ -40,7 +40,7 @@ public:
       \param self_unum 自身号码 (1-11)
       \return 经过"覆盖分析 + 协调 + 间距"后的目标坐标
 
-      调用方（Bhv_BasicMove / 各 role）拿到坐标后照常 Body_GoToPoint 即可。
+      调用方（各 role）拿到坐标后照常 Body_GoToPoint 即可。
       明确带有主动战术任务（追球 / 逼抢 / 终结 / 盯人）的球员，
       本函数不干预，直接返回阵型基点，交由各自 role 逻辑驱动。
     */

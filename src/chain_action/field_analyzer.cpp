@@ -563,11 +563,11 @@ FieldAnalyzer::can_shoot_from( const bool is_self,
                                const AbstractPlayerCont & opponents,
                                const int valid_opponent_threshold )
 {
-    static const double SHOOT_DIST_THR2 = std::pow( 17.0, 2 );
-    //static const double SHOOT_ANGLE_THRESHOLD = 20.0;
+    static const double SHOOT_DIST_THR2 = std::pow( 25.0, 2 );  // 从17米扩大到25米，支持禁区外射门
+    //static const double SHOOT_ANGLE_THRESHOLD = 12.0;
     static const double SHOOT_ANGLE_THRESHOLD = ( is_self
-                                                  ? 20.0
-                                                  : 15.0 );
+                                                  ? 12.0  // 自我射门角度阈值从20度降到12度，增加射门机会
+                                                  : 12.0 ); // 对手射门角度阈值也降到12度
     static const double OPPONENT_DIST_THR2 = std::pow( 20.0, 2 );
 
     if ( ServerParam::i().theirTeamGoalPos().dist2( pos )

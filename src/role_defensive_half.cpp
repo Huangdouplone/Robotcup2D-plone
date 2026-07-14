@@ -37,6 +37,7 @@
 #include "tactical_context.h"
 #include "tactical_helpers.h"
 #include "voronoi_positioning.h"
+#include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
 #include "strategy.h"
 
@@ -374,7 +375,18 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, self_unum, tactical_role );
 
     // ─── Final target ───
-    Vector2D target_point = home_pos + offset + coord_offset;
+    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    Vector2D target_point;
+    if ( tactical_role == TACTICAL_HOLD_POSITION
+         || tactical_role == TACTICAL_SUPPORT
+         || tactical_role == TACTICAL_COVER )
+    {
+        target_point = FormationCoverage::decidePosition( wm, wm.self().unum() );
+    }
+    else
+    {
+        target_point = home_pos + offset + coord_offset;
+    }
 
     /*------------------------------------------------------------------*/
     // 4) Pressing: when ball in opponent half AND ball within 20m

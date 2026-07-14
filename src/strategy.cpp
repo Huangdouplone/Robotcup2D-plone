@@ -127,8 +127,6 @@ Strategy::Strategy()
     // roles
     //
 
-    M_role_factory[RoleSample::name()] = &RoleSample::create;
-
     M_role_factory[RoleGoalie::name()] = &RoleGoalie::create;
     M_role_factory[RoleCenterBack::name()] = &RoleCenterBack::create;
     M_role_factory[RoleSideBack::name()] = &RoleSideBack::create;
