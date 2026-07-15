@@ -22,6 +22,17 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_kick_off.h
+ * 作用：我方获得开球（kick off，中圈开球）时的行为，负责开球主罚与跑位展开。
+ * 所属子系统：行为层（定位球 bhv_set_play*，我方开球分支）。
+ * 关键类/函数：Bhv_SetPlayKickOff（继承自 rcsc::SoccerBehavior）。
+ *   公开接口：execute( agent )。
+ *   私有：doKick() 主罚；doKickWait() 开球前等待；doMove() 跑位。
+ * 关键设计点：比赛/下半场/进球后的开球场景，开球者开球、其余球员展开阵型；
+ *            基于本地 wm 决策。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_SET_PLAY_KICK_OFF_H
@@ -31,7 +42,7 @@
 #include <rcsc/geom/vector_2d.h>
 #include <rcsc/player/soccer_action.h>
 
-// our kick off
+// 我方开球
 
 class Bhv_SetPlayKickOff
     : public rcsc::SoccerBehavior {

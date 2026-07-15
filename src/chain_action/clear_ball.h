@@ -2,7 +2,7 @@
 
 /*!
   \file clear_ball.h
-  \brief clear ball action object Header File.
+  \brief 大脚解围（ClearBall）协同动作对象头文件
 */
 
 /*
@@ -27,6 +27,17 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义具体的"大脚解围"协同动作类 ClearBall，继承自 CooperativeAction，
+ *           描述一次把球大力踢向某目标点以化解危机的请求（动作链中 Clear 类别节点）。
+ *所属子系统：chain_action 动作链决策系统。
+ *关键类：rcsc::ClearBall——构造参数：kicker 解围者号码、target_point 目标点、
+ *           ball_speed 球速、duration_step 动作持续步数、kick_count 踢球次数、
+ *           description 调试描述（默认 0）。
+ *关键设计点：动作信息（解围者、目标点、球速等）均来自本地 WorldModel 感知
+ *           （去中心化，严禁使用全局球/世界模型单例）。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef CLEAR_BALL_H
@@ -36,12 +47,20 @@
 
 namespace rcsc {
 
+//! 具体的"大脚解围"协同动作类（Clear 类别），描述一次解围请求
 class ClearBall
     : public CooperativeAction {
 private:
 
 public:
 
+    //! 构造一次大脚解围动作
+    //! \param kicker 解围者（发起者）号码
+    //! \param target_point 解围目标点
+    //! \param ball_speed 首拍球速
+    //! \param duration_step 动作持续步数
+    //! \param kick_count 踢球次数
+    //! \param description 调试用描述字符串（默认 0）
     ClearBall( const int kicker,
                const Vector2D & target_point,
                const double & ball_speed,

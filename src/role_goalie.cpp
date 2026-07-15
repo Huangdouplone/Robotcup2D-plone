@@ -22,6 +22,21 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：role_goalie.cpp
+ * 作用：实现门将（Goalie）角色的每周期决策逻辑，含独立的"高反应机制"。
+ * 子系统：决策分层中的"角色层"（role_*.cpp/h），隶属于 Plone（基于 HELIOS agent2d）去中心化架构。
+ * 关键函数/结构：
+ *   - execute() —— 入口：可接球则接，可踢则 doKick，否则 doMove。
+ *   - doKick() —— 出球：优先安全短传后卫；落后时情境长传；否则清球解围。
+ *   - doMove() —— 多状态移动：出击拦截 / 追球 / 动态站位（高反应机制决定冲刺力度）。
+ *   - computeGKReflex() / buildGKBoxes() —— 依本地 wm 计算门将反应激进度与冲刺力度，独立于常规体力策略。
+ * 关键设计点：
+ *   - 完全去中心化：仅通过 agent->world() 读取球/对手信息，严禁全知全局单例。
+ *   - 高反应机制绕过 StaminaManager，根据球/对手威胁动态提升冲刺功率。
+ *   - 多状态移动严格钳制在场地与大/小禁区内，避免门将追出场地形成防守空缺。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -204,15 +219,15 @@ RoleGoalie::execute( PlayerAgent * agent )
                                      Size2D( ServerParam::i().penaltyAreaLength() - 1.0,
                                              ServerParam::i().penaltyAreaWidth() - 2.0 ) );
 
-    // ─── Evaluate TacticalContext for GK (GK always HOLD_POSITION, but
-    //      we use aggression factor for distribution strategy) ───
+    // ─── 评估门将的 TacticalContext（门将恒为 HOLD_POSITION，
+    //     但用 aggression 因子指导出球策略）───
     TacticalContext::instance().evaluate( agent->world(),
                                            agent->world().self().unum() );
 
     //////////////////////////////////////////////////////////////
-    // play_on play
+    // play_on 正常比赛状态
 
-    // catchable
+    // 可接球
     if ( agent->world().time().cycle()
          > agent->world().self().catchTime().cycle() + ServerParam::i().catchBanCycle()
          && agent->world().ball().distFromSelf() < ServerParam::i().catchableArea() - 0.05
@@ -247,7 +262,7 @@ RoleGoalie::doKick( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
     const Vector2D ball_pos = wm.ball().pos();
 
-    // ─── TacticalContext-aware distribution ───
+    // ─── 感知 TacticalContext 的出球分配 ───
     const double aggression = TacticalContext::instance().aggressionFactor();
     const int our_score = ( wm.ourSide() == LEFT )
         ? wm.gameMode().scoreLeft() : wm.gameMode().scoreRight();
@@ -260,9 +275,9 @@ RoleGoalie::doKick( PlayerAgent * agent )
                   aggression,
                   goal_diff );
 
-    // ─── Step 1: Try short pass to nearby defender (P0 enhancement) ───
-    //    Look for CB (unum 2-3) or SB (unum 4-5) within 25m,
-    //    no opponent in the passing lane, teammate not under pressure.
+    // ─── 步骤 1：尝试短传给附近后卫（P0 增强）───
+    //    寻找 25m 内的中后卫(unum 2-3)或边后卫(unum 4-5)，
+    //    要求传球线路上无对手、队友未受压。
     const double short_pass_max_dist = 25.0;
     int best_mate = 0;
     double best_mate_score = -1.0;
@@ -271,7 +286,7 @@ RoleGoalie::doKick( PlayerAgent * agent )
     for ( auto & mate : wm.teammates() )
     {
         const int mate_unum = mate.unum();
-        // Only short pass to defenders (CB 2-3, SB 4-5, DM 6)
+        // 仅短传给防守球员（中后卫 2-3、边后卫 4-5、后腰 6）
         if ( mate_unum < 2 || mate_unum > 6 ) continue;
         if ( mate.posCount() > 10 ) continue; // too old position info
 
@@ -313,7 +328,7 @@ RoleGoalie::doKick( PlayerAgent * agent )
         if ( under_pressure ) continue;
         if ( lane_blocked ) continue;
 
-        // Score: prefer closer teammates, prefer CB over SB
+        // 评分：优先更近的队友，中后卫优先于边后卫
         double score = ( 25.0 - dist ) / 25.0;
         if ( mate_unum <= 3 ) score *= 1.2; // CB bonus
         if ( mate_unum == 6 ) score *= 0.9;  // DM slight penalty (riskier)
@@ -326,7 +341,7 @@ RoleGoalie::doKick( PlayerAgent * agent )
         }
     }
 
-    // Try short pass if found and short pass probability check passes
+    // 若找到合适队友且短传概率检查通过，则执行短传
     if ( best_mate > 0
          && best_mate_score > 0.3 )
     {
@@ -341,11 +356,11 @@ RoleGoalie::doKick( PlayerAgent * agent )
         return;
     }
 
-    // ─── Step 2: Situational clearance ───
-    //    Losing → aggressive long pass; Leading → safe clearance
+    // ─── 步骤 2：情境化解围 ───
+    //    落后 → 积极长传前场；领先 → 稳妥清球
     if ( aggression > 0.6 )
     {
-        // High aggression (losing): try a longer kick toward forwards
+        // 高侵略性（落后时）：尝试更长的踢球送向前场
         Vector2D target_point;
         double pass_speed = 0.0;
         if ( Body_Pass::get_best_pass( wm, &target_point, &pass_speed, NULL )
@@ -361,7 +376,7 @@ RoleGoalie::doKick( PlayerAgent * agent )
         }
     }
 
-    // ─── Step 3: Default — clear the ball ───
+    // ─── 步骤 3：默认——清球 ───
     Body_ClearBall().execute( agent );
     agent->setNeckAction( new Neck_ScanField() );
 }

@@ -2,7 +2,7 @@
 
 /*!
   \file field_analyzer.h
-  \brief miscellaneous field analysis class Header File
+  \brief 球场分析工具类头文件
 */
 
 /*
@@ -25,6 +25,12 @@
   the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
 
  *EndCopyright:
+ */
+
+/*
+ * 文件：field_analyzer.h
+ * 作用：定义 FieldAnalyzer 类，该类是链动作系统的核心分析组件。负责计算 Voronoi 图
+ * （用于分析球员覆盖区域）、预测球的位置、评估射门可行性以及计算传球计数等功能。
  */
 
 /////////////////////////////////////////////////////////////////////

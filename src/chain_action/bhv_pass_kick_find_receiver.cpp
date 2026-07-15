@@ -27,6 +27,21 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_pass_kick_find_receiver.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的具体行为入口（传球执行）
+ * 作用：实现 Bhv_PassKickFindReceiver，把动作链中"传球(Pass)"决策落地为实际动作。
+ *       它先确认传球目标接球者可见/可传，必要时先转身或停球以便看清接球者，再
+ *       执行传球踢球，并在踢球前后通过通信(doSayPass)提前通知接球者，降低被截概率。
+ * 关键类：
+ *   - Bhv_PassKickFindReceiver：传球执行行为体
+ *   - IntentionPassKickFindReceiver：传球"看清接球者"意图（SoccerIntention）
+ * 关键设计点：
+ *   - 去中心化：所有判断基于本地 wm；接球者信息来自 wm.ourPlayer()。
+ *   - 若接球者不在视野内，先停球/护球并转身面向接球者（注册意图），看清后再传。
+ *   - 提前发送 PassMessage 通信，使接球者提前 1 周期准备移动（FM 改编强调）。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -70,6 +85,7 @@
 using namespace rcsc;
 
 
+// 传球"看清接球者"意图：在若干周期内转身/转颈面向接球者，直到看清接球者为止。
 class IntentionPassKickFindReceiver
     : public SoccerIntention {
 private:
@@ -96,7 +112,10 @@ private:
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：判断"看清接球者"意图是否结束。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示意图结束（达到步数上限、不可踢球、接球者无效/是自己/已被看见、
+ *       出现可踢球对手、对手 1 步内可达、或下一步将失球）。
  */
 bool
 IntentionPassKickFindReceiver::finished( const PlayerAgent * agent )
@@ -117,7 +136,7 @@ IntentionPassKickFindReceiver::finished( const PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     //
-    // check kickable
+    // 检查是否仍可控球（可踢球）
     //
 
     if ( ! wm.self().isKickable() )
@@ -128,7 +147,7 @@ IntentionPassKickFindReceiver::finished( const PlayerAgent * agent )
     }
 
     //
-    // check receiver
+    // 检查接球者是否有效且需要观察
     //
 
     const AbstractPlayerObject * receiver = wm.ourPlayer( M_receiver_unum );
@@ -155,7 +174,7 @@ IntentionPassKickFindReceiver::finished( const PlayerAgent * agent )
     }
 
     //
-    // check opponent
+    // 检查附近是否存在可踢球对手
     //
 
     if ( wm.existKickableOpponent() )
@@ -173,7 +192,7 @@ IntentionPassKickFindReceiver::finished( const PlayerAgent * agent )
     }
 
     //
-    // check next kickable
+    // 检查"下一步"是否仍可踢球（转身会否导致失球）
     //
 
     double kickable2 = std::pow( wm.self().playerType().kickableArea()
@@ -186,7 +205,7 @@ IntentionPassKickFindReceiver::finished( const PlayerAgent * agent )
 
     if ( self_next.dist2( ball_next ) > kickable2 )
     {
-        // unkickable if turn is performed.
+        // 若执行转身，则下一步将不可踢球（失去对球的控制）
         dlog.addText( Logger::TEAM,
                       __FILE__": (finished) unkickable at next cycle" );
         return true;
@@ -198,7 +217,8 @@ IntentionPassKickFindReceiver::finished( const PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：用外部传入的动作链图构造 Bhv_PassKickFindReceiver。
+ * 参数：chain_graph - 已计算好的动作链图（持有引用，用于取第一步传球动作与接球者）。
  */
 Bhv_PassKickFindReceiver::Bhv_PassKickFindReceiver( const ActionChainGraph & chain_graph )
     : M_chain_graph( chain_graph )
@@ -208,7 +228,10 @@ Bhv_PassKickFindReceiver::Bhv_PassKickFindReceiver( const ActionChainGraph & cha
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：执行一次"看清接球者"意图：计算一个介于接球者与接球点之间的注视点，
+ *       使接球者落在视野内，并转身、转颈面向该点。
+ * 参数：agent - 球员智能体
+ * 返回：true（持续生效）。
  */
 bool
 IntentionPassKickFindReceiver::execute( PlayerAgent * agent )
@@ -267,7 +290,14 @@ IntentionPassKickFindReceiver::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：执行传球行为。先校验第一步动作确为传球且接球者有效，再根据接球者是否
+ *       在视野内，决定是直接传球、护球等待、还是先转身看清接球者再传。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示已处理（无论最终是否踢球）；false 表示不可踢球或动作非传球。
+ * 关键步骤：
+ *   1) 校验可踢球、动作类别为 Pass、接球者有效且非自己。
+ *   2) 非 PlayOn 直接踢球；一步踢且接球者近期可见则直接踢。
+ *   3) 否则先 doCheckReceiver 尝试看清接球者（转身/停球），或护球等待，最后 doPassKick。
  */
 bool
 Bhv_PassKickFindReceiver::execute( PlayerAgent * agent )
@@ -285,7 +315,7 @@ Bhv_PassKickFindReceiver::execute( PlayerAgent * agent )
     }
 
     //
-    // validate the pass
+    // 校验动作确为一次传球
     //
     const CooperativeAction & pass = M_chain_graph.getFirstAction();
 
@@ -333,7 +363,7 @@ Bhv_PassKickFindReceiver::execute( PlayerAgent * agent )
     }
 
     //
-    // estimate kick step
+    // 估算所需踢球步数（kick step）
     //
     int kick_step = pass.kickCount(); //kickStep( wm, pass );
 
@@ -348,7 +378,7 @@ Bhv_PassKickFindReceiver::execute( PlayerAgent * agent )
     }
 
     //
-    // trying to turn body and/or neck to the pass receiver
+    // 尝试把身体/颈部转向传球接球者（以便看清）
     //
 
     if ( doCheckReceiver( agent, pass ) )
@@ -381,7 +411,7 @@ Bhv_PassKickFindReceiver::execute( PlayerAgent * agent )
     }
 
     //
-    // pass kick
+    // 执行传球踢球
     //
 
     doPassKick( agent, pass );
@@ -391,7 +421,12 @@ Bhv_PassKickFindReceiver::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：实际执行传球踢球动作。
+ * 参数：
+ *   agent - 球员智能体
+ *   pass  - 传球协作动作（含目标点、首球速、踢球步数）
+ * 关键步骤：先发送传球通信通知接球者；再根据是否一步踢/是否在 PlayOn，选用
+ *           一步踢(Body_KickOneStep)或智能踢(Body_SmartKick)，并安排颈部转向接球者。
  */
 bool
 Bhv_PassKickFindReceiver::doPassKick( PlayerAgent * agent,
@@ -432,7 +467,11 @@ Bhv_PassKickFindReceiver::doPassKick( PlayerAgent * agent,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：根据可用踢球力估算完成该传球所需的踢球步数（1/2/3 步）。
+ * 参数：
+ *   wm   - 本地世界模型
+ *   pass - 传球协作动作
+ * 返回：1（可达最大速度）、3（球速>2.5 的魔法数字）或 2。
  */
 int
 Bhv_PassKickFindReceiver::kickStep( const WorldModel & wm,
@@ -462,7 +501,14 @@ Bhv_PassKickFindReceiver::kickStep( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：检查是否需要先转身/停球才能看清接球者；若需要则执行相应动作并返回 true。
+ * 参数：
+ *   agent - 球员智能体
+ *   pass  - 传球协作动作
+ * 返回：true 表示已执行"看清接球者"的前置动作（转身/停球/护球），本周期暂不传球；
+ *       false 表示接球者已在视野内，可直接传球。
+ * 关键步骤：若附近有对手则直接返回；计算颈部可见角度范围，若接球者超出范围则
+ *           停球(doKeepBall/Body_StopBall)或转身面向接球者(doTurnBodyNeckToReceiver)。
  */
 bool
 Bhv_PassKickFindReceiver::doCheckReceiver( PlayerAgent * agent,
@@ -495,7 +541,7 @@ Bhv_PassKickFindReceiver::doCheckReceiver( PlayerAgent * agent,
     }
 
     //
-    // set view mode
+    // 设置视野模式（同步视角以便看清接球者）
     //
     agent->setViewAction( new View_Synch() );
 
@@ -504,7 +550,7 @@ Bhv_PassKickFindReceiver::doCheckReceiver( PlayerAgent * agent,
     const double view_max = ServerParam::i().maxNeckAngle() + next_view_half_width - 10.0;
 
     //
-    // check if turn_neck is necessary or not
+    // 判断是否需要转身（接球者是否在当前视野/颈部可转动范围外）
     //
     const Vector2D next_self_pos = wm.self().pos() + wm.self().vel();
     const Vector2D player_pos = receiver->pos() + receiver->vel();
@@ -516,7 +562,7 @@ Bhv_PassKickFindReceiver::doCheckReceiver( PlayerAgent * agent,
          || view_max < angle_diff )
     {
         //
-        // need turn
+        // 需要转身才能面向接球者
         //
 
         dlog.addText( Logger::TEAM,
@@ -525,12 +571,12 @@ Bhv_PassKickFindReceiver::doCheckReceiver( PlayerAgent * agent,
                       angle_diff, view_min, view_max );
 
         //
-        // TODO: check turn moment?
+        // TODO: 是否还需检查转身力矩(turn moment)？
         //
 
 
         //
-        // stop the ball
+        // 停球（若下一步将失去对球的控制）
         //
 
         const double next_ball_dist = next_self_pos.dist( wm.ball().pos() + wm.ball().vel() );
@@ -568,7 +614,7 @@ Bhv_PassKickFindReceiver::doCheckReceiver( PlayerAgent * agent,
         }
 
         //
-        // turn to receiver
+        // 转身面向接球者
         //
 
         doTurnBodyNeckToReceiver( agent, pass );
@@ -576,7 +622,7 @@ Bhv_PassKickFindReceiver::doCheckReceiver( PlayerAgent * agent,
     }
 
     //
-    // can see the receiver without turn
+    // 无需转身即可看见接球者
     //
     dlog.addText( Logger::TEAM,
                   __FILE__": (doCheckReceiver) can see receiver[%d](%.2f %.2f)"
@@ -602,7 +648,12 @@ Bhv_PassKickFindReceiver::doCheckReceiver( PlayerAgent * agent,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：在等待看清接球者期间"护住球"：计算一个安全的出球速度把球轻拨到身前，
+ *       并注册 IntentionPassKickFindReceiver 意图在后续周期继续面向接球者。
+ * 参数：
+ *   agent - 球员智能体
+ *   pass  - 传球协作动作
+ * 返回：true 表示已执行护球踢；false 表示无可行出球方向或功率超限。
  */
 bool
 Bhv_PassKickFindReceiver::doKeepBall( rcsc::PlayerAgent * agent,
@@ -619,7 +670,7 @@ Bhv_PassKickFindReceiver::doKeepBall( rcsc::PlayerAgent * agent,
     }
 
     //
-    // perform first kick
+    // 执行第一次护球踢（把球轻拨到前方）
     //
 
     Vector2D kick_accel = ball_vel - agent->world().ball().vel();
@@ -651,7 +702,7 @@ Bhv_PassKickFindReceiver::doKeepBall( rcsc::PlayerAgent * agent,
     agent->setNeckAction( new Neck_TurnToReceiver( M_chain_graph ) );
 
     //
-    // set turn intention
+    // 注册"看清接球者"意图（后续周期继续面向接球者）
     //
 
     dlog.addText( Logger::TEAM,
@@ -664,7 +715,10 @@ Bhv_PassKickFindReceiver::doKeepBall( rcsc::PlayerAgent * agent,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：为"护球等待传球"计算安全的出球速度方向（与 Bhv_ChainAction::getKeepBallVel
+ *       类似）：在 12 个角度上枚举保持点，选取能最大化对手到达步数的出球方向。
+ * 参数：wm - 本地世界模型
+ * 返回：最佳出球速度向量（无效则表示无可行解）。
  */
 rcsc::Vector2D
 Bhv_PassKickFindReceiver::getKeepBallVel( const rcsc::WorldModel & wm )
@@ -700,7 +754,7 @@ Bhv_PassKickFindReceiver::getKeepBallVel( const rcsc::WorldModel & wm )
         + wm.self().vel() * ptype.playerDecay();
 
     //
-    // create keep target point
+    // 生成"护球保持点"候选（围绕自身前方一圈）
     //
 
     Vector2D best_ball_vel = Vector2D::INVALIDATED;
@@ -757,7 +811,7 @@ Bhv_PassKickFindReceiver::getKeepBallVel( const rcsc::WorldModel & wm )
 #endif
 
         //
-        // check opponent
+        // 检查对手能否很快到达该保持点
         //
 
         int min_step = 1000;
@@ -823,7 +877,15 @@ Bhv_PassKickFindReceiver::getKeepBallVel( const rcsc::WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：在必须转身才能看清接球者时，枚举若干候选身体朝向点，选一个既能转身到位、
+ *       又能通过颈部看到接球者的最优朝向，然后转身并通知传球。
+ * 参数：
+ *   agent - 球员智能体
+ *   pass  - 传球协作动作
+ * 返回：true 表示已执行转身动作。
+ * 关键步骤：在"固定 x 线"与"固定 y 线"上生成候选身体点；逐个检查在该朝向下
+ *           接球者是否落在视野/颈部可转动范围内且转身力矩足够；选最优者转身，
+ *           找不到则用传球目标点兜底。
  */
 bool
 Bhv_PassKickFindReceiver::doTurnBodyNeckToReceiver( PlayerAgent * agent,
@@ -839,7 +901,7 @@ Bhv_PassKickFindReceiver::doTurnBodyNeckToReceiver( PlayerAgent * agent,
     const double view_max = SP.maxNeckAngle() + next_view_half_width - 10.0;
 
     //
-    // create candidate body target points
+    // 生成候选身体朝向点（在场地两侧边界附近采样）
     //
 
     std::vector< Vector2D > body_points;
@@ -873,7 +935,7 @@ Bhv_PassKickFindReceiver::doTurnBodyNeckToReceiver( PlayerAgent * agent,
     }
 
     //
-    // evaluate candidate points
+    // 评估候选身体点（是否能转身到位且看清接球者）
     //
 
     const double max_turn
@@ -942,7 +1004,7 @@ Bhv_PassKickFindReceiver::doTurnBodyNeckToReceiver( PlayerAgent * agent,
     }
 
     //
-    // perform the action
+    // 执行转身动作（并通知传球、转颈面向接球者）
     //
     agent->debugClient().addMessage( "PassKickFind:Turn" );
     agent->debugClient().setTarget( receiver->unum() );
@@ -965,7 +1027,12 @@ Bhv_PassKickFindReceiver::doTurnBodyNeckToReceiver( PlayerAgent * agent,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：向接球者发送传球通信（PassMessage），提前告知传球目标点与球速，使接球者
+ *       能提前准备移动、降低被截概率。
+ * 参数：
+ *   agent - 球员智能体
+ *   pass  - 传球协作动作
+ * 说明：若球尚未踢出（queuedNextBallVel 极小），则根据传球参数预计算球速填入消息。
  */
 void
 Bhv_PassKickFindReceiver::doSayPass( PlayerAgent * agent,

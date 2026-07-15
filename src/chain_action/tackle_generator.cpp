@@ -27,6 +27,27 @@
  *EndCopyright:
  */
 
+// 文件说明（中文注释，仅用于帮助阅读，未改动任何代码逻辑）
+// 文件名：tackle_generator.cpp
+// 所属子系统：chain_action（动作链决策系统）—— 候选动作生成器
+// 功能概述：
+//   实现 TackleGenerator（抢断/犯规候选生成器）。当本机无法直接踢球但
+//   抢断/犯规概率不为零时，枚举多个抢断方向并计算"把球挡向何处最安全/
+//   最有利"，生成最佳抢断（解围）结果。
+// 关键类/数据结构：
+//   - TackleGenerator：单例（instance()），生成最佳抢断结果；
+//   - TackleResult：单个抢断候选（方向、球速、得分）；
+//   - DeflectingEvaluator（匿名命名空间内）：评估把球挡向某方向的价值
+//     （偏向把球挡离本方球门、避免乌龙）。
+// 关键设计点：
+//   - 数据来源：完全基于本地 WorldModel(wm)，不使用任何全知单例；
+//     对手信息来自 wm.theirPlayers()（本机视角看到的对方球员）。
+//   - 枚举策略：在 [minMoment, maxMoment] 范围内均分 40 份方向（ANGLE_DIVS），
+//     对每个方向计算抢断后的球速并打分，取最高分作为 M_best_result。
+//   - 评分：优先射向对方球门、避免打进本方球门、并尽量让对手难以先一步触球。
+// 依赖：field_analyzer.h（FieldAnalyzer 各类周期估计）、rcsc 的
+//       server_param / geom 等。
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -66,7 +87,11 @@ static const double not_shoot_ball_eval = 10000;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 把球挡向某方向的价值评估器（中文注释）
+  对某个抢断结果(result)计算其"把球挡向该方向"的价值：
+    - 若球不朝本方球门移动，则加巨额惩罚（not_shoot_ball_eval）；
+    - 若球朝本方球门飞，按出界/进门情况给予正/负评分，并尽量把球导向边线。
+  返回：评估值（越大越倾向于把球挡向该方向）。
  */
 struct DeflectingEvaluator {
 
@@ -131,7 +156,8 @@ struct DeflectingEvaluator {
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief TackleResult 默认构造函数（中文注释）
+  调用 clear() 将各成员初始化为默认值（得分为负无穷）。
  */
 TackleGenerator::TackleResult::TackleResult()
 {
@@ -140,7 +166,9 @@ TackleGenerator::TackleResult::TackleResult()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief TackleResult 带参构造函数（中文注释）
+  用给定抢断方向(angle)与抢断后球速(vel)初始化，并派生出球速大小、
+  球运动方向等成员，初始得分设为 0。
  */
 TackleGenerator::TackleResult::TackleResult( const rcsc::AngleDeg & angle,
                                              const rcsc::Vector2D & vel )
@@ -155,7 +183,8 @@ TackleGenerator::TackleResult::TackleResult( const rcsc::AngleDeg & angle,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 重置 TackleResult（中文注释）
+  将方向、球速、得分等成员清零（得分置为负无穷，表示尚未评估）。
  */
 void
 TackleGenerator::TackleResult::clear()
@@ -169,7 +198,8 @@ TackleGenerator::TackleResult::clear()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief TackleGenerator 构造函数（中文注释）
+  为候选容器预留容量并调用 clear() 完成初始化。
  */
 TackleGenerator::TackleGenerator()
 {
@@ -179,7 +209,8 @@ TackleGenerator::TackleGenerator()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 获取单例（中文注释）
+  返回进程内唯一的 TackleGenerator 实例（函数内静态变量）。
  */
 TackleGenerator &
 TackleGenerator::instance()
@@ -190,7 +221,8 @@ TackleGenerator::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 清空（中文注释）
+  重置最佳抢断结果与所有候选列表，供每次重新生成前调用。
  */
 void
 TackleGenerator::clear()
@@ -201,7 +233,13 @@ TackleGenerator::clear()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 生成抢断候选（中文注释）
+  功能：根据当前本地 WorldModel(wm) 生成最佳抢断（解围）结果。
+  参数：wm —— 本地世界模型（数据来源，去中心化架构，不使用全知单例）。
+  关键步骤：
+    1) 同一周期内已生成过则直接返回；
+    2) 若本机可踢球、抢断/犯规概率极低、时间暂停或非比赛进行态，则跳过；
+    3) 调用 calculate() 枚举各方向并计算最佳结果。
  */
 void
 TackleGenerator::generate( const WorldModel & wm )
@@ -265,7 +303,11 @@ TackleGenerator::generate( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 计算各抢断方向的候选与评分（中文注释）
+  功能：在 [minMoment, maxMoment] 范围内均分 40 份方向，对每个方向计算抢断后
+        的球速（考虑抢断效率、是否需额外把球导向本方球门方向），生成候选；
+        随后对每个候选调用 evaluate() 打分并保留最高分作为 M_best_result。
+  参数：wm —— 本地世界模型。
  */
 void
 TackleGenerator::calculate( const WorldModel & wm )

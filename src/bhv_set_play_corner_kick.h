@@ -22,6 +22,17 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_corner_kick.h
+ * 作用：我方获得角球（corner kick）时的行为，负责角球主罚与队友跑位协调。
+ * 所属子系统：行为层（定位球 bhv_set_play*，我方角球分支）。
+ * 关键类/函数：Bhv_SetPlayCornerKick（继承自 rcsc::SoccerBehavior）。
+ *   公开接口：execute( agent )。
+ *   私有：doKick() 主罚角球；doKickWait() 开球前等待；doMove() 跑位。
+ * 关键设计点：我方角球时，开球者执行踢球、其余球员按战术跑位；决策基于
+ *            本地 wm 与 Strategy 提供的信息。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_SET_PLAY_CORNER_KICK_H

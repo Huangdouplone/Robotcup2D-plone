@@ -22,6 +22,11 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：role_center_forward.cpp
+ * 作用：实现中锋（CenterForward）战术角色的每周期决策逻辑。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -32,6 +37,7 @@
 
 #include "fm_params.h"
 #include "tactical_context.h"
+#include "tactical_helpers.h"
 #include "voronoi_positioning.h"
 #include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
@@ -147,10 +153,10 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     const int pos_cat = fm::POS_CF;
 
     // === 战术角色评估 ===
-    const TacticalRole tactical = TacticalContext::instance().evaluate(
+    const TacticalRole tactical_role = TacticalContext::instance().evaluate(
         wm, wm.self().unum() );
     agent->debugClient().addMessage( "CF_%s",
-        TacticalContext::roleName( tactical ) );
+        TacticalContext::roleName( tactical_role ) );
 
     // =========================================================
     // 1. Tackle with FM-derived probability (0.49 for CF)
@@ -167,7 +173,23 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     // =========================================================
     const int self_min = wm.interceptTable()->selfReachCycle();
 
-    if ( self_min <= 3 && wm.ball().pos().x < -25.0 )
+    // === BALL_CHASER: aggressive intercept ===
+    if ( tactical_role == TACTICAL_BALL_CHASER
+         && ! wm.existKickableTeammate()
+         && self_min <= 4
+         && self_min <= wm.interceptTable()->teammateReachCycle() )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) BALL_CHASER intercept self_min=%d",
+                      self_min );
+        agent->debugClient().addMessage( "CF_ChaseInt" );
+        Body_Intercept().execute( agent );
+        agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
+        return;
+    }
+
+    if ( self_min <= 3 && wm.ball().pos().x < 5.0
+         && ! wm.existKickableTeammate() )
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": (doMove) intercept self_min=%d ball.x=%.1f",
@@ -184,6 +206,7 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     // =========================================================
     const double ball_x = wm.ball().pos().x;
     const double ball_y = wm.ball().pos().y;
+    const Vector2D ball_pos = wm.ball().pos(); // 添加球位置向量定义
     const Vector2D home_pos = Strategy::i().getPosition( wm.self().unum() );
 
     // --- X coordinate: strongly anchored to formation, ball provides minor tracking ---
@@ -210,8 +233,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
 
     // ─── Offset from formation ───
     Vector2D offset = base_target - home_pos;
-    double max_offset_x = TacticalContext::getRoleMaxOffsetX( tactical );
-    double max_offset_y = TacticalContext::getRoleMaxOffsetY( tactical );
+    double max_offset_x = TacticalContext::getRoleMaxOffsetX( tactical_role );
+    double max_offset_y = TacticalContext::getRoleMaxOffsetY( tactical_role );
 
     int role_duration = TacticalContext::instance().getRoleDuration( wm.self().unum() );
     double spring_decay = 1.0;
@@ -222,7 +245,7 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     // =========================================================
     // 3.5 Tactical role: RUNNER / FINISH / SUPPORT (offset model)
     // =========================================================
-    if ( tactical == TACTICAL_RUNNER )
+    if ( tactical_role == TACTICAL_RUNNER )
     {
         double run_x = wm.offsideLineX() - 2.0;
         if ( run_x > 50.0 ) run_x = 50.0;
@@ -256,7 +279,7 @@ RoleCenterForward::doMove( PlayerAgent * agent )
         agent->setNeckAction( new Neck_TurnToBall() );
         return;
     }
-    else if ( tactical == TACTICAL_FINISH )
+    else if ( tactical_role == TACTICAL_FINISH )
     {
         Vector2D finish_target( 42.0, target_y * 0.5 );
         offset = finish_target - home_pos;
@@ -288,7 +311,7 @@ RoleCenterForward::doMove( PlayerAgent * agent )
         agent->setNeckAction( new Neck_TurnToBall() );
         return;
     }
-    else if ( tactical == TACTICAL_SUPPORT )
+    else if ( tactical_role == TACTICAL_SUPPORT )
     {
         Vector2D support_target( wm.ball().pos().x - 8.0,
                                  target_y * 0.8 );
@@ -322,6 +345,63 @@ RoleCenterForward::doMove( PlayerAgent * agent )
         agent->setNeckAction( new Neck_TurnToBallOrScan() );
         return;
     }
+    else if ( tactical_role == TACTICAL_BALL_CHASER )
+    {
+        if ( wm.existKickableOpponent() )
+        {
+            const Vector2D our_goal( -52.5, 0.0 );
+            Vector2D ball_to_goal = our_goal - ball_pos;
+            double bg_dist = ball_to_goal.r();
+            if ( bg_dist < 0.1 ) bg_dist = 0.1;
+            Vector2D chase_pos = ball_pos + ( ball_to_goal / bg_dist ) * 1.5;
+            offset = chase_pos - home_pos;
+        }
+        else
+        {
+            offset = ball_pos - home_pos;
+        }
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) BALL_CHASER offset=(%.1f,%.1f)",
+                      offset.x, offset.y );
+        agent->debugClient().addMessage( "CF_Chase" );
+    }
+    else if ( tactical_role == TACTICAL_PRESSER )
+    {
+        // 前场反抢：直接向球冲刺
+        Vector2D press_target = ball_pos;
+        if ( wm.existKickableOpponent() )
+        {
+            const Vector2D our_goal( -52.5, 0.0 );
+            Vector2D ball_to_goal = our_goal - ball_pos;
+            double bg_dist = ball_to_goal.r();
+            if ( bg_dist < 0.1 ) bg_dist = 0.1;
+            press_target = ball_pos + ( ball_to_goal / bg_dist ) * 1.5;
+        }
+        offset = press_target - home_pos;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) PRESSER offset=(%.1f,%.1f)",
+                      offset.x, offset.y );
+        agent->debugClient().addMessage( "CF_Press" );
+    }
+    else if ( tactical_role == TACTICAL_COVER )
+    {
+        // CF COVER：回撤到球后方约 5m，准备争抢第二点
+        // X 取球后方 5m，但不退过本方半场太深
+        double cover_x = ball_pos.x - 5.0;
+        if ( cover_x < -10.0 ) cover_x = -10.0;
+        if ( cover_x > 35.0 )  cover_x = 35.0;
+        // Y 向中路靠拢（CF 本就居中），略微跟随球
+        double cover_y = ball_pos.y * 0.3;
+        if ( cover_y < -12.0 ) cover_y = -12.0;
+        if ( cover_y >  12.0 ) cover_y =  12.0;
+        Vector2D cover_target( cover_x, cover_y );
+        offset = cover_target - home_pos;
+
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) COVER offset=(%.1f,%.1f)",
+                      offset.x, offset.y );
+        agent->debugClient().addMessage( "CF_Cover" );
+    }
 
     // ─── Clamp + Voronoi + Coordination ───
     if ( offset.x >  max_offset_x ) offset.x =  max_offset_x;
@@ -330,24 +410,29 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
     // ─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
-    if ( tactical == TACTICAL_HOLD_POSITION
-         || tactical == TACTICAL_SUPPORT
-         || tactical == TACTICAL_COVER )
+    if ( tactical_role == TACTICAL_HOLD_POSITION
+         || tactical_role == TACTICAL_SUPPORT
+         || tactical_role == TACTICAL_COVER )
     {
         Vector2D voronoi_pos = VoronoiPositioning::computeOptimalPosition(
             wm, wm.self().unum(), home_pos + offset );
         offset = voronoi_pos - home_pos;
     }
 
-    offset *= spring_decay;
+    // 但对 BALL_CHASER / PRESSER 不衰减——追球偏移必须保持
+    if ( tactical_role != TACTICAL_BALL_CHASER
+         && tactical_role != TACTICAL_PRESSER )
+    {
+        offset *= spring_decay;
+    }
 
-    Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, wm.self().unum(), tactical );
+    Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, wm.self().unum(), tactical_role );
 
     // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
     Vector2D target;
-    if ( tactical == TACTICAL_HOLD_POSITION
-         || tactical == TACTICAL_SUPPORT
-         || tactical == TACTICAL_COVER )
+    if ( tactical_role == TACTICAL_HOLD_POSITION
+         || tactical_role == TACTICAL_SUPPORT
+         || tactical_role == TACTICAL_COVER )
     {
         target = FormationCoverage::decidePosition( wm, wm.self().unum() );
     }
@@ -408,7 +493,7 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     // =========================================================
     if ( ! counter_attack )
     {
-        const double dash_power = Strategy::get_normal_dash_power( wm, tactical );
+        const double dash_power = Strategy::get_normal_dash_power( wm, tactical_role );
 
         dlog.addText( Logger::TEAM,
                       __FILE__": (doMove) target=(%.1f, %.1f) dash_power=%.1f",

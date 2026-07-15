@@ -27,6 +27,12 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_strict_check_shoot.h
+ * 作用：定义严格检查射门行为类 Bhv_StrictCheckShoot，该类使用 ShootGenerator
+ * 来生成并执行严格检查后的射门动作。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_STRICT_CHECK_SHOOT_H

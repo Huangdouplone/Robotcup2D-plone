@@ -2,7 +2,7 @@
 
 /*!
   \file action_chain_holder.h
-  \brief holder of calculated chain action Header File
+  \brief 已计算动作链（chain action）的持有者头文件
 */
 
 /*
@@ -27,6 +27,23 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义 ActionChainHolder，作为"已计算出的动作链"的持有者（单例），在决策
+ *           周期中构建 ActionChainGraph、计算最优动作链，并向各行为（如 Bhv_ChainAction）
+ *           提供结果图。
+ *所属子系统：chain_action 动作链决策系统（结果持有 / 装配层）。
+ *关键类：ActionChainHolder——单例，提供 instance()/i()；持有 M_graph（动作链图）、
+ *           M_evaluator（评价器）、M_generator（动作生成器）；对外提供 set*、field*、update、
+ *           graph 等接口。
+ *关键设计点：
+ *  - 本队采用去中心化架构（严禁 Ball::i()/WorldModel::i() 等全知全局单例），但
+ *    ActionChainHolder::i() 属于"允许的单例"：它仅在本机内共享由本地 wm 计算出的动作链
+ *    结果，不持有任何全知全局世界状态。
+ *  - update(wm) 以本地 WorldModel 更新：在构造 ActionChainGraph 前填充其静态角色表
+ *    （S_teammate_roles 等），并触发链搜索计算。
+ *  - 调用方（如 Bhv_ChainAction）通过 graph() 取得结果图，只读访问最优动作链。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef ACTION_CHAIN_HOLDER_H
@@ -43,44 +60,52 @@ class WorldModel;
 class ActionChainHolder {
 
 private:
-    ActionChainGraph::Ptr M_graph;
-    FieldEvaluator::ConstPtr M_evaluator;
-    ActionGenerator::ConstPtr M_generator;
+    ActionChainGraph::Ptr M_graph; //!< 已计算的动作链图
+    FieldEvaluator::ConstPtr M_evaluator; //!< 状态评价器
+    ActionGenerator::ConstPtr M_generator; //!< 动作-状态生成器
 
 private:
     /*!
-      \brief private constructor to inhibit instantiation expect singleton
+      \brief 私有构造函数，禁止除单例外的实例化
      */
     ActionChainHolder();
 
     /*!
-      \brief private constructor to inhibit instantiation expect singleton
+      \brief 私有拷贝构造函数，禁止拷贝
      */
     ActionChainHolder( const ActionChainHolder & );
 
     /*!
-      \brief private operator=
+      \brief 私有赋值运算符，禁止赋值
      */
     const ActionChainHolder & operator=( const ActionChainHolder & );
 
 public:
+    //! 获取单例（可修改）引用
     static
     ActionChainHolder & instance();
 
+    //! 获取单例（只读）引用（本队允许的少数单例之一）
     static
     const
     ActionChainHolder & i();
 
 
 public:
+    //! 设置状态评价器
     void setFieldEvaluator( const FieldEvaluator::ConstPtr & evaluator );
+    //! 设置动作-状态生成器
     void setActionGenerator( const ActionGenerator::ConstPtr & generator );
 
+    //! 获取当前评价器
     FieldEvaluator::ConstPtr fieldEvaluator() const;
+    //! 获取当前动作生成器
     ActionGenerator::ConstPtr actionGenerator() const;
 
+    //! 用本地 WorldModel（wm）更新：填充角色表并触发链搜索计算
     void update( const rcsc::WorldModel & wm );
 
+    //! 获取已计算的动作链图（只读）
     const ActionChainGraph & graph() const;
 };
 

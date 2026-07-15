@@ -341,65 +341,53 @@ TacticalContext::evaluate( const WorldModel & wm,
     // ============================================================
     else
     {
-        // ─── 空球检测：球周围无球员 → 最近者抢先追球 ───
-        if ( isBallFree( wm ) )
+        // No teammate has kickable ball -> closest player chases
+        const Vector2D & bp = wm.ball().pos();
+        double our_min_dist = 100000.0;
+        int our_closest = 0;
+
+        // Check self
         {
-            // Find our closest field player to ball (always positive, always our team)
-            const Vector2D & bp = wm.ball().pos();
-            double our_min_dist = 100000.0;
-            int our_closest = 0;
+            double d = wm.self().pos().dist( bp );
+            if ( d < our_min_dist )
+            {
+                our_min_dist = d;
+                our_closest = self_unum;
+            }
+        }
+        // Check teammates
+        const PlayerCont & mates = wm.teammates();
+        for ( PlayerCont::const_iterator it = mates.begin(); it != mates.end(); ++it )
+        {
+            if ( it->unum() == 1 ) continue; // skip goalie
+            if ( it->posCount() > 10 ) continue;
+            double d = it->pos().dist( bp );
+            if ( d < our_min_dist )
+            {
+                our_min_dist = d;
+                our_closest = it->unum();
+            }
+        }
 
-            // Check self
-            {
-                double d = wm.self().pos().dist( bp );
-                if ( d < our_min_dist )
-                {
-                    our_min_dist = d;
-                    our_closest = self_unum;
-                }
-            }
-            // Check teammates
-            const PlayerCont & mates = wm.teammates();
-            for ( PlayerCont::const_iterator it = mates.begin(); it != mates.end(); ++it )
-            {
-                if ( it->unum() == 1 ) continue; // skip goalie
-                if ( it->posCount() > 10 ) continue;
-                double d = it->pos().dist( bp );
-                if ( d < our_min_dist )
-                {
-                    our_min_dist = d;
-                    our_closest = it->unum();
-                }
-            }
-
-            if ( our_closest == self_unum )
-            {
-                dlog.addText( Logger::TEAM,
-                              __FILE__": [TC] #%d -> BALL_CHASER (free ball, our_closest)",
-                              self_unum );
-                raw = TACTICAL_BALL_CHASER;
-            }
-            else if ( self_unum <= 6
-                      && self_pos.dist( ball_pos ) < 25.0 )
-            {
-                // 防守球员距球<25m → 辅助靠拢施压
-                dlog.addText( Logger::TEAM,
-                              __FILE__": [TC] #%d -> PRESSER (free ball support)",
-                              self_unum );
-                raw = TACTICAL_PRESSER;
-            }
-            else
-            {
-                dlog.addText( Logger::TEAM,
-                              __FILE__": [TC] #%d -> HOLD (free ball, not closest)",
-                              self_unum );
-                raw = TACTICAL_HOLD_POSITION;
-            }
+        if ( our_closest == self_unum )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": [TC] #%d -> BALL_CHASER (neutral, our_closest dist=%.1f)",
+                          self_unum, our_min_dist );
+            raw = TACTICAL_BALL_CHASER;
+        }
+        else if ( self_unum <= 10
+                  && self_pos.dist( ball_pos ) < 25.0 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": [TC] #%d -> PRESSER (neutral support)",
+                          self_unum );
+            raw = TACTICAL_PRESSER;
         }
         else
         {
             dlog.addText( Logger::TEAM,
-                          __FILE__": [TC] #%d -> HOLD (neutral)", self_unum );
+                          __FILE__": [TC] #%d -> HOLD (neutral, not closest)", self_unum );
             raw = TACTICAL_HOLD_POSITION;
         }
     }
@@ -409,7 +397,9 @@ TacticalContext::evaluate( const WorldModel & wm,
     // ============================================================
 
     // Step 2a: 体力检查 — 体力不足则降级
-    if ( ! hasStaminaForRole( wm, raw ) )
+    // 但 BALL_CHASER 不降级：疲劳的追球者 > 无人追球
+    if ( ! hasStaminaForRole( wm, raw )
+         && raw != TACTICAL_BALL_CHASER )
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": [TC] #%d stamina fallback: %s -> HOLD",
@@ -490,9 +480,18 @@ TacticalContext::applyHysteresis( int unum,
     // 角色变化请求 — 判断是否允许
 
     // 1. 紧急防守: BALL_CHASER 可以立即覆盖 COVER/HOLD
-    const bool urgent_defense = ( raw_role == TACTICAL_BALL_CHASER
-                                  && ( prev == TACTICAL_COVER
-                                       || prev == TACTICAL_HOLD_POSITION ) );
+    //    PRESSER/COVER/MARK 可以立即覆盖进攻角色（攻防转换不等待）
+    const bool urgent_defense =
+        ( raw_role == TACTICAL_BALL_CHASER
+          && ( prev == TACTICAL_COVER
+               || prev == TACTICAL_HOLD_POSITION ) )
+        || ( ( raw_role == TACTICAL_PRESSER
+               || raw_role == TACTICAL_COVER
+               || raw_role == TACTICAL_MARK )
+             && ( prev == TACTICAL_RUNNER
+                  || prev == TACTICAL_OVERLAP
+                  || prev == TACTICAL_SUPPORT
+                  || prev == TACTICAL_FINISH ) );
 
     // 2. 旧角色已稳定超过 3 周期: 允许自然切换
     const bool stable_enough = ( M_role_stability_count[idx] >= 3 );
@@ -839,6 +838,15 @@ TacticalContext::findClosestTeammateToBall( const WorldModel & wm,
     int closest_unum = 0;
     double min_dist = 1000.0;
 
+    // ---- check self first (wm.teammates() does NOT include self) ----
+    if ( wm.self().unum() != 1   // not goalie
+         && wm.self().unum() != exclude_unum
+         && wm.self().pos().isValid() )
+    {
+        min_dist = wm.self().pos().dist( wm.ball().pos() );
+        closest_unum = wm.self().unum();
+    }
+
     for ( auto it = wm.teammates().begin();
           it != wm.teammates().end();
           ++it )
@@ -1105,7 +1113,7 @@ TacticalContext::getRoleMaxOffsetX( TacticalRole role )
 {
     switch ( role )
     {
-    case TACTICAL_BALL_CHASER:   return 25.0;
+    case TACTICAL_BALL_CHASER:   return 50.0;
     case TACTICAL_PRESSER:       return 8.0;
     case TACTICAL_COVER:         return 5.0;
     case TACTICAL_HOLD_POSITION: return 2.0;
@@ -1128,7 +1136,7 @@ TacticalContext::getRoleMaxOffsetY( TacticalRole role )
 {
     switch ( role )
     {
-    case TACTICAL_BALL_CHASER:   return 20.0;
+    case TACTICAL_BALL_CHASER:   return 35.0;
     case TACTICAL_PRESSER:       return 6.0;
     case TACTICAL_COVER:         return 4.0;
     case TACTICAL_HOLD_POSITION: return 2.0;

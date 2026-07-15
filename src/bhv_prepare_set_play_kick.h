@@ -22,6 +22,19 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_prepare_set_play_kick.h
+ * 作用：定位球开球前的“准备”行为——走到静止球旁并等待开球时机，是具体
+ *       定位球 bhv（角球/任意球/球门球等）在开球前的共用前置步骤。
+ * 所属子系统：行为层（定位球 bhv_set_play* 的准备阶段）。
+ * 关键类/函数：Bhv_PrepareSetPlayKick（继承自 rcsc::SoccerBehavior）。
+ *   成员：M_ball_place_angle——期望的踢球朝向角（自身最终踢球位置看向球的
+ *         全局角度）；M_wait_cycle——开球前的等待周期数。
+ *   私有：doGoToStaticBall() 走向静止球。
+ * 关键设计点：先借助 Bhv_GoToStaticBall 以期望朝向接近球，再按 wait_cycle
+ *            等待，确保开球瞬间处于正确站位；信息来自本地 wm。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef AGENT2D_BHV_PREPARE_SET_PLAY_KICK_H
@@ -33,7 +46,7 @@
 class Bhv_PrepareSetPlayKick
     : public rcsc::SoccerBehavior {
 private:
-    const rcsc::AngleDeg M_ball_place_angle; // global angle from self final kick position
+    const rcsc::AngleDeg M_ball_place_angle; // 自身最终踢球位置看向球的全局角度
     const int M_wait_cycle;
 
 public:

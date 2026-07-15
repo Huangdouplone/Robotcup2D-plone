@@ -2,7 +2,7 @@
 
 /*!
   \file strategy.h
-  \brief team strategy manager Header File
+  \brief 全队策略管理器头文件
 */
 
 /*
@@ -25,6 +25,27 @@
  the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
 
  *EndCopyright:
+ */
+
+/*
+ * 文件：strategy.h
+ * 作用：声明 Strategy 类，即全队策略管理器，负责阵型加载、角色分配、战术情境判断。
+ * 所属子系统：策略层（Strategy），介于全局决策与球员角色层之间。
+ * 关键类/函数：
+ *   - Strategy：单例策略管理器，维护多种阵型（开球前、正常、进攻、防守、定位球等）。
+ *   - instance() / i()：获取单例实例。
+ *   - init() / read()：初始化与配置读取。
+ *   - update()：每周期更新当前情境（SituationType）与球员位置/角色分配。
+ *   - createRole()：根据球员号码创建对应的战术角色（SoccerRole 子类）。
+ *   - getPosition() / getPositionType()：查询球员的阵型位置与左右倾向。
+ *   - getTacticalRole()：查询动态战术角色（由 TacticalContext 评估）。
+ *   - getDefensiveCenter() / get_ball_area()：静态工具函数，计算防守重心与球区域。
+ * 关键设计点：
+ *   - 单例模式：全局唯一策略管理器，通过 Strategy::i() 访问。
+ *   - 多套阵型：根据比赛情境（开球、正常、进攻、防守、定位球等）切换不同阵型。
+ *   - 角色工厂：通过注册的 SoccerRole 创建器，将阵型中的角色名映射到具体角色类。
+ *   - 去中心化：Strategy 本身不持有任何全局状态（除单例外），所有决策基于传入的 WorldModel。
+ *   - 球员位置缓存：每周期更新 M_positions / M_position_types，供角色层查询。
  */
 
 /////////////////////////////////////////////////////////////////////
@@ -204,7 +225,7 @@ public:
 
 private:
     void updateSituation( const rcsc::WorldModel & wm );
-    // update the current position table
+    // 更新当前位置表
     void updatePosition( const rcsc::WorldModel & wm );
 
     rcsc::Formation::Ptr readFormation( const std::string & filepath );

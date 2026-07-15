@@ -27,6 +27,22 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：action_chain_holder.cpp
+ * 所属子系统：chain_action（动作链决策系统）的核心管理类
+ * 作用：实现 ActionChainHolder（单例），持有当前周期计算好的动作链图
+ *       (ActionChainGraph)、场 evaluator 与 action generator，供角色决策
+ *       (bhv_chain_action 等) 查询最优动作序列。
+ * 关键类：ActionChainHolder
+ * 关键设计点：
+ *   - 单例模式（instance()/i()），但仅用于"本机已算好的结果"，不违反去中心化
+ *     架构（数据仍来自本地 wm）。
+ *   - holder_role / S_teammate_roles 通过 TacticalContext（本地查询）获取战术
+ *     角色，用于角色感知评估，与 HELIOS 去中心化架构一致。
+ *   - update() 每周期基于本地 wm 重建 ActionChainGraph 并调用其 calculate()；
+ *     若时间、evaluator、generator 均未变化则跳过重建，避免重复计算。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -43,7 +59,7 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：构造 ActionChainHolder，默认初始化动作链图、evaluator 与 generator。
  */
 ActionChainHolder::ActionChainHolder()
     : M_graph(),
@@ -55,7 +71,8 @@ ActionChainHolder::ActionChainHolder()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：返回 ActionChainHolder 的单例实例（函数内静态对象，线程非安全但仿真
+ *       为单线程）。
  */
 ActionChainHolder &
 ActionChainHolder::instance()
@@ -117,7 +134,15 @@ ActionChainHolder::actionGenerator() const
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：每周期基于本地 WorldModel(wm) 重建动作链图。
+ * 参数：wm - 本地世界模型
+ * 关键步骤：
+ *   1) 若时间、evaluator、generator 均未变化则直接返回，避免重复计算。
+ *   2) 确定持球者（自身或可踢球队友）及其战术角色 holder_role。
+ *   3) 为可见队友 + 自身逐个查询 TacticalContext 角色，填入
+ *      ActionChainGraph::S_teammate_roles（不可见队友保持 TACTICAL_NONE）。
+ *   4) 用 evaluator/generator 与 DEFAULT 链长/评估上限构造新的 ActionChainGraph，
+ *      并调用其 calculate(wm) 完成动作链搜索。
  */
 void
 ActionChainHolder::update( const WorldModel & wm )
@@ -136,8 +161,8 @@ ActionChainHolder::update( const WorldModel & wm )
     s_update_evaluator = M_evaluator;
     s_update_generator = M_generator;
 
-    // Determine the ball holder's tactical role for role-aware evaluation.
-    // The holder is either self (if kickable) or the kickable teammate.
+    // 确定持球者的战术角色，用于"角色感知"的评估。
+    // 持球者要么是自身（若可踢球），要么是某个可踢球的队友。
     TacticalRole holder_role = TACTICAL_NONE;
     int holder_unum = -1;
 
@@ -148,7 +173,7 @@ ActionChainHolder::update( const WorldModel & wm )
     else if ( wm.existKickableTeammate()
               && ! wm.teammatesFromBall().empty() )
     {
-        // The teammate nearest to the ball is the holder
+        // 离球最近的队友即为持球者
         holder_unum = wm.teammatesFromBall().front()->unum();
     }
 
@@ -157,22 +182,20 @@ ActionChainHolder::update( const WorldModel & wm )
         holder_role = TacticalContext::instance().evaluate( wm, holder_unum );
     }
 
-    // Populate teammate roles for role-aware field evaluation.
-    // Each player's current TacticalContext role is cached in the static
-    // S_teammate_roles array so evaluate_state() can replace hardcoded
-    // unum-position heuristics with actual tactical role assignments.
-    // Teammates not visible (stale/unseen) keep TACTICAL_NONE — the
-    // evaluator treats these as neutral (TACTICAL_HOLD_POSITION weight).
+    // 填充队友角色，用于"角色感知"的场地评估。
+    // 每名球员当前的 TacticalContext 角色被缓存到静态数组 S_teammate_roles，
+    // 使 evaluate_state() 能用真实的战术角色分配取代硬编码的"号码-位置"启发式。
+    // 不可见（过期/未观测到）的队友保持 TACTICAL_NONE —— 评估器将其视为中性
+    // （按 TACTICAL_HOLD_POSITION 的权重处理）。
     //
-    // Note: unlike FormationCoordinator, this is pure local query —
-    // each player independently evaluates TacticalContext, consistent
-    // with HELIOS decentralized architecture.
+    // 注意：与 FormationCoordinator 不同，这里是纯本地查询 ——
+    // 每名球员独立评估 TacticalContext，符合 HELIOS 的去中心化架构。
     {
         for ( int u = 1; u <= 11; ++u )
         {
             ActionChainGraph::S_teammate_roles[u] = TACTICAL_NONE;
 
-            // Only evaluate visible teammates + self
+            // 仅评估可见队友 + 自身
             if ( u == wm.self().unum() )
             {
                 ActionChainGraph::S_teammate_roles[u]
@@ -180,7 +203,7 @@ ActionChainHolder::update( const WorldModel & wm )
             }
             else
             {
-                // Check if this teammate is visible
+                // 检查该队友是否可见
                 const AbstractPlayerObject * tm = wm.ourPlayer( u );
                 if ( tm && tm->posCount() < 5 )
                 {

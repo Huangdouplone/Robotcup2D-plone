@@ -2,7 +2,7 @@
 
 /*!
   \file communication.h
-  \brief communication manager Header File
+  \brief 通信管理器头文件
 */
 
 /*
@@ -25,6 +25,12 @@
  the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
 
  *EndCopyright:
+ */
+
+/*
+ * 文件：communication.h
+ * 作用：声明通信管理器抽象基类 Communication，定义球员之间通信的接口。
+ * 所有具体的通信实现类都需要继承此类并实现 execute() 方法。
  */
 
 /////////////////////////////////////////////////////////////////////

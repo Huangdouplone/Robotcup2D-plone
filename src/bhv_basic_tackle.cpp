@@ -22,6 +22,20 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_basic_tackle.cpp
+ * 作用：实现 Bhv_BasicTackle 基础抢断行为，根据服务器协议版本选择抢断
+ *       算法并执行抢断（v14+ 还可选择犯规抢断）。
+ * 所属子系统：行为层（behavior）的基础防守动作。
+ * 关键函数：execute() 主入口（先判定是否“有必要抢断”，再按版本分派）；
+ *           executeOld()（v11 及更早，正反身抢断）；executeV12()（v12–v13，
+ *           遍历角度求最大出球速度的安全抢断方向）；executeV14()（v14+，
+ *           调用 TackleGenerator 求最优抢断方向与球速，支持 use_foul）。
+ * 关键设计点：① 仅在“存在可踢球对手 / 球将入我门 / 对手抢断明显占优 /
+ *            逼近对方球门且正对球门”等必要情形才抢断，否则放弃；② 全程
+ *            基于本地 wm 的抢断概率、拦截周期与球速约束，无全知依赖。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -49,7 +63,8 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 基础抢断主入口：先评估抢断概率与必要性，再按服务器协议版本
+         分派到 executeOld / executeV12 / executeV14。
  */
 bool
 Bhv_BasicTackle::execute( PlayerAgent * agent )
@@ -86,7 +101,7 @@ Bhv_BasicTackle::execute( PlayerAgent * agent )
     const Vector2D self_reach_point = wm.ball().inertiaPoint( self_min );
 
     //
-    // check where the ball shall be gone without tackle
+    // 检查若不抢断、球将去往何处（是否会滚进我方球门）
     //
 
     bool ball_will_be_in_our_goal = false;
@@ -118,7 +133,7 @@ Bhv_BasicTackle::execute( PlayerAgent * agent )
               && ( ( SP.theirTeamGoalPos() - wm.self().pos() ).th() - wm.self().body() ).abs() < 45.0 )
          )
     {
-        // try tackle
+        // 尝试抢断
     }
     else
     {
@@ -129,23 +144,24 @@ Bhv_BasicTackle::execute( PlayerAgent * agent )
 
     if ( agent->config().version() < 12.0 )
     {
-        // v11 or older
+        // v11 及更早版本：正反身抢断
         return executeOld( agent );
 
     }
     else if ( agent->config().version() < 14.0 )
     {
-        // v12-13
+        // v12–v13：遍历角度求最安全抢断方向
         return executeV12( agent );
     }
 
-    // v14+
+    // v14+：调用 TackleGenerator 求最优抢断（可犯规）
     return executeV14( agent, use_foul );
 }
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief v11 及更早版本的抢断：身体朝向球且偏差小则正身抢断，
+         否则身体反向偏差小则反身抢断。
  */
 bool
 Bhv_BasicTackle::executeOld( PlayerAgent * agent )
@@ -188,7 +204,8 @@ Bhv_BasicTackle::executeOld( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief v12–v13 抢断：遍历 360° 各角度，估算抢断后球速并排除被对手
+         立即截获的方向，取最大前进球速的抢断角度。结果按周期缓存。
  */
 bool
 Bhv_BasicTackle::executeV12( PlayerAgent * agent )
@@ -348,7 +365,7 @@ Bhv_BasicTackle::executeV12( PlayerAgent * agent )
 
 
     //
-    // never accelerate the ball
+    // 绝不让球加速（找不到安全的抢断方向则放弃）
     //
 
     if ( max_speed < 0.0 )
@@ -360,7 +377,7 @@ Bhv_BasicTackle::executeV12( PlayerAgent * agent )
     }
 
     //
-    // execute tackle
+    // 执行抢断
     //
 
     s_result = true;
@@ -381,7 +398,8 @@ Bhv_BasicTackle::executeV12( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief v14+ 抢断：调用 TackleGenerator 求最优抢断方向与球速，
+         直接按相对身体角度执行（use_foul 为真则犯规抢断）。
  */
 bool
 Bhv_BasicTackle::executeV14( PlayerAgent * agent,

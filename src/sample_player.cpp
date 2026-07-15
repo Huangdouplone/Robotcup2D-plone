@@ -22,6 +22,27 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：sample_player.cpp
+ * 作用：SamplePlayer 类的实现，是本队每位球员“智能”的总入口与主循环。
+ *       每个仿真周期 agent 被 tick，最终调用 actionImpl() 完成感知→决策→动作。
+ * 所属子系统：球员决策主循环（agent 层 / PlayerAgent 子类）。
+ * 关键类/函数/数据结构：
+ *   - SamplePlayer：球员智能体（见同名 .h）。
+ *   - actionImpl()：每周期主决策，串起“更新阵型/分析器 → 预处理 → 创建并执行角色”。
+ *   - doPreprocess() / doShoot() / doForceKick() / doHeardPassReceive()：主决策前的
+ *     特殊处理分支。
+ *   - createFieldEvaluator() / createActionGenerator()：构造态势评估与动作生成组件。
+ * 关键设计点：
+ *   - 去中心化：所有场上信息只来自本地 WorldModel（world() / wm），不使用任何
+ *     “全知”全局单例（Ball::i()、WorldModel::i()、Self::i() 等）。
+ *   - 决策五层（自顶向下）：
+ *       Strategy/Formation（阵型）→ TacticalContext/Role（战术角色，9 种）→
+ *       7 场上角色 + 门将 → chain_action / bhv_*（行为）→ Body_*（rcsc 底层动作原语）。
+ *   - 仅允许使用的全局只读单例：ServerParam::i()、Strategy::i()、PlayerParam::i()、
+ *     PlayerTypeSet::i()、ActionChainHolder::i()。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -89,7 +110,15 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  SamplePlayer 构造函数
+  功能：初始化球员智能体的各项成员。
+  关键步骤：
+    1. 创建 AudioMemory（听觉记忆）并挂到本地 WorldModel，用于解析队友的 say 语音消息；
+    2. 注册一系列 SayMessageParser（球 / 传球 / 拦截 / 门将 / 越位线 / 防守线 /
+       等待 / 要球 / 盘带 / 体力等消息解析器），把听到的语音转成本地 wm 中的结构化信息；
+    3. 设置 FreeformParser（自由文本消息解析器）；
+    4. 创建通信规划器（SampleCommunication）。
+  注意：所有场上感知都来自本地 wm，不使用任何“全知”全局单例。
  */
 SamplePlayer::SamplePlayer()
     : PlayerAgent(),
@@ -97,12 +126,13 @@ SamplePlayer::SamplePlayer()
       M_field_evaluator( createFieldEvaluator() ),
       M_action_generator( createActionGenerator() )
 {
+    // 创建听觉记忆（AudioMemory），用于缓存并解析队友发来的 say 语音消息
     boost::shared_ptr< AudioMemory > audio_memory( new AudioMemory );
 
-    M_worldmodel.setAudioMemory( audio_memory );
+    M_worldmodel.setAudioMemory( audio_memory );  // 挂到本地 WorldModel
 
     //
-    // set communication message parser
+    // 注册通信消息解析器（将听到的 say 语音解析为本地 wm 中的结构化信息）
     //
     addSayMessageParser( SayMessageParser::Ptr( new BallMessageParser( audio_memory ) ) );
     addSayMessageParser( SayMessageParser::Ptr( new PassMessageParser( audio_memory ) ) );
@@ -136,24 +166,24 @@ SamplePlayer::SamplePlayer()
     // addSayMessageParser( SayMessageParser::Ptr( new FreeMessageParser< 1 >( audio_memory ) ) );
 
     //
-    // set freeform message parser
+    // 设置自由文本（freeform）消息解析器
     //
     setFreeformParser( FreeformParser::Ptr( new FreeformParser( M_worldmodel ) ) );
 
     //
-    // set action generators
+    // 设置动作生成器（默认不在此处添加，详见 createActionGenerator()）
     //
     // M_action_generators.push_back( ActionGenerator::Ptr( new PassGenerator() ) );
 
     //
-    // set communication planner
+    // 创建并设置通信规划器（默认使用 SampleCommunication）
     //
     M_communication = Communication::Ptr( new SampleCommunication() );
 }
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  SamplePlayer 析构函数（本队无需额外资源释放，保留为空实现）。
  */
 SamplePlayer::~SamplePlayer()
 {
@@ -162,14 +192,19 @@ SamplePlayer::~SamplePlayer()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  初始化实现（重写自基类）。
+  步骤：
+    1. 调用 PlayerAgent::initImpl() 完成基类客户端 / WorldModel 初始化；
+    2. 初始化并读取阵型配置（Strategy，允许使用的全局只读单例）；
+    3. 读取踢球表（KickTable）。
+  返回 true 表示初始化成功。
  */
 bool
 SamplePlayer::initImpl( CmdLineParser & cmd_parser )
 {
     bool result = PlayerAgent::initImpl( cmd_parser );
 
-    // read additional options
+    // 读取本队额外的命令行选项
     result &= Strategy::instance().init( cmd_parser );
 
     rcsc::ParamMap my_params( "Additional options" );
@@ -217,20 +252,27 @@ SamplePlayer::initImpl( CmdLineParser & cmd_parser )
 
 /*-------------------------------------------------------------------*/
 /*!
-  main decision
-  virtual method in super class
-*/
+  主决策函数（每周期被调用，是球员智能的总入口）。
+  流程：
+    1. 更新阵型（Strategy）与场上分析（FieldAnalyzer）信息；
+    2. 重建态势评估器与动作生成器，并交给 ActionChainHolder；
+    3. doPreprocess() 处理冻结 / 归位 / 定位误差 / 找球等特例；
+    4. 根据“是否控球”有选择地更新动作链（ActionChain）；
+    5. 由 Strategy 创建本号位战术角色并执行；其余按比赛模式
+       （PlayOn / 点球 / 其他定位球）分派到对应行为。
+  注意：所有感知均来自本地 world()，不使用“全知”全局单例。
+ */
 void
 SamplePlayer::actionImpl()
 {
     //
-    // update strategy and analyzer
+    // 更新阵型（Strategy）与场上分析器（FieldAnalyzer）
     //
     Strategy::instance().update( world() );
     FieldAnalyzer::instance().update( world() );
 
     //
-    // prepare action chain
+    // 准备动作链（重建评估器 / 生成器并交给 ActionChainHolder）
     //
     M_field_evaluator = createFieldEvaluator();
     M_action_generator = createActionGenerator();
@@ -239,7 +281,7 @@ SamplePlayer::actionImpl()
     ActionChainHolder::instance().setActionGenerator( M_action_generator );
 
     //
-    // special situations (tackle, objects accuracy, intention...)
+    // 特殊情况处理（被铲冻结、物体定位精度、队列意图等）
     //
     if ( doPreprocess() )
     {
@@ -249,13 +291,11 @@ SamplePlayer::actionImpl()
     }
 
     //
-    // update action chain
+    // 更新动作链（ActionChain）
     //
-    // OPTIMIZED: only update the action chain when our team can actually
-    // kick the ball (self or teammate kickable) and no opponent is kickable.
-    // Previously this ran unconditionally every cycle, wasting 8-12ms of
-    // Best-First Search computation even when the opponent had possession.
-    // The chain is only meaningful for ball-holder decision-making.
+    // 优化点：仅当本队确实能踢球（自己或队友可踢）且对手不可踢时，
+    // 才更新动作链。此前每个周期都无条件重算，即使对手控球也浪费
+    // 8~12ms 的 Best-First Search 计算。动作链只对有球一方的决策有意义。
     //
     if ( ! world().existKickableOpponent()
          && ( world().self().isKickable()
@@ -266,7 +306,7 @@ SamplePlayer::actionImpl()
 
 
     //
-    // create current role
+    // 创建当前号位对应的战术角色（SoccerRole）
     //
     SoccerRole::Ptr role_ptr;
     {
@@ -285,7 +325,7 @@ SamplePlayer::actionImpl()
 
 
     //
-    // override execute if role accept
+    // 若角色自身接受执行（acceptExecution），则直接交给该角色处理
     //
     if ( role_ptr->acceptExecution( world() ) )
     {
@@ -295,7 +335,7 @@ SamplePlayer::actionImpl()
 
 
     //
-    // play_on mode
+    // 正常比赛（PlayOn）模式：直接执行角色行为
     //
     if ( world().gameMode().type() == GameMode::PlayOn )
     {
@@ -305,7 +345,7 @@ SamplePlayer::actionImpl()
 
 
     //
-    // penalty kick mode
+    // 点球（PenaltyKick）模式
     //
     if ( world().gameMode().isPenaltyKickMode() )
     {
@@ -316,14 +356,15 @@ SamplePlayer::actionImpl()
     }
 
     //
-    // other set play mode
+    // 其他定位球（SetPlay）模式
     //
     Bhv_SetPlay().execute( this );
 }
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  动作开始回调（每周期动作执行前由基类调用）。
+  本队暂未在此做特殊处理（保留为空）。
  */
 void
 SamplePlayer::handleActionStart()
@@ -333,12 +374,14 @@ SamplePlayer::handleActionStart()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  动作结束回调（每周期动作执行后由基类调用）。
+  在此把本地的球 / 自身定位与速度信息写入调试日志（dlog），
+  并在调试客户端上绘制防守线、越位线等参考线（仅在自身定位有效时）。
  */
 void
 SamplePlayer::handleActionEnd()
 {
-    if ( world().self().posValid() )
+    if ( world().self().posValid() )  // 自身定位有效时才绘制调试信息
     {
 #if 0
         const ServerParam & SP = ServerParam::i();
@@ -391,13 +434,13 @@ SamplePlayer::handleActionEnd()
                                Vector2D( world().theirDefensePlayerLineX(),
                                          +SP.pitchHalfWidth() + 3.0 ) );
 #else
-        // top,lower
+        // 防守线（上 / 下两端各画一小段）
         debugClient().addLine( Vector2D( world().ourDefenseLineX(),
                                          world().self().pos().y - 2.0 ),
                                Vector2D( world().ourDefenseLineX(),
                                          world().self().pos().y + 2.0 ) );
 
-        //
+        // 越位线（以自身 y 为中心上下各画一段）
         debugClient().addLine( Vector2D( world().offsideLineX(),
                                          world().self().pos().y - 15.0 ),
                                Vector2D( world().offsideLineX(),
@@ -406,7 +449,7 @@ SamplePlayer::handleActionEnd()
     }
 
     //
-    // ball position & velocity
+    // 记录球的位置与速度信息到调试日志
     //
     dlog.addText( Logger::WORLD,
                   "WM: BALL pos=(%lf, %lf), vel=(%lf, %lf, r=%lf, ang=%lf)",
@@ -449,7 +492,9 @@ SamplePlayer::handleActionEnd()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  服务器参数到达回调（收到 (server_param) 时由基类调用）。
+  在此创建踢球表（KickTable）；若服务器处于 Keepaway 模式，
+  则把通信规划器切换为 KeepawayCommunication。
  */
 void
 SamplePlayer::handleServerParam()
@@ -480,7 +525,8 @@ SamplePlayer::handleServerParam()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  球员参数到达回调（收到 (player_param) 时由基类调用）。
+  本队暂未做特殊处理（保留为空）。
  */
 void
 SamplePlayer::handlePlayerParam()
@@ -490,7 +536,8 @@ SamplePlayer::handlePlayerParam()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  球员类型到达回调（收到 (player_type) 时由基类调用）。
+  本队暂未做特殊处理（保留为空）。
  */
 void
 SamplePlayer::handlePlayerType()
@@ -500,9 +547,9 @@ SamplePlayer::handlePlayerType()
 
 /*-------------------------------------------------------------------*/
 /*!
-  communication decision.
-  virtual method in super class
-*/
+  通信决策函数（每周期被调用，决定本球员要发送的 say 语音消息）。
+  若有通信规划器，则调用其 execute() 生成并发送消息。
+ */
 void
 SamplePlayer::communicationImpl()
 {
@@ -514,37 +561,37 @@ SamplePlayer::communicationImpl()
 
 /*-------------------------------------------------------------------*/
 /*!
-*/
+  主决策前的预处理（返回 true 表示已处理并直接结束本周期）。
+  依次检查：被铲球冻结、开球前 / 进球后归位、自身定位误差、
+  找球、默认视角、射门机会、接传球消息、队列意图、同时踢球。
+  任何一项命中即 return true，不再进入常规角色决策。
+ */
 bool
 SamplePlayer::doPreprocess()
 {
-    // check tackle expires
-    // check self position accuracy
-    // ball search
-    // check queued intention
-    // check simultaneous kick
+    // 依次检查：铲球冻结是否解除 / 自身定位精度 / 找球 / 队列意图 / 同时踢球
 
-    const WorldModel & wm = this->world();
+    const WorldModel & wm = this->world();  // 本地 WorldModel，本队唯一信息来源
 
     dlog.addText( Logger::TEAM,
                   __FILE__": (doPreProcess)" );
 
     //
-    // freezed by tackle effect
+    // 被铲球效果冻结（tackle expires 未到），原地等待并面向球
     //
     if ( wm.self().isFrozen() )
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": tackle wait. expires= %d",
                       wm.self().tackleExpires() );
-        // face neck to ball
+        // 脖子转向球，以便观察球
         this->setViewAction( new View_Tactical() );
         this->setNeckAction( new Neck_TurnToBallOrScan() );
         return true;
     }
 
     //
-    // BeforeKickOff or AfterGoal. jump to the initial position
+    // 开球前（BeforeKickOff）或进球后（AfterGoal）：回到初始站位
     //
     if ( wm.gameMode().type() == GameMode::BeforeKickOff
          || wm.gameMode().type() == GameMode::AfterGoal_ )
@@ -558,7 +605,7 @@ SamplePlayer::doPreprocess()
     }
 
     //
-    // self localization error
+    // 自身定位误差过大：执行紧急处理（含切换视角）
     //
     if ( ! wm.self().posValid() )
     {
@@ -569,7 +616,7 @@ SamplePlayer::doPreprocess()
     }
 
     //
-    // ball localization error
+    // 球定位误差过大：切换战术视角并转头 / 转身找球
     //
     const int count_thr = 2;
     if ( wm.ball().posCount() > count_thr
@@ -584,13 +631,13 @@ SamplePlayer::doPreprocess()
     }
 
     //
-    // set default change view
+    // 设置默认战术视角（View_Tactical）
     //
 
     this->setViewAction( new View_Tactical() );
 
     //
-    // check shoot chance
+    // 检查射门机会
     //
     if ( doShoot() )
     {
@@ -598,7 +645,7 @@ SamplePlayer::doPreprocess()
     }
 
     //
-    // check pass message (MUST be before doIntention to avoid missing passes)
+    // 检查听到的传球消息（必须在 doIntention 之前，以免漏接传球）
     //
     if ( doHeardPassReceive() )
     {
@@ -606,7 +653,7 @@ SamplePlayer::doPreprocess()
     }
 
     //
-    // check queued action
+    // 检查队列中待执行的意图（intention）
     //
     if ( this->doIntention() )
     {
@@ -616,7 +663,7 @@ SamplePlayer::doPreprocess()
     }
 
     //
-    // check simultaneous kick
+    // 检查“同时踢球”情形（与对手同时可踢球）
     //
     if ( doForceKick() )
     {
@@ -628,8 +675,9 @@ SamplePlayer::doPreprocess()
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+  射门处理：若当前处于可踢球状态、非间接任意球、且比赛未停表，
+  则经严格检查（Bhv_StrictCheckShoot）后执行射门；成功后清空意图并返回 true。
+ */
 bool
 SamplePlayer::doShoot()
 {
@@ -643,7 +691,7 @@ SamplePlayer::doShoot()
         dlog.addText( Logger::TEAM,
                       __FILE__": shooted" );
 
-        // reset intention
+        // 射门成功后清空之前设定的意图
         this->setIntention( static_cast< SoccerIntention * >( 0 ) );
         return true;
     }
@@ -653,8 +701,10 @@ SamplePlayer::doShoot()
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+  同时踢球处理：在 PlayOn 模式下，若自己（非门将）可踢球且场上存在可踢球的对手
+  （即发生“同时争球”），则强制把球一脚踢向对方球门方向，避免被断。
+  若位置偏边路则踢向中路偏上的“传中”点。
+ */
 bool
 SamplePlayer::doForceKick()
 {
@@ -673,7 +723,7 @@ SamplePlayer::doForceKick()
         if ( wm.self().pos().x > 36.0
              && wm.self().pos().absY() > 10.0 )
         {
-            goal_pos.x = 45.0;
+            goal_pos.x = 45.0;  // 边路情形：目标改为中路偏上的传中点
             dlog.addText( Logger::TEAM,
                           __FILE__": simultaneous kick cross type" );
         }
@@ -689,14 +739,20 @@ SamplePlayer::doForceKick()
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+  听到队友传球消息后的接球处理。
+  步骤：
+    1. 校验传球消息（2 周期内、接收者为本球员、且未重复处理）；
+    2. 比较自己与对手的截球周期，能先于对手截到则直接截球；
+    3. 否则按“卡位 / 智能移动”策略跑向接球点，并设置增强版接球意图
+       （IntentionReceive）以在后续周期持续接球。
+  所有感知来自本地 wm / audioMemory（听觉记忆）。
+ */
 bool
 SamplePlayer::doHeardPassReceive()
 {
     const WorldModel & wm = this->world();
 
-    // Accept pass messages within 2 cycles (not just the exact current cycle)
+    // 接受 2 个周期内的传球消息（不局限于恰好当前周期）
     if ( wm.audioMemory().passTime().cycle() < wm.time().cycle() - 1
          || wm.audioMemory().pass().empty()
          || wm.audioMemory().pass().front().receiver_ != wm.self().unum() )
@@ -704,7 +760,7 @@ SamplePlayer::doHeardPassReceive()
         return false;
     }
 
-    // Guard: prevent processing the same pass message twice
+    // 防止重复处理同一条传球消息（去重保护）
     static int s_last_processed_pass_cycle = -1;
     if ( wm.audioMemory().passTime().cycle() == s_last_processed_pass_cycle )
     {
@@ -810,7 +866,7 @@ SamplePlayer::doHeardPassReceive()
         else if ( dist_to_target < 8.0 )
         {
             smart_dash *= 0.7;  // 中等距离
-            // Ensure at least 60% for medium-range responsive receiving
+            // 中距离：至少保留 60% 力度，保证接球响应速度
             smart_dash = std::max( smart_dash, ServerParam::i().maxDashPower() * 0.6 );
         }
         else if ( dist_to_target > 20.0 )
@@ -820,16 +876,16 @@ SamplePlayer::doHeardPassReceive()
         }
         else
         {
-            // Far but not extreme: ensure responsive speed
+            // 较远但非极远：同样保证足够的响应速度
             smart_dash = std::max( smart_dash, ServerParam::i().maxDashPower() * 0.6 );
         }
 
         Body_GoToPoint( move_target,
                         0.5,
                         smart_dash,
-                        100,      // cycle
-                        false,    // no back dash
-                        true      // save recovery
+                        100,      // 最大奔跑周期数
+                        false,    // 不允许向后冲刺
+                        true      // 保留体力恢复（recovery）
                         ).execute( this );
         this->setNeckAction( new Neck_TurnToBall() );
     }
@@ -847,8 +903,8 @@ SamplePlayer::doHeardPassReceive()
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+  返回当前使用的态势评估器（FieldEvaluator）指针。
+ */
 FieldEvaluator::ConstPtr
 SamplePlayer::getFieldEvaluator() const
 {
@@ -857,8 +913,9 @@ SamplePlayer::getFieldEvaluator() const
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+  创建并返回本队使用的态势评估器（SampleFieldEvaluator）。
+  被构造函数与 actionImpl() 调用，用于评估场上态势分值。
+ */
 FieldEvaluator::ConstPtr
 SamplePlayer::createFieldEvaluator() const
 {
@@ -868,6 +925,11 @@ SamplePlayer::createFieldEvaluator() const
 
 /*-------------------------------------------------------------------*/
 /*!
+  创建并返回本队使用的动作生成器（CompositeActionGenerator）。
+  各子生成器（射门 / 严格传球 / 传中 / 直接传球 / 短盘带 / 自身传球 / 简单盘带）
+  通过“动作链长度过滤器”限定其生效的链步骤（step 0 或 step 1+），
+  从而支持多步组合（如 传球→传球→射门、传球→盘带→射门）。
+  注意：实际头文件包含放在函数定义之前（见下方 #include）。
 */
 #include "actgen_cross.h"
 #include "actgen_direct_pass.h"
@@ -884,60 +946,60 @@ SamplePlayer::createActionGenerator() const
     CompositeActionGenerator * g = new CompositeActionGenerator();
 
     //
-    // shoot
+    // 射门
     //
-    // CHANGED: min from 2 to 1, allowing direct shoot at step 0.
-    // Previously min=2 meant the holder could only shoot as the 2nd+ action
-    // in a chain (after a pass/dribble), forcing roles to hardcode shoot
-    // logic. With min=1, the chain can evaluate direct shooting.
+    // 改动：最小链长由 2 改为 1，允许在 step 0 直接射门。
+    // 原先 min=2 意味着持球者只能把射门作为链中第 2 步及以后的动作
+    // （需在传球 / 盘带之后），迫使各角色硬编码射门逻辑；
+    // 改为 min=1 后，动作链即可评估“直接射门”。
     //
     g->addGenerator( new ActGen_RangeActionChainLengthFilter
                      ( new ActGen_Shoot(),
                        1, ActGen_RangeActionChainLengthFilter::MAX ) );
 
     //
-    // strict check pass
+    // 严格检查传球（StrictCheckPass）
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
                      ( new ActGen_StrictCheckPass(), 2 ) );  // 原1→2，允许最多2步
 
     //
-    // cross
+    // 传中（Cross）
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
                      ( new ActGen_Cross(), 2 ) );  // 原1→2，允许最多2步
 
     //
-    // direct pass
+    // 直接传球（DirectPass）
     //
-    // ENABLED: allows pass generation at chain step 1+ (after a dribble or
-    // another pass), enabling multi-step sequences like pass→pass→shoot.
-    // min=2 means this generator only activates when chain length >= 2,
-    // so it does NOT compete with StrictCheckPass at step 0.
+    // 启用：允许在链 step 1+（盘带或一次传球之后）生成传球，
+    // 从而支持“传球→传球→射门”等多步组合。
+    // min=2 表示该生成器仅在链长 >= 2 时激活，
+    // 因此不会与 step 0 的 StrictCheckPass 相互竞争。
     //
     g->addGenerator( new ActGen_RangeActionChainLengthFilter
                      ( new ActGen_DirectPass(),
                        2, ActGen_RangeActionChainLengthFilter::MAX ) );
 
     //
-    // short dribble
+    // 短盘带（ShortDribble）
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
                      ( new ActGen_ShortDribble(), 2 ) );  // 原1→2，允许最多2步
 
     //
-    // self pass (long dribble)
+    // 自身传球 / 长距离盘带（SelfPass）
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
                      ( new ActGen_SelfPass(), 2 ) );  // 原1→2，允许最多2步
 
     //
-    // simple dribble
+    // 简单盘带（SimpleDribble）
     //
-    // ENABLED: allows dribble generation at chain step 1+ (after a pass or
-    // another dribble), enabling sequences like pass→dribble→shoot.
-    // min=2 means this generator only activates when chain length >= 2,
-    // so it does NOT compete with ShortDribble at step 0.
+    // 启用：允许在链 step 1+（一次传球或盘带之后）生成盘带，
+    // 从而支持“传球→盘带→射门”等组合。
+    // min=2 表示该生成器仅在链长 >= 2 时激活，
+    // 因此不会与 step 0 的 ShortDribble 相互竞争。
     //
     g->addGenerator( new ActGen_RangeActionChainLengthFilter
                      ( new ActGen_SimpleDribble(),

@@ -22,6 +22,17 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_go_to_static_ball.cpp
+ * 作用：实现 Bhv_GoToStaticBall 走向静止球的行为：依据期望踢球朝向角
+ *       M_ball_place_angle 决定如何接近球（先到“子目标点”调整身体角度，
+ *       再转向球或直接冲向球）。
+ * 所属子系统：行为层（behavior）的基础接近球动作。
+ * 关键函数：execute( agent ) 主入口。
+ * 关键设计点：全部基于本地 wm；通过先移动到球后方子目标点，保证触球瞬间
+ *            身体/踢球方向符合上层战术要求的 place angle。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -46,7 +57,8 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 走向静止球的主入口：依据期望踢球朝向角（M_ball_place_angle）判断
+         是否已就位；否则先移动到球后方的子目标点调整身体角，再转向球或冲向球。
 */
 bool
 Bhv_GoToStaticBall::execute( PlayerAgent * agent )
@@ -63,11 +75,11 @@ Bhv_GoToStaticBall::execute( PlayerAgent * agent )
                                          + 0.08 )
          )
     {
-        // already reach
+        // 已到达可踢球位置
         return false;
     }
 
-    // decide sub-target point
+    // 计算子目标点（球后方，用于调整身体角）
     Vector2D sub_target = wm.ball().pos()
                           + Vector2D::polar2vector( 2.0, M_ball_place_angle + 180.0 );
 
@@ -83,7 +95,7 @@ Bhv_GoToStaticBall::execute( PlayerAgent * agent )
         dash_power = wm.self().playerType().getDashPowerToKeepSpeed( dash_speed, wm.self().effort() );
     }
 
-    // it is necessary to go to sub target point
+    // 需要先移动到子目标点调整身体角
     if ( angle_diff.abs() > dir_margin )
     {
         dlog.addText( Logger::TEAM,
@@ -94,17 +106,17 @@ Bhv_GoToStaticBall::execute( PlayerAgent * agent )
                         dash_power,
                         dash_speed ).execute( agent );
     }
-    // dir diff is small. go to ball
+    // 角度差较小：直接去触球
     else
     {
-        // body dir is not right
+        // 身体朝向不对
         if ( ( wm.ball().angleFromSelf() - wm.self().body() ).abs() > 1.5 )
         {
             dlog.addText( Logger::TEAM,
                                 __FILE__": turn to ball" );
             Body_TurnToBall().execute( agent );
         }
-        // dash to ball
+        // 冲向球
         else
         {
             dlog.addText( Logger::TEAM,

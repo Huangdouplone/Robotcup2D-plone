@@ -22,6 +22,22 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_chain_action.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的具体行为入口（顶层决策执行）
+ * 作用：实现 Bhv_ChainAction，是动作链决策的"执行器"。它读取由 ActionChainGraph
+ *       算出的最优动作链（M_chain_graph），根据第一步动作类别（射门/带球/护球/
+ *       传球/跑位/无动作）分发到对应的具体执行体去实际执行，并安排颈部视角。
+ * 关键类：
+ *   - Bhv_ChainAction：决策执行行为体
+ *   - IntentionTurnTo：转向意图（SoccerIntention），在带球前先把身体转向前方，
+ *     并在数周期内持续尝试转身的"意图"对象
+ * 关键设计点：
+ *   - 去中心化：所有判断基于本地 wm，动作链来自本地已算好的 ActionChainHolder。
+ *   - doTurnToForward 负责"先把身体转向进攻方向"的预处理；若身旁有对手则放弃转身。
+ *   - getKeepBallVel 用于在转身同时为"护住球"计算一个安全的出球速度方向。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -61,6 +77,7 @@ using namespace rcsc;
 
 namespace {
 
+// 转向意图：在带球/护球前，把身体转向进攻方向，并在若干周期内持续尝试转身的意图对象。
 class IntentionTurnTo
     : public SoccerIntention {
 private:
@@ -84,7 +101,11 @@ private:
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：判断转向意图是否已完成（可结束）。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示意图结束（已达到步数上限、失去球权、出现可踢球对手或下一步不可踢球）。
+ * 关键步骤：累计步数达 2 即结束；若不可踢球、存在可踢球对手、对手 1 步内可达、
+ *           或执行转身后下一步将失去对球的控制，则提前结束意图。
  */
 bool
 IntentionTurnTo::finished( const PlayerAgent * agent )
@@ -105,7 +126,7 @@ IntentionTurnTo::finished( const PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     //
-    // check kickable
+    // 检查是否仍可控球（可踢球）
     //
 
     if ( ! wm.self().isKickable() )
@@ -116,7 +137,7 @@ IntentionTurnTo::finished( const PlayerAgent * agent )
     }
 
     //
-    // check opponent
+    // 检查附近是否存在可踢球对手
     //
 
     if ( wm.existKickableOpponent() )
@@ -134,7 +155,7 @@ IntentionTurnTo::finished( const PlayerAgent * agent )
     }
 
     //
-    // check next kickable
+    // 检查"下一步"是否仍可踢球（转身会否导致失球）
     //
 
     double kickable2 = std::pow( wm.self().playerType().kickableArea()
@@ -147,7 +168,7 @@ IntentionTurnTo::finished( const PlayerAgent * agent )
 
     if ( self_next.dist2( ball_next ) > kickable2 )
     {
-        // unkickable if turn is performed.
+        // 若执行转身，则下一步将不可踢球（失去对球的控制）
         dlog.addText( Logger::TEAM,
                       __FILE__": (finished) unkickable at next cycle" );
         return true;
@@ -158,7 +179,9 @@ IntentionTurnTo::finished( const PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：执行一次转向意图：把身体转向目标点并扫描全场。
+ * 参数：agent - 球员智能体
+ * 返回：true（持续生效）。
  */
 bool
 IntentionTurnTo::execute( PlayerAgent * agent )
@@ -178,7 +201,8 @@ IntentionTurnTo::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数（1）：用外部传入的动作链图构造 Bhv_ChainAction。
+ * 参数：chain_graph - 已计算好的动作链图（引用持有）。
  */
 Bhv_ChainAction::Bhv_ChainAction( const ActionChainGraph & chain_graph )
     : M_chain_graph( chain_graph )
@@ -188,7 +212,8 @@ Bhv_ChainAction::Bhv_ChainAction( const ActionChainGraph & chain_graph )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数（2）：无参构造，从 ActionChainHolder 单例获取本周期算好的动作链图。
+ * 说明：仅读取"本机已计算结果"，不违反去中心化架构。
  */
 Bhv_ChainAction::Bhv_ChainAction()
     : M_chain_graph( ActionChainHolder::i().graph() )
@@ -198,7 +223,14 @@ Bhv_ChainAction::Bhv_ChainAction()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：执行动作链决策。读取最优动作链第一步，按动作类别分发到具体执行体。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示已成功发起对应动作；false 表示未执行或被取消。
+ * 关键步骤：
+ *   1) 先做 doTurnToForward 预处理（转向进攻方向），成功则结束。
+ *   2) 取第一步动作的类别，分别处理 Shoot（强行射门）、Dribble（普通带球）、
+ *      Hold（护球/解围）、Pass（传球找接球者）、Move（跑位）、NoAction。
+ *   3) 每种动作都安排好对应的颈部视角，并通过 debug 客户端发送整条链用于观测。
  */
 bool
 Bhv_ChainAction::execute( PlayerAgent * agent )
@@ -349,7 +381,15 @@ Bhv_ChainAction::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：在带球/护球前，先把身体转向进攻方向（前方），并尽量护住球。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示已执行转向（或带护球踢）；false 表示无需/无法转向。
+ * 关键步骤：
+ *   1) 仅在 PlayOn 下尝试；若身体已大致朝前则不转。
+ *   2) 若身旁对手过近（dist < opponent_dist_thr）则放弃转身。
+ *   3) 否则：若下一步仍可踢球则直接转身；否则计算一个"护球出球速度"
+ *      (getKeepBallVel)，用一次轻踢把球带到前方，并注册 IntentionTurnTo 意图
+ *      以便在后续周期继续完成转身。
  */
 bool
 Bhv_ChainAction::doTurnToForward( PlayerAgent * agent )
@@ -403,7 +443,7 @@ Bhv_ChainAction::doTurnToForward( PlayerAgent * agent )
         }
     }
 
-    // TODO: find the best scan target angle
+    // TODO: 寻找最佳的扫描目标角度
     face_point.y = wm.self().pos().y * 0.5;
 
 
@@ -434,7 +474,7 @@ Bhv_ChainAction::doTurnToForward( PlayerAgent * agent )
     }
 
     //
-    // perform first kick
+    // 执行第一次护球踢（把球轻拨到前方）
     //
 
     Vector2D kick_accel = ball_vel - wm.ball().vel();
@@ -467,7 +507,7 @@ Bhv_ChainAction::doTurnToForward( PlayerAgent * agent )
     agent->debugClient().setTarget( face_point );
 
     //
-    // set turn intention
+    // 注册转向意图（后续周期继续完成转身）
     //
 
     dlog.addText( Logger::TEAM,
@@ -479,7 +519,12 @@ Bhv_ChainAction::doTurnToForward( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：为"护球转向"计算一个安全的出球速度方向，使球被轻轻拨到自身前方、
+ *       同时尽量远离对手的可达范围。
+ * 参数：wm - 本地世界模型
+ * 返回：最佳出球速度向量（无效则表示无可行解）。
+ * 关键步骤：在 12 个角度上枚举"保持点"，检查出球是否可达、是否会与自身碰撞，
+ *           并评估对手到达该点的最少步数，选取能最大化对手到达步数的出球方向。
  */
 Vector2D
 Bhv_ChainAction::getKeepBallVel( const WorldModel & wm )
@@ -515,7 +560,7 @@ Bhv_ChainAction::getKeepBallVel( const WorldModel & wm )
         + wm.self().vel() * ptype.playerDecay();
 
     //
-    // create keep target point
+    // 生成"护球保持点"候选（围绕自身前方一圈）
     //
 
     Vector2D best_ball_vel = Vector2D::INVALIDATED;
@@ -572,7 +617,7 @@ Bhv_ChainAction::getKeepBallVel( const WorldModel & wm )
 #endif
 
         //
-        // check opponent
+        // 检查对手能否很快到达该保持点
         //
 
         int min_step = 1000;

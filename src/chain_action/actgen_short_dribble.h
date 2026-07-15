@@ -22,6 +22,15 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义 ActGen_ShortDribble，一个具体的动作生成器，用于生成"短距离带球"
+ *           （ShortDribble）候选动作——向邻近目标点做小步带球推进的协同动作。
+ *所属子系统：chain_action 动作链决策系统（动作生成器接口层）。
+ *关键类：ActGen_ShortDribble（继承自 ActionGenerator；重写纯虚 generate()）。
+ *关键设计点：generate() 依据本地 WorldModel（wm，来自本机感知）推演场上信息来生成
+ *           短带球候选，严禁使用全局球/世界模型单例；具体逻辑见 .cpp。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef ACTGEN_SHORT_DRIBBLE_H
@@ -29,11 +38,13 @@
 
 #include "action_generator.h"
 
+//! 短距离带球（ShortDribble）动作生成器：生成小步带球推进候选
 class ActGen_ShortDribble
     : public ActionGenerator {
 
 public:
     virtual
+    //! 依据本地 wm 与当前预测状态 state，生成短带球候选并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & wm,

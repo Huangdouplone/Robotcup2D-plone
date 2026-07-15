@@ -22,6 +22,24 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_kick_in.cpp
+ * 作用：我方界外球（kick-in）的踢球者与跑位者行为。
+ * 所属子系统：行为层（bhv_*）/ 死球分支（界外球）。
+ * 关键类/函数：
+ *   - Bhv_SetPlayKickIn::execute()：is_kicker() 为真则 doKick()，否则 doMove()。
+ *   - doKick()：先尝试快发（setplayCount<2 且有前向好传球）；否则等待后按"前场/后场"选择
+ *     最佳传球队友一步出球；兜底依次尝试 ActionChain、传给最近队友、带球推进或踢向对方半场
+ *     角落解围。
+ *   - doKickWait()：等待队友落位，超时/僵局强制开球。
+ *   - doMove()：非踢球者按阵型位跑位，近身对方时用伪随机横移躲避，并视情况发 Wait 请求、
+ *     切换视角/转头动作。
+ *   - 匿名命名空间辅助 laneClearKickIn()：界外球前向/安全传球的线路畅通检测。
+ * 关键设计点：
+ *   - 前场（x>0）允许更远距离传球以推进；后场（x<0）限制回传长球避免危险。
+ *   - 仅基于本地可见（posCount<=10）的对手/队友数据决策。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -68,8 +86,7 @@ namespace {
 
 /*---------------------------------------------------------------*/
 /*!
-  simple passing-lane clearance test against visible opponents,
-  used for kick-in forward / safe pass selection.
+  针对可见对手的传球线路畅通性检测，用于界外球的前向/安全传球选择。
 */
 bool
 laneClearKickIn( const WorldModel & wm,
@@ -103,8 +120,8 @@ laneClearKickIn( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-  execute action
-*/
+  执行动作：若本球员为踢球者则执行 doKick()，否则执行 doMove()。
+ */
 bool
 Bhv_SetPlayKickIn::execute( PlayerAgent * agent )
 {
@@ -125,7 +142,9 @@ Bhv_SetPlayKickIn::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  界外球踢球者主逻辑：先尝试快发；到位后等待，再按"前场/后场"选择最佳传球队友
+  一步出球；兜底依次尝试 ActionChain、传给最近队友、带球推进或踢向对方半场角落解围。
+  基于本地 wm。
  */
 void
 Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
@@ -133,7 +152,7 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     //
-    // go to the kick position
+    // 走到踢球位置
     //
     AngleDeg ball_place_angle = ( wm.ball().pos().y > 0.0
                                   ? -90.0
@@ -144,7 +163,7 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // quick restart (setplayCount < 2)
+    // 快发（setplayCount < 2）
     //
     {
         Vector2D qp;
@@ -167,7 +186,7 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // wait
+    // 等待
     //
 
     if ( doKickWait( agent ) )
@@ -176,16 +195,16 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // kick
+    // 踢球
     //
 
     const double max_ball_speed = wm.self().kickRate() * ServerParam::i().maxPower();
 
     //
-    // front / back court kick-in decision
+    // 前场 / 后场界外球决策
     //
     {
-        // own half: x < 0 (back court), opponent half: x > 0 (front court)
+        // 本方半场：x < 0（后场）；对方半场：x > 0（前场）
         const bool in_front_court = wm.self().pos().x > 0.0;
 
         const PlayerPtrCont & mates = wm.teammatesFromBall();
@@ -214,12 +233,12 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
             double score = 0.0;
             if ( in_front_court )
             {
-                if ( advance < 5.0 ) continue; // must progress toward opponent goal
+                if ( advance < 5.0 ) continue; // 必须向对方球门方向推进
                 score = advance * 2.0 - d * 0.3 - m->posCount() * 1.0;
             }
             else
             {
-                if ( advance < -8.0 ) continue; // avoid dangerous backward long ball
+                if ( advance < -8.0 ) continue; // 避免危险的后场长传
                 score = -d * 1.0 - m->posCount() * 2.0 + advance * 0.5;
             }
 
@@ -272,7 +291,7 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // default chain action (pass / dribble / shoot)
+    // 默认链式动作（传球 / 带球 / 射门）
     //
     if ( Bhv_ChainAction().execute( agent ) )
     {
@@ -306,7 +325,7 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     // }
 
     //
-    // kick to the nearest teammate
+    // 踢给最近的队友
     //
     {
         const PlayerObject * receiver = wm.getTeammateNearestToBall( 10 );
@@ -359,11 +378,11 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // clear
+    // 解围
     //
 
     //
-    // turn to ball
+    // 转向球
     //
 
     if ( ( wm.ball().angleFromSelf() - wm.self().body() ).abs() > 1.5 )
@@ -378,7 +397,7 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // advance ball
+    // 带球推进
     //
 
     if ( wm.self().pos().x < 20.0 )
@@ -393,7 +412,7 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // kick to the opponent side corner
+    // 踢向对方半场角落
     //
     {
         agent->debugClient().addMessage( "KickIn:ForceAdvance" );
@@ -406,7 +425,7 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
         {
             target_point.y *= -1.0;
         }
-        // enforce one step kick
+        // 强制一步踢
         dlog.addText( Logger::TEAM,
                       __FILE__": advance(2) to (%.1f, %.1f)",
                       target_point.x, target_point.y );
@@ -419,7 +438,8 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  界外球等待逻辑：依据 setplayCount 阈值、对方球权拖延判定、是否面向场内、
+  队友是否到齐等条件决定是否继续等待；达到强制开球条件返回 false。基于本地 wm。
  */
 bool
 Bhv_SetPlayKickIn::doKickWait( PlayerAgent * agent )
@@ -497,7 +517,8 @@ Bhv_SetPlayKickIn::doKickWait( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  界外球非踢球者跑位：按阵型位跑位，近身对方时伪随机横移躲避，并视情况发 Wait 请求、
+  切换视角/转头动作。基于本地 wm。
  */
 void
 Bhv_SetPlayKickIn::doMove( PlayerAgent * agent )
@@ -517,13 +538,13 @@ Bhv_SetPlayKickIn::doMove( PlayerAgent * agent )
             Vector2D add_vec = ( wm.ball().pos() - target_point );
             add_vec.setLength( 3.0 );
 
-            // pseudo-random dodge direction per-player per-cycle
+            // 每球员每周期独立的伪随机躲避方向
             long rand_val = ( wm.time().cycle()
                               * wm.self().unum()
                               * 2654435761u ) % 3;
             if ( rand_val == 0 )
             {
-                // straight — no offset
+                // 直行——不偏移
             }
             else if ( rand_val == 1 )
             {
@@ -561,7 +582,7 @@ Bhv_SetPlayKickIn::doMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // already there
+        // 已经就位
         if ( kicker_ball_dist > 1.0 )
         {
             agent->doTurn( 120.0 );

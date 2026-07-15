@@ -22,6 +22,19 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_custom_before_kick_off.cpp
+ * 作用：实现 Bhv_CustomBeforeKickOff 开球前（before_kick_off）站位移动行为：
+ *       依据比赛模式与半场计数确定本方开球侧，并修正目标站位点（避免越位、
+ *       避开中圈），随后移动到该点。
+ * 所属子系统：行为层（behavior），比赛开球前布阵。
+ * 关键函数：execute( agent ) 主入口。
+ * 关键设计点：① 仅用本地 wm（gameMode、time、self.pos）与 ServerParam
+ *           （kickoffOffside、centerCircleR 等）决策，不依赖全局单例；
+ *            ② 周期 0 且几乎停止时转身待命；进球后/开球前把球员摆到正确
+ *            位置并扫描场地。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -43,7 +56,8 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 开球前布阵主入口：处理周期 0 待命、进球后转身，并依据比赛模式
+         与半场计数确定开球侧、修正目标站位点后移动到该点。
 */
 bool
 Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
@@ -67,12 +81,12 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
         return true;
     }
 
-    // check center circle
+    // 根据中圈判断本方开球侧
     SideID kickoff_side = NEUTRAL;
 
     if ( wm.gameMode().type() == GameMode::AfterGoal_ )
     {
-        // after our goal
+        // 我方被进球后（对方开球）
         if ( wm.gameMode().side() != wm.ourSide() )
         {
             kickoff_side = wm.ourSide();
@@ -84,9 +98,9 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
                              : LEFT );
         }
     }
-    else // before_kick_off
+    else // 开球前（非进球后）
     {
-        // check half_time count
+        // 根据半场计数判断开球侧
         if ( SP.halfTime() > 0 )
         {
             int half_time = SP.halfTime() * 10;
@@ -143,7 +157,7 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
     }
 
     //
-    // fix move target point
+    // 修正移动目标点
     //
 #ifdef DEBUG_PRINT
     dlog.addText( Logger::ACTION,
@@ -171,7 +185,7 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
 #endif
     }
 
-    // move
+    // 移动到目标点
     double tmpr = ( M_move_point - wm.self().pos() ).r();
     if ( tmpr > 1.0 )
     {
@@ -180,6 +194,6 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
         return true;
     }
 
-    // field scan
+    // 已就位：扫描场地
     return Bhv_ScanField().execute( agent );
 }

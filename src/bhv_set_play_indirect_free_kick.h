@@ -22,6 +22,19 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_indirect_free_kick.h
+ * 作用：我方获得间接任意球（indirect free kick）时的行为，因规则要求至少
+ *       两次触球，需先由开球者触球再传给射手。
+ * 所属子系统：行为层（定位球 bhv_set_play*，我方间接任意球分支）。
+ * 关键类/函数：Bhv_SetPlayIndirectFreeKick（继承自 rcsc::SoccerBehavior）。
+ *   公开接口：execute( agent )。
+ *   私有：doKicker() 开球者首次触球；doKickWait() 等待；doKickToShooter()
+ *         将球传给射手；doOffenseMove() 进攻跑位；doDefenseMove() 防守跑位。
+ * 关键设计点：间接任意球必须“两步”完成（触球→传球），故流程与直接任意球
+ *            不同；攻防跑位分离，全部基于本地 wm。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_SET_PLAY_INDIRECT_FREE_KICK_H

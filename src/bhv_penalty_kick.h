@@ -22,6 +22,21 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_penalty_kick.h
+ * 作用：点球行为，包含我方主罚点球与防守对方点球两套状态机。
+ * 所属子系统：行为层（chain_action / bhv_* 的具体行为层，特殊死球场景）。
+ * 关键类/函数：Bhv_PenaltyKick（继承自 rcsc::SoccerBehavior）。
+ *   主罚方（kicker）：doKickerWait/Setup/Ready/Kicker 状态流程；
+ *     doOneKickShoot() 单脚一次性射门；doShoot() 多次触球射门；
+ *     getShootTarget() 求射门目标点与首速；doDribble() 盘带。
+ *   防守方（goalie）：doGoalieWait/Setup/Goalie 状态流程；
+ *     doGoalieBasicMove() 基础移动；getGoalieMovePos() 求门将站位；
+ *     isGoalieBallChaseSituation() / doGoalieSlideChase() 滑铲追球。
+ * 关键设计点：主罚与防守完全分离，各自依据本地 wm 决策；区分“一次触球”
+ *            与“多次触球”点球两种规则。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef TOKYOTECH_BHV_PENALTY_KICK_H
@@ -45,9 +60,9 @@ private:
     bool doKickerReady( rcsc::PlayerAgent * agent );
     bool doKicker( rcsc::PlayerAgent * agent );
 
-    // used only for one kick PK
+    // 仅用于“一次触球”点球
     bool doOneKickShoot( rcsc::PlayerAgent * agent );
-    // used only for multi kick PK
+    // 仅用于“多次触球”点球
     bool doShoot( rcsc::PlayerAgent * agent );
     bool getShootTarget( const rcsc::PlayerAgent * agent,
                          rcsc::Vector2D * point,

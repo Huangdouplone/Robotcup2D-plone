@@ -27,6 +27,23 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：cross_generator.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的"传中"候选生成器（*_generator）
+ * 作用：实现 CrossGenerator（单例），基于本地 WorldModel(wm) 枚举"传中(cross)"
+ *       候选。传中是把球斜线传入禁区附近给前插接球者。它在角度×距离×步数三维
+ *       上采样，对每个候选用 checkOpponent 检查对手能否拦截，并选出走廊夹角最大
+ *       （最难被封堵）的方案。
+ * 关键类/函数：
+ *   - CrossGenerator：传中候选生成器，courses() 返回算好的路线
+ *   - updatePasser / updateReceivers / updateOpponents：确定传球者、接球者、对手
+ *   - createCross / checkOpponent / getMinimumAngleWidth：核心枚举与评估
+ * 关键设计点：
+ *   - 去中心化：信息全部来自本地 wm；仅在非点球/非停表状态下生成。
+ *   - 接球者限定在前场可射门区域，且距传球点/过远有合理范围。
+ *   - USE_ONLY_MAX_ANGLE_WIDTH：每个接球者只保留"走廊夹角最大"的一条传中候选。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -75,7 +92,7 @@ debug_paint_failed( const int count,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：构造 CrossGenerator，预分配路线容器并清空状态。
  */
 CrossGenerator::CrossGenerator()
 {
@@ -86,7 +103,7 @@ CrossGenerator::CrossGenerator()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：返回 CrossGenerator 的单例实例（函数内静态对象）。
  */
 CrossGenerator &
 CrossGenerator::instance()
@@ -97,7 +114,7 @@ CrossGenerator::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：清空已生成的传中路线与传球者/接球者/对手等缓存状态。
  */
 void
 CrossGenerator::clear()
@@ -112,7 +129,11 @@ CrossGenerator::clear()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：每周期基于本地 WorldModel(wm) 生成传中候选路线（带时间缓存）。
+ * 参数：wm - 本地世界模型
+ * 关键步骤：检查非点球/非停表；确定传球者(updatePasser)与接球者(updateReceivers)、
+ *           对手(updateOpponents)；若首点位于球门 35m 内且存在接球者，则 createCourses
+ *           枚举路线，并记录性能日志。
  */
 void
 CrossGenerator::generate( const WorldModel & wm )
@@ -178,7 +199,10 @@ CrossGenerator::generate( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：确定本次传中的"传球者"与球的起点(M_first_point)。
+ * 参数：wm - 本地世界模型
+ * 说明：若自身可踢球则为自己；否则依据拦截表(self/teammate/opponent)选取最快到达
+ *       球的我方球员作为传球者，并预测其到达球时的位置；对手明显更快则放弃。
  */
 void
 CrossGenerator::updatePasser( const WorldModel & wm )
@@ -260,7 +284,11 @@ CrossGenerator::updatePasser( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：筛选可作为传中接球者的我方球员，存入 M_receiver_candidates。
+ * 参数：wm - 本地世界模型
+ * 关键步骤：排除传球者本人；若自身是传球者则要求接球者非 ghost、位置可靠、
+ *           不越位；否则只考虑自身作为接球者。限定接球者在可射门距离内、且距
+ *           传球点介于最小/最大传中距离之间。
  */
 void
 CrossGenerator::updateReceivers( const WorldModel & wm )
@@ -294,7 +322,7 @@ CrossGenerator::updateReceivers( const WorldModel & wm )
         }
         else
         {
-            // ignore other players
+            // 忽略其他球员（只把"自身"作为接球者）
             if ( (*p)->unum() != wm.self().unum() )
             {
                 continue;
@@ -320,7 +348,9 @@ CrossGenerator::updateReceivers( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：筛选可能干扰传中的对手，存入 M_opponents（仅保留位于球门方向 ±90° 扇形
+ *       内、且距传球点 20m 内的对手）。
+ * 参数：wm - 本地世界模型
  */
 void
 CrossGenerator::updateOpponents( const WorldModel & wm )
@@ -360,7 +390,8 @@ CrossGenerator::updateOpponents( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：对每个接球候选调用 createCross 生成具体传中路线。
+ * 参数：wm - 本地世界模型
  */
 void
 CrossGenerator::createCourses( const WorldModel & wm )
@@ -375,7 +406,14 @@ CrossGenerator::createCourses( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：为单一接球者枚举传中候选（角度×距离×步数三维采样）。
+ * 参数：
+ *   wm       - 本地世界模型
+ *   receiver - 接球者球员
+ * 关键步骤：在接球者方向附近 ±2 个角度、5 个距离偏移、步数 2~12 上枚举接球点；
+ *           计算所需出球速度，校验不超最大球速、接球时球速不低于可控制下限；用
+ *           checkOpponent 确认不被拦截。USE_ONLY_MAX_ANGLE_WIDTH 下只保留走廊夹角
+ *           最大的一条，生成 Pass(cross) 协作动作。
  */
 void
 CrossGenerator::createCross( const WorldModel & wm,
@@ -416,14 +454,14 @@ CrossGenerator::createCross( const WorldModel & wm,
 #endif
 
     //
-    // angle loop
+    // 角度循环（在接球者方向附近 ±2 个角度采样）
     //
     for ( int a = -2; a < 3; ++a )
     {
         const AngleDeg cross_angle = receiver_angle_from_ball + ( ANGLE_STEP * a );
 
         //
-        // distance loop
+        // 距离循环（不同接球点偏移）
         //
         for ( int d = 0; d < 5; ++d )
         {
@@ -457,7 +495,7 @@ CrossGenerator::createCross( const WorldModel & wm,
             const int receiver_step = ptype->cyclesToReachDistance( sub_dist ) + 1;
 
             //
-            // step loop
+            // 步数循环（到达接球点所需周期）
             //
 
             for ( int step = std::max( MIN_RECEIVE_STEP, receiver_step );
@@ -594,7 +632,17 @@ CrossGenerator::createCross( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：检查某条传中路线上，是否所有对手都无法在 max_cycle 步内抢到球。
+ * 参数：
+ *   first_ball_pos   - 球起点（传球者位置）
+ *   receiver         - 接球者
+ *   receive_pos      - 接球点
+ *   first_ball_speed - 出球速度
+ *   ball_move_angle  - 出球方向
+ *   max_cycle        - 最大搜索周期
+ * 返回：true 表示该传中路线不被任何对手拦截；false 表示被拦截（应放弃）。
+ * 关键步骤：对每个对手按周期模拟球与其惯性位置，综合 dash/turn 步数与观察延迟
+ *           惩罚，判断能否在限定周期内够到球。
  */
 bool
 CrossGenerator::checkOpponent( const Vector2D & first_ball_pos,
@@ -682,10 +730,10 @@ CrossGenerator::checkOpponent( const Vector2D & first_ball_pos,
             }
 
             //
-            // dash
+            // 冲刺（dash）到达球
             //
 
-            int n_dash = ptype->cyclesToReachDistance( dash_dist * 1.05 ); // add penalty
+            int n_dash = ptype->cyclesToReachDistance( dash_dist * 1.05 ); // 乘以 1.05 留惩罚余量
 
             if ( n_dash > cycle )
             {
@@ -693,7 +741,7 @@ CrossGenerator::checkOpponent( const Vector2D & first_ball_pos,
             }
 
             //
-            // turn
+            // 转身（turn）朝向球
             //
             int n_turn = ( (*o)->bodyCount() >= 3
                            ? 2
@@ -735,7 +783,12 @@ CrossGenerator::checkOpponent( const Vector2D & first_ball_pos,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：计算目标传中方向与最近干扰对手方向之间的"最小走廊夹角"。夹角越大，
+ *       表示传中线路越难被封堵。
+ * 参数：
+ *   target_dist  - 传中距离
+ *   target_angle - 传中方向
+ * 返回：最小角度差（度）。
  */
 double
 CrossGenerator::getMinimumAngleWidth( const double & target_dist,

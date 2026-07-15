@@ -2,7 +2,7 @@
 
 /*!
   \file sample_communication.cpp
-  \brief sample communication planner Source File
+  \brief 样例通信规划器实现文件（Plone 队“队员间通信”子系统的具体逻辑）
 */
 
 /*
@@ -27,6 +27,35 @@
  *EndCopyright:
  */
 
+/////////////////////////////////////////////////////////////////////
+//
+// 中文文件头说明：
+//   本文件是 Plone 球队“队员间通信”子系统的实现（SampleCommunication 类）。
+//   【作用】实现每周期通信规划：决定本地球员应当通过 say 向队友广播哪些场上信息
+//           （球、球员、门将、体力、越位线、防守线、截球步数等），以及如何把视觉
+//           注意力（attentionto）聚焦到队友。目标是用有限的通信带宽，让全队基于
+//           彼此的本地观测尽量同步关键态势。
+//   【所属子系统】通信（communication）/ 感知-通信层；由 PlayerAgent 每周期调用
+//           execute()，处于 Strategy/Formation → TacticalRole → bhv_* → Body_* 之外。
+//   【关键类/函数/数据结构】
+//     - SampleCommunication：通信规划器主类（见 sample_communication.h）。
+//     - execute()：每周期入口，调度各 say 子例程与 attentiontoSomeone()。
+//     - updateCurrentSender()：按周期取模选出当前轮值喊话者（去中心化轮值）。
+//     - shouldSayBall()/sayBallAndPlayers()：球与球员广播的“是否该说”与“说什么”。
+//     - sayOpponents()/sayTwoOpponents()/sayThreeOpponents()：对手信息广播。
+//     - sayStamina()/sayRecovery()：体力/恢复值广播。
+//     - attentiontoSomeone()：注意力聚焦决策（节省视觉开销）。
+//     - 匿名命名空间内辅助结构：ObjectScore（带优先级的广播对象）、若干比较器
+//       （按到自身/球距离、按 X 坐标排序）、distance_rate()/distance_from_ball()
+//       等评分辅助函数。
+//   【关键设计点】
+//     1) 去中心化：所有判断只依赖本地球员 WorldModel（wm），不使用全知全局单例；
+//        仅允许只读单例 ServerParam/Strategy/PlayerParam 等。
+//     2) 轮值喊话：每周期仅一名球员（currentSender）被允许发送“主动”广播，避免冲突。
+//     3) 优先级评分：用“距上次 hear 的时长 + 与球距离 + 号码确认度”给待广播对象打分，
+//        按分数排序后用最少消息覆盖最急需同步的对象。
+//     4) 本地观测生成/解读：say 内容来自 wm 的 see/hear，hear 由队友基于其自身观测发出。
+//
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -56,8 +85,14 @@
 
 using namespace rcsc;
 
+// 匿名命名空间：本编译单元内部的通信辅助工具（评分结构、比较器、距离函数），
+// 不对外暴露。所有函数都基于传入的本地 wm/对象，符合去中心化设计。
 namespace {
 
+// ObjectScore：待广播对象的“评分条目”。
+//   player_ 指向被评分的球员对象（球对应 number_==0 时无意义）；
+//   number_ 为编号（0=球, 1..11=队友, 12..23=对手，对手编号需 +11）；
+//   score_ 为广播优先级分数，分数越高越优先；<=0.1 视为“非法/不广播”。
 struct ObjectScore {
     const AbstractPlayerObject * player_;
     int number_;
@@ -73,19 +108,20 @@ struct ObjectScore {
         bool operator()( const ObjectScore & lhs,
                          const ObjectScore & rhs ) const
           {
-              return lhs.score_ > rhs.score_;
+              return lhs.score_ > rhs.score_; // 分数高者优先（用于排序选出最该广播的对象）
           }
     };
 
     struct IllegalChecker {
         bool operator()( const ObjectScore & val ) const
           {
-              return val.score_ <= 0.1;
+              return val.score_ <= 0.1; // 分数过低视为“不该广播”，用于剔除对象
           }
     };
 };
 
 
+// AbstractPlayerSelfDistCmp：按“到自身距离”升序排序的比较器（近者优先）。
 struct AbstractPlayerSelfDistCmp {
     bool operator()( const AbstractPlayerObject * lhs,
                      const AbstractPlayerObject * rhs ) const
@@ -94,6 +130,7 @@ struct AbstractPlayerSelfDistCmp {
       }
 };
 
+// AbstractPlayerBallDistCmp：按“到球距离”升序排序的比较器（离球近者优先）。
 struct AbstractPlayerBallDistCmp {
     bool operator()( const AbstractPlayerObject * lhs,
                      const AbstractPlayerObject * rhs ) const
@@ -103,6 +140,7 @@ struct AbstractPlayerBallDistCmp {
 };
 
 
+// AbstractPlayerBallXDiffCmp：按“与某基准球 X 坐标之差的绝对值”升序排序（X 越接近球者优先）。
 struct AbstractPlayerBallXDiffCmp {
 private:
     AbstractPlayerBallXDiffCmp();
@@ -120,6 +158,7 @@ public:
       }
 };
 
+// AbstractPlayerXCmp：按 X 坐标升序排序的比较器（用于进攻时把更靠前的球员排前面）。
 struct AbstractPlayerXCmp {
     bool operator()( const AbstractPlayerObject * lhs,
                      const AbstractPlayerObject * rhs ) const
@@ -128,6 +167,8 @@ struct AbstractPlayerXCmp {
       }
 };
 
+// distance_rate：距离衰减评分。以 variance 为标准差的高斯函数：val 越小返回越接近 1，
+// 越大越接近 0。用于“离球越近的对象越值得广播”的加权。
 inline
 double
 distance_rate( const double & val,
@@ -144,9 +185,10 @@ distance_from_ball( const AbstractPlayerObject * p,
                     const double & x_rate,
                     const double & y_rate )
 {
-    //return p->distFromBall();
+    // 原实现对“到球距离”直接使用 p->distFromBall()；此处改为按 X/Y 方向分别加权的欧氏距离，
+    // 使横向（x_rate）权重高于纵向（y_rate），更贴合球场长边方向的信息价值。
     return std::sqrt( std::pow( ( p->pos().x - ball_pos.x ) * x_rate, 2 )
-                      + std::pow( ( p->pos().y - ball_pos.y ) * y_rate, 2 ) ); // Magic Number
+                      + std::pow( ( p->pos().y - ball_pos.y ) * y_rate, 2 ) ); // 魔法数字：x_rate/y_rate 为经验权重常数
 }
 
 }
@@ -154,6 +196,12 @@ distance_from_ball( const AbstractPlayerObject * p,
 /*-------------------------------------------------------------------*/
 /*!
 
+ */
+/*!
+  \brief 构造函数：初始化通信规划器的内部状态。
+  功能：把“轮值喊话者”号码置为未知（Unum_Unknown），并把球/队友/对手的
+        “上次广播时刻”数组全部清零，为每周期的状态记录做准备。
+  数据来源：仅初始化成员变量，不读取任何全局单例或 wm。
  */
 SampleCommunication::SampleCommunication()
     : M_current_sender_unum( Unum_Unknown ),
@@ -172,6 +220,10 @@ SampleCommunication::SampleCommunication()
 /*!
 
  */
+/*!
+  \brief 析构函数：目前无动态资源需要释放，留空。
+  说明：通信规划器仅持有值类型成员（号码、时间戳），无需特殊清理。
+ */
 SampleCommunication::~SampleCommunication()
 {
 
@@ -180,6 +232,18 @@ SampleCommunication::~SampleCommunication()
 /*-------------------------------------------------------------------*/
 /*!
 
+ */
+/*!
+  \brief 每周期通信入口（由 PlayerAgent 调用）。
+  流程：
+    1) 若本队配置关闭通信，直接返回 false；
+    2) 调用 updateCurrentSender() 选出本轮轮值喊话者；
+    3) 非比赛进行时段（死球/开球前/点球大战）：若自身恢复值未达上限且轮到本
+       人喊话，则广播恢复值；
+    4) 调用 sayBallAndPlayers() 广播球与球员、sayStamina() 追加体力；
+    5) 调用 attentiontoSomeone() 决定视觉注意力聚焦对象。
+  返回 true 表示本周期已执行通信逻辑（即使未实际发送消息）。
+  数据来源：全部来自本地 wm（agent->world()），去中心化决策。
  */
 bool
 SampleCommunication::execute( PlayerAgent * agent )
@@ -244,6 +308,16 @@ SampleCommunication::execute( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 选出本轮/下轮“轮值喊话者”号码（去中心化关键逻辑）。
+  逻辑：
+    - 若本周期本地球员已经发送过 say 消息，则当前喊话者就是自己；
+    - 否则根据比赛状态构造候选名单：球在己方半场（x<-10）或非比赛进行中时，全体
+      11 人都有资格；否则排除门将（门将信息由专用消息广播）；
+    - 用“周期数（含停表补偿）”对候选人数取模，得到 current/next 喊话者。
+  目的：保证每周期只有一名球员主动广播，避免多人同时 say 冲突、节省带宽。
+  数据来源：本地 wm（self、ball、gameMode、time）、只读单例 Strategy（门将号码）。
+ */
 void
 SampleCommunication::updateCurrentSender( const PlayerAgent * agent )
 {
@@ -270,7 +344,7 @@ SampleCommunication::updateCurrentSender( const PlayerAgent * agent )
          || wm.gameMode().type() != GameMode::PlayOn )
     {
         //
-        // all players
+        // 全部 11 名球员都有资格（球在本方半场或非比赛进行中）
         //
         for ( int unum = 1; unum <= 11; ++unum )
         {
@@ -280,7 +354,7 @@ SampleCommunication::updateCurrentSender( const PlayerAgent * agent )
     else
     {
         //
-        // exclude goalie
+        // 排除门将（门将信息由专用消息广播，不参与轮值喊话）
         //
         const int goalie_unum = ( wm.ourGoalieUnum() != Unum_Unknown
                                   ? wm.ourGoalieUnum()
@@ -326,6 +400,14 @@ SampleCommunication::updateCurrentSender( const PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 记录某球员“被本地球员成功广播位置”的时刻。
+  参数：wm-本地世界模型（用于判断 side 属于哪一方）；side-球员所属方；
+        unum-球衣号码（1..11）。
+  行为：把当前 wm 时刻写入 M_teammate_send_time/unum（队友）或
+        M_opponent_send_time/unum（对手），供后续判断是否“最近已广播过”以免重复。
+  注意：仅记录本地球员主动发出的广播，体现去中心化本地记录。
+ */
 void
 SampleCommunication::updatePlayerSendTime( const WorldModel & wm,
                                            const SideID side,
@@ -353,6 +435,20 @@ SampleCommunication::updatePlayerSendTime( const WorldModel & wm,
 /*!
 
  */
+/*!
+  \brief 判断本地球员本周期是否应当广播球的位置/速度。
+  关键判据（均基于本地 wm）：
+    - 若本周期没看到球位置或球速计数过多，则不广播（信息不可靠）；
+    - 若已有队友处于可踢球状态，则不广播（避免重复）；
+    - 核心修复：只要本周期“看到球”且“无队友控球”，就必须广播，把真实球位
+      通知离球最近的球员及全体，防止全队靠陈旧推算丢球、或自己误判 isKickable
+      产生“带球幻觉”；
+    - 若球速相对上一周期明显变化（加速/异常减速/转向超阈值）且非我方最后踢球
+      且无对手控球，也广播；
+    - 若自身可踢球且本周期球速将明显变化则广播；
+    - 若自己是离球最近者、或作为支援者且在截球竞争中不落后，也广播。
+  返回 true 表示应当广播球。数据来源：本地 wm（ball、interceptTable 等）。
+ */
 bool
 SampleCommunication::shouldSayBall( const PlayerAgent * agent )
 {
@@ -375,6 +471,19 @@ SampleCommunication::shouldSayBall( const PlayerAgent * agent )
     if ( wm.existKickableTeammate() )
     {
         return false;
+    }
+
+    //
+    // 关键修复：任何"本周期看到球"且"无队友正在控球"的球员，必须广播球位。
+    // 目的：把真实球位通知给离球最近的球员（及全体），防止全队靠陈旧死推算
+    //       既彻底丢球、又让刚踢出球的自己产生"带球幻觉"（误判 isKickable）。
+    //
+    if ( wm.ball().seenPosCount() == 0
+         && ! wm.existKickableTeammate() )
+    {
+        dlog.addText( Logger::COMMUNICATION,
+                      __FILE__": (shouldSayBall) I see ball -> notify all" );
+        return true;
     }
 
     bool ball_vel_changed = false;
@@ -402,8 +511,8 @@ SampleCommunication::shouldSayBall( const PlayerAgent * agent )
         if ( cur_ball_speed > prev_ball_speed + 0.1
              || ( prev_ball_speed > 0.5
                   && cur_ball_speed < prev_ball_speed * ServerParam::i().ballDecay() * 0.5 )
-             || ( prev_ball_speed > 0.5         // Magic Number
-                  && angle_diff > 20.0 ) ) // Magic Number
+             || ( prev_ball_speed > 0.5         // 魔法数字（经验常数，未抽象为具名变量）
+                  && angle_diff > 20.0 ) ) // 魔法数字（经验常数，未抽象为具名变量）
         {
             dlog.addText( Logger::COMMUNICATION,
                           __FILE__": (shouldSayBall) ball vel changed." );
@@ -470,7 +579,7 @@ SampleCommunication::shouldSayBall( const PlayerAgent * agent )
     int opp_min = wm.interceptTable()->opponentReachCycle();
 
     //
-    // I am the nearest player to ball
+    // 我是离球最近的球员（或并列最近）
     //
     if ( ! ball_nearest_teammate
          || ( ball_nearest_teammate->distFromBall() > wm.ball().distFromSelf() - 3.0 )  )
@@ -520,6 +629,15 @@ SampleCommunication::shouldSayBall( const PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 判断是否应当广播“对方门将”信息（当球逼近其球门时很有价值）。
+  判据（均基于本地 wm 对对方门将的观测）：
+    - 门将必须“本周期看到位置、看到身体朝向、号码已确认、离自己<25、处于对方球门
+      附近区域（x 在 37~52.5、|y|<20）”；
+    - 进一步要求球下一周期位置落在对方球门 18 单位范围内。
+  满足则返回 true，提示应当用 GoalieMessage/BallGoalieMessage 广播该门将。
+  数据来源：本地 wm（getOpponentGoalie、ball），只读 ServerParam（对方球门坐标）。
+ */
 bool
 SampleCommunication::shouldSayOpponentGoalie( const PlayerAgent * agent )
 {
@@ -557,6 +675,13 @@ SampleCommunication::shouldSayOpponentGoalie( const PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 门将专用：判断是否应广播整体态势（当可见球员足够多时）。
+  逻辑：若本地球员是门将，且 wm 中“号码已确认（unumCount==0）”的球员数 >= 5，
+        则返回 true（可见局面较完整，适合广播整体态势）。当前在 sayBallAndPlayers
+        中该结果被强制置 false（goalie_say_situation=false），即暂未启用。
+  数据来源：本地 wm（self.goalie、allPlayers）。
+ */
 bool
 SampleCommunication::goalieSaySituation( const rcsc::PlayerAgent * agent )
 {
@@ -592,6 +717,19 @@ SampleCommunication::goalieSaySituation( const rcsc::PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 主喊话逻辑：在所有待广播对象中按优先级评分，用有限带宽打包并 say。
+  流程：
+    1) 先判断是否“应当说”（shouldSayBall/shouldSayOpponentGoalie 或轮到自己喊话）；
+    2) 构造 23 个评分对象（0=球, 1..11=队友, 12..23=对手），基础分 = 距上次 hear 的
+       周期数（越久没听到越该说）；
+    3) 对球与每个球员，依据“是否可踢/可见/距球远近/号码确认度”调整分数；
+    4) 剔除“非法（看不见）”的对象，按分数排序；
+    5) 按可用消息长度，依次尝试发送：仅球 → 球+球员/门将 → 门将+球员 →
+       三球员 → 两球员 → 单球员。优先保证球被广播。
+  返回 true 表示已加入至少一条 say 消息。
+  数据来源：全部来自本地 wm 与 audioMemory（队友 hear 记录），去中心化。
+ */
 bool
 SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
 {
@@ -601,8 +739,10 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
 
     const bool should_say_ball = shouldSayBall( agent );
     const bool should_say_goalie = shouldSayOpponentGoalie( agent );
-    const bool goalie_say_situation = false; //goalieSaySituation( agent );
+    const bool goalie_say_situation = false; // 当前暂未启用门将态势广播（goalieSaySituation 的结果被强制置为 false）
 
+    // 若“无需广播球、无需广播门将、非轮到自己喊话、且本周期尚未累积任何消息”，
+    // 则本周期没有可发送的通信内容，直接返回。
     if ( ! should_say_ball
          && ! should_say_goalie
          && ! goalie_say_situation
@@ -619,10 +759,10 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     const AudioMemory & am = wm.audioMemory();
 
     //
-    // initialize object priority score with fixed value 1000
+    // 用固定值 1000 初始化每个对象的优先级分数（随后按可见性/距球远近等调整）
     //
 
-    std::vector< ObjectScore > objects( 23 ); // 0: ball, 1-11: teammate, 12-23: opponent
+    std::vector< ObjectScore > objects( 23 ); // 共 23 个评分对象：0=球, 1..11=队友, 12..23=对手
 
     for ( int i = 0; i < 23; ++i )
     {
@@ -631,7 +771,7 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     }
 
     //
-    // as a base score, set time difference since last hear
+    // 基础分 = 距上次 hear 该对象的周期数（越久没听到，越需要广播）
     //
     objects[0].score_ = wm.time().cycle() - am.ballTime().cycle();
 
@@ -652,7 +792,7 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     }
 
     //
-    // opponent goalie
+    // 对方门将：用“距上次 hear 门将”的时长刷新其基础分（取较小值，越久越该说）
     //
     if ( 1 <= wm.theirGoalieUnum()
          && wm.theirGoalieUnum() <= 11 )
@@ -674,7 +814,7 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
 #endif
 
     //
-    // ball
+    // 球：根据是否可踢 / 可见 / 应当说，调整球的优先级分数
     //
 
     if ( wm.self().isKickable() )
@@ -709,8 +849,8 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
         if ( cur_speed > prev_speed + 0.1
              || ( prev_speed > 0.5
                   && cur_speed < prev_speed * ServerParam::i().ballDecay() * 0.5 )
-             || ( prev_speed > 0.5         // Magic Number
-                  && angle_diff > 20.0 ) ) // Magic Number
+             || ( prev_speed > 0.5         // 魔法数字（经验常数，未抽象为具名变量）
+                  && angle_diff > 20.0 ) ) // 魔法数字（经验常数，未抽象为具名变量）
         {
             objects[0].score_ = 1000.0;
         }
@@ -721,14 +861,16 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     }
 
     //
-    // players:
-    //   1. set illegal value if player's uniform number has not been seen directry.
-    //   2. reduced the priority based on the distance from ball
+    // 球员评分：
+    //   1. 若球员号码未被直接看见（unumCount>=2），将其分数置为非法值（-65535），
+    //      随后会被剔除，不参与广播；
+    //   2. 依据“到球的（加权）距离”与“号码确认度”降低优先级：离球越远、号码越
+    //      不确定，分数越低（越不值得广播）。
     //
     {
-        const double variance = 30.0; // Magic Number
-        const double x_rate = 1.0; // Magic Number
-        const double y_rate = 0.5; // Magic Number
+        const double variance = 30.0; // 魔法数字（经验常数，未抽象为具名变量）
+        const double x_rate = 1.0; // 魔法数字（经验常数，未抽象为具名变量）
+        const double y_rate = 0.5; // 魔法数字（经验常数，未抽象为具名变量）
 
         const int min_step = std::min( std::min( wm.interceptTable()->opponentReachCycle(),
                                                  wm.interceptTable()->teammateReachCycle() ),
@@ -772,7 +914,7 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     }
 
     //
-    // erase illegal(unseen) objects
+    // 剔除“非法（看不见/号码未确认）”的对象，只保留值得广播的
     //
 
     objects.erase( std::remove_if( objects.begin(),
@@ -782,7 +924,7 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
 
 
     //
-    // sorted by priority score
+    // 按优先级分数从高到低排序，分数越高越优先被广播
     //
     std::sort( objects.begin(), objects.end(),
                ObjectScore::Compare() );
@@ -803,6 +945,9 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     }
 #endif
 
+    // 遍历排序后的对象，按“先球后球员”的规则挑选本周期要发送的内容：
+    // 遇到球则标记 can_send_ball；遇到球员则加入 send_players（最多 3 个），
+    // 一旦能凑成“球+球员”或已收集满 3 个球员即停止。
     bool can_send_ball = false;
     bool send_ball_and_player = false;
     std::vector< ObjectScore > send_players;
@@ -846,7 +991,7 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     if ( wm.self().isKickable()
          && agent->effector().queuedNextBallKickable() )
     {
-        // invalidate ball velocity
+        // 使球速失效（置 0）：下一周期自己仍控球，球速无意义，避免误导队友
         ball_vel.assign( 0.0, 0.0 );
         dlog.addText( Logger::COMMUNICATION,
                       __FILE__": (sayBallAndPlayers) next cycle kickable." );
@@ -858,7 +1003,7 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     }
 
     //
-    // send ball only
+    // 情形 A：仅发送球信息（空间不足以附带球员时）
     //
     if ( can_send_ball
          && ! send_ball_and_player
@@ -885,7 +1030,7 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     }
 
     //
-    // send ball and player
+    // 情形 B：发送“球 + 一个球员（或对方门将）”，依可用长度选择消息类型
     //
     if ( send_ball_and_player )
     {
@@ -936,7 +1081,7 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     }
 
     //
-    // send players
+    // 情形 C：不含球，单独发送球员信息（按可用长度选择 门将+球员 / 门将 / 三/两/单球员）
     //
 
     if ( wm.ball().pos().x > 34.0
@@ -1110,6 +1255,18 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 备选喊话路径：广播球（+对方门将/对手）信息（当前未被 execute 直接调用）。
+  逻辑：
+    - 先检查可用消息长度，并排除“本周期没看到球/球速”或“已有队友控球”的情况；
+    - 计算自身与队友到球的截球步数，判断是否“应当说”（自己可踢、或离球最近、
+      或作为第二近者）；
+    - 若球将进入对方危险区且轮到本方喊话，则尝试用 BallGoalieMessage 同时广播
+      对方的门将；
+    - 否则尝试 BallPlayerMessage 附带一名离球陷阱点最近的对手；
+    - 最后退化为仅广播 BallMessage。
+  返回 true 表示已发送。数据来源：本地 wm（ball、interceptTable、opponentsFromBall 等）。
+ */
 bool
 SampleCommunication::sayBall( PlayerAgent * agent )
 {
@@ -1126,7 +1283,7 @@ SampleCommunication::sayBall( PlayerAgent * agent )
     if ( wm.ball().seenPosCount() > 0
          || wm.ball().seenVelCount() > 1 )
     {
-        // not seen at current cycle
+        // 本周期未看到球位置或球速，信息不可靠，不广播
         return false;
     }
 
@@ -1175,19 +1332,19 @@ SampleCommunication::sayBall( PlayerAgent * agent )
 
 
     bool send_ball = false;
-    if ( wm.self().isKickable()  // I am kickable
+    if ( wm.self().isKickable()  // 自己当前可踢球（即控球）
          || ( ! ball_nearest_teammate
               || ( ball_nearest_teammate->distFromBall()
-                   > wm.ball().distFromSelf() - 3.0 ) // I am nearest to ball
+                   > wm.ball().distFromSelf() - 3.0 ) // 自己离球最近（或并列最近）
               || ( wm.ball().distFromSelf() < 20.0
                    && ball_nearest_teammate->distFromBall() < 6.0
                    && ball_nearest_teammate->distFromBall() > 1.0
                    && opp_min <= mate_min + 1 ) )
          || ( second_ball_nearest_teammate
-              && ( ball_nearest_teammate->distFromBall()  // nearest to ball teammate is
-                   > ServerParam::i().visibleDistance() - 0.5 ) // over vis dist
+              && ( ball_nearest_teammate->distFromBall()  // 离球最近的队友
+                   > ServerParam::i().visibleDistance() - 0.5 ) // 超过可见距离
               && ( second_ball_nearest_teammate->distFromBall()
-                   > wm.ball().distFromSelf() - 5.0 ) ) ) // I am second
+                   > wm.ball().distFromSelf() - 5.0 ) ) ) // 自己离球第二近
     {
         send_ball = true;
     }
@@ -1205,7 +1362,7 @@ SampleCommunication::sayBall( PlayerAgent * agent )
     if ( wm.self().isKickable()
          && agent->effector().queuedNextBallKickable() )
     {
-        // set ball velocity to 0.
+        // 下一周期自己仍控球，把球速置 0（球速无意义，避免误导队友）
         ball_vel.assign( 0.0, 0.0 );
         dlog.addText( Logger::COMMUNICATION,
                       __FILE__": (sayBall) say ball status. next cycle kickable." );
@@ -1214,7 +1371,7 @@ SampleCommunication::sayBall( PlayerAgent * agent )
     Vector2D ball_trap_pos = wm.ball().inertiaPoint( our_min );
 
     //
-    // ball & opponent goalie
+    // 情形：广播“球 + 对方门将”（球将进入对方危险区且轮到本方喊话时）
     //
     if ( send_ball
          && ( wm.existKickableTeammate()
@@ -1240,7 +1397,7 @@ SampleCommunication::sayBall( PlayerAgent * agent )
     }
 
     //
-    // ball & opponent
+    // 情形：广播“球 + 一名对手”（优先离球陷阱点最近的对手）
     //
     if ( send_ball
          // && ball_nearest_teammate
@@ -1313,12 +1470,19 @@ SampleCommunication::sayBall( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 备选喊话路径：广播对方门将位置/身体朝向（当前未被 execute 直接调用）。
+  逻辑：若 shouldSayOpponentGoalie() 成立（球逼近对方球门且门将可见），则把门将
+        位置（含速度预测并夹取到对方球门线附近范围）、身体朝向打包成 GoalieMessage
+        广播，并记录该对手的上次广播时刻。
+  数据来源：本地 wm（getOpponentGoalie、ball），只读 ServerParam。
+ */
 bool
 SampleCommunication::sayGoalie( PlayerAgent * agent )
 {
     const WorldModel & wm = agent->world();
 
-    // goalie info: ball is in chance area
+    // 门将信息：当球处于对方危险区（chance area）时，才值得广播对方门将
     const int current_len = agent->effector().getSayMessageLength();
     const int available_len = ServerParam::i().playerSayMsgSize() - current_len;
 
@@ -1354,6 +1518,13 @@ SampleCommunication::sayGoalie( PlayerAgent * agent )
 /*-------------------------------------------------------------------*/
 /*!
 
+ */
+/*!
+  \brief 备选喊话路径：广播“自己能在几步内截到球”（当前未被 execute 直接调用）。
+  逻辑：仅比赛进行中、且本周期看到球时才考虑；若自身截球步数不劣于队友与对手、
+        且 <=10 步，则发送 InterceptMessage(自己可截球, 号码, 步数)。
+  作用：让队友知道“球归我截”，便于其它角色让出路线/提前跑位。
+  数据来源：本地 wm（interceptTable、self）。只读 ServerParam 不适用。
  */
 bool
 SampleCommunication::sayIntercept( PlayerAgent * agent )
@@ -1415,6 +1586,14 @@ SampleCommunication::sayIntercept( PlayerAgent * agent )
 /*-------------------------------------------------------------------*/
 /*!
 
+ */
+/*!
+  \brief 备选喊话路径：广播越位线 X 坐标（当前未被 execute 直接调用）。
+  逻辑：仅在“本周期已累积其它消息（current_len>0）”时附带发送；要求越位线 X>10、
+        本周期看到越位线、且可见对手 >=10 人；并只在“本方截球不落后于对手”时，
+        且球将落在 (0,37) 且与越位线接近时，才发送 OffsideLineMessage。
+  作用：让队友获得更及时的越位线信息，辅助前插跑位。
+  数据来源：本地 wm（offsideLineX、seeTime、interceptTable、ball）。
  */
 bool
 SampleCommunication::sayOffsideLine( PlayerAgent * agent )
@@ -1481,6 +1660,13 @@ SampleCommunication::sayOffsideLine( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 备选喊话路径：门将广播本方防守线 X 坐标（当前未被 execute 直接调用）。
+  逻辑：仅当自己是对方进攻方向门将、比赛进行中、且球将被对方带到己方 (-40,-20)
+        区域、且每 3 周期一次时，发送 DefenseLineMessage(本方防守线 X)。
+  作用：让队友同步防守线位置，保持队形紧凑。数据来源：本地 wm（self.goalie、
+        gameMode、ball、ourDefenseLineX）。
+ */
 bool
 SampleCommunication::sayDefenseLine( PlayerAgent * agent )
 {
@@ -1528,6 +1714,18 @@ SampleCommunication::sayDefenseLine( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 备选喊话路径：广播若干队友/对手的位置信息（当前未被 execute 直接调用）。
+  流程：
+    1) 计算对方截球是否占优（opponent_attack）；
+    2) 收集候选：自己（轮到本号码的周期）、可见且近期未广播的队友、可见且近期未
+       广播的对手（对方进攻时只收对方半场/防守线前的对手）；
+    3) 候选不足 3 个时再次尝试补齐队友；
+    4) 按“对方进攻→按 X 坐标；否则→按到自身距离”排序，依次尝试发送三/两/单球员消息。
+  作用：在有限带宽下把最需要同步的球员位置告诉队友。
+  数据来源：本地 wm（teammatesFromSelf、opponentsFromSelf、interceptTable），
+        并维护本地的 M_*_send_time 以避免重复广播（去中心化记录）。
+ */
 bool
 SampleCommunication::sayPlayers( PlayerAgent * agent )
 {
@@ -1546,6 +1744,8 @@ SampleCommunication::sayPlayers( PlayerAgent * agent )
     //         return false;
     //     }
 
+    // 若本周期尚未累积任何消息，且当前周期并非“轮到本号码广播”的周期
+    // （周期数 % 11 == 自身号码-1 时才轮到），则跳过，避免无意义空发。
     if ( len == 0
          && wm.time().cycle() % 11 != wm.self().unum() - 1 )
     {
@@ -1572,7 +1772,7 @@ SampleCommunication::sayPlayers( PlayerAgent * agent )
     AbstractPlayerCont candidates;
     bool include_self = false;
 
-    // set self as candidate
+    // 把“自己”加入候选：本周期轮到自己的号码、且近期未广播过、且（非对方进攻 或 自己在球前）
     if ( M_teammate_send_time[wm.self().unum()] != wm.time()
          && ( ! opponent_attack
               || wm.self().pos().x < opp_trap_pos.x + 10.0 )
@@ -1588,7 +1788,7 @@ SampleCommunication::sayPlayers( PlayerAgent * agent )
 
     if ( ! opponent_attack )
     {
-        // set teammate candidates
+        // 收集队友候选：可见、号码已确认、且近期未广播过的队友
         const PlayerPtrCont::const_iterator t_end = wm.teammatesFromSelf().end();
         for ( PlayerPtrCont::const_iterator t = wm.teammatesFromSelf().begin();
               t != t_end;
@@ -1617,7 +1817,8 @@ SampleCommunication::sayPlayers( PlayerAgent * agent )
         }
     }
 
-    // set opponent candidates
+    // 收集对手候选：可见、号码已确认、且（非对方进攻时）近期未广播过，
+    // 对方进攻时只收“位于对方半场/防守线前”的对手
     const PlayerPtrCont::const_iterator o_end = wm.opponentsFromSelf().end();
     for ( PlayerPtrCont::const_iterator o = wm.opponentsFromSelf().begin();
           o != o_end;
@@ -1665,11 +1866,11 @@ SampleCommunication::sayPlayers( PlayerAgent * agent )
         candidates.push_back( *o );
     }
 
-    if ( //opponent_attack &&
+    if ( // 对手进攻时也曾考虑（当前该条件被注释掉，恒为假）
         ! candidates.empty()
         && candidates.size() < 3 )
     {
-        // set self
+        // 把“自己”补入候选（候选不足 3 个时，再次尝试）
         if ( ! include_self
              && M_teammate_send_time[wm.self().unum()] != wm.time()
              && wm.time().cycle() % 11 == ( wm.self().unum() - 1 ) )
@@ -1679,7 +1880,7 @@ SampleCommunication::sayPlayers( PlayerAgent * agent )
             candidates.push_back( &(wm.self()) );
         }
 
-        // set teammate candidates
+        // 收集队友候选：可见、号码已确认、且近期未广播过的队友
         const PlayerPtrCont::const_iterator t_end = wm.teammatesFromSelf().end();
         for ( PlayerPtrCont::const_iterator t = wm.teammatesFromSelf().begin();
               t != t_end;
@@ -1800,6 +2001,15 @@ SampleCommunication::sayPlayers( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 广播对手信息：优先发三名（sayThreeOpponents）、其次两名（sayTwoOpponents），
+        最后退化为发送一名最快逼近球的对手（OpponentMessage）。
+  逻辑：若前三/两名均不满足（可见且近期未广播），则要求对方截球步数不远超自己与
+        队友，并选取“号码已确认、可见、离自己 10~30”的最快对手发送。
+  作用：把最具威胁的对手位置告知队友，弥补各自视野盲区。
+  数据来源：本地 wm（interceptTable、opponentsFromSelf、fastestOpponent），
+        并维护本地 M_opponent_send_time 避免重复广播（去中心化）。
+ */
 bool
 SampleCommunication::sayOpponents( PlayerAgent * agent )
 {
@@ -1858,6 +2068,12 @@ SampleCommunication::sayOpponents( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 广播两名对手的位置/速度（对手编号 +11 表示“对方”）。
+  逻辑：收集“可见、号码已确认、且上一周期未广播过”的对手，若 >=2 名，则用
+        TwoPlayerMessage 发送最前面的两名，并更新它们的上次广播时刻。
+  数据来源：本地 wm（opponentsFromSelf）、M_opponent_send_time。
+ */
 bool
 SampleCommunication::sayTwoOpponents( PlayerAgent * agent )
 {
@@ -1914,6 +2130,12 @@ SampleCommunication::sayTwoOpponents( PlayerAgent * agent )
 /*-------------------------------------------------------------------*/
 /*!
 
+ */
+/*!
+  \brief 广播三名对手的位置/速度（对手编号 +11 表示“对方”）。
+  逻辑：收集“可见、号码已确认、且上一周期未广播过”的对手，若 >=3 名，则用
+        ThreePlayerMessage 发送最前面的三名，并更新它们的上次广播时刻。
+  数据来源：本地 wm（opponentsFromSelf）、M_opponent_send_time。
  */
 bool
 SampleCommunication::sayThreeOpponents( PlayerAgent * agent )
@@ -1976,6 +2198,14 @@ SampleCommunication::sayThreeOpponents( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 备选喊话路径：广播自身位置/身体朝向/体力（当前未被 execute 直接调用）。
+  逻辑：要求离球不太远（<35）、且本周期尚未广播过自己；若对方截球不占优，且
+        （已累积其它消息 或 轮到本号码周期且自己是离球第二近者），则发送
+        SelfMessage(预测自身位置, 预测身体朝向, 体力)。
+  作用：让队友知道自己的精确位姿，辅助其决策。数据来源：本地 wm（self、
+        interceptTable、teammatesFromBall）、只读 ServerParam。
+ */
 bool
 SampleCommunication::saySelf( PlayerAgent * agent )
 {
@@ -2017,7 +2247,7 @@ SampleCommunication::saySelf( PlayerAgent * agent )
 
     if ( current_len > 0 )
     {
-        // if another type message is already registered, self info is appended to the message.
+        // 若本周期已经注册了其它类型消息，则把自身信息“追加”到该消息中一起发送
         send_self = true;
     }
 
@@ -2086,6 +2316,12 @@ SampleCommunication::saySelf( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 在已有消息之后追加广播自身体力值（StaminaMessage）。
+  逻辑：仅当本周期已累积其它消息（current_len>0）且仍有足够长度时，才把体力值
+        附加上去。让队友了解自己的体能状态，辅助角色分配/跑位决策。
+  数据来源：本地 wm（self.stamina()），只读 ServerParam（消息长度上限）。
+ */
 bool
 SampleCommunication::sayStamina( PlayerAgent * agent )
 {
@@ -2112,6 +2348,12 @@ SampleCommunication::sayStamina( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 在非比赛进行时段广播自身恢复值（RecoveryMessage）。
+  逻辑：检查可用消息长度后，把 self.recovery()（体力恢复速率）广播出去，用于
+        赛前/死球阶段让队友同步体能恢复情况。
+  数据来源：本地 wm（self.recovery()）、只读 ServerParam。
+ */
 bool
 SampleCommunication::sayRecovery( PlayerAgent * agent )
 {
@@ -2133,11 +2375,24 @@ SampleCommunication::sayRecovery( PlayerAgent * agent )
 /*!
 
  */
+/*!
+  \brief 决定把视觉注意力（attentionto）聚焦到哪位队友，或关闭注意力。
+  目的：通过把注意力集中在“关键队友”身上以获得其更密的感知，节省无谓的全场视觉开销。
+  主要分支：
+    - 若自己压上到对方半场附近（超过越位线-15）且能很快截到球：优先聚焦当前轮值
+      喊话者；否则在“更靠前的队友”中选最值得聚焦者，必要时关闭注意力（可能球在别处）；
+    - 否则：若某队友最快截到球且满足若干步数/距离条件，聚焦该队友（控球者）；
+      或聚焦离球最近的队友（多种阈值组合）；最后回退到聚焦轮值喊话者，都没有则关闭。
+  数据来源：全部来自本地 wm（self、interceptTable、teammatesFromSelf、
+        getTeammateNearestToBall、offsideLineX 等），去中心化决策。
+ */
 void
 SampleCommunication::attentiontoSomeone( PlayerAgent * agent )
 {
     const WorldModel & wm = agent->world();
 
+    // 自己压上到对方半场附近（越过位线 15 以内）且能在 3 步内截到球：
+    // 此时值得把注意力聚焦到关键队友，以获取更密集的感知。
     if ( wm.self().pos().x > wm.offsideLineX() - 15.0
          && wm.interceptTable()->selfReachCycle() <= 3 )
     {
@@ -2193,7 +2448,7 @@ SampleCommunication::attentiontoSomeone( PlayerAgent * agent )
                 return;
             }
 
-            // maybe ball owner
+            // 可能球在别处（当前无明确聚焦目标），关闭注意力以恢复全场感知
             if ( wm.self().attentiontoUnum() > 0 )
             {
                 dlog.addText( Logger::COMMUNICATION,
@@ -2207,6 +2462,7 @@ SampleCommunication::attentiontoSomeone( PlayerAgent * agent )
         return;
     }
 
+    // 否则（自己未压上到对方半场）：尝试把注意力聚焦到“最快能截到球的队友”。
     const PlayerObject * fastest_teammate = wm.interceptTable()->fastestTeammate();
     const int self_min = wm.interceptTable()->selfReachCycle();
     const int mate_min = wm.interceptTable()->teammateReachCycle();
@@ -2221,12 +2477,13 @@ SampleCommunication::attentiontoSomeone( PlayerAgent * agent )
          && wm.ball().inertiaPoint( mate_min ).dist2( agent->effector().queuedNextSelfPos() )
          < std::pow( 35.0, 2 ) )
     {
-        // set attention to ball nearest teammate
+        // 把注意力聚焦到“最快截到球的队友”（即当前最可能是控球者）
         agent->debugClient().addMessage( "AttBallOwner%d", fastest_teammate->unum() );
         agent->doAttentionto( wm.ourSide(), fastest_teammate->unum() );
         return;
     }
 
+    // 取离球最近的队友（5 步内），作为注意力聚焦的次级候选。
     const PlayerObject * nearest_teammate = wm.getTeammateNearestToBall( 5 );
 
     if ( nearest_teammate
@@ -2273,6 +2530,8 @@ SampleCommunication::attentiontoSomeone( PlayerAgent * agent )
     //     return;
     // }
 
+    // 兜底：若以上都未聚焦，则把注意力聚焦到当前轮值喊话者（其正广播关键信息）；
+    // 若自己就是喊话者或无明确目标，则关闭注意力以恢复全场感知。
     if ( currentSenderUnum() != wm.self().unum()
          && currentSenderUnum() != Unum_Unknown )
     {

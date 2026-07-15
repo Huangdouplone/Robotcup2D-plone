@@ -2,7 +2,7 @@
 
 /*!
   \file pass.h
-  \brief pass object Header File.
+  \brief 传球动作（Pass）协同对象头文件
 */
 
 /*
@@ -27,6 +27,17 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义具体的"传球"协同动作类 Pass，继承自 CooperativeAction，描述一次
+ *           把球传给某接球者的请求（动作链中 Pass 类别节点）。
+ *所属子系统：chain_action 动作链决策系统。
+ *关键类：rcsc::Pass——构造函数参数：passer 传球者号码、receiver 接球者号码、
+ *           receive_point 接球点、ball_speed 首拍球速、duration_step 动作持续步数、
+ *           kick_count 踢球次数、final_action 是否为动作链终局动作、description 调试描述。
+ *关键设计点：传球发起者/接球者号码、接球点、球速等全部以字段保存，数据来源于本地
+ *           WorldModel 感知（去中心化，严禁使用全局球/世界模型单例）。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef PASS_H
@@ -36,12 +47,22 @@
 
 namespace rcsc {
 
+//! 具体的"传球"协同动作类（Pass 类别），描述一次传球请求
 class Pass
     : public CooperativeAction {
 private:
 
 public:
 
+    //! 构造一次传球动作
+    //! \param passer 传球者（发起者）号码
+    //! \param receiver 接球者号码
+    //! \param receive_point 接球点（目标点）
+    //! \param ball_speed 首拍球速
+    //! \param duration_step 动作持续步数
+    //! \param kick_count 踢球次数
+    //! \param final_action 是否为动作链的最后一步
+    //! \param description 调试用描述字符串
     Pass( const int passer,
           const int receiver,
           const Vector2D & receive_point,

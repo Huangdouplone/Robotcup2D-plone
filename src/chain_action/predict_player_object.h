@@ -27,6 +27,22 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义用于"动作链推演"的预测用球员对象 PredictPlayerObject，继承自
+ *           rcsc::AbstractPlayerObject，保存推演后的球员状态（含有效性 / 是否自身 /
+ *           是否幽灵等标记）。
+ *所属子系统：chain_action 动作链决策系统。
+ *关键类：PredictPlayerObject——持有 M_valid（有效）、M_is_self（是否自身）、
+ *           M_is_ghost（是否幽灵对象）、M_ghost_count（被识别为幽灵的计数）；提供
+ *           copyPlayerInfo 从抽象球员复制信息、多个构造重载，并重写 isValid/isSelf/
+ *           isGhost/ghostCount/isTackling，以及 setPos/setDistFromBall；PredictPlayerPtrCont
+ *           为其智能指针容器别名。
+ *关键设计点：
+ *  - 由本地 WorldModel 感知到的 AbstractPlayerObject 拷贝构建（去中心化），推演时通过
+ *    setPos/setDistFromBall 修改预测位置，不依赖 Ball::i() 等全局单例。
+ *  - 区分"自身/幽灵/有效"等状态，便于在动作链搜索中正确判断球员身份与可见性。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef RCSC_PLAYER_PREDICT_PLAYER_OBJECT_H
@@ -45,7 +61,7 @@
 
 /*!
   \class PredictPlayerObject
-  \brief predict player object class
+  \brief 预测用球员对象类（继承自 rcsc::AbstractPlayerObject）
 */
 class PredictPlayerObject
     : public rcsc::AbstractPlayerObject {
@@ -56,14 +72,14 @@ public:
 
 protected:
 
-    bool M_valid;
-    bool M_is_self;
-    bool M_is_ghost;
-    int M_ghost_count;
+    bool M_valid; //!< 该球员信息是否有效
+    bool M_is_self; //!< 是否为执行动作的"自身"球员
+    bool M_is_ghost; //!< 是否为幽灵（ghost）对象（可能是误判的对手）
+    int M_ghost_count; //!< 被识别为幽灵对象的计数
 
     /*!
-      \brief initialize member variables using abstract player object
-      \param pl base player information
+      \brief 用抽象球员对象初始化成员变量
+      \param pl 基础的球员信息（来自本地 WorldModel 感知）
     */
     void copyPlayerInfo( const rcsc::AbstractPlayerObject & pl )
       {
@@ -107,7 +123,7 @@ protected:
 public:
 
     /*!
-      \brief initialize member variables
+      \brief 初始化成员变量（置为默认无效状态）
     */
     PredictPlayerObject()
         : AbstractPlayerObject()
@@ -118,8 +134,8 @@ public:
       { }
 
     /*!
-      \brief initialize member variables using abstract player object
-      \param player base player information
+      \brief 用抽象球员对象初始化成员变量
+      \param player 基础的球员信息（来自本地 WorldModel 感知）
     */
     PredictPlayerObject( const rcsc::AbstractPlayerObject & player )
       {
@@ -127,9 +143,9 @@ public:
       }
 
     /*!
-      \brief initialize member variables using abstract player object
-      \param player base player information
-      \param override_pos position to overriding
+      \brief 用抽象球员对象初始化成员变量（并用给定位置覆盖）
+      \param player 基础的球员信息（来自本地 WorldModel 感知）
+      \param override_pos 用于覆盖的位置
     */
     PredictPlayerObject( const rcsc::AbstractPlayerObject & player,
                          const rcsc::Vector2D & override_pos )
@@ -140,7 +156,7 @@ public:
       }
 
     /*!
-      \brief initialize member variables using abstract player object
+      \brief 用给定的基本参数初始化成员变量
     */
     PredictPlayerObject( const rcsc::SideID side,
                          const int unum,
@@ -192,7 +208,7 @@ public:
 
 
     /*!
-      \brief destructor. nothing to do
+      \brief 析构函数，无额外操作
     */
     virtual
     ~PredictPlayerObject()
@@ -201,8 +217,8 @@ public:
 
     // ------------------------------------------
     /*!
-      \brief check if this player is valid or not
-      \return true if this player is valid
+      \brief 判断该球员信息是否有效
+      \return 若有效则返回 true
      */
     bool isValid() const
       {
@@ -211,8 +227,8 @@ public:
 
     // ------------------------------------------
     /*!
-      \brief check if this player is self or not
-      \return true if this player is self
+      \brief 判断该球员是否为"自身"
+      \return 若为自身则返回 true
      */
     virtual
     bool isSelf() const
@@ -221,8 +237,8 @@ public:
       }
 
     /*!
-      \brief check if this player is ghost object or not
-      \return true if this player may be ghost object
+      \brief 判断该球员是否为幽灵对象
+      \return 若可能是幽灵对象则返回 true
      */
     virtual
     bool isGhost() const
@@ -231,8 +247,8 @@ public:
       }
 
     /*!
-      \brief get the counter value as a ghost recognition
-      \return count as a ghost recognition
+      \brief 获取被识别为幽灵的计数
+      \return 幽灵识别计数
      */
     virtual
     int ghostCount() const
@@ -241,8 +257,8 @@ public:
       }
 
     /*!
-      \brief check if player is tackling or not
-      \return checked result
+      \brief 判断球员是否正在抢断（tackle）
+      \return 判断结果（预测对象始终返回 false）
      */
     virtual
     bool isTackling() const
@@ -252,8 +268,8 @@ public:
 
     // ------------------------------------------
     /*!
-      \brief set positon
-      \param p new position
+      \brief 设置球员位置
+      \param p 新位置
      */
     virtual
     void setPos( const rcsc::Vector2D & p )
@@ -263,8 +279,8 @@ public:
 
     // ------------------------------------------
     /*!
-      \brief set distFromBall
-      \param dist distance from ball
+      \brief 设置到球的距离
+      \param dist 到球的距离
      */
     virtual
     void setDistFromBall( const double dist )
@@ -273,7 +289,7 @@ public:
       }
 };
 
-//! container type alias
+//! 容器类型别名（PredictPlayerObject 智能指针的向量）
 typedef std::vector< PredictPlayerObject::Ptr > PredictPlayerPtrCont;
 
 #endif

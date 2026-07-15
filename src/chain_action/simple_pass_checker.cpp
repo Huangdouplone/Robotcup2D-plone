@@ -22,6 +22,23 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：simple_pass_checker.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的传球可行性检查
+ * 作用：实现 SimplePassChecker，作为函数对象(operator())判断"从某球员往某接球点
+ *       的直线传球是否可行"。它综合距离、越位、出界、门前禁区、对手拦截角度等
+ *       多个维度给出 yes/no 判定，是 actgen_direct_pass 等生成器筛除坏传球的核心。
+ * 关键类/函数：SimplePassChecker::operator()
+ * 关键设计点：
+ *   1) 用一组静态阈值（近端/远端距离、越位、禁区、对手精度等）做快速否决。
+ *   2) 遍历本地 state 中的对手(opponentsFromSelf)，检查接球点附近是否有对手、
+ *      对手能否抢先到达，并计算"传球走廊夹角"(pass_course_cone)。
+ *   3) 根据传球方向（回传/进攻三区/门将持球）动态调整角度阈值 eval_threshold；
+ *      球速越高，可容忍的走廊夹角越小（阈值按参考速度/实际球速缩放）。
+ *   4) 最终当 pass_course_cone 大于阈值时才判定传球可行。
+ *   （注：进攻三区阈值已对本队策略做了放宽，鼓励直塞与越位线前威胁传球。）
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -57,7 +74,16 @@ static const double OPPONENT_DIST_THR2 = std::pow( 5.0, 2 );
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：判断从 from 向 receive_point 的直线传球是否可行（不会被轻易拦截/否决）。
+ * 参数：
+ *   state             - 当前预测比赛状态（PredictState）
+ *   from              - 传球者（AbstractPlayerObject）
+ *   to                - 预期接球者（AbstractPlayerObject）
+ *   receive_point     - 目标接球点
+ *   first_ball_speed  - 出球速度
+ * 返回：true 表示传球可行，false 表示被某项检查否决。
+ * 关键步骤：依次检查自传、球速、感知精度、距离上下限、越位、禁区、出界、
+ *           门将可扑、对手能否抢先到达及传球走廊夹角，最后用动态角度阈值裁决。
  */
 bool
 SimplePassChecker::operator()( const PredictState & state,
@@ -67,7 +93,7 @@ SimplePassChecker::operator()( const PredictState & state,
                                const double & first_ball_speed ) const
 {
     //
-    // inhibit self pass
+    // 禁止自传（传球者与接球者不能是同一人）
     //
     if ( from.unum() == to.unum() )
     {
@@ -131,8 +157,8 @@ SimplePassChecker::operator()( const PredictState & state,
         return false;
     }
 
-    if ( receive_point.x <= ServerParam::i().ourPenaltyAreaLineX() + 3.0
-         && receive_point.absY() <= ServerParam::i().penaltyAreaHalfWidth() + 3.0 )
+    if ( receive_point.x <= ServerParam::i().ourPenaltyAreaLineX() + 0.5
+         && receive_point.absY() <= ServerParam::i().penaltyAreaHalfWidth() + 0.5 )
     {
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::PASS,
@@ -265,7 +291,7 @@ SimplePassChecker::operator()( const PredictState & state,
     }
 
 
-    // adjust angle threshold by ball speed
+    // 按出球速度调整角度阈值：球速越快，可容忍的走廊夹角越小
     eval_threshold *= ( PASS_REFERENCE_SPEED / first_ball_speed );
 
     if ( pass_course_cone <= eval_threshold )

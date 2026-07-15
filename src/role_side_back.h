@@ -22,6 +22,22 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：role_side_back.h
+ * 作用：声明边后卫（SideBack）战术角色类 RoleSideBack。
+ * 子系统：决策分层中的"角色层"（role_*.cpp/h），隶属于 Plone（基于 HELIOS agent2d）去中心化架构。
+ * 关键类/函数：
+ *   - RoleSideBack : public SoccerRole —— 边后卫角色，每周期基于本地 WorldModel(wm) 决策。
+ *   - NAME —— 角色注册名（"SideBack"），与阵型文件中的角色名对应（通常 unum 4 左、5 右）。
+ *   - execute() —— 角色入口，按是否可踢球分发到 doKick / doMove。
+ *   - create() / name() —— 工厂方法与名称访问（供 Strategy 注册与查找）。
+ *   - doKick() / doMove() —— 持球出球与无球边路防守跑位两套行为。
+ * 关键设计点：
+ *   - 完全去中心化：仅通过 agent->world() 获取球/对手/队友信息，严禁全知全局单例。
+ *   - 角色由 Strategy::createRole 按阵型文件角色名分发；本文件仅声明，实现见 role_side_back.cpp。
+ *   - 边后卫与中后卫共用同一防线公式，另含弱侧内收、边路逼抢、套边(OVERLAP)与盯人(MARK)。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef ROLE_SIDE_BACK_H
@@ -29,12 +45,17 @@
 
 #include "soccer_role.h"
 
+/*
+ * 边后卫角色（SideBack）：球队边路防守核心（通常 unum 4 左边、5 右边）。
+ * 负责边路拦截、盯人、护球出球，以及进攻时的套边插上。
+ */
 class RoleSideBack
     : public SoccerRole {
 private:
 
 public:
 
+    // 角色名常量：值为 "SideBack"，用于 SoccerRole 注册与 Strategy 查找
     static const std::string NAME;
 
     RoleSideBack()
@@ -43,10 +64,12 @@ public:
     ~RoleSideBack()
       { }
 
+    // 角色每周期入口：判断自己是否可踢球，分发到 doKick / doMove
     virtual
     bool execute( rcsc::PlayerAgent * agent );
 
 
+    // 返回角色名（NAME 的常量引用），供注册表与日志使用
     static
     const
     std::string & name()
@@ -54,6 +77,7 @@ public:
           return NAME;
       }
 
+    // 工厂方法：构造 RoleSideBack 实例并以 SoccerRole::Ptr 智能指针返回
     static
     SoccerRole::Ptr create()
       {
@@ -62,7 +86,9 @@ public:
       }
 private:
 
+    // 持球时出球决策：优先 chain action；近身对手则护球；否则基础进攻踢（清/传）
     void doKick( rcsc::PlayerAgent * agent );
+    // 无球时边路防守跑位：抢断/拦截、统一防线、PRESSER/COVER/MARK/OVERLAP/BALL_CHASER 偏移、支援
     void doMove( rcsc::PlayerAgent * agent );
 
 };

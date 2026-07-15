@@ -22,6 +22,20 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义三个"动作链长度过滤器"装饰类，它们各自包裹一个内部 ActionGenerator，
+ *           仅当当前动作链 path 长度满足阈值条件时才把 generate() 转发给内部生成器，
+ *           从而限制动作链搜索的深度与范围。
+ *所属子系统：chain_action 动作链决策系统（动作生成器接口层）。
+ *关键类：
+ *  - ActGen_MaxActionChainLengthFilter：当 path 长度 < 最大值时才生成（限制最大链长）。
+ *  - ActGen_MinActionChainLengthFilter：当 path 长度+1 >= 最小值时才生成（限制最小链长）。
+ *  - ActGen_RangeActionChainLengthFilter：在 [min, max) 范围内才生成；MAX=-1 表示无上限。
+ *关键设计点：
+ *  - 以组合/装饰模式复用内部生成器（M_generator）。
+ *  - generate() 以本地 WorldModel（current_wm，来自本机感知）为信息源，严禁使用全局单例。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef ACTGEN_ACTION_CHAIN_LENGTH_FILTER_H
@@ -33,11 +47,12 @@
 
 #include <vector>
 
+//! 最大动作链长度过滤器：当前链长小于阈值时才转发生成
 class ActGen_MaxActionChainLengthFilter
     : public ActionGenerator {
 private:
-    const ActionGenerator::ConstPtr M_generator;
-    const unsigned int M_max_threshold_length;
+    const ActionGenerator::ConstPtr M_generator; //!< 被包裹的内部生成器
+    const unsigned int M_max_threshold_length; //!< 最大链长阈值
 
 public:
     ActGen_MaxActionChainLengthFilter( const ActionGenerator * generator,
@@ -46,6 +61,7 @@ public:
         , M_max_threshold_length( max_threshold_length )
       { }
 
+    //! 当 path 长度小于阈值时，委托内部生成器生成候选动作-状态对
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & current_wm,
@@ -58,11 +74,12 @@ public:
       }
 };
 
+//! 最小动作链长度过滤器：当前链长+1 不小于阈值时才转发生成
 class ActGen_MinActionChainLengthFilter
     : public ActionGenerator {
 private:
-    const ActionGenerator::ConstPtr M_generator;
-    const unsigned int M_min_threshold_length;
+    const ActionGenerator::ConstPtr M_generator; //!< 被包裹的内部生成器
+    const unsigned int M_min_threshold_length; //!< 最小链长阈值
 
 public:
     ActGen_MinActionChainLengthFilter( const ActionGenerator * generator,
@@ -71,6 +88,7 @@ public:
         , M_min_threshold_length( min_threshold_length )
       { }
 
+    //! 当 path 长度+1 不小于阈值时，委托内部生成器生成候选动作-状态对
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & current_wm,
@@ -84,17 +102,18 @@ public:
 };
 
 
+//! 动作链长度区间过滤器：链长落在 [min, max) 范围内时才转发生成（MAX=-1 表示无上限）
 class ActGen_RangeActionChainLengthFilter
     : public ActionGenerator {
 public:
-    static const int MIN = 1;
-    static const int MAX = -1;
+    static const int MIN = 1; //!< 区间最小长度默认值
+    static const int MAX = -1; //!< 区间最大长度默认值（-1 表示不限制上限）
 
 private:
-    const ActionGenerator::ConstPtr M_generator;
+    const ActionGenerator::ConstPtr M_generator; //!< 被包裹的内部生成器
 
-    const int M_min_threshold_length;
-    const int M_max_threshold_length;
+    const int M_min_threshold_length; //!< 最小链长阈值
+    const int M_max_threshold_length; //!< 最大链长阈值
 
 public:
     ActGen_RangeActionChainLengthFilter( const ActionGenerator * generator,
@@ -105,6 +124,7 @@ public:
         , M_max_threshold_length( max_threshold_length )
       { }
 
+    //! 当链长落在区间 [min, max) 内时，委托内部生成器生成候选动作-状态对
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & current_wm,

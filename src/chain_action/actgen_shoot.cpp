@@ -22,6 +22,20 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：actgen_shoot.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的候选动作生成器（actgen_*）
+ * 作用：实现 ActGen_Shoot，生成"射门(shoot)"动作候选。它判断当前持球者是否
+ *       具备起脚射门的条件（位置精度足够、射门角度不被对手封堵），若可行则
+ *       生成一个把球以最大球速射向对方球门的候选动作。
+ * 关键类：ActGen_Shoot（实现 ActionGenerator 接口的 generate 方法）
+ * 关键设计点：
+ *   1) 仅当持球者位置精度(posCount)足够且无 ghost 时才考虑射门。
+ *   2) 用本地 wm 构造对手(含未知球员)集合，调用 FieldAnalyzer::can_shoot_from
+ *      判断射门线路是否被封堵。
+ *   3) 射门耗时按"到对方球门的距离 / 1.5"估算，目标点为对方球门中心。
+ */
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -45,7 +59,17 @@ static const int VALID_PLAYER_THRESHOLD = 10;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：生成射门(shoot)动作候选。
+ * 参数：
+ *   result - 存放生成的候选动作及对应预测状态（输出）
+ *   state  - 当前预测比赛状态（PredictState）
+ *   wm     - 本地世界模型（WorldModel），用于获取对手信息
+ *   path   - 已展开的动作链路径（本生成器不使用）
+ * 关键步骤：
+ *   1) 检查持球者位置精度与是否为 ghost，精度过低则放弃。
+ *   2) 基于本地 wm 取得对手集合，调用 FieldAnalyzer::can_shoot_from 判断
+ *      射门角度是否被封堵。
+ *   3) 可行则估算射门耗时，构造 Shoot 动作与对应预测状态加入 result。
  */
 void
 ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
@@ -76,7 +100,7 @@ ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
                                           VALID_PLAYER_THRESHOLD ) )
     {
         //
-        // failure
+        // 射门被封堵：判断为不可射门
         //
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::RECURSIVE,
@@ -88,7 +112,7 @@ ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
 
 
     //
-    // success
+    // 射门可行
     //
 #ifdef DEBUG_PRINT
     dlog.addText( Logger::RECURSIVE,

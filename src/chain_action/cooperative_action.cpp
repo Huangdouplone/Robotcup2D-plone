@@ -27,6 +27,21 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：cooperative_action.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的协作动作基类
+ * 作用：实现 CooperativeAction 基类。它是所有"协作动作"（传球、带球、射门、
+ *       护球、解围等）的公共父类，用一个统一的字段集合描述一个合作行为的
+ *       执行者、目标点、首球速、各子动作计数以及是否为最终动作等。
+ * 关键类：CooperativeAction
+ * 关键设计点：
+ *   - 成员变量以 M_ 前缀命名，存放动作类别、执行者号码、目标球员号码、
+ *     目标点、首球速、首转向力矩、首冲刺力量/角度、总耗时、kick/turn/dash
+ *     计数、是否最终动作、描述字符串等。
+ *   - 提供一组 set* 访问器设置这些字段（如 setTargetPlayerUnum、setFinalAction）。
+ *   - 子类（Pass/Dribble/Shoot 等）在构造函数中调用这些 set* 完成初始化。
+ */
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -37,7 +52,15 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：初始化一个协作动作的基类部分。
+ * 参数：
+ *   category      - 动作类别（如 Pass/Dribble/Shoot...）
+ *   player_unum   - 执行该动作的球员号码
+ *   target_point  - 动作目标点
+ *   duration_step - 动作预计持续步数
+ *   description   - 动作描述字符串
+ * 说明：其余字段（首球速、各计数、是否最终动作等）在此置为默认值，
+ *       由子类或 set* 方法进一步设置。
  */
 CooperativeAction::CooperativeAction( const ActionCategory & category,
                                       const int player_unum,

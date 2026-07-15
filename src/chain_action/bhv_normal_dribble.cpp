@@ -27,6 +27,21 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_normal_dribble.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的具体行为入口（带球执行）
+ * 作用：实现 Bhv_NormalDribble，把动作链中"普通带球(Dribble)"决策落地为实际动作。
+ *       它将带球分解为 "踢球/转身/冲刺" 的子步骤，并注册一个 IntentionNormalDribble
+ *       意图对象，在后续若干周期里持续执行剩余的转身与冲刺，直到到达目标点。
+ * 关键类：
+ *   - Bhv_NormalDribble：带球执行行为体
+ *   - IntentionNormalDribble：带球意图（SoccerIntention），按队列执行 turn/dash
+ * 关键设计点：
+ *   - 去中心化：判断基于本地 wm；执行中还会用 ShortDribbleGenerator +
+ *     ActionChainHolder 重新评估，若最优动作不再是带球则取消当前意图。
+ *   - 注意：本文件中以"FM 改编"开头的注释为队伍对 HELIOS 原版的调参修改，已保留原样。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -61,6 +76,7 @@
 
 using namespace rcsc;
 
+// 普通带球意图：将一次带球分解为 turn/dash 子步骤，在多个周期内由智能体持续执行。
 class IntentionNormalDribble
     : public SoccerIntention {
 private:
@@ -110,8 +126,12 @@ private:
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+ * 功能：判断普通带球意图是否结束。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示意图结束（队列空、周期不连续、队友/对手抢走球、已到达目标点、
+ *       球将出界、收到传球请求等），否则 false。
+ * 说明：FM 改编放宽了"队友接近即结束"的判定，仅在队友明显更接近球时才让出球权。
+ */
 bool
 IntentionNormalDribble::finished( const PlayerAgent * agent )
 {
@@ -188,8 +208,17 @@ IntentionNormalDribble::finished( const PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+ * 功能：执行一次普通带球意图：重新评估是否仍应带球，然后执行 turn/dash 子步骤，
+ *       并设置视野与颈部动作。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示成功推进意图；false 表示被取消或子步骤失败。
+ * 关键步骤：
+ *   1) 若当前可踢球且无需转身，则用 ShortDribbleGenerator + ActionChainHolder 重新
+ *      评估；若最优动作不再是本带球，则取消意图。
+ *   2) 检查对手（checkOpponent），存在威胁则取消。
+ *   3) 依次执行剩余 turn 或 dash 子步骤。
+ *   4) 设置视野（View_Synch/View_Normal 或注册值）与颈部动作。
+ */
 bool
 IntentionNormalDribble::execute( PlayerAgent * agent )
 {
@@ -207,7 +236,7 @@ IntentionNormalDribble::execute( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     //
-    // compare the current queue with other chain action candidates
+    // 将当前带球队列与动作链的其他候选重新比较（看是否仍应带球）
     //
 
     if ( wm.self().isKickable()
@@ -251,7 +280,7 @@ IntentionNormalDribble::execute( PlayerAgent * agent )
     }
 
     //
-    // execute action
+    // 执行具体动作（turn 或 dash）
     //
 
     if ( M_turn_step > 0 )
@@ -336,15 +365,19 @@ IntentionNormalDribble::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+ * 功能：检查当前/下一周期是否存在会抢走球的对手，决定是否应取消带球意图。
+ * 参数：wm - 本地世界模型
+ * 返回：true 表示存在威胁对手（应取消意图）；false 表示可继续带球。
+ * 关键步骤：检查对方门将是否可扑球、最近对手当前是否可踢球、下一周期对手能否
+ *           到达球旁（按对手身体朝向已知/未知分两种阈值判断）。
+ */
 bool
 IntentionNormalDribble::checkOpponent( const WorldModel & wm )
 {
     const Vector2D ball_next = wm.ball().pos() + wm.ball().vel();
 
     /*--------------------------------------------------------*/
-    // exist near opponent goalie in NEXT cycle
+    // 下一周期：对方门将出现在球附近（可能扑球）
     if ( ball_next.x > ServerParam::i().theirPenaltyAreaLineX()
          && ball_next.absY() < ServerParam::i().penaltyAreaHalfWidth() )
     {
@@ -371,7 +404,7 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
     }
 
     /*--------------------------------------------------------*/
-    // exist very close opponent at CURRENT cycle
+    // 当前周期：存在非常接近球的对手
     // ─── FM 改编：放宽对手接近判定，从 kickableArea+0.2 到 kickableArea+0.5 ───
     // 原版过于保守，对手还差半步就中断运球
     if (  nearest_opp->distFromBall() < ServerParam::i().defaultKickableArea() + 0.5 )
@@ -383,12 +416,12 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
     }
 
     /*--------------------------------------------------------*/
-    // exist near opponent at NEXT cycle
+    // 下一周期：对手出现在球附近
     if ( nearest_opp->pos().dist( ball_next )
          < ServerParam::i().defaultPlayerSpeedMax() + ServerParam::i().defaultKickableArea() + 0.3 )
     {
         const Vector2D opp_next = nearest_opp->pos() + nearest_opp->vel();
-        // oppopnent angle is known
+        // 对手朝向已知（bodyCount==0 或正在移动）
         if ( nearest_opp->bodyCount() == 0
              || nearest_opp->vel().r() > 0.2 )
         {
@@ -398,7 +431,7 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
                                : nearest_opp->vel().th() ) );
             if ( opp_line.dist( ball_next ) > 1.2 )
             {
-                // never reach
+                // 对手不可能够到球
                 dlog.addText( Logger::DRIBBLE,
                               __FILE__": existOpponent(). opp never reach." );
             }
@@ -413,7 +446,7 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
             dlog.addText( Logger::DRIBBLE,
                           __FILE__": existOpponent(). opp angle is known. opp may not be reached." );
         }
-        // opponent angle is not known
+        // 对手朝向未知
         else
         {
             if ( opp_next.dist( ball_next ) < 1.2 + 1.2 ) //0.6 + 1.2 )
@@ -434,8 +467,10 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+ * 功能：执行带球意图中的一次"转身(turn)"子步骤：若未大致朝向目标点则转身。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示执行了转身；false 表示无需转身或已清空队列。
+ */
 bool
 IntentionNormalDribble::doTurn( PlayerAgent * agent )
 {
@@ -480,8 +515,13 @@ IntentionNormalDribble::doTurn( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+ * 功能：执行带球意图中的一次"冲刺(dash)"子步骤：朝身体方向冲刺以追球，并在冲刺
+ *       前做碰撞/可踢球性检查。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示执行了冲刺；false 表示不可行或已清空队列。
+ * 说明：FM 改编在此放宽了碰撞检测（改为降速而非中断）、Y 偏移容差、最后一步
+ *       容差与超跑判定，使带球在动态参数下更鲁棒。
+ */
 bool
 IntentionNormalDribble::doDash( PlayerAgent * agent )
 {
@@ -568,7 +608,7 @@ IntentionNormalDribble::doDash( PlayerAgent * agent )
     // 在动态参数系统下球更容易落后，不应过早判定为超跑
     if ( M_dash_step > 0 )
     {
-        // remain dash step. but next dash cause over run.
+        // 仍有剩余冲刺步数，但下一次冲刺会导致"带球冲过头"(over run)
         AngleDeg ball_next_angle = ( ball_next - my_next ).th();
         if ( ( wm.self().body() - ball_next_angle ).abs() > 120.0
              && ball_next_dist > wm.self().playerType().kickableArea() + 0.3 )
@@ -599,8 +639,13 @@ IntentionNormalDribble::doDash( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+ * 构造函数：由动作链中的 Dribble 协作动作构造普通带球行为。
+ * 参数：
+ *   action - 一个 Dribble 协作动作（非 Dribble 类别则置为非法目标点）
+ *   neck   - 颈部动作（可空，执行时取默认）
+ *   view   - 视野动作（可空，执行时取默认）
+ * 说明：从 action 中提取目标点、首球速、turn/dash 次数与功率/角度等参数。
+ */
 Bhv_NormalDribble::Bhv_NormalDribble( const CooperativeAction & action,
                                       NeckAction::Ptr neck,
                                       ViewAction::Ptr view )
@@ -625,8 +670,15 @@ Bhv_NormalDribble::Bhv_NormalDribble( const CooperativeAction & action,
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+ * 功能：执行普通带球：先完成第一步（踢球/转身/冲刺），再注册 IntentionNormalDribble
+ *       意图以在后续周期继续剩余的 turn/dash，直到把球带到目标点。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示已发起带球；false 表示不可踢球或目标/步数非法。
+ * 关键步骤：
+ *   1) 检查可踢球与目标点/总步数合法。
+ *   2) 按动作定义依次执行第一步：踢球（用首球速把球拨向目标点）、或转身、或冲刺。
+ *   3) 注册带球意图，并设置视野（距离远用 View_Normal）与颈部（默认扫描全场）。
+ */
 bool
 Bhv_NormalDribble::execute( PlayerAgent * agent )
 {

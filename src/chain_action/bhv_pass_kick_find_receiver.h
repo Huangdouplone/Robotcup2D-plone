@@ -27,6 +27,12 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_pass_kick_find_receiver.h
+ * 作用：定义传球接球者寻找行为类 Bhv_PassKickFindReceiver，该类负责在传球
+ * 时搜索合适的接球者，并在可能的情况下执行传球动作。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_PASS_KICK_FIND_RECEIVER_H

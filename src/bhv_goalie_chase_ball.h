@@ -22,6 +22,20 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_goalie_chase_ball.h
+ * 作用：门将追球行为，当球进入“门将应追击/接球”的情形时，决定门将如何
+ *       逼近并到达接球点（catch point）。
+ * 所属子系统：行为层（门将专用行为 bhv_goalie*）。
+ * 关键类/函数：Bhv_GoalieChaseBall（继承自 rcsc::SoccerBehavior）。
+ *   公开接口：execute( agent ) 主入口。
+ *   静态判断：is_ball_chase_situation() 是否为追球情形；
+ *            is_ball_shoot_moving() 球是否处于射门移动状态。
+ *   私有：doGoToCatchPoint() 走到接球点。
+ * 关键设计点：由上层（如 bhv_goalie_basic_move）在本地 wm 判定为追球/射门
+ *            移动情形时调用，门将据此奔向预测接球点。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef AGENT2D_BHV_GOALIE_CHASE_BALL_H

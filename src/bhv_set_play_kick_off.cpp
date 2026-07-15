@@ -22,6 +22,20 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_kick_off.cpp
+ * 作用：实现 Bhv_SetPlayKickOff 我方开球（中圈开球）行为：若自己是离球最近
+ *       的开球者则执行开球（走到球旁→等待→SmartKick 传给最近队友），否则
+ *       按 Strategy 站位跑位。
+ * 所属子系统：行为层（定位球 bhv_set_play*，我方开球分支）。
+ * 关键函数：execute() 主入口（分发到 doKick / doMove）；
+ *           doKick() 走到球旁、等待、计算目标点并一步踢出；
+ *           doKickWait() 等待更优开球时机或执行拖延战术；
+ *           doMove() 按 Strategy 站位移动。
+ * 关键设计点：基于本地 wm 与 Strategy 提供的阵型位置；开球用
+ *           Body_SmartKick 一步完成，并依据队友距离/可见性调整球速。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H

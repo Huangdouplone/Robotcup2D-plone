@@ -2,7 +2,7 @@
 
 /*!
   \file strategy.cpp
-  \brief team strategh Source File
+  \brief 全队策略管理器源文件
 */
 
 /*
@@ -25,6 +25,26 @@
  the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
 
  *EndCopyright:
+ */
+
+/*
+ * 文件：strategy.cpp
+ * 作用：Strategy 类的实现，负责全队阵型加载、角色分配、战术情境判断。
+ * 所属子系统：策略层（Strategy），介于全局决策与球员角色层之间。
+ * 关键类/函数：
+ *   - Strategy::init()：初始化策略管理器，读取配置目录下的阵型文件。
+ *   - Strategy::read()：读取指定配置目录中的所有阵型文件。
+ *   - Strategy::update()：每周期更新当前情境（SituationType）与球员位置/角色分配。
+ *   - Strategy::createRole()：根据球员号码创建对应的战术角色（SoccerRole 子类）。
+ *   - Strategy::getPosition() / getPositionType()：查询球员的阵型位置与左右倾向。
+ *   - Strategy::getTacticalRole()：查询动态战术角色（由 TacticalContext 评估）。
+ *   - Strategy::getDefensiveCenter() / get_ball_area()：静态工具函数，计算防守重心与球区域。
+ * 关键设计点：
+ *   - 单例模式：全局唯一策略管理器，通过 Strategy::i() 访问。
+ *   - 多套阵型：根据比赛情境（开球、正常、进攻、防守、定位球等）切换不同阵型。
+ *   - 角色工厂：通过注册的 SoccerRole 创建器，将阵型中的角色名映射到具体角色类。
+ *   - 去中心化：Strategy 本身不持有任何全局状态（除单例外），所有决策基于传入的 WorldModel。
+ *   - 球员位置缓存：每周期更新 M_positions / M_position_types，供角色层查询。
  */
 
 /////////////////////////////////////////////////////////////////////
@@ -79,7 +99,7 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief map uniform number to FM position category (4-2-3-1)
+  \brief 将球员号码映射到 FM 位置类别 (4-2-3-1 阵型)
 */
 static int
 getPositionCategoryFromUnum( const int unum )
@@ -124,7 +144,7 @@ Strategy::Strategy()
 {
 #ifndef USE_GENERIC_FACTORY
     //
-    // roles
+    // 角色
     //
 
     M_role_factory[RoleGoalie::name()] = &RoleGoalie::create;
@@ -136,12 +156,12 @@ Strategy::Strategy()
     M_role_factory[RoleSideForward::name()] = &RoleSideForward::create;
     M_role_factory[RoleCenterForward::name()] = &RoleCenterForward::create;
 
-    // keepaway
+    // 保持距离训练（keepaway）
     M_role_factory[RoleKeepawayKeeper::name()] = &RoleKeepawayKeeper::create;
     M_role_factory[RoleKeepawayTaker::name()] = &RoleKeepawayTaker::create;
 
     //
-    // formations
+    // 阵型
     //
 
     M_formation_factory[FormationStatic::name()] = &FormationStatic::create;
@@ -176,7 +196,7 @@ Strategy::init( CmdLineParser & cmd_parser )
 
     // std::string fconf;
     //param_map.add()
-    //    ( "fconf", "", &fconf, "another formation file." );
+    //    ( "fconf", "", &fconf, "另一个阵型文件" );
 
     //
     //
@@ -220,7 +240,7 @@ Strategy::read( const std::string & formation_dir )
         configpath += '/';
     }
 
-    // before kick off
+    // 开球前
     M_before_kick_off_formation = readFormation( configpath + BEFORE_KICK_OFF_CONF );
     if ( ! M_before_kick_off_formation )
     {
@@ -310,12 +330,12 @@ Strategy::read( const std::string & formation_dir )
     }
 
     //
-    // corner kick (our attacking corner / opponent's corner)
-    // NOTE: active formation dir is data/formations-dt/ (see data/start config_dir).
-    //       The valid DT-format files corner-kick-our-formation.conf /
-    //       corner-kick-opp-formation.conf already exist there; they were simply
-    //       never loaded before. We load them now so CornerKick_ uses a dedicated
-    //       corner formation instead of falling back to the kick-in formation.
+    // 角球（我方进攻角球 / 对方角球）
+    // 注意：活动阵型目录是 data/formations-dt/（参见 data/start config_dir）。
+    //       有效的 DT 格式文件 corner-kick-our-formation.conf /
+    //       corner-kick-opp-formation.conf 已经存在；它们只是
+    //       从未被加载过。我们现在加载它们，以便 CornerKick_ 使用专用的
+    //       角球阵型，而不是回退到踢入阵型。
     //
     M_cornerkick_our_formation = readFormation( configpath + CORNERKICK_OUR_FORMATION_CONF );
     if ( ! M_cornerkick_our_formation )
@@ -355,7 +375,7 @@ Strategy::readFormation( const std::string & filepath )
     }
 
     std::string temp, type;
-    fin >> temp >> type; // read training method type name
+    fin >> temp >> type; // 读取训练方法类型名称
     fin.seekg( 0 );
 
     f = createFormation( type );
@@ -369,7 +389,7 @@ Strategy::readFormation( const std::string & filepath )
     }
 
     //
-    // read data from file
+    // 从文件读取数据
     //
     if ( ! f->read( fin ) )
     {
@@ -382,7 +402,7 @@ Strategy::readFormation( const std::string & filepath )
 
 
     //
-    // check role names
+    // 检查角色名称
     //
     for ( int unum = 1; unum <= 11; ++unum )
     {
@@ -855,7 +875,7 @@ Formation::Ptr
 Strategy::getFormation( const WorldModel & wm ) const
 {
     //
-    // play on
+    // 比赛进行中
     //
     if ( wm.gameMode().type() == GameMode::PlayOn )
     {
@@ -871,7 +891,7 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // kick in
+    // 踢入
     //
     if ( wm.gameMode().type() == GameMode::KickIn_ )
     {
@@ -991,7 +1011,7 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // before kick off
+    // 开球前
     //
     if ( wm.gameMode().type() == GameMode::BeforeKickOff
          || wm.gameMode().type() == GameMode::AfterGoal_ )

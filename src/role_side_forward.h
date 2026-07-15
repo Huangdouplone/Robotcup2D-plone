@@ -22,6 +22,22 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：role_side_forward.h
+ * 作用：声明边锋（SideForward）战术角色类 RoleSideForward。
+ * 子系统：决策分层中的"角色层"（role_*.cpp/h），隶属于 Plone（基于 HELIOS agent2d）去中心化架构。
+ * 关键类/函数：
+ *   - RoleSideForward : public SoccerRole —— 边锋角色，每周期基于本地 WorldModel(wm) 决策。
+ *   - NAME —— 角色注册名（"SideForward"），与阵型文件中的角色名对应（通常 unum 9 左、11 右）。
+ *   - execute() —— 角色入口，按是否可踢球分发到 doKick / doMove。
+ *   - create() / name() —— 工厂方法与名称访问（供 Strategy 注册与查找）。
+ *   - doKick() / doMove() —— 持球射门/传中/内切与无球边路进攻跑位两套行为。
+ * 关键设计点：
+ *   - 完全去中心化：仅通过 agent->world() 获取球/对手/队友信息，严禁全知全局单例。
+ *   - 角色由 Strategy::createRole 按阵型文件角色名分发；本文件仅声明，实现见 role_side_forward.cpp。
+ *   - 边锋强调内切、套边(OVERLAP)、终结(FINISH)与反击套边冲刺。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef ROLE_SIDE_FORWARD_H
@@ -29,12 +45,17 @@
 
 #include "soccer_role.h"
 
+/*
+ * 边锋角色（SideForward）：球队边路进攻利器（通常 unum 9 左边、11 右边）。
+ * 负责内切射门、传中、套边插上与反击冲刺。
+ */
 class RoleSideForward
     : public SoccerRole {
 private:
 
 public:
 
+    // 角色名常量：值为 "SideForward"，用于 SoccerRole 注册与 Strategy 查找
     static const std::string NAME;
 
     RoleSideForward()
@@ -43,9 +64,11 @@ public:
     ~RoleSideForward()
       { }
 
+    // 角色每周期入口：判断自己是否可踢球，分发到 doKick / doMove
     virtual
     bool execute( rcsc::PlayerAgent * agent );
 
+    // 返回角色名（NAME 的常量引用），供注册表与日志使用
     static
     const
     std::string & name()
@@ -53,6 +76,7 @@ public:
           return NAME;
       }
 
+    // 工厂方法：构造 RoleSideForward 实例并以 SoccerRole::Ptr 智能指针返回
     static
     SoccerRole::Ptr create()
       {
@@ -61,7 +85,9 @@ public:
       }
 private:
 
+    // 持球时出球决策：优先 chain action（射门/传中/传球/盘带统一规划），否则基础进攻踢
     void doKick( rcsc::PlayerAgent * agent );
+    // 无球时边路进攻跑位：内切、动态站位、OVERLAP/FINISH/SUPPORT/BALL_CHASER/PRESSER 偏移、反击套边
     void doMove( rcsc::PlayerAgent * agent );
 };
 

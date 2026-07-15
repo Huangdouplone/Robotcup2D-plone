@@ -2,7 +2,7 @@
 
 /*!
   \file dribble.h
-  \brief dribble object Header File.
+  \brief 带球（Dribble）协同动作对象头文件
 */
 
 /*
@@ -27,6 +27,17 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义具体的"带球（运球）"协同动作类 Dribble，继承自 CooperativeAction，
+ *           描述一次带球向目标点推进的请求（动作链中 Dribble 类别节点）。
+ *所属子系统：chain_action 动作链决策系统。
+ *关键类：rcsc::Dribble——构造参数：dribbler 带球者号码、target_point 目标点、
+ *           ball_speed 球速、kick_count 踢球次数、turn_count 转向次数、dash_count
+ *           冲刺次数、description 调试描述（默认 0）。
+ *关键设计点：动作信息（带球者、目标点、各动作计数等）均来自本地 WorldModel 感知
+ *           （去中心化，严禁使用全局球/世界模型单例）。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef DRIBBLE_H
@@ -42,12 +53,21 @@
 
 namespace rcsc {
 
+//! 具体的"带球（运球）"协同动作类（Dribble 类别），描述一次带球请求
 class Dribble
     : public CooperativeAction {
 private:
 
 public:
 
+    //! 构造一次带球动作
+    //! \param dribbler 带球者（发起者）号码
+    //! \param target_point 带球推进的目标点
+    //! \param ball_speed 首拍球速
+    //! \param kick_count 踢球次数
+    //! \param turn_count 转向次数
+    //! \param dash_count 冲刺次数
+    //! \param description 调试用描述字符串（默认 0）
     Dribble( const int dribbler,
              const rcsc::Vector2D & target_point,
              const double & ball_speed,

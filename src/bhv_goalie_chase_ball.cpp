@@ -22,6 +22,18 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_goalie_chase_ball.cpp
+ * 作用：实现 Bhv_GoalieChaseBall 门将追球行为：门将进入“追球情形”时，计算
+ *       接球点（拦截点 / 球线-防守线交点），选择拦截、滑步追球或到位停止。
+ * 所属子系统：行为层（门将专用行为 bhv_goalie*）。
+ * 关键函数：execute() 主入口；doGoToCatchPoint() 按相对角度选择前冲/后撤/转身；
+ *           is_ball_chase_situation() 判定是否应追球；
+ *           is_ball_shoot_moving() 判定球是否处于射门移动状态。
+ * 关键设计点：① 含 BUG FIX——将追球目标夹取在场地内，防止门将追出场地导致
+ *            防守空缺；② 全程基于本地 wm 的拦截表与球轨迹，去中心化决策。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H

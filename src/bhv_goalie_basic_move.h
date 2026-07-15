@@ -22,6 +22,21 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_goalie_basic_move.h
+ * 作用：门将基础移动行为，决定门将在无球（非追球/非接球）状态下的站位
+ *       与移动方式，是门将防守体系的核心移动模块。
+ * 所属子系统：行为层（门将专用行为 bhv_goalie*）。
+ * 关键类/函数：Bhv_GoalieBasicMove（继承自 rcsc::SoccerBehavior）。
+ *   主要私有方法：getTargetPoint() 计算移动目标点；getBasicDashPower()
+ *   计算基础冲刺功率；doPrepareDeepCross() 应对传中准备；doStopAtMovePoint()
+ *   到达目标点停球；doMoveForDangerousState() 危险状态处理；doCorrectX()
+ *   校正 X 坐标；doCorrectBodyDir() 校正身体朝向；doGoToMovePoint() 走向目标点；
+ *   doGoToPointLookBall() 边看球边移动到指定点。
+ * 关键设计点：全部基于本地 wm 与阵型（Formation）计算移动目标，处理传中、
+ *   危险球、位置与朝向校正等情形，体现门将的“占位防守”思想。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef AGENT2D_BHV_GOALIE_BASIC_MOVE_H

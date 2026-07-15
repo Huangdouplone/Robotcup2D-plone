@@ -22,6 +22,15 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义 ActGen_StrictCheckPass，一个具体的动作生成器，用于生成"严格校验
+ *           传球"（StrictCheckPass）候选动作——经更严格安全判定的传球协同动作。
+ *所属子系统：chain_action 动作链决策系统（动作生成器接口层）。
+ *关键类：ActGen_StrictCheckPass（继承自 ActionGenerator；重写纯虚 generate()）。
+ *关键设计点：generate() 依据本地 WorldModel（wm，来自本机感知）推演场上信息来生成
+ *           严格校验传球候选，严禁使用全局球/世界模型单例；具体逻辑见 .cpp。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef ACTGEN_STRICT_CHECK_PASS_H
@@ -29,11 +38,13 @@
 
 #include "action_generator.h"
 
+//! 严格校验传球（StrictCheckPass）动作生成器：生成经严格安全判定的传球候选
 class ActGen_StrictCheckPass
     : public ActionGenerator {
 
 public:
     virtual
+    //! 依据本地 wm 与当前预测状态 state，生成严格校验传球候选并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & wm,

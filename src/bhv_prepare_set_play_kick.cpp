@@ -22,6 +22,18 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_prepare_set_play_kick.cpp
+ * 作用：实现 Bhv_PrepareSetPlayKick 定位球开球前的“准备”行为：先走到球旁，
+ *       再按 M_wait_cycle 等待开球时机（恢复体力 / 等待队友 / 转身看球）。
+ * 所属子系统：行为层（定位球 bhv_set_play* 的准备阶段）。
+ * 关键函数：execute( agent ) 主入口。
+ * 关键设计点：静态变量 s_rest_wait_cycle 跟踪剩余等待周期；先借助
+ *           Bhv_GoToStaticBall 以期望朝向接近球，到位后根据本地 wm 判断是
+ *            否仍需等待（体力不足 / 尚未看到球 / 需拖延），否则返回 false
+ *            交给具体定位球 bhv 开球。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -46,20 +58,22 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 定位球开球前准备：先借助 Bhv_GoToStaticBall 走到球旁（按期望朝向），
+         到位后按剩余等待周期恢复体力 / 等待队友 / 转身看球，必要时拖延开球。
+         返回 false 表示准备完成，交由具体定位球 bhv 开球。
  */
 bool
 Bhv_PrepareSetPlayKick::execute( PlayerAgent * agent )
 {
     static int s_rest_wait_cycle = -1;
 
-    // not reach the ball side
+    // 尚未到达球旁
     if ( Bhv_GoToStaticBall( M_ball_place_angle ).execute( agent ) )
     {
         return true;
     }
 
-    // reach to ball side
+    // 已到达球旁
 
     if ( s_rest_wait_cycle < 0 )
     {

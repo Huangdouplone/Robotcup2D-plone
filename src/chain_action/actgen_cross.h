@@ -22,6 +22,15 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义 ActGen_Cross，一个具体的动作生成器，用于生成"传中（Cross）"候选
+ *           动作——即把球从边路传入禁区附近的协同动作（Cross 类别）。
+ *所属子系统：chain_action 动作链决策系统（动作生成器接口层）。
+ *关键类：ActGen_Cross（继承自 ActionGenerator；重写纯虚 generate()）。
+ *关键设计点：generate() 依据本地 WorldModel（wm，来自本机感知）推演场上信息来生成
+ *           传中候选，严禁使用 Ball::i()/WorldModel::i() 等全局单例；具体生成逻辑见 .cpp。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef ACTGEN_CROSS_H
@@ -29,11 +38,13 @@
 
 #include "action_generator.h"
 
+//! 传中（Cross）动作生成器：生成边路传中候选动作
 class ActGen_Cross
     : public ActionGenerator {
 
 public:
     virtual
+    //! 依据本地 wm 与当前预测状态 state，生成传中候选动作-状态对并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & wm,

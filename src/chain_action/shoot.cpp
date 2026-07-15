@@ -27,6 +27,20 @@
  *EndCopyright:
  */
 
+// 文件说明（中文注释，仅用于帮助阅读，未改动任何代码逻辑）
+// 文件名：shoot.cpp
+// 所属子系统：chain_action（动作链决策系统）—— 协作动作（CooperativeAction）子类
+// 功能概述：
+//   实现 Shoot 协作动作，表示"射门"这一最终进攻动作。Shoot 继承自
+//   CooperativeAction，用于描述由某名射手(shooter)朝目标点(target_point)
+//   以指定球速(ball_speed)完成一次射门。
+// 关键设计点：
+//   - Shoot 总是被标记为最终动作（setFinalAction(true)），表示动作链到此结束；
+//   - 目标球员设为自己（setTargetPlayerUnum(shooter)），即射门由射手本人执行；
+//   - 动作耗时 duration_step 个周期，kick_count 次踢球，无转身/冲刺。
+// 注意：本文件数据来自构造参数，不依赖世界模型；真正的射门可行性评估在
+//       bhv_strict_check_shoot / shoot_generator 等处完成。
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -37,7 +51,9 @@ namespace rcsc {
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief Shoot 构造函数（中文注释）
+  构造一个射门协作动作：将目标球员设为自己、记录首球速与踢球次数、
+  并标记为最终动作（finalAction=true，表示动作链在此结束）。
  */
 Shoot::Shoot( const int shooter,
               const Vector2D & target_point,

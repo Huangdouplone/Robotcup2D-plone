@@ -22,6 +22,24 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：action_chain_graph.cpp
+ * 所属子系统：chain_action（动作链决策系统）的核心 —— 动作链图/搜索
+ * 作用：实现 ActionChainGraph，负责"在预测状态下枚举候选动作、递归/最佳优先
+ *       搜索若干步后的比赛状态，并用 FieldEvaluator 打分，找出最优动作链"。
+ *       它是 chain_action 系统的搜索与评估引擎。
+ * 关键类/函数：
+ *   - ActionChainGraph：持有 evaluator 与 action generator，提供 calculate 入口
+ *   - doSearch：深度优先递归搜索（历史实现，已被最佳优先搜索取代）
+ *   - calculateResultBestFirstSearch：基于优先队列的最佳优先搜索（主搜索）
+ * 关键设计点：
+ *   - 去中心化：所有状态来自本地 wm 构造的 PredictState，不依赖全局单例。
+ *   - 静态成员 S_current_holder_role / S_teammate_roles 由 Holder 在每周期搜索
+ *     前填入战术角色，供评估函数做"角色感知"打分（单线程安全）。
+ *   - 当无任何候选/结果时，回退为"原地护球(defaultHold)"动作，保证总有决策。
+ *   - 受 max_chain_length 与 max_evaluate_limit 限制搜索规模。
+ */
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -61,13 +79,12 @@ const size_t ActionChainGraph::DEFAULT_MAX_EVALUATE_LIMIT = 500;
 
 std::vector< std::pair< Vector2D, double > > ActionChainGraph::S_evaluated_points;
 
-// Initialize the static holder role to NONE. This is set by the
-// ActionChainGraph constructor before each search, and read by the
-// evaluation function (SampleFieldEvaluator) for role-aware scoring.
+// 将静态"持球者角色"初始化为 NONE。该值在每次搜索前由 ActionChainGraph
+// 构造函数设置，并被评估函数(SampleFieldEvaluator)读取，用于角色感知打分。
 TacticalRole ActionChainGraph::S_current_holder_role = TACTICAL_NONE;
 
-// Initialize teammate roles array (index 0 unused, 1-11 per unum).
-// Populated by ActionChainHolder::update() before chain construction.
+// 初始化队友角色数组（下标 0 未用，1-11 对应各号码）。
+// 在构造动作链之前由 ActionChainHolder::update() 填充。
 TacticalRole ActionChainGraph::S_teammate_roles[12] = {
     TACTICAL_NONE, TACTICAL_NONE, TACTICAL_NONE, TACTICAL_NONE,
     TACTICAL_NONE, TACTICAL_NONE, TACTICAL_NONE, TACTICAL_NONE,
@@ -124,7 +141,14 @@ debug_paint_evaluate_color( const Vector2D & pos,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：构造一个动作链图。
+ * 参数：
+ *   evaluator           - 场地评估器（用于给每条动作链打分）
+ *   generator           - 候选动作生成器（用于枚举每步候选）
+ *   max_chain_length    - 动作链最大长度（步数）
+ *   max_evaluate_limit  - 最大评估次数上限（-1 表示不限制）
+ *   holder_role         - 当前持球者的战术角色（用于角色感知评估）
+ * 说明：会把 holder_role 写入静态成员 S_current_holder_role 供评估函数使用。
  */
 ActionChainGraph::ActionChainGraph( const FieldEvaluator::ConstPtr & evaluator,
                                     const ActionGenerator::ConstPtr & generator,
@@ -141,8 +165,7 @@ ActionChainGraph::ActionChainGraph( const FieldEvaluator::ConstPtr & evaluator,
       M_result(),
       M_best_evaluation( -std::numeric_limits< double >::max() )
 {
-    // Set the static holder role so the evaluation function can access it.
-    // RoboCup agents are single-threaded, so this is safe.
+    // 设置静态持球者角色，供评估函数读取。RoboCup 智能体为单线程，故这样用安全。
     S_current_holder_role = M_holder_role;
 
 #ifdef DEBUG_PAINT_EVALUATED_POINTS
@@ -153,7 +176,12 @@ ActionChainGraph::ActionChainGraph( const FieldEvaluator::ConstPtr & evaluator,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：执行动作链搜索并得出最优结果（对外主入口之一）。
+ * 参数：wm - 本地世界模型
+ * 关键步骤：
+ *   1) 调用 calculateResultBestFirstSearch 进行最佳优先搜索，统计评估次数。
+ *   2) 若结果为空（无可行动作链），则回退为"原地护球(defaultHold)"作为默认动作。
+ *   3) 输出最优动作链日志与性能(profile)信息。
  */
 void
 ActionChainGraph::calculateResult( const WorldModel & wm )
@@ -169,7 +197,7 @@ ActionChainGraph::calculateResult( const WorldModel & wm )
     M_best_chain_count = 0;
 
     //
-    // best first
+    // 采用最佳优先搜索（best first）寻找最优动作链
     //
     calculateResultBestFirstSearch( wm, &n_evaluated );
 
@@ -243,7 +271,12 @@ ActionChainGraph::calculateResult( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：执行传统的递归链式搜索（现已较少使用，保留作为备选/调试）。
+ * 参数：
+ *   wm           - 本地世界模型
+ *   n_evaluated  - 评估次数计数器（输出）
+ * 说明：从当前状态出发，用 doSearch 递归展开候选，记录最优评估值到
+ *       M_best_evaluation。
  */
 void
 ActionChainGraph::calculateResultChain( const WorldModel & wm,
@@ -267,7 +300,19 @@ ActionChainGraph::calculateResultChain( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：深度优先递归搜索动作链（历史实现）。
+ * 参数：
+ *   wm                  - 本地世界模型
+ *   state               - 当前预测状态
+ *   path                - 已展开的动作链路径
+ *   result              - 返回的最优路径（输出）
+ *   result_evaluation   - 返回的最优评估值（输出）
+ *   n_evaluated         - 评估次数计数器
+ *   max_chain_length    - 链长上限
+ *   max_evaluate_limit  - 评估次数上限
+ * 返回：true 表示搜索有效。
+ * 关键步骤：检查链长与评估上限；用 evaluator 评当前状态；枚举候选并递归，
+ *           取评估最高者作为 best_path。
  */
 bool
 ActionChainGraph::doSearch( const WorldModel & wm,
@@ -286,7 +331,7 @@ ActionChainGraph::doSearch( const WorldModel & wm,
 
 
     //
-    // check evaluation limit
+    // 检查评估次数上限
     //
     if ( max_evaluate_limit != -1
          && *n_evaluated >= static_cast< unsigned int >( max_evaluate_limit ) )
@@ -304,7 +349,7 @@ ActionChainGraph::doSearch( const WorldModel & wm,
 
 
     //
-    // check current state
+    // 评估当前状态
     //
     std::vector< ActionStatePair > best_path = path;
     double max_ev = (*M_evaluator)( state, path );
@@ -324,7 +369,7 @@ ActionChainGraph::doSearch( const WorldModel & wm,
 
 
     //
-    // generate candidates
+    // 生成候选动作（仅在路径为空，或上一步非最终动作时）
     //
     std::vector< ActionStatePair > candidates;
     if ( path.empty()
@@ -335,7 +380,7 @@ ActionChainGraph::doSearch( const WorldModel & wm,
 
 
     //
-    // test each candidate
+    // 逐一测试每个候选动作
     //
     for ( std::vector< ActionStatePair >::const_iterator it = candidates.begin();
           it != candidates.end();
@@ -394,6 +439,7 @@ ActionChainGraph::doSearch( const WorldModel & wm,
     return true;
 }
 
+// 优先队列比较器：使评估值最大的动作链位于队首（最大堆），从而实现按估值优先展开。
 class ChainComparator
 {
 public:
@@ -408,7 +454,17 @@ public:
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：基于优先队列的最佳优先搜索（Best-First Search），是本系统的主搜索算法。
+ * 参数：
+ *   wm           - 本地世界模型
+ *   n_evaluated  - 评估次数计数器（输出）
+ * 关键步骤：
+ *   1) 以当前状态为起点入队，记录初始评估值。
+ *   2) 主循环不断从队首取出估值最高的动作链（series）。
+ *   3) 取该链末端对应的预测状态，生成后续候选动作。
+ *   4) 对每个候选评估打分：若更优则更新最优结果 M_result；
+ *      再把候选链入队，直到超过评估上限或队列空。
+ *   该算法能在有限评估次数内优先探索更有希望的分支。
  */
 void
 ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
@@ -416,7 +472,7 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 {
     //
-    // initialize
+    // 初始化
     //
     M_result.clear();
     M_best_evaluation = -std::numeric_limits< double >::max();
@@ -425,7 +481,7 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
     //
-    // create priority queue
+    // 创建优先队列
     //
     std::priority_queue< std::pair< std::vector< ActionStatePair >, double >,
         std::vector< std::pair< std::vector< ActionStatePair >, double > >,
@@ -433,7 +489,7 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
     //
-    // check current state
+    // 评估当前（初始）状态
     //
     const PredictState current_state( wm );
     const std::vector< ActionStatePair > empty_path;
@@ -455,12 +511,12 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
     //
-    // main loop
+    // 主循环
     //
     for(;;)
     {
         //
-        // pick up most valuable action chain
+        // 取出估值最高的动作链
         //
         if ( queue.empty() )
         {
@@ -472,7 +528,7 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
         //
-        // get state candidates
+        // 取该动作链对应的预测状态
         //
         const PredictState * state;
         if ( series.empty() )
@@ -486,7 +542,7 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
         //
-        // generate action candidates
+        // 生成后续动作候选（未达链长上限且上一步非最终动作时）
         //
         std::vector< ActionStatePair > candidates;
         if ( series.size() < M_max_chain_length
@@ -505,7 +561,7 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
         //
-        // evaluate each candidate and push to priority queue
+        // 评估每个候选，并将候选链压入优先队列
         //
         for ( std::vector< ActionStatePair >::const_iterator it = candidates.begin();
               it != candidates.end();
@@ -554,7 +610,8 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：调试用 —— 打印当前世界模型中我方球员（self / 各队友）的可见状态。
+ * 参数：wm - 本地世界模型（仅在开启 ACTION_CHAIN_DEBUG 时产生日志）。
  */
 void
 ActionChainGraph::debugPrintCurrentState( const WorldModel & wm )
@@ -613,7 +670,11 @@ ActionChainGraph::debugPrintCurrentState( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：调试用 —— 把整条动作链（hold/dribble/pass/shoot/move）以可视化线段与
+ *       文字消息的形式发送给调试客户端，便于在监视器上观察决策结果。
+ * 参数：
+ *   agent - 球员智能体（提供调试客户端）
+ *   path  - 已选定的动作链（一系列 ActionStatePair）
  */
 void
 ActionChainGraph::debug_send_chain( PlayerAgent * agent,
@@ -733,7 +794,8 @@ ActionChainGraph::debug_send_chain( PlayerAgent * agent,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：调试用 —— 把动作链写入日志（带默认前缀的便捷重载）。
+ * 参数：world/ count/ path/ eval —— 同下方完整版本。
  */
 void
 ActionChainGraph::write_chain_log( const WorldModel & world,
@@ -746,7 +808,14 @@ ActionChainGraph::write_chain_log( const WorldModel & world,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：调试用 —— 把整条动作链（含每一步的动作类别、持球者、目标点、耗时）详细
+ *       写入 ACTION_CHAIN 日志，便于离线分析搜索结果。
+ * 参数：
+ *   pre_log_message - 日志前缀文字（可空）
+ *   world           - 本地世界模型（用于构造初始状态）
+ *   count           - 链编号/计数
+ *   path            - 动作链
+ *   eval            - 该链的评估值
  */
 void
 ActionChainGraph::write_chain_log( const std::string & pre_log_message,

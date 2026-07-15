@@ -29,6 +29,26 @@
 
 /////////////////////////////////////////////////////////////////////
 
+// 文件说明（中文注释，仅用于帮助阅读，未改动任何代码逻辑）
+// 文件名：self_pass_generator.cpp
+// 所属子系统：chain_action（动作链决策系统）—— 候选动作生成器
+// 功能概述：
+//   实现 SelfPassGenerator（自传/带球跑动候选生成器）。进攻球员在无法立刻
+//   传球或射门时，通过"把球踢向空当、再自己追上去"的方式实现带球推进
+//   （self pass / 踢球带跑），本文件负责枚举并生成这类候选动作
+//   （类型为 CooperativeAction::Dribble，即"踢球后自己跑到接球点"的带球动作）。
+// 关键类/数据结构：
+//   - SelfPassGenerator：单例（instance()），生成所有自传候选动作。
+// 关键设计点：
+//   - 数据来源：完全基于本地 WorldModel(wm)，不使用任何全知单例；
+//     对手信息取自 wm.opponentsFromSelf()（本机视角看到的对手列表）。
+//   - 枚举策略：将 360 度均分为 60 份方向，对每个方向模拟一段 dash 轨迹，
+//     找出"自己能踢到、且对手无法更早抢到"的接球点作为候选。
+//   - 候选排序：按到对方球门距离的升序排列（越靠近对方球门越优先）。
+//   - 缓存：createSelfCache 预先模拟本机 dash 轨迹，供后续判断复用。
+// 依赖：dribble.h（Dribble 协作动作）、field_analyzer.h（转向周期预测）、
+//       rcsc 的 kick_table / world_model / server_param 等。
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -80,7 +100,8 @@ debug_paint_failed( const int count,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 构造函数（中文注释）
+  为候选动作容器预留容量，并调用 clear() 完成初始化。
  */
 SelfPassGenerator::SelfPassGenerator()
 {
@@ -91,7 +112,8 @@ SelfPassGenerator::SelfPassGenerator()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 获取单例（中文注释）
+  返回进程内唯一的 SelfPassGenerator 实例（函数内静态变量）。
  */
 SelfPassGenerator &
 SelfPassGenerator::instance()
@@ -102,7 +124,8 @@ SelfPassGenerator::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 清空（中文注释）
+  重置已生成的候选总数与各候选动作列表，供每次重新生成前调用。
  */
 void
 SelfPassGenerator::clear()
@@ -113,7 +136,14 @@ SelfPassGenerator::clear()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 生成自传候选动作（中文注释）
+  功能：根据当前本地 WorldModel(wm) 生成所有可行的自传（带球跑动）候选动作。
+  参数：wm —— 本地世界模型（数据来源，去中心化架构，不使用全知单例）。
+  关键步骤：
+    1) 同一周期内已生成过则直接返回（避免重复计算）；
+    2) 仅当比赛进行中（PlayOn）或点球模式、且本机可踢球且未冻结时才继续；
+    3) 调用 createCourses() 枚举各方向的接球点候选；
+    4) 按到对方球门距离升序排序。
  */
 void
 SelfPassGenerator::generate( const WorldModel & wm )
@@ -158,7 +188,15 @@ SelfPassGenerator::generate( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 枚举并生成各方向的自传候选（中文注释）
+  功能：将 360 度均匀分成 60 份（ANGLE_DIVS），对每个方向模拟一段 dash
+        轨迹，找出"本机能踢到、对手无法更早抢到"的接球点，生成 Dribble 候选。
+  参数：wm —— 本地世界模型。
+  关键步骤：
+    - 依据本机所在 x 区决定最大 dash 步数 max_dash；
+    - 对每个角度：先判断是否能在 1 步内转身，再模拟 dash 轨迹（createSelfCache）；
+    - 用 canKick 判断能否 1 步踢到接球点，用 checkOpponent 判断对手是否会抢先；
+    - 计算出所需首球速 first_speed，构造 Dribble 候选并加入 M_courses。
  */
 void
 SelfPassGenerator::createCourses( const WorldModel & wm )
@@ -187,7 +225,7 @@ SelfPassGenerator::createCourses( const WorldModel & wm )
                                wm.self().vel().r() * ptype.playerDecay() );
 
     const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
-    const double goal_dist_thr2 = std::pow( 18.0, 2 ); // Magic Number
+    const double goal_dist_thr2 = std::pow( 18.0, 2 ); // Magic Number（魔法数：距离本方球门小于 18 的距离平方阈值）
 
     for ( int a = 0; a < ANGLE_DIVS; ++a )
     {
@@ -198,7 +236,7 @@ SelfPassGenerator::createCourses( const WorldModel & wm )
         {
             if ( AngleDeg( add_angle ).abs() > max_effective_turn )
             {
-                // cannot turn by 1 step
+                // 1 步内无法转身（超过最大有效转身角）
 #ifdef DEBUG_PRINT_FAILED_COURSE
                 dlog.addText( Logger::DRIBBLE,
                               "?: xxx SelfPass rel_angle=%.1f > maxTurn=%.1f cannot turn by 1 step.",
@@ -213,7 +251,7 @@ SelfPassGenerator::createCourses( const WorldModel & wm )
         const AngleDeg dash_angle = body_angle + add_angle;
 
         if ( ball_pos.x < SP.theirPenaltyAreaLineX() + 5.0
-             && dash_angle.abs() > 85.0 ) // Magic Number
+             && dash_angle.abs() > 85.0 ) // Magic Number（魔法数：限制靠近对方禁区时的最大偏移角）
         {
 #ifdef DEBUG_PRINT_FAILED_COURSE
             dlog.addText( Logger::DRIBBLE,
@@ -328,7 +366,14 @@ SelfPassGenerator::createCourses( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 模拟本机沿某方向的 dash 轨迹（中文注释）
+  功能：从当前位置出发，模拟"1 次等待 + n_turn 次转身 + n_dash 次冲刺"后
+        本机每周期到达的位置，写入 self_cache 供 createCourses 复用。
+  参数：wm —— 本地世界模型；dash_angle —— 冲刺方向；
+        n_turn/n_dash —— 转身/冲刺步数；self_cache —— 输出本机轨迹。
+  关键细节：
+    - 使用本地 stamina 模型模拟体力消耗，体力不足时提前停止冲刺；
+    - 越过底线或边线时停止模拟（避免算出界外位置）。
  */
 void
 SelfPassGenerator::createSelfCache( const WorldModel & wm,
@@ -352,14 +397,14 @@ SelfPassGenerator::createSelfCache( const WorldModel & wm,
     Vector2D my_vel = wm.self().vel();
 
     //
-    // 1 kick
+    // 1 次踢球（先等待 1 周期让球离开脚下）
     //
     my_pos += my_vel;
     my_vel *= ptype.playerDecay();
     stamina_model.simulateWait( ptype );
 
     //
-    // turns
+    // 转身阶段
     //
     for ( int i = 0; i < n_turn; ++i )
     {
@@ -371,7 +416,7 @@ SelfPassGenerator::createSelfCache( const WorldModel & wm,
     }
 
     //
-    // simulate dashes
+    // 模拟冲刺阶段
     //
     for ( int i = 0; i < n_dash; ++i )
     {
@@ -390,7 +435,7 @@ SelfPassGenerator::createSelfCache( const WorldModel & wm,
         double accel_mag = actual_dash_power * ptype.dashPowerRate() * stamina_model.effort();
         Vector2D dash_accel = Vector2D::polar2vector( accel_mag, dash_angle );
 
-        // TODO: check playerSpeedMax & update actual_dash_power if necessary
+        // TODO: 必要时检查 playerSpeedMax 并据此更新 actual_dash_power
         // if ( ptype.normalizeAccel( my_vel, &dash_accel ) ) actual_dash_power = ...
 
         my_vel += dash_accel;
@@ -446,7 +491,16 @@ SelfPassGenerator::createSelfCache( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 判断本机能否在 n_turn+n_dash 步后踢到接球点（中文注释）
+  功能：校验给定接球点是否为一个可执行的自传目标。
+  参数：wm —— 本地世界模型；n_turn/n_dash —— 转身/冲刺步数；
+        receive_pos —— 目标接球点。
+  校验内容：
+    1) 踢球可能性：所需首球速是否在 1 步踢球可达的最大速度范围内；
+    2) 碰撞检查：本机下一步位置与球下一步位置是否过近（会撞在一起）；
+    3) 对手可踢区检查：球到达时，各对手（来自 wm.opponentsFromSelf()）
+       是否已在可踢范围内。
+  返回：全部通过则返回 true。
  */
 bool
 SelfPassGenerator::canKick( const WorldModel & wm,
@@ -568,7 +622,16 @@ SelfPassGenerator::canKick( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 判断对手是否会在本机之前抢到接球点（中文注释）
+  功能：对每个对手（来自 wm.opponentsFromSelf()）估算其到达接球点所需的步数，
+        若任意对手能在"本机到达步数"之前或同时到达，则该自传不可行。
+  参数：wm —— 本地世界模型；n_turn/n_dash —— 本机转身/冲刺步数；
+        ball_pos —— 当前球位置；receive_pos —— 目标接球点。
+  关键步骤：
+    - 利用对手惯性点（inertiaPoint）与可踢区估计其到达步数；
+    - 根据对手是否抢断中、是否朝球前方等因素给予步进奖励/惩罚（bonus_step）；
+    - 若某对手 reach_step - bonus <= 本机步数，则该候选被否决。
+  返回：所有对手都不会抢先则返回 true。
  */
 bool
 SelfPassGenerator::checkOpponent( const WorldModel & wm,

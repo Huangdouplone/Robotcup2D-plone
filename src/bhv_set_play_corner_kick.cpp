@@ -22,6 +22,25 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_corner_kick.cpp
+ * 作用：我方角球（corner kick）的踢球者与跑位者行为。
+ * 所属子系统：行为层（bhv_*）/ 死球分支（角球）。
+ * 关键类/函数：
+ *   - Bhv_SetPlayCornerKick::execute()：is_kicker() 为真则 doKick()，否则 doMove()。
+ *   - doKick()：走到球旁后，依据本地可见信息在"近柱/远柱传中"与"短角球"间选择战术，
+ *     一步踢球并注册踢球后等待意图。
+ *   - doKickWait()：等待队友落位（前几周期转身面向场内、扫描），超时/僵局则强制开球。
+ *   - doMove()：非踢球者按阵型位跑位，贴近对方球员时用伪随机横向偏移避免被预判，并钳制
+ *     在越位线内。
+ *   - 匿名命名空间辅助：countOpponentsNear()（统计柱区附近可见对方数）、
+ *     findShortCornerMate()（寻找身边可做短传的 SB/OH 队友）、laneClear()（传球线路是否被
+ *     可见对方封堵）。
+ * 关键设计点：
+ *   - 仅使用本地可见、posCount 较小的对手/队友数据，绝不依赖全知全局信息。
+ *   - 短角球仅在"身边有可见 SB/OH 队友 + 传球线路畅通 + 直接传中被严重盯防"时启用。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -60,9 +79,8 @@ namespace {
 
 /*---------------------------------------------------------------*/
 /*!
-  count opponents that are (visibly) near a point — used to judge
-  how marked a near/far post zone is. Only trusts recently seen
-  opponents (posCount small) so we never rely on stale/omniscient data.
+  统计某个点附近（本地可见的）对方球员数量——用于判断近柱/远柱区域被盯防的程度。
+  只信任最近看到（posCount 较小）的对手，绝不依赖过时或全知数据。
 */
 int
 countOpponentsNear( const WorldModel & wm,
@@ -75,7 +93,7 @@ countOpponentsNear( const WorldModel & wm,
           it != oppos.end(); ++it )
     {
         if ( ! (*it) ) continue;
-        if ( (*it)->posCount() > 10 ) continue; // not reliably visible
+        if ( (*it)->posCount() > 10 ) continue; // 不可靠可见（太久没看到）
         if ( (*it)->pos().dist( point ) < radius ) ++n;
     }
     return n;
@@ -83,8 +101,8 @@ countOpponentsNear( const WorldModel & wm,
 
 /*---------------------------------------------------------------*/
 /*!
-  find a nearby SideBack / OffensiveHalf teammate for a short corner.
-  Uses only locally visible teammate data (ourPlayer + posCount check).
+  为短角球寻找身边（SideBack/OffensiveHalf）的队友。
+  只使用本地可见的队友数据（ourPlayer + posCount 检查）。
 */
 const AbstractPlayerObject *
 findShortCornerMate( const WorldModel & wm )
@@ -96,12 +114,12 @@ findShortCornerMate( const WorldModel & wm )
     for ( int unum = 2; unum <= 11; ++unum )
     {
         if ( unum == wm.self().unum() ) continue;
-        // only SideBack (4/5) and OffensiveHalf (7/8) are short-corner options
+        // 仅 SideBack(4/5) 与 OffensiveHalf(7/8) 可作为短角球接应选项
         if ( unum != 4 && unum != 5 && unum != 7 && unum != 8 ) continue;
 
         const AbstractPlayerObject * p = wm.ourPlayer( unum );
         if ( ! p ) continue;
-        if ( p->posCount() > 10 ) continue;       // not visible
+        if ( p->posCount() > 10 ) continue;       // 不可见（太久没看到）
 
         double d = p->pos().dist( ball );
         if ( d < best_dist )
@@ -115,7 +133,7 @@ findShortCornerMate( const WorldModel & wm )
 
 /*---------------------------------------------------------------*/
 /*!
-  simple passing-lane clearance test against visible opponents.
+  针对可见对手的简单传球线路畅通性检测。
 */
 bool
 laneClear( const WorldModel & wm,
@@ -150,7 +168,7 @@ laneClear( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  执行动作：若本球员为踢球者则执行 doKick()，否则执行 doMove()。
  */
 bool
 Bhv_SetPlayCornerKick::execute( PlayerAgent * agent )
@@ -172,7 +190,8 @@ Bhv_SetPlayCornerKick::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  角球踢球者主逻辑：走到球旁后，依据本地可见信息在"近柱/远柱传中"与"短角球"间
+  选择战术，一步踢球并注册踢球后等待意图。基于本地 wm。
  */
 void
 Bhv_SetPlayCornerKick::doKick( PlayerAgent * agent )
@@ -183,7 +202,7 @@ Bhv_SetPlayCornerKick::doKick( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     //
-    // go to the ball position (approach from the field side, kick inward)
+    // 走到球的位置（从场内一侧接近，向场内踢）
     //
     if ( Bhv_GoToStaticBall( 0.0 ).execute( agent ) )
     {
@@ -191,7 +210,7 @@ Bhv_SetPlayCornerKick::doKick( PlayerAgent * agent )
     }
 
     //
-    // wait for teammates to arrive in the box (unless forced)
+    // 等待队友进入禁区落位（除非被强制开球）
     //
     if ( doKickWait( agent ) )
     {
@@ -201,11 +220,11 @@ Bhv_SetPlayCornerKick::doKick( PlayerAgent * agent )
     const double max_ball_speed = wm.self().kickRate() * ServerParam::i().maxPower();
 
     //
-    // ----- corner-kick tactic selection (visible data only) -----
+    // ----- 角球战术选择（仅使用可见数据）-----
     //
     const Vector2D ball_pos = wm.ball().pos();
     const double goal_x = ServerParam::i().pitchHalfLength();   // 52.5
-    // near post = the post on the same side as the ball; far post = opposite
+    // 近柱 = 与球同侧的门柱；远柱 = 相反一侧的门柱
     const double post_y = ( ball_pos.y > 0.0 ? 7.5 : -7.5 );
     const double far_post_y = -post_y;
 
@@ -217,8 +236,8 @@ Bhv_SetPlayCornerKick::doKick( PlayerAgent * agent )
     std::string tactic = "NearPost";
 
     //
-    // ③ short corner: a visible SB/OH right next to the ball, clear lane,
-    //    and the direct cross is heavily contested.
+    // ③ 短角球：身边有可见的 SB/OH 队友、传球线路畅通，
+    //    且直接传中被严重盯防时采用。
     //
     const AbstractPlayerObject * short_mate = findShortCornerMate( wm );
     const int near_block = countOpponentsNear( wm, near_post_target, 6.0 );
@@ -232,7 +251,7 @@ Bhv_SetPlayCornerKick::doKick( PlayerAgent * agent )
         target_point = short_mate->pos();
         tactic = "ShortCorner";
 
-        // moderate pace so the teammate can control it
+        // 适中的球速，便于队友停球控制
         double d = ball_pos.dist( target_point );
         int reach = std::max( 8, static_cast< int >( std::ceil( d / 8.0 ) ) );
         ball_speed = calc_first_term_geom_series( d,
@@ -242,7 +261,7 @@ Bhv_SetPlayCornerKick::doKick( PlayerAgent * agent )
     else
     {
         //
-        // ① / ② near-post or far-post cross: pick the less-marked post
+        // ① / ② 近柱或远柱传中：选择被盯防较少的一侧
         //
         if ( far_block < near_block )
         {
@@ -255,7 +274,7 @@ Bhv_SetPlayCornerKick::doKick( PlayerAgent * agent )
             tactic = "NearPost";
         }
 
-        // fast cross into the box
+        // 快速传中进入禁区
         double d = ball_pos.dist( target_point );
         int reach = static_cast< int >( std::ceil( calc_length_geom_series( max_ball_speed,
                                                                             d,
@@ -289,7 +308,8 @@ Bhv_SetPlayCornerKick::doKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  角球等待逻辑：等待队友落位（前几周期转身面向场内、扫描），超时/僵局则强制开球。
+  基于本地 wm。
  */
 bool
 Bhv_SetPlayCornerKick::doKickWait( PlayerAgent * agent )
@@ -333,7 +353,7 @@ Bhv_SetPlayCornerKick::doKickWait( PlayerAgent * agent )
         return true;
     }
 
-    // corners: give attackers a couple of extra cycles to arrive in the box
+    // 角球：给进攻球员额外几个周期进入禁区落位
     if ( wm.setplayCount() <= 4 )
     {
         Body_TurnToPoint( face_point ).execute( agent );
@@ -370,7 +390,8 @@ Bhv_SetPlayCornerKick::doKickWait( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  角球非踢球者跑位：按阵型位跑位，贴近对方球员时用伪随机横向偏移避免被预判，
+  并钳制在越位线内。基于本地 wm。
  */
 void
 Bhv_SetPlayCornerKick::doMove( PlayerAgent * agent )
@@ -383,9 +404,8 @@ Bhv_SetPlayCornerKick::doMove( PlayerAgent * agent )
     Vector2D target_point = Strategy::i().getPosition( wm.self().unum() );
 
     //
-    // small pseudo-random sidestep if an opponent is right on top of us,
-    // so corner positioning is not perfectly predictable (matches the
-    // existing kick-in / free-kick dodge pattern).
+    // 若对方球员紧贴身前，则做小幅伪随机横向偏移，使角球落位不可被完全预判
+    // （与现有的界外球/任意球躲避模式一致）。
     //
     if ( wm.setplayCount() > 0
          && wm.self().stamina() > ServerParam::i().staminaMax() * 0.9 )

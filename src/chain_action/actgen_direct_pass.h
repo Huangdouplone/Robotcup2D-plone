@@ -22,6 +22,15 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义 ActGen_DirectPass，一个具体的动作生成器，用于生成"直接传球"
+ *           （DirectPass）候选动作——在持球状态下向某接球队友直接出球的协同动作。
+ *所属子系统：chain_action 动作链决策系统（动作生成器接口层）。
+ *关键类：ActGen_DirectPass（继承自 ActionGenerator；提供构造/析构与重写的 generate()）。
+ *关键设计点：generate() 依据本地 WorldModel（current_wm，来自本机感知）推演场上信息
+ *           来生成直接传球候选，严禁使用全局球/世界模型单例；具体逻辑见 .cpp。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef ACTGEN_DIRECT_PASS_H
@@ -31,16 +40,20 @@
 
 #include <vector>
 
+//! 直接传球（DirectPass）动作生成器：生成持球状态下的直接出球候选
 class ActGen_DirectPass
     : public ActionGenerator {
 
 public:
+    //! 默认构造函数
     ActGen_DirectPass();
 
     virtual
+    //! 虚析构函数
     ~ActGen_DirectPass();
 
     virtual
+    //! 依据本地 current_wm 与当前预测状态 state，生成直接传球候选并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & current_wm,

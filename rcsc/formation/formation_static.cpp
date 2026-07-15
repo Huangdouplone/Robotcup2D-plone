@@ -229,6 +229,22 @@ FormationStatic::readConf( std::istream & is )
 /*!
 
 */
+namespace {
+inline
+void
+stripCR( std::string & s )
+{
+    if ( ! s.empty() && s.back() == '\r' )
+    {
+        s.pop_back();
+    }
+}
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
 bool
 FormationStatic::readPlayers( std::istream & is )
 {
@@ -240,6 +256,8 @@ FormationStatic::readPlayers( std::istream & is )
     {
         while ( std::getline( is, line_buf ) )
         {
+            stripCR( line_buf );
+
             if ( line_buf.empty()
                  || line_buf[0] == '#'
                  || ! line_buf.compare( 0, 2, "//" ) )

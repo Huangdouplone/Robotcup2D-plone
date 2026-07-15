@@ -22,6 +22,19 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：actgen_self_pass.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的候选动作生成器（actgen_*）
+ * 作用：实现 ActGen_SelfPass，生成"自己向前趟球跑位(self pass)"动作候选。
+ *       自传指持球者把球轻推到前方空当，随后自身快速追球，常用于摆脱逼抢、向前推进。
+ * 关键类：ActGen_SelfPass（实现 ActionGenerator 接口的 generate 方法）
+ * 关键设计点：
+ *   1) 只在动作链第一步（path 为空）生成候选。
+ *   2) 仅在 PlayOn 或点球模式等正常比赛状态下才生成，其余状态跳过。
+ *   3) 调用 SelfPassGenerator 单例，基于本地 WorldModel(wm) 计算自传路线，
+ *      每条路线包装成 ActionStatePair 加入结果。
+ */
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -40,7 +53,17 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：生成自传(self pass)向前跑位动作候选。
+ * 参数：
+ *   result - 存放生成的候选动作及对应预测状态（输出）
+ *   state  - 当前预测比赛状态（PredictState）
+ *   wm     - 本地世界模型（WorldModel），提供感知数据
+ *   path   - 已展开的动作链路径，空表示第一步
+ * 关键步骤：
+ *   1) 仅在 path 为空时生成候选。
+ *   2) 检查比赛模式为 PlayOn 或点球模式才继续，其余直接返回。
+ *   3) 从 SelfPassGenerator 单例获取基于本地 wm 计算的自传路线列表。
+ *   4) 将每条路线连同预测状态加入 result。
  */
 void
 ActGen_SelfPass::generate( std::vector< ActionStatePair > * result,
@@ -48,14 +71,14 @@ ActGen_SelfPass::generate( std::vector< ActionStatePair > * result,
                            const WorldModel & wm,
                            const std::vector< ActionStatePair > & path ) const
 {
-    // generate only first actions
+    // 仅在动作链第一步生成候选
     if ( ! path.empty() )
     {
         return;
     }
 
     //
-    // check game mode
+    // 检查比赛模式
     //
     if ( state.gameMode().type() != GameMode::PlayOn
          && ! state.gameMode().isPenaltyKickMode() )
@@ -64,13 +87,13 @@ ActGen_SelfPass::generate( std::vector< ActionStatePair > * result,
     }
 
     //
-    // get dribble table
+    // 获取自传路线表
     //
     const std::vector< CooperativeAction::Ptr > &
         cont = SelfPassGenerator::instance().courses( wm );
 
     //
-    // add dribble candidates
+    // 加入自传候选
     //
     const std::vector< CooperativeAction::Ptr >::const_iterator end = cont.end();
     for ( std::vector< CooperativeAction::Ptr >::const_iterator act = cont.begin();

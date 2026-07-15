@@ -22,6 +22,26 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play.cpp
+ * 作用：死球（set play）决策的总入口与公共工具。
+ * 所属子系统：行为层（bhv_* / 决策分层中的死球总调度）。
+ * 关键类/函数：
+ *   - Bhv_SetPlay::execute()：按当前 GameMode 把死球分派给开球/界外球/角球/球门球/
+ *     间接任意球/对方死球移动等具体行为；门将走 Bhv_GoalieFreeKick 或间接任意球分支。
+ *   - get_set_play_dash_power()：根据是否我方死球、体力、相对球/阵型位位置计算冲刺力度。
+ *   - get_avoid_circle_point()：计算绕开"以球为圆心的保护圆"的走位子目标（对方死球时
+ *     占位常用），在匿名命名空间内实现 can_go_to() 做线段-圆相交可行性判断。
+ *   - is_kicker()：基于本地 WorldModel 判定当前球员是否为最近踢球者（含第二候选比较，
+ *     优先使用实际球员位置而非阵型位）。
+ *   - is_delaying_tactics_situation()：判断是否处于"拖延战术"情境（领先且临近终场或刚被
+ *     对方恢复球权），此时我方死球可不急于开球。
+ *   - doBasicTheirSetPlayMove()：对方死球时按阵型位走位，并绕开球/越位线。
+ * 关键设计点：
+ *   - 完全去中心化：所有判定只依赖本地 wm，不依赖任何全知全局单例。
+ *   - 门将不在普通死球分派里，单独处理。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -69,7 +89,8 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  死球总入口：依据当前比赛模式（GameMode）分派给对应的具体死球行为；
+  门将单独走门将分支。始终返回 true（表示已接管该周期决策）。
  */
 bool
 Bhv_SetPlay::execute( PlayerAgent * agent )
@@ -320,7 +341,11 @@ can_go_to( const int count,
 
 } // end noname namespace
 
-
+/*-------------------------------------------------------------------*/
+/*!
+  计算绕开"以球为圆心保护圆"的走位子目标点：若目标点可直接到达则原样返回，
+  否则以球为中心按角度方向搜索一个不与球圆相交、且不越界的落点。基于本地 wm。
+ */
 Vector2D
 Bhv_SetPlay::get_avoid_circle_point( const WorldModel & wm,
                                      const Vector2D & target_point )
@@ -428,7 +453,9 @@ Bhv_SetPlay::get_avoid_circle_point( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  基于本地 WorldModel 判定当前球员是否为最近的踢球者：比较所有非门将队友到球的
+  距离选出最近（kicker）与第二近（second_kicker），结合自身是否在二者之中，以及
+  与对方球员的相对距离做最终判定。优先使用实际可见位置而非阵型位。
  */
 bool
 Bhv_SetPlay::is_kicker( const PlayerAgent * agent )
@@ -458,10 +485,20 @@ Bhv_SetPlay::is_kicker( const PlayerAgent * agent )
     {
         if ( unum == wm.ourGoalieUnum() ) continue;
 
-        Vector2D home_pos = Strategy::i().getPosition( unum );
-        if ( ! home_pos.isValid() ) continue;
+        // 优先使用实际球员位置（而非阵型位），避免选到阵型位近但实际很远的球员
+        Vector2D player_pos;
+        const AbstractPlayerObject * p = wm.ourPlayer( unum );
+        if ( p && p->pos().isValid() && p->posCount() <= 5 )
+        {
+            player_pos = p->pos();
+        }
+        else
+        {
+            player_pos = Strategy::i().getPosition( unum );
+        }
+        if ( ! player_pos.isValid() ) continue;
 
-        double d2 = home_pos.dist2( wm.ball().pos() );
+        double d2 = player_pos.dist2( wm.ball().pos() );
         if ( d2 < second_min_dist2 )
         {
             second_kicker_unum = unum;
@@ -498,7 +535,7 @@ Bhv_SetPlay::is_kicker( const PlayerAgent * agent )
              && wm.teammatesFromBall().front()->distFromBall() < wm.ball().distFromSelf() * 0.9 )
         {
             dlog.addText( Logger::TEAM,
-                          __FILE__": (is_kicker) first kicker",
+                          __FILE__": (is_kicker) first kicker #%d (second=%d)",
                           kicker_unum, second_kicker_unum );
             return false;
         }
@@ -559,7 +596,8 @@ Bhv_SetPlay::is_kicker( const PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  判断是否处于"拖延战术"情境：领先且净胜球不超过 1、临近终场（或刚被对方恢复球权
+  且我方领先）时返回 true，提示我方死球可不必急于开球。基于本地 wm。
  */
 bool
 Bhv_SetPlay::is_delaying_tactics_situation( const PlayerAgent * agent )
@@ -616,8 +654,9 @@ Bhv_SetPlay::is_delaying_tactics_situation( const PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-  execute action
-*/
+  执行动作：对方死球时，按阵型位走位并绕开以球为圆心的保护圆与越位线
+  （开球时额外避免越位）。到位后转身朝向球。基于本地 wm。
+ */
 void
 Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
 {
@@ -656,7 +695,7 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
     }
 
     //
-    // avoid kickoff offside
+    // 避免开球越位
     //
     if ( wm.gameMode().type() == GameMode::KickOff_
          && ServerParam::i().kickoffOffside() )
@@ -669,7 +708,7 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
     }
 
     //
-    // find sub target
+    // 寻找绕球的子目标点
     //
     dlog.addText( Logger::TEAM,
                   __FILE__": find sub target to avoid ball circle" );
@@ -699,7 +738,7 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // already there
+        // 已经就位
         AngleDeg body_angle = wm.ball().angleFromSelf();
         if ( body_angle.degree() < 0.0 ) body_angle -= 90.0;
         else body_angle += 90.0;

@@ -22,6 +22,23 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play.h
+ * 作用：死球（定位球）总入口与分支行为，依据当前 playmode（比赛模式）把
+ *       控制权分发到各个具体的定位球 bhv，并提供通用的工具函数。
+ * 所属子系统：行为层（定位球总控 bhv_set_play*，位于 Strategy/Formation →
+ *            role → 具体 bhv 决策链）。
+ * 关键类/函数：Bhv_SetPlay（继承自 rcsc::SoccerBehavior）。
+ *   公开接口：execute( agent )。
+ *   静态工具：get_avoid_circle_point() 求避让圆上的点（避免越位/聚集）；
+ *            get_set_play_dash_power() 求定位球冲刺功率；
+ *            is_kicker() 判定当前 agent 是否为开球者；
+ *            is_delaying_tactics_situation() 是否处于拖延战术情形。
+ *   私有：doBasicTheirSetPlayMove() 对方定位球时的基础移动。
+ * 关键设计点：本类是各类定位球行为的“路由/基类”，统一处理通用逻辑，子类
+ *            专注各自 playmode 的踢球与跑位；全部基于本地 wm 决策。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_SET_PLAY_H

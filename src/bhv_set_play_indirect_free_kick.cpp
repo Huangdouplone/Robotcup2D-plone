@@ -22,6 +22,28 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_indirect_free_kick.cpp
+ * 作用：间接任意球（indirect free kick / 回传 / 犯规）的攻防行为。
+ * 所属子系统：行为层（bhv_*）/ 死球分支（间接任意球）。
+ * 关键类/函数：
+ *   - Bhv_SetPlayIndirectFreeKick::execute()：若为"我方踢"（IndFreeKick_ 我方、BackPass_/
+ *     FoulCharge_/FoulPush_ 对方），kicker 走 doKicker() 否则 doOffenseMove()；对方踢则
+ *     doDefenseMove()。
+ *   - doKicker()：到位→等待→优先 doKickToShooter()（传给门前射手）→ActionChain 传球→
+ *     无队友时强制射门→否则传给最靠近对方球门的队友。
+ *   - doKickWait()：等待队友落位，超时/僵局强制开球。
+ *   - doKickToShooter()：选择门前（goal_dist<=16）且位于球前方的队友做"摆渡/做球"。
+ *   - doOffenseMove()：我方踢时非踢球者按阵型位跑位（钳制越位线内、避让过近队友）。
+ *   - doDefenseMove()：对方踢时按阵型位跑位，并调用 get_avoid_circle_point() 绕开球/球门
+ *     区，同时规避门柱碰撞。
+ *   - 匿名命名空间 get_avoid_circle_point()：针对回传/间接任意球场景，绕开球门区或中圈的
+ *     走位子目标计算。
+ * 关键设计点：
+ *   - 区分"我方踢"与"对方踢"两套完全不同的跑位逻辑（进攻落位 vs 防守绕障）。
+ *   - 仅基于本地可见（posCount<=5/10）的队友/对手数据，严格去中心化。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -60,7 +82,8 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  执行动作：若为"我方踢"（IndFreeKick_ 我方，或 BackPass_/FoulCharge_/FoulPush_ 对方），
+  踢球者走 doKicker() 否则 doOffenseMove()；若为对方踢则走 doDefenseMove()。始终返回 true。
  */
 bool
 Bhv_SetPlayIndirectFreeKick::execute( PlayerAgent * agent )
@@ -104,19 +127,21 @@ Bhv_SetPlayIndirectFreeKick::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  间接任意球踢球者主逻辑：到位→等待→优先 doKickToShooter() 传给门前射手；
+  否则 ActionChain 传球；无队友时强制射门；否则传给最靠近对方球门的队友。
+  基于本地 wm。
  */
 void
 Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
 {
-    // go to ball
+    // 走向球
     if ( Bhv_GoToStaticBall( 0.0 ).execute( agent ) )
     {
         return;
     }
 
     //
-    // wait
+    // 等待
     //
 
     if ( doKickWait( agent ) )
@@ -125,7 +150,7 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     }
 
     //
-    // kick to the teammate exist at the front of their goal
+    // 传给对方球门前方存在的队友（做球）
     //
 
     if ( doKickToShooter( agent ) )
@@ -138,7 +163,7 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     const double max_kick_speed = wm.self().kickRate() * ServerParam::i().maxPower();
 
     //
-    // pass
+    // 传球
     //
     if ( Bhv_ChainAction().execute( agent ) )
     {
@@ -169,7 +194,7 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     // }
 
     //
-    // wait(2)
+    // 等待(2)
     //
     if ( wm.setplayCount() <= 3 )
     {
@@ -179,7 +204,7 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     }
 
     //
-    // no teammate
+    // 无队友
     //
     if ( wm.teammatesFromBall().empty()
          || wm.teammatesFromBall().front()->distFromSelf() > 35.0
@@ -216,7 +241,7 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     }
 
     //
-    // kick to the teammate nearest to opponent goal
+    // 踢给最靠近对方球门的队友
     //
 
     const Vector2D goal( ServerParam::i().pitchHalfLength(),
@@ -257,7 +282,7 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
         target_point.x += 0.6;
     }
 
-    double ball_speed = calc_first_term_geom_series_last( 1.8, // end speed
+    double ball_speed = calc_first_term_geom_series_last( 1.8, // 末端球速
                                                           target_dist,
                                                           ServerParam::i().ballDecay() );
     ball_speed = std::min( ball_speed, max_kick_speed );
@@ -278,7 +303,8 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  间接任意球等待逻辑：处理停赛时间、转身面向对方球门前方、等待队友落位等；
+  满足条件则返回 true 继续等待。基于本地 wm。
  */
 bool
 Bhv_SetPlayIndirectFreeKick::doKickWait( PlayerAgent * agent )
@@ -337,7 +363,8 @@ Bhv_SetPlayIndirectFreeKick::doKickWait( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  选择门前（goal_dist<=16）且位于球前方的队友做"摆渡/做球"，一步传给其预测位置。
+  找不到合适射手则返回 false。基于本地 wm（仅用 posCount<=5 的可见队友）。
  */
 bool
 Bhv_SetPlayIndirectFreeKick::doKickToShooter( PlayerAgent * agent )
@@ -506,7 +533,8 @@ get_avoid_circle_point( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  我方踢间接任意球时，非踢球者的进攻跑位：按阵型位走位并钳制在越位线内，
+  避让过近队友；到位后转身面向（对方球门与球的中点）。基于本地 wm。
  */
 void
 Bhv_SetPlayIndirectFreeKick::doOffenseMove( PlayerAgent * agent )
@@ -538,7 +566,7 @@ Bhv_SetPlayIndirectFreeKick::doOffenseMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // already there
+        // 已经就位
         Vector2D turn_point
             = ( ServerParam::i().theirTeamGoalPos() + wm.ball().pos() ) * 0.5;
 
@@ -566,7 +594,8 @@ Bhv_SetPlayIndirectFreeKick::doOffenseMove( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  对方踢间接任意球时的防守跑位：按阵型位走位，调用 get_avoid_circle_point()
+  绕开球/球门区，并额外规避门柱碰撞。基于本地 wm。
  */
 void
 Bhv_SetPlayIndirectFreeKick::doDefenseMove( PlayerAgent * agent )
@@ -656,7 +685,7 @@ Bhv_SetPlayIndirectFreeKick::doDefenseMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // already there
+        // 已经就位
         Body_TurnToBall().execute( agent );
         dlog.addText( Logger::TEAM,
                       __FILE__":  their kick. turn to ball" );

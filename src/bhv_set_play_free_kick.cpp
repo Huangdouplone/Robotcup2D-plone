@@ -22,6 +22,23 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_free_kick.cpp
+ * 作用：我方直接任意球（free kick）的踢球者与跑位者行为。
+ * 所属子系统：行为层（bhv_*）/ 死球分支（任意球）。
+ * 关键类/函数：
+ *   - Bhv_SetPlayFreeKick::execute()：is_kicker() 为真则 doKick()，否则 doMove()。
+ *   - doKick()：先尝试快发（setplayCount<2 且有前向好传球）；否则等待后，依据可见对手构成
+ *     的"人墙"及射门线路选择：直接射门 / 绕墙传球 / ActionChain 传球 / 传给最近队友 /
+ *     解围（clear）。
+ *   - doKickWait()：等待队友落位，超时/僵局强制开球。
+ *   - doMove()：非踢球者按阵型位跑位，近身对方时伪随机横移躲避，并钳制在越位线内。
+ * 关键设计点：
+ *   - 利用本地可见对手（posCount<=10）统计球与对方球门之间的人墙数量与射门线路是否被封堵，
+ *     完全去中心化判定。
+ *   - 人墙过厚（>=3）时优先选择绕墙传球而非硬射。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -60,8 +77,8 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-  execute action
-*/
+  执行动作：若本球员为踢球者则执行 doKick()，否则执行 doMove()。
+ */
 bool
 Bhv_SetPlayFreeKick::execute( PlayerAgent * agent )
 {
@@ -82,7 +99,9 @@ Bhv_SetPlayFreeKick::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  任意球踢球者主逻辑：先尝试快发；到位后等待，再依据可见对手构成的人墙与
+  射门线路选择：直接射门 / 绕墙传球 / ActionChain 传球 / 传给最近队友 / 解围。
+  基于本地 wm。
  */
 void
 Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
@@ -90,7 +109,7 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     dlog.addText( Logger::TEAM,
                   __FILE__": (doKick)" );
     //
-    // go to the ball position
+    // 走到球的位置
     //
     if ( Bhv_GoToStaticBall( 0.0 ).execute( agent ) )
     {
@@ -105,7 +124,7 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     const Vector2D opp_goal( goal_x, 0.0 );
 
     //
-    // ===== quick restart: setplayCount < 2 and an open forward option exists =====
+    // ===== 快发：setplayCount < 2 且存在前向好球路 =====
     //
     if ( wm.setplayCount() < 2 )
     {
@@ -129,7 +148,7 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     }
 
     //
-    // wait (unless forced)
+    // 等待（除非被强制开球）
     //
     if ( doKickWait( agent ) )
     {
@@ -137,10 +156,10 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     }
 
     //
-    // ===== attack enhancements =====
+    // ===== 进攻增强处理 =====
     //
 
-    // count opponents forming a wall between ball and goal
+    // 统计球与对方球门之间构成"人墙"的对手数量
     int wall_count = 0;
     {
         Vector2D dir = opp_goal - ball_pos;
@@ -162,7 +181,7 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
 
     const double goal_dist = ball_pos.dist( opp_goal );
 
-    // direct shot when in range and the shooting lane is clear
+    // 在射程内且射门线路畅通时直接射门
     if ( goal_dist < 25.0 && wall_count <= 1 )
     {
         bool shoot_lane_clear = true;
@@ -205,7 +224,7 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
         }
     }
 
-    // wall too big (>=3) -> prefer a pass around the wall
+    // 人墙过厚（>=3）时，优先选择绕墙传球
     if ( wall_count >= 3 )
     {
         Vector2D tp;
@@ -227,7 +246,7 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     }
 
     //
-    // pass (default chain action)
+    // 传球（默认链式动作）
     //
     if ( Bhv_ChainAction().execute( agent ) )
     {
@@ -260,10 +279,10 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     // }
 
     //
-    // kick to the nearest teammate
+    // 踢给最近的队友
     //
     {
-        const PlayerObject * nearest_teammate = wm.getTeammateNearestToSelf( 10, false ); // without goalie
+        const PlayerObject * nearest_teammate = wm.getTeammateNearestToSelf( 10, false ); // 不含门将
         if ( nearest_teammate
              && nearest_teammate->distFromSelf() < 20.0
              && ( nearest_teammate->pos().x > -30.0
@@ -311,7 +330,7 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     }
 
     //
-    // clear
+    // 解围
     //
 
     if ( ( wm.ball().angleFromSelf() - wm.self().body() ).abs() > 1.5 )
@@ -335,7 +354,9 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  任意球等待逻辑：依据 setplayCount 阈值、停赛时间、对方球权拖延判定、
+  是否面向场内、队友是否到齐等条件决定是否继续等待；达到强制开球条件返回 false。
+  基于本地 wm。
  */
 bool
 Bhv_SetPlayFreeKick::doKickWait( PlayerAgent * agent )
@@ -434,7 +455,8 @@ Bhv_SetPlayFreeKick::doKickWait( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  任意球非踢球者跑位：按阵型位走位，近身对方时伪随机横移躲避，并钳制在越位线内。
+  基于本地 wm。
  */
 void
 Bhv_SetPlayFreeKick::doMove( PlayerAgent * agent )
@@ -456,17 +478,16 @@ Bhv_SetPlayFreeKick::doMove( PlayerAgent * agent )
             Vector2D add_vec = ( wm.ball().pos() - target_point );
             add_vec.setLength( 3.0 );
 
-            // pseudo-random dodge direction per-player per-cycle
-            // uses Knuth multiplier (2654435761) for good bit mixing,
-            // different for each player (unum) and each cycle.
-            // Replaces deterministic 60-cycle 3-phase pattern that
-            // opponents could learn and counter.
+            // 每球员每周期独立的伪随机躲避方向：
+            // 使用 Knuth 乘数（2654435761）以获得良好的比特混合，
+            // 对每名球员（unum）每个周期都不同。
+            // 取代了对手可学习并针对的确定性 60 周期 3 阶段模式。
             long rand_val = ( agent->world().time().cycle()
                               * agent->world().self().unum()
                               * 2654435761u ) % 3;
             if ( rand_val == 0 )
             {
-                // straight — no offset
+                // 直行——不偏移
             }
             else if ( rand_val == 1 )
             {
@@ -503,7 +524,7 @@ Bhv_SetPlayFreeKick::doMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // already there
+        // 已经就位
         Body_TurnToBall().execute( agent );
     }
 

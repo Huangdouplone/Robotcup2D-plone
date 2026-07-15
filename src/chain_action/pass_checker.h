@@ -22,6 +22,18 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义"传球检查器"抽象基类 PassChecker，作为函数对象，判断从一名球员
+ *           向另一名球员传球的路线与接球点是否"安全可传"（不会被对方截断）。
+ *所属子系统：chain_action 动作链决策系统。
+ *关键类：PassChecker——虚析构；纯虚 operator()(state, from, to, receive_point,
+ *           first_ball_speed) 返回该传球是否可行（安全）。
+ *关键设计点：
+ *  - 检查依据的全部场上信息来自本地 WorldModel 推演出的 PredictState（去中心化，
+ *    严禁使用全局球/世界模型单例）。
+ *  - 具体的"是否被对手拦截/阻挡"安全判定由派生类（如 SimplePassChecker）实现。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef PASS_CHECKER_H
@@ -42,6 +54,13 @@ protected:
       { }
 
 public:
+    //! 判断从 from 经 receive_point 传给 to 的传球是否安全可行
+    //! \param state 当前预测状态（信息来自本地 wm）
+    //! \param from 传球发起者
+    //! \param to 传球目标（接球者）
+    //! \param receive_point 接球点
+    //! \param first_ball_speed 首拍球速
+    //! \return 若该传球路线安全可传则返回 true
     virtual
     bool operator()( const PredictState & state,
                      const rcsc::AbstractPlayerObject & from,

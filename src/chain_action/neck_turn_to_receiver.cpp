@@ -22,6 +22,20 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：neck_turn_to_receiver.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的颈部(neck)动作
+ * 作用：实现 Neck_TurnToReceiver，即"把脖子转向接球者"。当本队准备传球时，
+ *       持球者的颈部视角应转向传球路线上的接球队友，确保能观察到接球者的状态。
+ * 关键类：Neck_TurnToReceiver（持有动作链图 ActionChainGraph 的引用）
+ * 关键设计点：
+ *   1) 若本次动作会把球踢出（queuedNextBallKickable），则尝试把视角转向接球者；
+ *      若在进攻区或边路附近则改为扫描全场(scan field)；否则转向低可信度队友。
+ *   2) 若本动作不会踢球，则把视角转回球(Neck_TurnToBall)。
+ *   3) executeImpl 通过预测自己与接球者/目标点的位置，计算一个介于接球者与
+ *      目标点之间的"注视点"，保证接球者落在视野宽度内。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -47,7 +61,8 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：构造 Neck_TurnToReceiver。
+ * 参数：chain_graph - 当前动作链图（用于获取第一步传球动作及接球者信息）。
  */
 Neck_TurnToReceiver::Neck_TurnToReceiver( const ActionChainGraph & chain_graph )
     : M_chain_graph( chain_graph )
@@ -57,7 +72,13 @@ Neck_TurnToReceiver::Neck_TurnToReceiver( const ActionChainGraph & chain_graph )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：根据当前是否即将踢球，决定颈部的转向策略。
+ * 参数：agent - 球员智能体
+ * 返回：始终返回 true（一定会执行某种颈部动作）。
+ * 关键步骤：
+ *   1) 若 queuedNextBallKickable（下一步会踢球）：调用 executeImpl 尝试转向
+ *      接球者；若失败且处于进攻区/边路则扫描全场，否则转向低可信度队友。
+ *   2) 若不会踢球：直接把视角转向球(Neck_TurnToBall)。
  */
 bool
 Neck_TurnToReceiver::execute( PlayerAgent * agent )
@@ -95,7 +116,15 @@ Neck_TurnToReceiver::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：实现"把视角转向接球者"的具体逻辑。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示成功计算并设置了注视点；若为本方自传(self pass)则返回 false。
+ * 关键步骤：
+ *   1) 从动作链图取得第一步传球动作，并通过本地 wm 找到接球者(receiver)。
+ *   2) 若接球者就是自己（自传），直接返回 false。
+ *   3) 结合"下一步自身位置"和"接球者位置+速度"，计算接球者相对自身的角度。
+ *   4) 在接球者与传球目标点之间取一个注视点，使接球者落在视野宽度内，
+ *      最终用 Neck_TurnToPoint 把脖子转向该点。
  */
 bool
 Neck_TurnToReceiver::executeImpl( PlayerAgent * agent )

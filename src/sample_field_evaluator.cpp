@@ -22,6 +22,22 @@
  *EndCopyright:
  */
 
+// ============================================================
+//  中文说明：本文件是「场域评估器」(Field Evaluator)
+//  【作用】动作链 (ActionChain) 在搜索「下一脚该传/带/射」时，
+//          会对每个「预测状态」(PredictState) 打分，分高者优先执行。
+//  【评估维度】
+//     ① 基础推进分  —— 球 x 越靠前(进攻方向)分越高
+//     ② 射门/进对方球门 —— 重奖（鼓励终结）
+//     ③ 支援结构分  —— 附近有「合适战术角色」的队友则加分
+//     ④ 前向传球通道 —— 传球线路无对手封堵则加分
+//     ⑤ 对手压迫惩罚 —— 持球者被多名对手包围则减分
+//     ⑥ 战术角色偏好 —— 按持球者 TacticalRole 做倾向性加权
+//  【设计要点】纯几何/角色启发式打分（非 ML）；
+//          已针对「盲目回传」做前向加权修正；
+//          已用 state.theirPlayers() 替代堆分配以优化性能。
+// ============================================================
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -51,15 +67,16 @@ static const int VALID_PLAYER_THRESHOLD = 8;
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief 静态函数：对单个「预测状态」打分（本评估器的核心算法）
+  \note 由 operator() 调用，最终返回该状态的得分。
+*/
 static double evaluate_state( const PredictState & state );
 
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief 构造函数（无需初始化成员，空实现）
+*/
 SampleFieldEvaluator::SampleFieldEvaluator()
 {
 
@@ -67,8 +84,8 @@ SampleFieldEvaluator::SampleFieldEvaluator()
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief 析构函数（空实现）
+*/
 SampleFieldEvaluator::~SampleFieldEvaluator()
 {
 
@@ -76,8 +93,9 @@ SampleFieldEvaluator::~SampleFieldEvaluator()
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief 评估入口：接收一个预测状态(及其动作路径)，返回该状态的总评分。
+  \note 当前实现直接转发给 evaluate_state() 计算。
+*/
 double
 SampleFieldEvaluator::operator()( const PredictState & state,
                                   const std::vector< ActionStatePair > & path ) const
@@ -95,8 +113,9 @@ SampleFieldEvaluator::operator()( const PredictState & state,
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief 核心评分算法实现：按 ①~⑥ 六个维度累加得分。
+  \note 详见函数体内各代码段中文注释。
+*/
 static
 double
 evaluate_state( const PredictState & state )
@@ -171,6 +190,7 @@ evaluate_state( const PredictState & state )
     //
     // set basic evaluation
     //
+    // ① 基础推进分：球 x 越靠前(进攻方向 +x) 越好
     // Base: ball x-position (forward = better)
     // FIX: amplify forward progress to counter the "safe back-pass" bias.
     // Previously `point = ball.x` gave 1 point per meter forward. Now we
@@ -234,6 +254,7 @@ evaluate_state( const PredictState & state )
     }
 
     //
+    // ③ 支援结构分：附近有「合适战术角色」的队友则加分（按角色加权）
     // support structure: reward having nearby teammates
     // ACTUAL tactical roles (via TacticalContext, NOT hardcoded unum ranges)
     //
@@ -312,6 +333,7 @@ evaluate_state( const PredictState & state )
     }
 
     //
+    // ④ 前向传球通道分：队友处于前向、且传球线路无对手封堵则加分
     // forward pass lane quality: reward having teammates in forward positions
     // with clear pass lanes from the holder
     //
@@ -397,6 +419,7 @@ evaluate_state( const PredictState & state )
     }
 
     //
+    // ⑤ 对手压迫惩罚：持球者被多名对手(<8m)包围则减分
     // opponent pressure: penalize positions surrounded by opponents
     //
     {
@@ -420,6 +443,7 @@ evaluate_state( const PredictState & state )
     }
 
     //
+    // ⑥ 持球者战术角色偏好：按 ActionChainGraph::S_current_holder_role 做倾向加权
     // role-aware evaluation adjustment
     // Read the holder's tactical role from the ActionChainGraph static
     // and apply scoring biases that encourage the chain to prefer actions

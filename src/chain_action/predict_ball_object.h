@@ -27,6 +27,18 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义用于"动作链推演"的预测用球对象 PredictBallObject，仅保存球的位置
+ *           与速度，是 PredictState 中球的轻量表示。
+ *所属子系统：chain_action 动作链决策系统。
+ *关键类：PredictBallObject——持有 M_pos（位置）与 M_vel（速度），提供多种构造函数、
+ *           assign/setPos/setVel 赋值器与 pos()/vel() 只读访问器。
+ *关键设计点：
+ *  - 该对象不依赖全局球状态（严禁 Ball::i()），所有信息在构造或推演时显式传入，
+ *    符合本队"去中心化、仅依赖本地 WorldModel"的架构约束。
+ *  - 与 rcsc 中较重的 BallObject 相比，此结构更轻，适合在动作链搜索中大量拷贝。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef RCSC_PLAYER_PREDICT_BALL_OBJECT_H
@@ -36,12 +48,12 @@
 
 /*!
   \class PredictBallObject
-  \brief predicted ball object state
+  \brief 预测用球对象状态（仅含位置与速度）
  */
 class PredictBallObject {
 private:
-    rcsc::Vector2D M_pos;
-    rcsc::Vector2D M_vel;
+    rcsc::Vector2D M_pos; //!< 球的位置
+    rcsc::Vector2D M_vel; //!< 球的速度
 
 public:
     PredictBallObject()

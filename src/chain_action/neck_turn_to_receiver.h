@@ -22,6 +22,16 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义颈部（视角）动作 Neck_TurnToReceiver，使球员把视线转向"传球接应者"——
+ *           即动作链图中第一个动作的目标接球点/接球者，以便确认传球线路是否安全。
+ *所属子系统：chain_action 动作链决策系统（颈部视角行为，基于动作链结果）。
+ *关键类：Neck_TurnToReceiver（继承自 rcsc::NeckAction；持有对 ActionChainGraph 的引用
+ *           M_chain_graph；execute 执行、executeImpl 具体实现、clone 克隆自身）。
+ *关键设计点：视线目标由本地 WorldModel 推演出的动作链结果给出（去中心化，不使用全局
+ *           球/世界模型单例）。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef NECK_TURN_TO_RECEIVER_H
@@ -34,14 +44,17 @@ class ActionChainGraph;
 class Neck_TurnToReceiver
     : public rcsc::NeckAction {
 private:
-    const ActionChainGraph & M_chain_graph;
+    const ActionChainGraph & M_chain_graph; //!< 已计算的动作链图（只读引用）
 
 public:
 
+    //! 用指定的动作链图构造颈部动作
     Neck_TurnToReceiver( const ActionChainGraph & chain_graph );
 
+    //! 执行：把视线转向传球接应者
     bool execute( rcsc::PlayerAgent * agent );
 
+    //! 克隆自身（供 rcsc 动作调度使用）
     rcsc::NeckAction * clone() const
       {
           return new Neck_TurnToReceiver( M_chain_graph );
@@ -49,6 +62,7 @@ public:
 
 private:
 
+    //! 具体实现：计算并转向接应者方向
     bool executeImpl( rcsc::PlayerAgent * agent );
 };
 

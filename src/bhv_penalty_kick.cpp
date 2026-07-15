@@ -22,6 +22,24 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_penalty_kick.cpp
+ * 作用：实现 Bhv_PenaltyKick 点球行为，按当前比赛模式（PenaltySetup_/
+ *       Ready_/Taken_/Score_/Miss_ 等）在主罚（kicker）与防守（goalie）
+ *       两套状态机之间分发与执行。
+ * 所属子系统：行为层（chain_action / bhv_* 的具体行为层，特殊死球场景）。
+ * 关键函数：
+ *   主罚方：doKickerWait/Setup/Ready/Kicker 状态流程；doOneKickShoot()
+ *           一次触球规则下的射门；doShoot()/doDribble() 多次触球规则下的
+ *           射门或盘带；getShootTarget() 求避开门将的射门点与首速。
+ *   防守方：doGoalieWait/Setup/Goalie 状态流程；doGoalieBasicMove()；
+ *           getGoalieMovePos() 基于“球—门柱角平分线”求门将站位；
+ *           doGoalieSlideChase() 滑铲追球。
+ * 关键设计点：① 主罚与防守完全分离，各自依据本地 wm 与 PenaltyKickState
+ *           决策；② 射门目标通过模拟门将扑救轨迹，选“门将最难扑到”的
+ *           角度与球速；③ 区分服务器允许“一次触球”与“多次触球”两种规则。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H

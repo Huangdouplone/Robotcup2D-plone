@@ -27,6 +27,20 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：body_force_shoot.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的底层动作原语（Body_*）
+ * 作用：实现 Body_ForceShoot，即"强行射门"。当没有正常的射门线路时，仍然
+ *       强制把球往对方球门方向踢，作为最后的进攻尝试。它优先尝试常规射门，
+ *       失败后再依次用一步踢、智能踢等方式强行出球。
+ * 关键类：Body_ForceShoot（动作执行体，提供 execute 方法）
+ * 关键设计点：
+ *   1) 先尝试 rcsc 的 Bhv_Shoot（常规射门决策），成功则直接返回。
+ *   2) 若紧邻可踢球对手，先用一步踢(Body_KickOneStep)力争快速出球。
+ *   3) 否则用 Body_SmartKick 智能踢把球踢向球门，再用一步踢兜底。
+ *   4) 目标点统一为对方球门中心（ServerParam::i().theirTeamGoalPos()）。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -45,7 +59,7 @@
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：Body_ForceShoot 无特殊成员，仅做默认初始化。
 */
 Body_ForceShoot::Body_ForceShoot()
 {
@@ -53,8 +67,14 @@ Body_ForceShoot::Body_ForceShoot()
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+ * 功能：执行强行射门动作。
+ * 参数：agent - 球员智能体（提供世界模型 world() 与动作执行 effector）
+ * 返回：true 表示动作已发起（本函数始终返回 true，即尽力出球）。
+ * 关键步骤：
+ *   1) 先尝试常规 Bhv_Shoot，成功即返回。
+ *   2) 若身旁有可踢球对手，用一步踢争取立刻脱困射门。
+ *   3) 否则用智能踢(Body_SmartKick)把球踢向对方球门，再用一步踢兜底。
+ */
 bool
 Body_ForceShoot::execute( rcsc::PlayerAgent * agent )
 {

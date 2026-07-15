@@ -2,7 +2,7 @@
 
 /*!
   \file action_chain_graph.h
-  \brief cooperative action sequence searcher
+  \brief 协同动作序列（动作链）搜索器
 */
 
 /*
@@ -25,6 +25,25 @@
  the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
 
  *EndCopyright:
+ */
+
+/*
+ *本文件作用：定义动作链图搜索器 ActionChainGraph，以图搜索（深度优先 / 最佳优先）方式
+ *           从当前世界模型出发枚举并评价多条"动作-状态"链，从中挑选最优协同动作序列。
+ *所属子系统：chain_action 动作链决策系统（搜索核心）。
+ *关键类/数据结构：ActionChainGraph——持有评价器 M_evaluator、动作生成器
+ *           M_action_generator、链长上限 M_max_chain_length、评价次数上限
+ *           M_max_evaluate_limit、持球者战术角色 M_holder_role；提供 calculate() 入口
+ *           与 getAllChain/getFirstAction/getFirstState/getFinalResult 等结果访问；
+ *           私有递归搜索 doSearch / calculateResultChain / calculateResultBestFirstSearch。
+ *关键设计点：
+ *  - 所有场上信息均来自本地 WorldModel（wm，来自本机感知），搜索中通过 PredictState
+ *    推演未来状态，严禁使用 Ball::i()/WorldModel::i() 等全局单例。
+ *  - 评价函数（FieldEvaluator）读取静态成员 S_current_holder_role / S_teammate_roles
+ *    （由 ActionChainHolder::update 在每次搜索前填充）做"角色感知"打分，替代原硬编码的
+ *    unum-位置启发式；这些静态量仅用于单次搜索内评价函数共享，并非全队全局单例。
+ *  - 以 max_chain_length / max_evaluate_limit 控制搜索规模；doSearch 为递归深度优先，
+ *    calculateResultBestFirstSearch 为最佳优先搜索。
  */
 
 /////////////////////////////////////////////////////////////////////
@@ -56,52 +75,52 @@ class PredictState;
 class ActionChainGraph {
 public:
 
-    typedef boost::shared_ptr< ActionChainGraph > Ptr; //!< pointer type alias
-    typedef boost::shared_ptr< const ActionChainGraph > ConstPtr; //!< const pointer type alias
+    typedef boost::shared_ptr< ActionChainGraph > Ptr; //!< 指针类型别名
+    typedef boost::shared_ptr< const ActionChainGraph > ConstPtr; //!< 常量指针类型别名
 
 public:
-    static const size_t DEFAULT_MAX_CHAIN_LENGTH;
-    static const size_t DEFAULT_MAX_EVALUATE_LIMIT;
+    static const size_t DEFAULT_MAX_CHAIN_LENGTH; //!< 默认最大动作链长度
+    static const size_t DEFAULT_MAX_EVALUATE_LIMIT; //!< 默认最大评价次数上限
 
     /*!
-      \brief static holder role for the current chain search.
-      The evaluation function (SampleFieldEvaluator) reads this to
-      apply role-aware scoring adjustments. Set before each search
-      by the ActionChainGraph constructor.
+      \brief 当前链搜索中"持球者"的战术角色（静态成员）。
+      评价函数（如 SampleFieldEvaluator）读取它来施加"角色感知"的打分调整；
+      由 ActionChainGraph 构造函数在每次搜索前设置。
      */
     static TacticalRole S_current_holder_role;
 
     /*!
-      \brief static teammate roles for the current chain search.
-      Populated by ActionChainHolder::update() before constructing the
-      ActionChainGraph. Indexed by unum (1-11). The evaluation function
-      reads this to replace hardcoded unum-position heuristics with
-      actual TacticalContext role assignments.
+      \brief 当前链搜索中"队友"的战术角色表（静态成员，按 unum 索引 1-11）。
+      由 ActionChainHolder::update() 在构造 ActionChainGraph 前填充。评价函数
+      读取它，用真实的 TacticalContext 角色分配取代硬编码的 unum-位置启发式。
      */
-    static TacticalRole S_teammate_roles[12];  // 0 unused, 1-11 indexed by unum
+    static TacticalRole S_teammate_roles[12];  // 0 未使用，1-11 按 unum 索引
 
 private:
-    FieldEvaluator::ConstPtr M_evaluator;
-    ActionGenerator::ConstPtr M_action_generator;
+    FieldEvaluator::ConstPtr M_evaluator; //!< 状态评价器
+    ActionGenerator::ConstPtr M_action_generator; //!< 动作-状态生成器
 
-    int M_chain_count;
-    int M_best_chain_count;
+    int M_chain_count; //!< 已搜索的链数量
+    int M_best_chain_count; //!< 最优链的步数（长度）
 
-    unsigned long M_max_chain_length;
-    long M_max_evaluate_limit;
+    unsigned long M_max_chain_length; //!< 最大动作链长度
+    long M_max_evaluate_limit; //!< 最大评价次数上限
 
-    TacticalRole M_holder_role;
+    TacticalRole M_holder_role; //!< 本次搜索持球者的战术角色
 
-    static std::vector< std::pair< rcsc::Vector2D, double > > S_evaluated_points;
+    static std::vector< std::pair< rcsc::Vector2D, double > > S_evaluated_points; //!< 已评价过的点（坐标+分值）缓存
 
 private:
     std::vector< ActionStatePair > M_result;
     double M_best_evaluation;
 
+    //! 从本地 wm 出发，计算并选出最优动作链（对外计算的统一入口）
     void calculateResult( const rcsc::WorldModel & wm );
 
+    //! 以链表（深度优先）方式计算动作链，n_evaluated 累计评价次数
     void calculateResultChain( const rcsc::WorldModel & wm,
                                unsigned long * n_evaluated );
+    //! 递归深度优先搜索：从 state 沿 path 扩展，剪枝后更新 result 与最优评价
     bool doSearch( const rcsc::WorldModel & wm,
                    const PredictState & state,
                    const std::vector< ActionStatePair > & path,
@@ -111,20 +130,22 @@ private:
                    unsigned long max_chain_length,
                    long max_evaluate_limit );
 
+    //! 以最佳优先（best-first）策略计算动作链
     void calculateResultBestFirstSearch( const rcsc::WorldModel & wm,
                                          unsigned long * n_evaluated );
 
+    //! 调试输出当前状态（基于本地 wm）
     void debugPrintCurrentState( const rcsc::WorldModel & wm );
 
 
 public:
     /*!
-      \brief constructor
-      \param evaluator evaluator of each state
-      \param generator action and state generator
-      \param max_chain_length max action sequence length
-      \param max_evaluate_limit max number of state evaluations
-      \param holder_role tactical role of the current ball holder
+      \brief 构造函数
+      \param evaluator 对每个预测状态打分的评价器
+      \param generator 动作与状态的生成器
+      \param max_chain_length 最大动作序列长度
+      \param max_evaluate_limit 最大状态评价次数
+      \param holder_role 当前持球者的战术角色
      */
     ActionChainGraph( const FieldEvaluator::ConstPtr & evaluator,
                       const ActionGenerator::ConstPtr & generator,
@@ -133,43 +154,50 @@ public:
                       TacticalRole holder_role = TACTICAL_NONE );
 
     /*!
-      \brief get the tactical role of the ball holder for this search
+      \brief 获取本次搜索中持球者的战术角色
      */
     TacticalRole holderRole() const
       {
           return M_holder_role;
       }
 
+    //! 计算并选出最优动作链（直接转发到 calculateResult）
     void calculate( const rcsc::WorldModel & wm )
       {
           calculateResult( wm );
       }
 
+    //! 获取整条动作链（动作-状态对序列）
     const std::vector< ActionStatePair > & getAllChain() const
       {
           return M_result;
       };
 
+    //! 获取动作链中的第一个（即应立即执行的）协同动作
     const CooperativeAction & getFirstAction() const
       {
           return (*(M_result.begin())).action();
       };
 
+    //! 获取动作链第一个动作执行后的预测状态
     const PredictState & getFirstState() const
       {
           return (*(M_result.begin())).state();
       };
 
+    //! 获取动作链最终（最后一个动作执行后）的预测状态
     const PredictState & getFinalResult() const
       {
           return (*(M_result.rbegin())).state();
       };
 
 public:
+    //! 调试：把动作链通过 agent 发送出去（可视化/联调用）
     static
     void debug_send_chain( rcsc::PlayerAgent * agent,
                            const std::vector< ActionStatePair > & path );
 
+    //! 调试：把动作链与评价分值写入日志（带前缀信息）
     static
     void write_chain_log( const std::string & pre_log_message,
                           const rcsc::WorldModel & world,
@@ -177,6 +205,7 @@ public:
                           const std::vector< ActionStatePair > & path,
                           const double & eval );
 
+    //! 调试：把动作链与评价分值写入日志（不带前缀）
     static
     void write_chain_log( const rcsc::WorldModel & world,
                           const int count,

@@ -22,6 +22,26 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：actgen_direct_pass.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的候选动作生成器（actgen_*）
+ * 作用：实现 ActGen_DirectPass，生成"直接传球(direct pass)"动作候选，即把球
+ *       直传给一名队友。它遍历我方所有球员，对每一个合法的接球点做一次"直线
+ *       传球可行性"检查，通过则生成候选动作。
+ * 关键类/函数：
+ *   - ActGen_DirectPass：实现 ActionGenerator 接口的 generate 方法
+ *   - s_get_ball_speed_for_pass：根据传球距离估算合适的出球速度（匿名命名空间内）
+ * 关键设计点：
+ *   1) 通过 old_holder_table 记录动作链历史中曾经持球的球员，避免把球又传回给
+ *      刚刚传出的球员（即避免来回倒脚）。
+ *   2) 忽略位置精度太低(posCount 过大)、ghost 假目标、正在抢断、号码未知或
+ *      号码精度低的队友，保证传球可靠。
+ *   3) 使用 SimplePassChecker 基于本地预测状态(state)判断直线传球路径上是否
+ *      会被对手拦截。
+ *   4) 出球速度用几何级数衰减模型估算到达目标所需的步数(spend_time)，用于构造
+ *      预测状态。
+ */
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -56,7 +76,10 @@ namespace {
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：根据传球距离估算合适的出球速度（球速）。
+ * 参数：distance - 传球距离（场上单位）
+ * 返回：建议的出球速度。距离越远速度越大（>=20 用 2.5，>=8 用 2.0，
+ *       >=5 用 1.8，否则 1.5），以保证传球能到达目标点。
  */
 double
 s_get_ball_speed_for_pass( const double & distance )
@@ -86,7 +109,7 @@ s_get_ball_speed_for_pass( const double & distance )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：ActGen_DirectPass 无特殊成员，仅做默认初始化。
  */
 ActGen_DirectPass::ActGen_DirectPass()
 {
@@ -95,7 +118,7 @@ ActGen_DirectPass::ActGen_DirectPass()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 析构函数：无动态资源需要释放，为空实现。
  */
 ActGen_DirectPass::~ActGen_DirectPass()
 {
@@ -104,7 +127,18 @@ ActGen_DirectPass::~ActGen_DirectPass()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：生成直接传球(direct pass)动作候选。
+ * 参数：
+ *   result      - 存放生成的候选动作及对应预测状态（输出）
+ *   state       - 当前预测比赛状态（PredictState）
+ *   current_wm  - 本地世界模型（WorldModel），用于判断当前谁先到达球
+ *   path        - 已展开的动作链路径
+ * 关键步骤：
+ *   1) 统计动作链历史中持过球的球员，存入 old_holder_table。
+ *   2) 确定当前 state 的持球者(holder)，无效则直接返回。
+ *   3) 遍历我方所有球员，跳过历史持球者、自己、精度过低或正在抢断的目标。
+ *   4) 用 SimplePassChecker 检查直线传球是否被对手拦截，通过则构造 Pass 动作
+ *      与预测状态，并附带出球速度、耗时等参数加入 result。
  */
 void
 ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
@@ -129,7 +163,7 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
 #endif
 
     //
-    // check same situation in history
+    // 检查动作链历史中是否出现过相同的持球情况（避免来回倒脚）
     //
     bool old_holder_table[11];
     for ( int i = 0; i < 11; ++i )
@@ -201,7 +235,7 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
 
 
     //
-    // add pass candidates
+    // 加入传球候选
     //
     const rcsc::AbstractPlayerObject * holder = state.ballHolder();
 
@@ -269,7 +303,7 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
 
 
         //
-        // check direct pass
+        // 检查该直线传球是否可行（路径上是否会被对手拦截）
         //
         const double dist = ( (*it)->pos() - holder->pos() ).r();
 

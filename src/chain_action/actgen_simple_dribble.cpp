@@ -22,6 +22,22 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：actgen_simple_dribble.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的候选动作生成器（actgen_*）
+ * 作用：实现 ActGen_SimpleDribble，生成"简单带球(simple dribble)"动作候选。
+ *       与短带球不同，它在多个方向(ANGLE_DIVS 个)与多个距离(DIST_DIVS 个)上
+ *       采样，枚举持球者可能的带球推进目标点，并逐个检查是否会撞上对手。
+ * 关键类：ActGen_SimpleDribble（实现 ActionGenerator 接口的 generate 方法）
+ * 关键设计点：
+ *   1) 与多数生成器相反，它只在"已有动作链路径(path 非空)"时才生成，即带球
+ *      作为后续动作而非开局第一步。
+ *   2) 用角度网格 × 距离网格枚举目标点，并剔除出界点。
+ *   3) 在危险区域（如己方半场深处、靠近边线）限制带球方向，避免冒险。
+ *   4) 对每个目标点用本地 state 检查对手能否更快到达，能拦截则放弃该候选。
+ *   5) 通过则构造 Dribble 动作与预测状态加入 result。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -48,7 +64,18 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：生成简单带球(simple dribble)动作候选。
+ * 参数：
+ *   result      - 存放生成的候选动作及对应预测状态（输出）
+ *   state       - 当前预测比赛状态（PredictState）
+ *   current_wm  - 本地世界模型（WorldModel），用于取当前周期时间
+ *   path        - 已展开的动作链路径；本生成器要求 path 非空才生成
+ * 关键步骤：
+ *   1) 按 GameTime 重置累计动作计数。若 path 为空则直接返回（非第一步）。
+ *   2) 以角度网格×距离网格枚举带球目标点，跳过出界点。
+ *   3) 在危险区域限制带球方向，避免无谓冒险。
+ *   4) 检查每个目标点是否会被对手抢先到达，能拦截则放弃。
+ *   5) 通过则估算球速与到达步数，构造 Dribble 动作与预测状态加入 result。
  */
 void
 ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
@@ -147,7 +174,7 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
                 + ptype->cyclesToReachDistance( holder_move_dist - ptype->kickableArea() * 0.5 );
 
             //
-            // check opponent
+            // 检查目标点附近是否存在能抢先到达的对手（会被拦截则放弃）
             //
             bool exist_opponent = false;
             for ( PlayerCont::const_iterator o = state.opponents().begin();

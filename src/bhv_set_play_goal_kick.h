@@ -22,6 +22,20 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_goal_kick.h
+ * 作用：我方获得球门球（goal kick）时的行为，负责门将开球门球、二次触球、
+ *       传球与队友跑位。
+ * 所属子系统：行为层（定位球 bhv_set_play*，我方球门球分支）。
+ * 关键类/函数：Bhv_SetPlayGoalKick（继承自 rcsc::SoccerBehavior）。
+ *   公开接口：execute( agent )。
+ *   私有：doKick() 主罚；doSecondKick() 二次触球；doKickWait() 等待；
+ *         doPass() 传球；doKickToFarSide() 踢向远端；doIntercept() 拦截；
+ *         doMove() 跑位。
+ * 关键设计点：我方球门球时门将开球，可一次开大脚或二次触球组织；决策基于
+ *            本地 wm。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_SET_PLAY_GOAL_KICK_H
@@ -31,7 +45,7 @@
 #include <rcsc/geom/vector_2d.h>
 #include <rcsc/player/soccer_action.h>
 
-// our goal kick
+// 我方球门球
 
 class Bhv_SetPlayGoalKick
     : public rcsc::SoccerBehavior {

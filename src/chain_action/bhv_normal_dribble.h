@@ -2,7 +2,7 @@
 
 /*!
   \file bhv_normal_dribble.h
-  \brief normal dribble action
+  \brief 普通带球（normal dribble）行为
 */
 
 /*
@@ -27,6 +27,18 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义行为 Bhv_NormalDribble，将动作链给出的一个"普通带球"协同动作
+ *           （CooperativeAction 的 Dribble 类别）落实为具体的 rcsc 底层动作序列（带球
+ *           推进），并可附带颈部/视角动作。
+ *所属子系统：chain_action 动作链决策系统（行为层，连接协同动作与 rcsc Body_* 原语）。
+ *关键类：Bhv_NormalDribble（继承自 rcsc::SoccerBehavior；从 CooperativeAction 提取
+ *           目标点、首拍球速/转向力矩/冲刺力量与角度、各动作步数，以及可选的颈部与视角
+ *           动作）。
+ *关键设计点：行为由 agent 驱动，依据本地 WorldModel（wm，来自本机感知）执行；动作的
+ *           全部参数来自动作链给出的协同动作，符合本队去中心化约束。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_NORMAL_DRIBBLE_H
@@ -39,25 +51,25 @@
 
 /*!
   \class Bhv_NormalDribble
-  \brief normal dribble action
+  \brief 普通带球行为：把"带球"协同动作落实为底层动作序列
 */
 class Bhv_NormalDribble
     : public rcsc::SoccerBehavior {
 private:
-    rcsc::Vector2D M_target_point;
+    rcsc::Vector2D M_target_point; //!< 带球推进目标点
 
-    double M_first_ball_speed;
-    double M_first_turn_moment;
-    double M_first_dash_power;
-    rcsc::AngleDeg M_first_dash_angle;
+    double M_first_ball_speed; //!< 首拍球速
+    double M_first_turn_moment; //!< 首拍转向力矩
+    double M_first_dash_power; //!< 首拍冲刺力量
+    rcsc::AngleDeg M_first_dash_angle; //!< 首拍冲刺角度（相对身体）
 
-    int M_total_step;
-    int M_kick_step;
-    int M_turn_step;
-    int M_dash_step;
+    int M_total_step; //!< 总步数
+    int M_kick_step; //!< 踢球步数
+    int M_turn_step; //!< 转向步数
+    int M_dash_step; //!< 冲刺步数
 
-    rcsc::NeckAction::Ptr M_neck_action;
-    rcsc::ViewAction::Ptr M_view_action;
+    rcsc::NeckAction::Ptr M_neck_action; //!< 附带颈部动作（可空）
+    rcsc::ViewAction::Ptr M_view_action; //!< 附带视角动作（可空）
 
 public:
 

@@ -22,6 +22,21 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_goalie_basic_move.cpp
+ * 作用：实现 Bhv_GoalieBasicMove 门将基础移动行为：依序尝试“抢断 → 准备传中
+ *       → 到点停止 → 危险状态处理 → 校正 X → 校正身体朝向 → 走向目标点 →
+ *       最终校正朝向”，均不满足时仅转身看球。
+ * 所属子系统：行为层（门将专用行为 bhv_goalie*）。
+ * 关键函数：execute() 主入口；getTargetPoint() 计算站位目标（含危险角、
+ *           贴门线、按预测球线求 y）；getBasicDashPower() 选择冲刺功率；
+ *           doPrepareDeepCross()/doStopAtMovePoint()/doMoveForDangerousState()
+ *           /doCorrectX()/doCorrectBodyDir()/doGoToMovePoint()/doGoToPointLookBall()
+ *           各负责一种移动修正。
+ * 关键设计点：纯本地 wm/拦截表决策；以“占位防守 + 持续看球”为核心，按危险
+ *            程度逐层升级移动策略。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H

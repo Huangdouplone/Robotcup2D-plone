@@ -22,6 +22,18 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_kick_in.h
+ * 作用：我方获得界外球（kick in / throw-in）时的行为，负责掷界外球主罚与
+ *       队友跑位。
+ * 所属子系统：行为层（定位球 bhv_set_play*，我方边线球分支）。
+ * 关键类/函数：Bhv_SetPlayKickIn（继承自 rcsc::SoccerBehavior）。
+ *   公开接口：execute( agent )。
+ *   私有：doKick() 主罚；doKickWait() 开球前等待；doMove() 跑位。
+ * 关键设计点：我方边线球场景，开球者按战术执行、其余球员配合跑位；基于
+ *            本地 wm 决策。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_SET_PLAY_KICK_IN_H

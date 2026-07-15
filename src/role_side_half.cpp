@@ -22,6 +22,11 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：role_side_half.cpp
+ * 作用：实现边前卫/边路中场（SideHalf）战术角色的每周期决策逻辑。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -35,6 +40,7 @@
 
 #include "fm_params.h"
 #include "tactical_context.h"
+#include "tactical_helpers.h"
 #include "voronoi_positioning.h"
 #include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
@@ -50,7 +56,6 @@
 #include <rcsc/action/basic_actions.h>
 #include <rcsc/action/body_go_to_point.h>
 #include <rcsc/action/body_intercept.h>
-#include <rcsc/action/neck_turn_to_ball.h>
 #include <rcsc/action/neck_turn_to_ball_or_scan.h>
 #include <rcsc/action/neck_turn_to_low_conf_teammate.h>
 
@@ -128,10 +133,10 @@ RoleSideHalf::doMove( PlayerAgent * agent )
 
     // === 战术角色评估 ===
     const int self_unum = wm.self().unum();
-    const TacticalRole tactical = TacticalContext::instance().evaluate(
+    const TacticalRole tactical_role = TacticalContext::instance().evaluate(
         wm, self_unum );
     agent->debugClient().addMessage( "SH_%s",
-        TacticalContext::roleName( tactical ) );
+        TacticalContext::roleName( tactical_role ) );
 
     //--- 1. Tackle (reuse OH tackle probability) ---
     if ( Bhv_BasicTackle( fm::tackleProb( fm::POS_OH ), 85.0 ).execute( agent ) )
@@ -142,10 +147,27 @@ RoleSideHalf::doMove( PlayerAgent * agent )
         return;
     }
 
-    //--- 2. Intercept ---
+    // === BALL_CHASER: aggressive intercept ===
     const int self_min = wm.interceptTable()->selfReachCycle();
 
-    if ( self_min <= 4 )
+    if ( tactical_role == TACTICAL_BALL_CHASER
+         && ! wm.existKickableTeammate()
+         && self_min <= 5
+         && self_min <= wm.interceptTable()->teammateReachCycle() )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) BALL_CHASER intercept self_min=%d",
+                      self_min );
+        agent->debugClient().addMessage( "SH_ChaseInt" );
+        Body_Intercept().execute( agent );
+        agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
+        return;
+    }
+
+    //--- 2. Intercept ---
+
+    if ( self_min <= 4
+         && ! wm.existKickableTeammate() )
     {
         const Vector2D home_pos = Strategy::i().getPosition( self_unum );
         const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
@@ -167,23 +189,23 @@ RoleSideHalf::doMove( PlayerAgent * agent )
     const Vector2D home_pos = Strategy::i().getPosition( self_unum );
     const double home_x = home_pos.x;
     const double home_y = home_pos.y;
-    const Vector2D ball = wm.ball().pos();
+    const Vector2D ball_pos = wm.ball().pos();
 
     // X: track ball position relative to home
-    double target_x = home_x + ( ball.x - home_x ) * 0.4;
+    double target_x = home_x + ( ball_pos.x - home_x ) * 0.4;
 
     // Clamp X to [-30, 35]
     if ( target_x < -30.0 ) target_x = -30.0;
     if ( target_x >  35.0 ) target_x =  35.0;
 
     // Drop back for defense when ball is in own half
-    if ( ball.x < -5.0 )
+    if ( ball_pos.x < -5.0 )
     {
         target_x -= 3.0;
     }
 
     // Push forward when ball is in final third
-    if ( ball.x > 20.0 )
+    if ( ball_pos.x > 20.0 )
     {
         target_x += 5.0;
     }
@@ -195,7 +217,7 @@ RoleSideHalf::doMove( PlayerAgent * agent )
     }
 
     // Y: maintain width (home weighted + ball influence)
-    double target_y = home_y * 0.75 + ball.y * 0.25;
+    double target_y = home_y * 0.75 + ball_pos.y * 0.25;
 
     // Clamp Y to [-28, 28]
     if ( target_y < -28.0 ) target_y = -28.0;
@@ -205,8 +227,8 @@ RoleSideHalf::doMove( PlayerAgent * agent )
 
     // ─── Offset from formation ───
     Vector2D offset = base_target - home_pos;
-    double max_offset_x = TacticalContext::getRoleMaxOffsetX( tactical );
-    double max_offset_y = TacticalContext::getRoleMaxOffsetY( tactical );
+    double max_offset_x = TacticalContext::getRoleMaxOffsetX( tactical_role );
+    double max_offset_y = TacticalContext::getRoleMaxOffsetY( tactical_role );
 
     // ─── Spring decay ───
     int role_duration = TacticalContext::instance().getRoleDuration( self_unum );
@@ -216,7 +238,7 @@ RoleSideHalf::doMove( PlayerAgent * agent )
     else                            spring_decay = 0.95;
 
     //--- 3.5 Tactical role: SUPPORT / OVERLAP (offset model)
-    if ( tactical == TACTICAL_OVERLAP )
+    if ( tactical_role == TACTICAL_OVERLAP )
     {
         double overlap_x = std::min( target_x + 12.0, 38.0 );
         double overlap_y = ( home_y > 0 ? 28.0 : -28.0 );
@@ -252,7 +274,7 @@ RoleSideHalf::doMove( PlayerAgent * agent )
         agent->setNeckAction( new Neck_TurnToBall() );
         return;
     }
-    else if ( tactical == TACTICAL_SUPPORT )
+    else if ( tactical_role == TACTICAL_SUPPORT )
     {
         Vector2D support_target( wm.ball().pos().x - 5.0, target_y );
         if ( support_target.x < -30.0 ) support_target.x = -30.0;
@@ -285,6 +307,59 @@ RoleSideHalf::doMove( PlayerAgent * agent )
         agent->setNeckAction( new Neck_TurnToBallOrScan() );
         return;
     }
+    else if ( tactical_role == TACTICAL_COVER )
+    {
+        // COVER: SH 回撤补位, 向防线靠拢
+        const double def_line_x = tactical::getDefensiveLineX( wm, ball_pos.x );
+        double cover_x = def_line_x + 4.0;
+        if ( cover_x < -28.0 ) cover_x = -28.0;
+        if ( cover_x >  5.0 ) cover_x = 5.0;
+        double cover_y = home_y * 0.7; // 向中路收缩 30%
+        Vector2D cover_target( cover_x, cover_y );
+        offset = cover_target - home_pos;
+
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) COVER to (%.1f, %.1f)",
+                      cover_target.x, cover_target.y );
+        agent->debugClient().addMessage( "SH_Cover" );
+    }
+    else if ( tactical_role == TACTICAL_BALL_CHASER )
+    {
+        if ( wm.existKickableOpponent() )
+        {
+            const Vector2D our_goal( -52.5, 0.0 );
+            Vector2D ball_to_goal = our_goal - ball_pos;
+            double bg_dist = ball_to_goal.r();
+            if ( bg_dist < 0.1 ) bg_dist = 0.1;
+            Vector2D chase_pos = ball_pos + ( ball_to_goal / bg_dist ) * 2.5;
+            offset = chase_pos - home_pos;
+        }
+        else
+        {
+            offset = ball_pos - home_pos;
+        }
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) BALL_CHASER offset=(%.1f,%.1f)",
+                      offset.x, offset.y );
+        agent->debugClient().addMessage( "SH_Chase" );
+    }
+    else if ( tactical_role == TACTICAL_PRESSER )
+    {
+        Vector2D press_target = ball_pos;
+        if ( wm.existKickableOpponent() )
+        {
+            const Vector2D our_goal( -52.5, 0.0 );
+            Vector2D ball_to_goal = our_goal - ball_pos;
+            double bg_dist = ball_to_goal.r();
+            if ( bg_dist < 0.1 ) bg_dist = 0.1;
+            press_target = ball_pos + ( ball_to_goal / bg_dist ) * 2.5;
+        }
+        offset = press_target - home_pos;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) PRESSER offset=(%.1f,%.1f)",
+                      offset.x, offset.y );
+        agent->debugClient().addMessage( "SH_Press" );
+    }
 
     // ─── Apply offset clamps ───
     if ( offset.x >  max_offset_x ) offset.x =  max_offset_x;
@@ -293,25 +368,30 @@ RoleSideHalf::doMove( PlayerAgent * agent )
     if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
     // ─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
-    if ( tactical == TACTICAL_HOLD_POSITION
-         || tactical == TACTICAL_SUPPORT
-         || tactical == TACTICAL_COVER )
+    if ( tactical_role == TACTICAL_HOLD_POSITION
+         || tactical_role == TACTICAL_SUPPORT
+         || tactical_role == TACTICAL_COVER )
     {
         Vector2D voronoi_pos = VoronoiPositioning::computeOptimalPosition(
             wm, self_unum, home_pos + offset );
         offset = voronoi_pos - home_pos;
     }
 
-    offset *= spring_decay;
+    // 但对 BALL_CHASER / PRESSER 不衰减——追球偏移必须保持
+    if ( tactical_role != TACTICAL_BALL_CHASER
+         && tactical_role != TACTICAL_PRESSER )
+    {
+        offset *= spring_decay;
+    }
 
     // ─── Coordination offset ───
-    Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, self_unum, tactical );
+    Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, self_unum, tactical_role );
 
     // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
     Vector2D target;
-    if ( tactical == TACTICAL_HOLD_POSITION
-         || tactical == TACTICAL_SUPPORT
-         || tactical == TACTICAL_COVER )
+    if ( tactical_role == TACTICAL_HOLD_POSITION
+         || tactical_role == TACTICAL_SUPPORT
+         || tactical_role == TACTICAL_COVER )
     {
         target = FormationCoverage::decidePosition( wm, wm.self().unum() );
     }
@@ -324,7 +404,7 @@ RoleSideHalf::doMove( PlayerAgent * agent )
 
     dlog.addText( Logger::TEAM,
                   __FILE__": SideHalf target=(%.1f %.1f) home=(%.1f %.1f) ball=(%.1f %.1f)",
-                  target.x, target.y, home_x, home_y, ball.x, ball.y );
+                  target.x, target.y, home_x, home_y, ball_pos.x, ball_pos.y );
 
     agent->debugClient().addMessage( "SideHalfMove" );
     agent->debugClient().setTarget( target );

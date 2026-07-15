@@ -2,7 +2,7 @@
 
 /*!
   \file hold_ball.h
-  \brief hold ball action object Header File.
+  \brief 控球（HoldBall）协同动作对象头文件
 */
 
 /*
@@ -27,6 +27,16 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义具体的"控球/护球"协同动作类 HoldBall，继承自 CooperativeAction，
+ *           描述一次保持控球（带球护球或原地等待）并向目标点移动的请求（Hold 类别）。
+ *所属子系统：chain_action 动作链决策系统。
+ *关键类：rcsc::HoldBall——构造参数：player 控球者号码、target_point 目标点、
+ *           duration_step 动作持续步数、description 调试描述（默认 0）。
+ *关键设计点：动作信息（控球者、目标点等）均来自本地 WorldModel 感知
+ *           （去中心化，严禁使用全局球/世界模型单例）。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef HOLD_BALL_H
@@ -36,12 +46,18 @@
 
 namespace rcsc {
 
+//! 具体的"控球/护球"协同动作类（Hold 类别），描述一次保持控球的请求
 class HoldBall
     : public CooperativeAction {
 private:
 
 public:
 
+    //! 构造一次控球动作
+    //! \param player 控球者（发起者）号码
+    //! \param target_point 控球移动的目标点
+    //! \param duration_step 动作持续步数
+    //! \param description 调试用描述字符串（默认 0）
     HoldBall( const int player,
               const Vector2D & target_point,
               const int duration_step,

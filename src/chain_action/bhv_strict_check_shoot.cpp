@@ -27,6 +27,20 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_strict_check_shoot.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的具体行为入口
+ * 作用：实现 Bhv_StrictCheckShoot，即"严格检查后的射门行为"。它调用
+ *       ShootGenerator 单例，基于本地 wm 计算所有可行射门路线，选出评分最高的
+ *       一条，并用智能踢(Body_SmartKick)实际执行，同时安排颈部动作观察球门/
+ *       射门点。
+ * 关键类：Bhv_StrictCheckShoot（行为体，提供 execute 与 doTurnNeckToShootPoint）
+ * 关键设计点：
+ *   - 仅在自身可踢球(isKickable)时执行；否则报错返回 false。
+ *   - 用 ShootGenerator 的 ScoreCmp 选出最优射门，优先尝试一步踢(Force1Step)。
+ *   - 射门后颈部转向射门点（或球门方向扫描），确保观察结果。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -48,8 +62,15 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+ * 功能：执行严格检查后的射门行为。
+ * 参数：agent - 球员智能体
+ * 返回：true 表示已成功发起射门动作。
+ * 关键步骤：
+ *   1) 检查自身是否可踢球，不可则报错返回 false。
+ *   2) 用 ShootGenerator 取得基于本地 wm 计算的射门路线，空则放弃。
+ *   3) 用 ScoreCmp 选评分最高的射门路线。
+ *   4) 优先尝试一步踢(Force1Step)；否则用 Body_SmartKick 多步踢，并安排颈部动作。
+ */
 bool
 Bhv_StrictCheckShoot::execute( PlayerAgent * agent )
 {
@@ -67,7 +88,7 @@ Bhv_StrictCheckShoot::execute( PlayerAgent * agent )
 
     const ShootGenerator::Container & cont = ShootGenerator::instance().courses( wm );
 
-    // update
+    // 更新：基于本地 wm 计算的射门路线集合
     if ( cont.empty() )
     {
         dlog.addText( Logger::SHOOT,
@@ -87,7 +108,7 @@ Bhv_StrictCheckShoot::execute( PlayerAgent * agent )
         return false;
     }
 
-    // it is necessary to evaluate shoot courses
+    // 必须实际评估射门路线（选出最优后执行）
 
     agent->debugClient().addMessage( "Shoot" );
     agent->debugClient().setTarget( best_shoot->target_point_ );
@@ -139,13 +160,19 @@ Bhv_StrictCheckShoot::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：安排颈部动作，使射门点落在视野内。
+ * 参数：
+ *   agent       - 球员智能体
+ *   shoot_point - 射门目标点
+ * 返回：true 表示已成功设置看向射门点的颈部动作；若无法看见则返回 false。
+ * 关键步骤：检查下一步转颈后能否以 angle_buf 缓冲看到射门点，能则设置
+ *           Neck_TurnToPoint(shoot_point)，否则返回 false（由调用方改为看门将/扫描）。
  */
 bool
 Bhv_StrictCheckShoot::doTurnNeckToShootPoint( PlayerAgent * agent,
                                               const Vector2D & shoot_point )
 {
-    const double angle_buf = 10.0; // Magic Number
+    const double angle_buf = 10.0; // 魔法数字：颈部可见角度缓冲（度）
 
     if ( ! agent->effector().queuedNextCanSeeWithTurnNeck( shoot_point, angle_buf ) )
     {

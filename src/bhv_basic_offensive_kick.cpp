@@ -22,6 +22,19 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_basic_offensive_kick.cpp
+ * 作用：实现 Bhv_BasicOffensiveKick 进攻基础踢球行为——我方持球时决定
+ *       如何出球（传球 / 带球突破 / 清球 / 护球）。
+ * 所属子系统：行为层（behavior）。
+ * 关键类/函数：Bhv_BasicOffensiveKick::execute() 主入口；静态辅助函数
+ *             sendPassMessage() 负责在 Body_Pass 执行后向队友广播来球信息。
+ * 关键设计点：① 所有信息来源于本地 WorldModel（wm），严禁全知全局单例；
+ *            ② 优先信任 ActionChainHolder 中融合了后续动作（传→射等）的
+ *            整条链评估，再回退到 Body_Pass::get_best_pass() 单步评估；
+ *            ③ 通过 PassMessage 实现去中心化的队友间传球意图通知。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -36,6 +49,7 @@
 #include "cooperative_action.h"
 
 #include <rcsc/action/body_advance_ball.h>
+#include <rcsc/action/body_clear_ball.h>
 #include <rcsc/action/body_dribble.h>
 #include <rcsc/action/body_hold_ball.h>
 #include <rcsc/action/body_pass.h>
@@ -54,10 +68,9 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief Send a PassMessage to the receiver after Body_Pass() executes.
-  Uses Body_Pass::get_best_pass() to determine the receiver unum and
-  ball speed, then queues a PassMessage so the teammate knows a pass
-  is coming.
+  \brief 在 Body_Pass() 执行后，向接球队友发送 PassMessage。
+  先调用 Body_Pass::get_best_pass() 确定接球队员号码（receiver_unum）与
+  球速，再将该传球意图入队，使队友提前知晓来球。
 */
 static
 void
@@ -75,7 +88,7 @@ sendPassMessage( PlayerAgent * agent )
         return;
     }
 
-    // Compute ball velocity from queued next state or estimate from pass direction
+    // 计算球速：优先取动作队列中下一周期的球速，否则根据传球方向估算
     Vector2D ball_vel = agent->effector().queuedNextBallVel();
     if ( ball_vel.r() < 0.01 )
     {
@@ -98,8 +111,17 @@ sendPassMessage( PlayerAgent * agent )
 }
 
 /*-------------------------------------------------------------------*/
-/*!
-
+/*
+ * 功能：Bhv_BasicOffensiveKick 的主入口，基于本地 wm 决定持球时的出球方式。
+ * 参数 agent：指向球员自身智能体的指针。
+ * 返回值：true 表示已执行（或已尝试）某个出球动作。
+ * 关键步骤：
+ *   1) 从本地 wm 获取最近对手的距离/位置；
+ *   2) 优先采用 ActionChainHolder 整条链评估得到的最佳传球点（并校验传球
+ *      点附近 4m 内无对手），否则回退到 Body_Pass::get_best_pass() 单步评估；
+ *   3) 按对手距离依次尝试：朝身体方向带球突破、快速/慢速带球向前进攻；
+ *   4) 后卫（2~5 号）被逼抢且在本方半场时果断清球，前场则尝试传球；
+ *   5) 其余情况低速带球、护球，最后兜底将球向前推进。
  */
 bool
 Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
@@ -124,14 +146,14 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
     Vector2D pass_point;
 
     //
-    // INTEGRATED: First check if the ActionChainHolder has a Pass action
-    // anywhere in its best chain sequence. The chain evaluates passes
-    // considering follow-up actions (e.g., pass→shoot), which is more
-    // informed than Body_Pass::get_best_pass()'s single-step evaluation.
+    // 整合：先检查 ActionChainHolder 最佳动作链中是否包含一次传球（Pass），
+    // 即最佳动作链序列里是否存在传球。该链评估传球时会
+    // 考虑后续动作（如 传→射），因而比 Body_Pass 的
+    // 单步评估（get_best_pass）更具全局性。
     //
-    // If the chain contains a Pass, we trust its evaluation and directly
-    // execute Body_Pass(). If Body_Pass fails or no Pass was found in the
-    // chain, we fall back to the existing get_best_pass() logic.
+    // 若链中包含传球，则信任其评估并直接
+    // 执行 Body_Pass()；若其失败或链中无传球，
+    // 则回退到原有的 get_best_pass() 逻辑。
     //
     {
         bool chain_has_pass = false;
@@ -151,7 +173,7 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         if ( chain_has_pass
              && pass_point.x > wm.self().pos().x - 1.0 )
         {
-            // Validate safety of the chain-recommended pass target
+            // 校验整条链推荐的传球目标是否安全（附近 4m 内无对手）
             bool safety = true;
             const PlayerPtrCont::const_iterator opps_end = opps.end();
             for ( PlayerPtrCont::const_iterator it = opps.begin();
@@ -181,7 +203,7 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
     }
 
     //
-    // Fallback: use Body_Pass::get_best_pass() for single-step pass evaluation
+    // 兜底：使用 Body_Pass::get_best_pass() 进行单步传球评估
     //
     if ( Body_Pass::get_best_pass( wm, &pass_point, NULL, NULL ) )
     {
@@ -225,7 +247,7 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         }
     }
 
-    // dribble to my body dir
+    // 朝身体方向带球突破
     if ( nearest_opp_dist < 5.0
          && nearest_opp_dist > ( ServerParam::i().tackleDist()
                                  + ServerParam::i().defaultPlayerSpeedMax() * 1.5 )
@@ -243,13 +265,13 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
              && max_dir_count < 3
              )
         {
-            // check opponents
-            // 10m, +-30 degree
+            // 检查对手
+            // 10m 范围内，扇区 ±30 度
             const Sector2D sector( wm.self().pos(),
                                    0.5, 10.0,
                                    wm.self().body() - 30.0,
                                    wm.self().body() + 30.0 );
-            // opponent check with goalie
+            // 对手检查（含门将）
             if ( ! wm.existOpponentIn( sector, 10, true ) )
             {
                 dlog.addText( Logger::TEAM,
@@ -272,16 +294,16 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
     if ( wm.self().pos().y < 0.0 ) drib_target.y *= -1.0;
     const AngleDeg drib_angle = ( drib_target - wm.self().pos() ).th();
 
-    // opponent is behind of me
+    // 对手在我身后
     if ( nearest_opp_pos.x < wm.self().pos().x + 1.0 )
     {
-        // check opponents
+        // 检查对手
         // 15m, +-30 degree
         const Sector2D sector( wm.self().pos(),
                                0.5, 15.0,
                                drib_angle - 30.0,
                                drib_angle + 30.0 );
-        // opponent check with goalie
+        // 对手检查（含门将）
         if ( ! wm.existOpponentIn( sector, 10, true ) )
         {
             const int max_dash_step
@@ -320,7 +342,7 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         return true;
     }
 
-    // opp is far from me
+    // 对手离我较远
     if ( nearest_opp_dist > 5.0 )
     {
         dlog.addText( Logger::TEAM,
@@ -336,21 +358,37 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         return true;
     }
 
-    // opp is near
+    // 对手逼近
 
-    // can pass
+    // 后卫被围时果断清球（不持球等死）
+    // 仅在本方半场执行——前场应尝试传球
+    {
+        const int self_unum = wm.self().unum();
+        if ( self_unum >= 2 && self_unum <= 5
+             && nearest_opp_dist < 3.5
+             && wm.self().pos().x < 20.0 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": (execute) defender under pressure, clear ball" );
+            agent->debugClient().addMessage( "OffKickClear" );
+            Body_ClearBall().execute( agent );
+            agent->setNeckAction( new Neck_ScanField() );
+            return true;
+        }
+    }
+
+    // 仍可直接传球
     if ( Body_Pass().execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
-                      __FILE__": (execute) pass",
-                      __LINE__ );
+                      __FILE__": (execute) pass" );
         agent->debugClient().addMessage( "OffKickPass(3)" );
         sendPassMessage( agent );
         agent->setNeckAction( new Neck_TurnToLowConfTeammate() );
         return true;
     }
 
-    // opp is far from me
+    // 对手离我较远
     if ( nearest_opp_dist > 3.0 )
     {
         dlog.addText( Logger::TEAM,

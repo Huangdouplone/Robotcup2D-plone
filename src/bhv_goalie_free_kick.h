@@ -22,6 +22,18 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_goalie_free_kick.h
+ * 作用：门将主罚任意球行为（我方获得由门将主罚的任意球时），决定踢球点、
+ *       执行踢球或等待更优时机。
+ * 所属子系统：行为层（门将专用行为 bhv_goalie*，定位球分支）。
+ * 关键类/函数：Bhv_GoalieFreeKick（继承自 rcsc::SoccerBehavior）。
+ *   公开接口：execute( agent )。
+ *   私有：getKickPoint() 计算踢球点；doKick() 执行踢球；doWait() 等待时机。
+ * 关键设计点：门将作为开球者时，先选好踢球点，再视场上情况直接开球或短暂
+ *            等待；所有决策基于本地 wm。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef AGENT2D_BHV_GOALIE_FREE_KICK_H

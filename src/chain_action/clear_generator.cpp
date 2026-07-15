@@ -27,6 +27,22 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：clear_generator.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的"解围"候选生成器（*_generator）
+ * 作用：实现 ClearGenerator（单例），基于本地 WorldModel(wm) 枚举"大脚解围"的
+ *       候选路线。它在多个角度、多个球速上采样，预测每个方向上对手到达球的最少
+ *       步数，选出"对手最难抢到"的解围方案，生成 ClearBall 协作动作。
+ * 关键类/函数：
+ *   - ClearGenerator：解围候选生成器，courses() 返回算好的路线列表
+ *   - createCourses：核心枚举逻辑
+ *   - predictOpponentsReachStep / predictOpponentReachStep：预测对手拦截步数
+ * 关键设计点：
+ *   - 去中心化：信息全部来自本地 wm；仅在自身可踢球、PlayOn 等状态下生成。
+ *   - 目标角度限制在"朝向己方后场两角"的合理扇形内，避免往自家球门解围。
+ *   - 同时给出"一步解围(clear1)"与"多步解围(clearN)"两种候选。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -56,7 +72,7 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：构造 ClearGenerator，预分配路线容器并清空状态。
  */
 ClearGenerator::ClearGenerator()
     : M_update_time( 0, 0 )
@@ -68,7 +84,7 @@ ClearGenerator::ClearGenerator()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：返回 ClearGenerator 的单例实例（函数内静态对象）。
  */
 ClearGenerator &
 ClearGenerator::instance()
@@ -79,7 +95,7 @@ ClearGenerator::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：清空已生成的解围路线与计数，供每周期重新生成前调用。
  */
 void
 ClearGenerator::clear()
@@ -90,7 +106,10 @@ ClearGenerator::clear()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：每周期基于本地 WorldModel(wm) 生成解围候选路线（带时间缓存，避免重复计算）。
+ * 参数：wm - 本地世界模型
+ * 关键步骤：若本周期已生成则跳过；检查可踢球、未冻结、非开球/角球/点球等状态；
+ *           否则调用 createCourses 枚举路线，并记录性能日志。
  */
 void
 ClearGenerator::generate( const WorldModel & wm )
@@ -133,7 +152,13 @@ ClearGenerator::generate( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：枚举"大脚解围"候选路线的核心逻辑。
+ * 参数：wm - 本地世界模型
+ * 关键步骤：
+ *   1) 将解围目标角度限制在"朝向己方后场两角"的合理扇形内。
+ *   2) 在每个角度上按球速步长枚举，调用 predictOpponentsReachStep 预测对手拦截步数。
+ *   3) 记录使对手最难到达的"多步解围(clearN)"与"一步解围(clear1)"方案，
+ *      各自构造 ClearBall 协作动作加入 M_courses。
  */
 void
 ClearGenerator::createCourses( const WorldModel & wm )
@@ -181,7 +206,7 @@ ClearGenerator::createCourses( const WorldModel & wm )
                       target_angle.degree() );
 #endif
         //
-        // check accuracy of clear angle
+        // 检查该解围角度的可行性（此处原为方向可见性检查，已禁用）
         //
 #if 0
         {
@@ -360,7 +385,13 @@ struct OpponentAngleCompare {
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：对所有对手，预测谁能在最少步数内到达解围球的路径（返回最小拦截步数）。
+ * 参数：
+ *   wm                 - 本地世界模型
+ *   first_ball_pos     - 球的初始位置
+ *   first_ball_speed   - 出球速度
+ *   ball_move_angle    - 出球方向
+ * 返回：对手拦截该解围所需的最少步数（>1000 表示球会在该步数出界）。
  */
 int
 ClearGenerator::predictOpponentsReachStep( const WorldModel & wm,
@@ -415,7 +446,16 @@ ClearGenerator::predictOpponentsReachStep( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 功能：预测单个对手能否在 max_cycle 步内拦截到解围球，返回其到达步数。
+ * 参数：
+ *   opponent         - 对手球员
+ *   first_ball_pos   - 球初始位置
+ *   first_ball_vel   - 出球速度向量
+ *   ball_move_angle  - 出球方向
+ *   max_cycle        - 最大搜索周期
+ * 返回：对手拦截步数（>1000 表示球先出界）；无法拦截返回 1000。
+ * 关键步骤：按周期模拟球与对手的惯性位置，综合 dash/turn 步数与观察延迟惩罚，
+ *           判断对手能否在限定周期内够到球。
  */
 int
 ClearGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent,
@@ -479,7 +519,7 @@ ClearGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent,
         if ( cycle > 1 )
         {
             dash_dist -= ptype->kickableArea();
-            dash_dist -= 0.5; // special bonus
+            dash_dist -= 0.5; // 特殊奖励：留出 0.5 的余量
         }
 
         if ( dash_dist > ptype->realSpeedMax() * cycle )
@@ -495,7 +535,7 @@ ClearGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent,
         }
 
         //
-        // dash
+        // 冲刺（dash）到达球
         //
 
         int n_dash = ptype->cyclesToReachDistance( dash_dist );
@@ -513,7 +553,7 @@ ClearGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent,
         }
 
         //
-        // turn
+        // 转身（turn）朝向球
         //
         int n_turn = ( opponent->bodyCount() > 1
                        ? 0
@@ -527,10 +567,10 @@ ClearGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent,
 
         int n_step = ( n_turn == 0
                        ? n_turn + n_dash
-                       : n_turn + n_dash + 1 ); // 1 step penalty for observation delay
+                       : n_turn + n_dash + 1 ); // 1 步惩罚：观察延迟（turn 后需 1 周期才能行动）
         if ( opponent->isTackling() )
         {
-            n_step += 5; // Magic Number
+            n_step += 5; // 魔法数字：抢断中的对手额外加 5 步惩罚
         }
 
         n_step -= std::min( 3, opponent->posCount() );

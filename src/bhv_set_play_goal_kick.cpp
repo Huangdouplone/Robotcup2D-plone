@@ -22,6 +22,26 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_set_play_goal_kick.cpp
+ * 作用：我方球门球（goal kick）的踢球者与跑位者行为。
+ * 所属子系统：行为层（bhv_*）/ 死球分支（球门球）。
+ * 关键类/函数：
+ *   - Bhv_SetPlayGoalKick::execute()：is_kicker() 为真则 doKick()，否则 doMove()。
+ *   - doKick()：优先 doSecondKick()（球仍在动时补踢）；到位后等待，再尝试 doPass()/
+ *     doKickToFarSide()，僵局则解围。
+ *   - doSecondKick()：球尚未停定时去拦截/追到最终点，可踢则传球或解围；用于"球被顶出后
+ *     二次处理"。
+ *   - doKickWait()：球门球特有等待逻辑（含 setplayCount 阈值与对方球权拖延判定）。
+ *   - doPass()：默认走 ActionChain 完成传球（含一段被注释的旧 Body_Pass 直传逻辑）。
+ *   - doIntercept()：判断自身/队友谁先截到，并在安全区域执行拦截。
+ *   - doKickToFarSide()：把球踢向本方罚球区一侧的"远端"落点，拉开空间。
+ *   - doMove()：非踢球者按阵型位跑位（加入球的 y 方向偏移），近身对方时伪随机横移躲避。
+ * 关键设计点：
+ *   - 球门球强调"二次触球"处理：球未停稳时通过 doSecondKick/doIntercept 持续控制。
+ *   - 仅基于本地 wm 决策，越位线/对方球员均来自本地感知。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -65,8 +85,8 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-  execute action
-*/
+  执行动作：若本球员为踢球者则执行 doKick()，否则执行 doMove()。
+ */
 bool
 Bhv_SetPlayGoalKick::execute( PlayerAgent * agent )
 {
@@ -87,7 +107,8 @@ Bhv_SetPlayGoalKick::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  球门球踢球者主逻辑：优先 doSecondKick()（球未停稳时补踢）；到位后等待，
+  再依次尝试 doPass() / doKickToFarSide()，僵局则解围（clear）。
  */
 void
 Bhv_SetPlayGoalKick::doKick( PlayerAgent * agent )
@@ -97,16 +118,16 @@ Bhv_SetPlayGoalKick::doKick( PlayerAgent * agent )
         return;
     }
 
-    // go to ball
+    // 走向球
     if ( Bhv_GoToStaticBall( 0.0 ).execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": (doKick) go to ball" );
-        // tring to reach the ball yet
+        // 仍在尝试接近球
         return;
     }
 
-    // already ball point
+    // 已到达球点
 
     if ( doKickWait( agent ) )
     {
@@ -146,7 +167,8 @@ Bhv_SetPlayGoalKick::doKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  二次触球处理：当球尚未停定（仍在移动）时，去拦截/追到球的最终点；
+  可踢则传球或解围。用于球被顶出后的连续控制。基于本地 wm。
  */
 bool
 Bhv_SetPlayGoalKick::doSecondKick( PlayerAgent * agent )
@@ -208,7 +230,8 @@ Bhv_SetPlayGoalKick::doSecondKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  球门球等待逻辑：依据 setplayCount 阈值、对方球权拖延判定、是否面向球、
+  队友是否到齐等条件决定是否继续等待；达到强制开球条件则返回 false。基于本地 wm。
  */
 bool
 Bhv_SetPlayGoalKick::doKickWait( PlayerAgent * agent )
@@ -237,7 +260,7 @@ Bhv_SetPlayGoalKick::doKickWait( PlayerAgent * agent )
         return true;
     }
 
-    // face to the ball
+    // 面向球
     if ( ( wm.ball().angleFromSelf() - wm.self().body() ).abs() > 3.0 )
     {
         agent->debugClient().addMessage( "GoalKick:TurnToBall" );
@@ -291,7 +314,8 @@ Bhv_SetPlayGoalKick::doKickWait( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  球门球传球：默认走 ActionChain 完成传球并注册踢球后等待意图；
+  内部保留了一段被注释掉的旧 Body_Pass 直传逻辑。基于本地 wm。
  */
 bool
 Bhv_SetPlayGoalKick::doPass( PlayerAgent * agent )
@@ -355,7 +379,8 @@ Bhv_SetPlayGoalKick::doPass( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  球门球拦截：判断自身与队友谁先截到球；若自身先且落在安全区域则执行拦截。
+  基于本地 wm（拦截表与球的预测点）。
  */
 bool
 Bhv_SetPlayGoalKick::doIntercept( PlayerAgent * agent )
@@ -401,7 +426,8 @@ Bhv_SetPlayGoalKick::doIntercept( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  球门球非踢球者跑位：先尝试拦截；按阵型位走位（叠加球的 y 方向偏移），
+  近身对方时伪随机横移躲避，并钳制在场地内。基于本地 wm。
  */
 void
 Bhv_SetPlayGoalKick::doMove( PlayerAgent * agent )
@@ -434,13 +460,13 @@ Bhv_SetPlayGoalKick::doMove( PlayerAgent * agent )
             Vector2D add_vec = ( wm.ball().pos() - target_point );
             add_vec.setLength( 3.0 );
 
-            // pseudo-random dodge direction per-player per-cycle
+            // 每球员每周期独立的伪随机躲避方向
             long rand_val = ( wm.time().cycle()
                               * wm.self().unum()
                               * 2654435761u ) % 3;
             if ( rand_val == 0 )
             {
-                // straight — no offset
+                // 直行——不偏移
             }
             else if ( rand_val == 1 )
             {
@@ -468,7 +494,7 @@ Bhv_SetPlayGoalKick::doMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // already there
+        // 已经就位
         Body_TurnToBall().execute( agent );
     }
 
@@ -487,7 +513,8 @@ Bhv_SetPlayGoalKick::doMove( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  把球踢向本方罚球区一侧的"远端"落点，拉开对方防守空间。
+  计算目标点、首步球速与踢球力度/角度后执行一步踢。基于本地 wm。
  */
 bool
 Bhv_SetPlayGoalKick::doKickToFarSide( PlayerAgent * agent )

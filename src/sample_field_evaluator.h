@@ -22,6 +22,13 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：sample_field_evaluator.h
+ * 作用：声明示例场域评估器类 SampleFieldEvaluator，实现 FieldEvaluator 接口。
+ * 该类是动作链系统的核心组件，负责评估动作链执行后得到的预测场上状态的优劣，
+ * 为动作选择提供评分依据。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef SAMPLE_FIELD_EVALUATOR_H

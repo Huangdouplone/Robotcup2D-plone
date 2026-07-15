@@ -27,6 +27,17 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：pass.cpp
+ * 所属子系统：chain_action（动作链决策系统）/ rcsc 协作动作
+ * 作用：实现 Pass 协作动作对象，表示一次"传球(pass)"。传球指把球从一名球员
+ *       踢向另一名队友（或某个接球点），是组织进攻的核心动作之一。
+ * 关键类：Pass（继承自 CooperativeAction，动作类型为 Pass）
+ * 关键设计点：
+ *   - 目标球员设接球者(receiver)，首球速设为给定球速。
+ *   - 可标记该传球是否为最终动作(final_action)，例如致命一传。
+ */
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -40,7 +51,17 @@ namespace rcsc {
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：构造一个传球(pass)协作动作。
+ * 参数：
+ *   passer        - 传球者号码
+ *   receiver      - 接球者号码（目标球员）
+ *   receive_point - 接球点（目标点）
+ *   ball_speed    - 出球速度
+ *   duration_step - 动作持续步数
+ *   kick_count    - 踢球次数
+ *   final_action  - 是否为最终动作（如致命传球）
+ *   description   - 动作描述字符串
+ * 说明：动作类型固定为 CooperativeAction::Pass。
  */
 Pass::Pass( const int passer,
             const int receiver,

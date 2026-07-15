@@ -22,6 +22,18 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_their_goal_kick_move.h
+ * 作用：对方开球门球（their goal kick）时我方球员的移动行为，决定是保持
+ *       常规站位还是上前逼抢。
+ * 所属子系统：行为层（定位球 bhv_set_play* 的对方球门球分支）。
+ * 关键类/函数：Bhv_TheirGoalKickMove（继承自 rcsc::SoccerBehavior）。
+ *   公开接口：execute( agent )。
+ *   私有：doNormal() 常规站位移动；doChaseBall() 追球（逼抢）。
+ * 关键设计点：当对方开球门球时，依本地 wm 判断是常规布阵还是上前施压，
+ *            体现去中心化的本地决策。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_THEIR_GOAL_KICK_MOVE_H

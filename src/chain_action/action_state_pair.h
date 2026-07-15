@@ -22,6 +22,18 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义"动作-状态对"ActionStatePair，即"执行某个协同动作后得到的预测场状态"，
+ *           它是动作链（chain_action）搜索中的基本节点（边=动作，节点=预测状态）。
+ *所属子系统：chain_action 动作链决策系统。
+ *关键类/数据结构：ActionStatePair——以 boost::shared_ptr 持有指向 CooperativeAction
+ *            （协同动作）与 PredictState（预测状态）的指针；提供多种构造重载与访问器。
+ *关键设计点：
+ *  - 采用共享指针持有动作与状态，便于在动作链中安全传递与共享。
+ *  - 默认构造函数被刻意禁用（标记 // not used），必须通过"动作 + 状态"显式构造。
+ *  - 与 PredictState、CooperativeAction 配合，构成动作链搜索的核心数据类型。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef RCSC_PLAYER_ACTION_STATE_PAIR_H
@@ -37,21 +49,21 @@ class CooperativeAction;
 
 /*!
   \class ActionStatePair
-  \brief a pair of a cooperative action and predicted state when this action performed
+  \brief "协同动作 + 执行该动作后的预测状态"组成的配对
 */
 class ActionStatePair {
 public:
     boost::shared_ptr< const CooperativeAction > M_action;
     boost::shared_ptr< const PredictState > M_state;
 
-    // not used
+    // 未使用（禁用默认构造，必须通过"动作+状态"显式构造）
     ActionStatePair();
 
 public:
 
     /*!
-      \brief copy constructor
-      \param rhs copied object
+      \brief 拷贝构造函数
+      \param rhs 被拷贝的对象
      */
     ActionStatePair( const ActionStatePair & rhs )
         : M_action( rhs.M_action ),
@@ -59,9 +71,9 @@ public:
       { }
 
     /*!
-      \brief substitution operator
-      \param rhs right hand side value
-      \return reference to this object
+      \brief 赋值运算符
+      \param rhs 右操作数（被赋的值）
+      \return 本对象的引用
      */
     ActionStatePair & operator=( const ActionStatePair & rhs )
       {

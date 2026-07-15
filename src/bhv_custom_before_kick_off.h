@@ -22,6 +22,19 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：bhv_custom_before_kick_off.h
+ * 作用：开球前（before_kick_off 比赛状态）的自定义站位移动行为，把球员
+ *       移动到上层给定的开球前站位点。
+ * 所属子系统：行为层（behavior），用于比赛开球前的初始布阵。
+ * 关键类/数据结构：Bhv_CustomBeforeKickOff（继承自 rcsc::SoccerBehavior）。
+ *   成员：M_move_point——本行为要移动到的目标站位点（rcsc::Vector2D）。
+ *   公开接口：execute( agent )；构造函数接收目标点 Vector2D。
+ * 关键设计点：目标站位点由上层（Strategy/Formation 等）根据阵型与赛前
+ *            约定计算后传入，本行为只负责执行“移动到该点”这一动作，
+ *            所有信息来自本地 agent/wm。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_CUSTOM_BEFORE_KICK_OFF_H
