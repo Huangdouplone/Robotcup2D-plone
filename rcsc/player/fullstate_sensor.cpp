@@ -2,7 +2,7 @@
 
 /*!
   \file fullstate_sensor.cpp
-  \brief fullstate info sensor Source File
+  \brief 全场状态信息传感器 源文件
 */
 
 /*
@@ -27,6 +27,22 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：fullstate_sensor.cpp
+ * 作用：实现 FullstateSensor，解析服务器下发的 fullstate（全场状态）
+ *       消息，提取双方所有球员与球的绝对坐标、速度、身体朝向、体力等，
+ *       供调试与定位精度比对使用。
+ * 位置：rcsc/player 框架库，WorldModel 在收到 fullstate 感知时调用。
+ * 关键类/函数：
+ *   - FullstateSensor::parse()：按版本分发到 parseV7 / parseV8。
+ *   - parseV7()/parseV8()：基于 rcssserver 协议版本，逐级跳过/读取
+ *     playmode、viewmode、score、ball、players 字段。
+ *   - reverse()：将坐标系左右翻转（适配本方在右半场时的坐标约定）。
+ * 关键设计点：
+ *   - 支持 v7（老协议）与 v8+（含 arm、pointto、kick/tackle/card 等）。
+ *   - 解析采用手工指针推进，跳过不需要的 playmode/viewmode 等字段。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -44,10 +60,10 @@
 #if 0
 /*-------------------------------------------------------------------*/
 /*!
-  \brief stream operator
-  \param os reference to output stream
-  \param p printed data
-  \return reference to output stream
+  \brief 流输出运算符
+  \param os 对输出流的引用
+  \param p 待打印的数据
+  \return 对输出流的引用
 */
 inline
 std::ostream &
@@ -183,8 +199,8 @@ FullstateSensor::parseV8( const char * msg )
         ((b) <pos.x> <pos.y> <vel.x> <vel.y>)
         <players>)
 
-      // after rcssserver-8.03, self stamina info has been omit.
-      // and added "arm" info.
+      // 自 rcssserver-8.03 起，自机体力信息被省略。
+      // 并新增了 "arm" 信息。
 
       players : {<player>|<player> <players>}
 
@@ -203,47 +219,47 @@ FullstateSensor::parseV8( const char * msg )
 
     char * next;
 
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(fullstate"
-    // play mode
-    while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to "(pmode"
-    while ( *msg != '\0' && *msg != ')' ) ++msg; // ignore playmode info
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(fullstate)"
+    // 比赛模式
+    while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳到 "(pmode"
+    while ( *msg != '\0' && *msg != ')' ) ++msg; // 忽略比赛模式信息
 
-    // view mode
-    while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to (vmode
-    while ( *msg != '\0' && *msg != ')' ) ++msg;// get_view_mode(msg); // ignore view mode info
+    // 视野模式
+    while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳到 (vmode
+    while ( *msg != '\0' && *msg != ')' ) ++msg;// get_view_mode(msg); // 忽略视野模式信息
 
-    // stamina info or count info
-    while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to next token
+    // 体力信息或计数信息
+    while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳到下一个词法单元
     if ( ! std::strncmp( msg, "(stamina", 8 ) )
     {
-        while (  *msg != '\0' && *msg != ')' ) ++msg; // ignore stamina info
+        while (  *msg != '\0' && *msg != ')' ) ++msg; // 忽略体力信息
     }
-    // count info
+    // 计数信息
     // (count <kicks> <dashes> <turns> <catches> <moves> <turn_necks> <change_views> <says>)
-    while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to "(count"
-    while ( *msg != '\0' && *msg != ')' ) ++msg; // ignore count info
+    while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳到 "(count" 段
+    while ( *msg != '\0' && *msg != ')' ) ++msg; // 忽略计数信息
 
-    // arm info
+    // 指向手臂信息
     // (arm (movable <MOVABLE>) (expires <EXP>) (target <DIST> <DIR>) (count <CNT>))
-    while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to "(arm..."
-    while ( *msg != '\0' && *msg != ')' ) ++msg; // skip to movable end
+    while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳到 "(arm..." 段
+    while ( *msg != '\0' && *msg != ')' ) ++msg; // 跳到 movable 结束
     ++msg;
-    while ( *msg != '\0' && *msg != ')' ) ++msg; // skip to expires end
+    while ( *msg != '\0' && *msg != ')' ) ++msg; // 跳到 expires 结束
     ++msg;
-    while ( *msg != '\0' && *msg != ')' ) ++msg; // skip to target end
+    while ( *msg != '\0' && *msg != ')' ) ++msg; // 跳到 target 结束
     ++msg;
-    while ( *msg != '\0' && *msg != ')' ) ++msg; // skip to count end
+    while ( *msg != '\0' && *msg != ')' ) ++msg; // 跳到计数结束
 
-    // score info
+    // 比分信息
     // (score <team_points> <enemy_points>)
-    while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to (score
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip to " LSCORE..."
+    while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳到 (score
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳到 " LSCORE..."
     M_left_score = static_cast< int >( std::strtol( msg, &next, 10) ); msg = next;
     M_right_score = static_cast< int >( std::strtol( msg, &next, 10 ) ); msg = next;
 
-    // ball info
+    // 球信息
     // ((b) <pos.x> <pos.y> <vel.x> <vel.y>)
-    while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to (ball
+    while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳到 (ball
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(ball"
 
     M_ball.pos_.x = std::strtod( msg, &next ); msg = next;
@@ -263,7 +279,7 @@ FullstateSensor::parseV8( const char * msg )
     while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to "(p"
     while ( *msg != '\0' )
     {
-        while ( *msg != '\0' && *msg != 'p' ) ++msg; // skip to "p"
+        while ( *msg != '\0' && *msg != 'p' ) ++msg; // 跳到 "p"
         if ( *msg == '\0' )
         {
             break;
@@ -272,12 +288,12 @@ FullstateSensor::parseV8( const char * msg )
         PlayerT player;
 
         while ( *msg != '\0' && *msg != ' ' ) ++msg;
-        ++msg; // skip "p "
+        ++msg; // 跳过 "p "
         player.side_ = ( *msg == 'l'
                          ? LEFT
                          : RIGHT );
 
-        msg += 2; // skip "l " or "r "
+        msg += 2; // 跳过 "l " 或 "r "
         player.unum_ = static_cast< int >( std::strtol( msg, &next, 10 ) );
         msg = next;
 
@@ -297,7 +313,7 @@ FullstateSensor::parseV8( const char * msg )
             msg = next;
         }
 
-        while ( *msg == ' ' || *msg == ')' ) ++msg; // skip to x pos
+        while ( *msg == ' ' || *msg == ')' ) ++msg; // 跳到 x 坐标
 
         player.pos_.x = std::strtod( msg, &next ); msg = next;
         player.pos_.y = std::strtod( msg, &next ); msg = next;
@@ -311,8 +327,8 @@ FullstateSensor::parseV8( const char * msg )
             player.pointto_dist_ = std::strtod( msg, &next ); msg = next;
             player.pointto_dir_ = std::strtod( msg, &next ); msg = next;
         }
-        while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to "(stamina"
-        while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip to space " "
+        while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳到 "(stamina" 段
+        while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳到空格 " "
         ++msg;
         player.stamina_ = std::strtod( msg, &next ); msg = next;
         player.effort_ = std::strtod( msg, &next ); msg = next;
@@ -325,13 +341,13 @@ FullstateSensor::parseV8( const char * msg )
         while ( *msg == ')' ) ++msg;
         while ( *msg == ' ' ) ++msg;
 
-        if ( *msg == 'k' ) // kick
+        if ( *msg == 'k' ) // 踢球
         {
             player.kicked_ = true;
             ++msg;
             while ( *msg == ' ' ) ++msg;
         }
-        else if ( *msg == 't' ) // tackle
+        else if ( *msg == 't' ) // 抢断
         {
             player.tackle_ = true;
             ++msg;
@@ -344,11 +360,11 @@ FullstateSensor::parseV8( const char * msg )
             while ( *msg == ' ' ) ++msg;
         }
 
-        if ( *msg == 'y' ) // yellow card
+        if ( *msg == 'y' ) // 黄牌
         {
             player.card_ = YELLOW;
         }
-        else if ( *msg == 'r' ) // red card
+        else if ( *msg == 'r' ) // 红牌
         {
             player.card_ = RED;
         }
@@ -380,8 +396,8 @@ FullstateSensor::parseV7( const char * msg )
     */
 
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    //   This class doesn't manage playmode & view mode
-    // !!!!!!!!!!!!!!!!!!!!!    //! left team score!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    //   本类不管理比赛模式与视野模式
+    // !!!!!!!!!!!!!!!!!!!!!    //! 左队比分 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
     char *next;
 
@@ -390,18 +406,18 @@ FullstateSensor::parseV7( const char * msg )
 
     while ( *msg != ' ' ) ++msg; // skip "(pmode"
     ++msg;
-    // get_playmode(msg); // ignore playmode info
+    // get_playmode(msg); // 忽略比赛模式信息
 
-    while ( *msg != '(' ) ++msg; // skip to (vmode
-    ++msg; // skip paren
-    // get_view_mode(msg); // ignore view mode info
+    while ( *msg != '(' ) ++msg; // 跳到 (vmode
+    ++msg; // 跳过括号
+    // get_view_mode(msg); // 忽略视野模式信息
 
-    while ( *msg != '(' ) ++msg; // skip to (score
-    while ( *msg != ' ' ) ++msg; // skip to " LSCORE..."
+    while ( *msg != '(' ) ++msg; // 跳到 (score
+    while ( *msg != ' ' ) ++msg; // 跳到 " LSCORE..."
     M_left_score = static_cast< int >( std::strtol( msg, &next, 10 ) ); msg = next;
     M_right_score = static_cast< int >( std::strtol( msg, &next, 10 ) ); msg = next;
 
-    while ( *msg != '(' ) ++msg; // skip to (ball
+    while ( *msg != '(' ) ++msg; // 跳到 (ball
     while ( *msg != ' ' ) ++msg; // skip "(ball"
 
     M_ball.pos_.x = std::strtod( msg, &next ); msg = next;
@@ -412,7 +428,7 @@ FullstateSensor::parseV7( const char * msg )
     while ( *msg != '\0' )
     {
         // ({l|r}_<unum> <x> <y> <vx> <vy> <body> <neck> <stamina> <effort> <recovery>)
-        while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to "({l|r}"
+        while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳到 "({l|r}" 段
         if ( *msg == '\0' )
         {
             break;
@@ -426,9 +442,9 @@ FullstateSensor::parseV7( const char * msg )
                          ? LEFT
                          : RIGHT );
 
-        msg += 2; // skip "l_" or "r_"
+        msg += 2; // 跳过 "l_" 或 "r_"
         player.unum_ = std::atoi( msg );
-        msg += 2; // skip to x pos
+        msg += 2; // 跳到 x 坐标
 
         player.pos_.x = std::strtod( msg, &next ); msg = next;
         player.pos_.y = std::strtod( msg, &next ); msg = next;
@@ -439,7 +455,7 @@ FullstateSensor::parseV7( const char * msg )
         player.stamina_ = std::strtod( msg, &next ); msg = next;
         player.effort_ = std::strtod( msg, &next ); msg = next;
         player.recovery_ = std::strtod( msg, &next ); msg = next;
-        // now, msg point the last paren of this player
+        // 此时 msg 指向该球员信息的最后一个右括号
 
         if ( LEFT == player.side_ )
         {

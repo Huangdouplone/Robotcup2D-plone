@@ -2,7 +2,7 @@
 
 /*!
   \file free_message.h
-  \brief player's freeform say message builder Header File
+  \brief 球员自由格式喊话消息构造器 头文件
 */
 
 /*
@@ -27,6 +27,20 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：free_message.h
+ * 作用：定义模板类 FreeMessage，作为球员自定义自由格式喊话消息（freeform
+ *       say message）的编码器，把任意字符串封装成可在 (say ...) 中发送的
+ *       定长音频消息。
+ * 位置：rcsc/player 框架库，继承自 SayMessage，被音频通信模块使用。
+ * 关键类/模板：
+ *   - FreeMessage<LEN>：模板参数 LEN 为消息长度；header() 返回长度字符，
+ *     toStr() 负责把消息追加进发送缓冲区（含容量与长度校验）。
+ * 关键设计点：
+ *   - 头字符为 '0'+LEN，便于接收端按长度解析。
+ *   - 受 ServerParam::playerSayMsgSize() 限制，超长将报错返回。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef RCSC_PLAYER_FREE_MESSAGE_H
@@ -45,20 +59,20 @@ namespace rcsc {
 /*-------------------------------------------------------------------*/
 /*!
   \class FreeMessage
-  \brief player's free formed say message encoder
+  \brief 球员自由格式喊话消息编码器
 */
 template < std::size_t LEN >
 class FreeMessage
     : public SayMessage {
 private:
 
-    std::string M_message; //!< message without header
+    std::string M_message; //!< 不含头部标识的消息体
 
 public:
 
     /*!
-      \brief construct with raw message string
-      \param msg message string
+      \brief 用原始消息字符串构造
+      \param msg 消息字符串
      */
     FreeMessage( const std::string & msg )
       {
@@ -66,8 +80,8 @@ public:
       }
 
     /*!
-      \brief pure virtual method. get the header character of this message
-      \return header character of this message
+      \brief 纯虚方法。获取本消息的头部字符
+      \return 本消息的头部字符
      */
     char header() const
       {
@@ -75,8 +89,8 @@ public:
       }
 
     /*!
-      \brief pure virtual method. get the length of this message
-      \return the length of encoded message
+      \brief 纯虚方法。获取本消息的长度
+      \return 编码后消息的长度
     */
     int length() const
       {
@@ -84,9 +98,9 @@ public:
       }
 
     /*!
-      \brief append the audio message to be sent
-      \param to reference to the message string instance
-      \return result status of encoding
+      \brief 追加待发送的音频消息
+      \param to 消息字符串实例的引用
+      \return 编码结果状态
     */
     bool toStr( std::string & to ) const
       {
@@ -116,9 +130,9 @@ public:
       }
 
     /*!
-      \brief append the debug message
-      \param os reference to the output stream
-      \return reference to the output stream
+      \brief 追加调试消息
+      \param os 输出流的引用
+      \return 输出流的引用
      */
     std::ostream & printDebug( std::ostream & os ) const
       {

@@ -27,6 +27,24 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义 ShootGenerator（射门路线生成器，单例）。在持球准备射门时，枚举若干"射门
+ *           目标点 + 首拍球速/角度"的射门候选（Course），并评价每条路线的得分以挑选最优。
+ *所属子系统：chain_action 动作链决策系统（具体动作生成器层），服务于 Bhv_StrictCheckShoot。
+ *关键类/结构：
+ *  - ShootGenerator：单例；持有 M_total_count（搜索计数）、M_first_ball_pos（首球位置）、
+ *    M_courses（射门候选容器）。
+ *  - Course：单条射门候选的几何与评分信息（目标点、首拍球速/速度、角度、到达步数、是否
+ *    守门员/对手不可及、踢球步数、评分）。
+ *  - ScoreCmp：仿函数，按 score_ 降序比较两条路线（用于挑选最优射门）。
+ *关键设计点：
+ *  - 所有场上信息来自本机 WorldModel（wm，来自本地感知），严禁 Ball::i()/WorldModel::i()
+ *    等全局单例。
+ *  - generate(wm) 调用 createShoot 枚举候选，maybeGoalieCatch/opponentCanReach 评估被拦截
+ *    风险，evaluateCourses 打分；courses() 首次调用时触发 generate() 并缓存 M_courses，
+ *    再通过 ScoreCmp 取最优。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef SHOOT_GENERATOR_H
@@ -46,33 +64,36 @@ class WorldModel;
 
 /*!
   \class ShootGenerator
-  \brief shoot course generator
+  \brief 射门路线生成器：枚举并评价多条射门候选
  */
 class ShootGenerator {
 public:
 
     /*!
-      \struct Course
-      \brief shoot course
-     */
+  \struct Course
+  \brief 单条射门候选（目标点 + 首拍球参数 + 评分）
+ */
     struct Course {
-        int index_;
-        rcsc::Vector2D target_point_; //!< target point on the goal line
-        rcsc::Vector2D first_ball_vel_; //!< first ball velocity
-        double first_ball_speed_; //!< first ball speed
-        rcsc::AngleDeg ball_move_angle_; //!< shoot angle
-        double ball_move_dist_; //!< ball move distance
-        int ball_reach_step_; //!< ball reach step
-        bool goalie_never_reach_; //!< true if goalie never reach the ball
-        bool opponent_never_reach_; //!< true if goalie never reach the ball
-        int kick_step_; //!< estimated kick step
-        double score_; //!< evaluated value of this shoot
+        int index_; //!< 候选在容器中的序号
+        rcsc::Vector2D target_point_; //!< 球门线上的射门目标点
+        rcsc::Vector2D first_ball_vel_; //!< 首拍球速度向量
+        double first_ball_speed_; //!< 首拍球速
+        rcsc::AngleDeg ball_move_angle_; //!< 射门角度
+        double ball_move_dist_; //!< 球的飞行距离
+        int ball_reach_step_; //!< 球到达目标点所需周期数
+        bool goalie_never_reach_; //!< 守门员是否永远无法到达该球
+        bool opponent_never_reach_; //!< 对手是否永远无法到达该球（原英文注释误写为 goalie）
+        int kick_step_; //!< 估计的踢球步数
+        double score_; //!< 该射门路线的评价值
 
         /*!
-          \brief constructor
-          \param point shoot target point on the goal line
-          \param speed first ball speed
-          \param angle shoot angle
+          \brief 构造函数
+          \param index 候选在容器中的序号
+          \param target_point 球门线上的射门目标点
+          \param first_ball_speed 首拍球速
+          \param ball_move_angle 射门角度
+          \param ball_move_dist 球的飞行距离
+          \param ball_reach_step 球到达目标点所需周期数
          */
         Course( const int index,
                 const rcsc::Vector2D & target_point,
@@ -95,21 +116,21 @@ public:
           { }
     };
 
-    //! type of the Shot container
+    //! 射门候选容器类型
     typedef std::vector< Course > Container;
 
     /*!
-      \struct ScoreCmp
-      \brief function object to evaluate the shoot object
-     */
+  \struct ScoreCmp
+  \brief 射门候选比较仿函数：按评分降序排列
+ */
     struct ScoreCmp
         : public std::binary_function< Course,
                                        Course,
                                        bool > {
         /*!
-          \brief compare operator
-          \param lhs left hand side argument
-          \param rhs right hand side argument
+          \brief 比较运算符（按评分降序：lhs 评分更高则返回 true）
+          \param lhs 左操作数（射门候选）
+          \param rhs 右操作数（射门候选）
          */
         result_type operator()( const first_argument_type & lhs,
                                 const second_argument_type & rhs ) const
@@ -120,32 +141,34 @@ public:
 
 private:
 
-    //! search count
+    //! 射门搜索次数
     int M_total_count;
 
-    //! first ball position
+    //! 首次触球（踢球）时球的位置
     rcsc::Vector2D M_first_ball_pos;
 
-    //! cached calculated shoot pathes
+    //! 已计算并缓存的射门候选路线
     Container M_courses;
 
-    // private for singleton
+    // 私有构造函数，仅供单例使用
     ShootGenerator();
 
-    // not used
+    // 未使用（禁用拷贝与赋值，确保单例唯一）
     ShootGenerator( const ShootGenerator & );
     const ShootGenerator & operator=( const ShootGenerator & );
 public:
 
+    //! 获取单例（射门生成器）
     static
     ShootGenerator & instance();
 
+    //! 以本地 wm 重新生成所有射门候选路线
     void generate( const rcsc::WorldModel & wm );
 
     /*!
-      \brief calculate the shoot and return the container
-      \param agent const pointer to the agent
-      \return const reference to the shoot container
+      \brief 计算射门候选并返回容器
+      \param wm 本地世界模型（来自本机感知）
+      \return 射门候选容器的只读引用
      */
     const Container & courses( const rcsc::WorldModel & wm )
       {
@@ -155,23 +178,29 @@ public:
 
 private:
 
+    //! 清空上次的射门候选与计数
     void clear();
 
+    //! 以目标点为目标，枚举并构造该方向的射门候选
     void createShoot( const rcsc::WorldModel & wm,
                       const rcsc::Vector2D & target_point );
 
+    //! 以具体首拍球速/角度/距离构造一条射门候选，返回是否合法
     bool createShoot( const rcsc::WorldModel & wm,
                       const rcsc::Vector2D & target_point,
                       const double & first_ball_speed,
                       const rcsc::AngleDeg & ball_move_angle,
                       const double & ball_move_dist );
 
+    //! 判断守门员是否可能扑到该射门（更新 course 的 goalie_never_reach_）
     bool maybeGoalieCatch( const rcsc::PlayerObject * goalie,
                            Course & course );
 
+    //! 判断某个对手是否可能截到该射门（更新 course 的 opponent_never_reach_）
     bool opponentCanReach( const rcsc::PlayerObject * opponent,
                            Course & course );
 
+    //! 对所有射门候选打分（写入 score_）
     void evaluateCourses( const rcsc::WorldModel & wm );
 };
 

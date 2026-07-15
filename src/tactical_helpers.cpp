@@ -43,9 +43,9 @@ namespace tactical {
   1. getDefensiveLineX — 统一防线 X 坐标
 
   所有后卫/DM 使用同一公式，保证防线水平对齐。
-  公式: 85% 阵型锚点 + 15% 球位偏移
-  越位陷阱: ball_x > 20 → 前推 5m
-  深度防守: ball_x < -20 → 收缩 (90%/10%)
+  公式: 70% 阵型锚点 + 30% 球位偏移 + 前推常量
+  越位陷阱: ball_x > 10 → 前推 8m
+  深度防守: ball_x < -30 → 收缩 (90%/10%)
 */
 double
 getDefensiveLineX( const WorldModel & wm,
@@ -65,24 +65,29 @@ getDefensiveLineX( const WorldModel & wm,
         anchor_x /= cb_count;
     }
 
-    // 基础公式: 85% 阵型 + 15% 球位
-    double line_x = anchor_x * 0.85 + ( ball_x - 8.0 ) * 0.15;
+    // 基础公式: 70% 阵型 + 30% 球位 + 前推常量 3m
+    double line_x = anchor_x * 0.70 + ( ball_x - 5.0 ) * 0.30 + 3.0;
 
-    // 越位陷阱: 球在对方半场 → 防线前推
-    if ( ball_x > 20.0 )
+    // 越位陷阱: 球在中前场 → 防线大幅前推
+    if ( ball_x > 10.0 )
     {
-        line_x += 5.0;
+        line_x += 8.0;
     }
-    // 深度防守: 球在我方深位 → 防线收缩
-    else if ( ball_x < -20.0 )
+    // 前场施压: 球在对方半场边缘
+    else if ( ball_x > -5.0 )
     {
-        line_x = anchor_x * 0.90 + ( ball_x - 8.0 ) * 0.10;
+        line_x += 4.0;
+    }
+    // 深度防守: 球在我方极深位 → 防线收缩
+    else if ( ball_x < -30.0 )
+    {
+        line_x = anchor_x * 0.90 + ( ball_x - 5.0 ) * 0.10;
     }
 
-    // clamp: 不超过球后方 5m, 不超过 +10 (越位陷阱上限)
-    line_x = std::min( line_x, ball_x - 5.0 );
-    line_x = std::max( line_x, -47.0 );
-    line_x = std::min( line_x,  10.0 );
+    // clamp: 防线不落后于球后方 3m (原为 5m), 上限 15m (原为 10m)
+    line_x = std::min( line_x, ball_x + 3.0 );
+    line_x = std::max( line_x, -45.0 );
+    line_x = std::min( line_x,  15.0 );
 
     return line_x;
 }

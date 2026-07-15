@@ -27,6 +27,20 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义 TackleGenerator（抢断/犯规动作生成器，单例）。在需要夺回球权时，枚举若干
+ *           "铲球（tackle）"候选结果（TackleResult），评价后选出最优抢断动作。
+ *所属子系统：chain_action 动作链决策系统（具体动作生成器层）。
+ *关键类/结构：
+ *  - TackleGenerator：单例；持有 M_candidates（候选容器）、M_best_result（最优结果）。
+ *  - TackleResult：单条抢断候选（抢断角度、结果球速、球速大小、球移动角度、评分）。
+ *关键设计点：
+ *  - 所有场上信息来自本机 WorldModel（wm，来自本地感知），严禁 Ball::i()/WorldModel::i()
+ *    等全局单例。
+ *  - generate(wm) 调用 calculate 枚举并评估候选，evaluate 打分，predictOpponent(s)ReachStep
+ *    评估对手到达步数以筛除被拦截的抢断；candidates()/bestResult() 惰性生成并取结果。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef TACKLE_GENERATOR_H
@@ -44,55 +58,65 @@ class WorldModel;
 
 /*!
   \class TackleGenerator
-  \brief tackle/foul generator
+  \brief 抢断/犯规动作生成器：枚举并评估铲球候选
  */
 class TackleGenerator {
 public:
 
+    /*!
+      \struct TackleResult
+      \brief 单条抢断（tackle）候选结果
+     */
     struct TackleResult {
-        rcsc::AngleDeg tackle_angle_; //!< global angle
-        rcsc::Vector2D ball_vel_; //!< result ball velocity
-        double ball_speed_;
-        rcsc::AngleDeg ball_move_angle_;
-        double score_;
+        rcsc::AngleDeg tackle_angle_; //!< 抢断角度（全局坐标）
+        rcsc::Vector2D ball_vel_; //!< 抢断后球的速法向量
+        double ball_speed_; //!< 抢断后球的速度大小
+        rcsc::AngleDeg ball_move_angle_; //!< 球移动角度
+        double score_; //!< 该抢断候选的评价值
 
-        TackleResult();
+        TackleResult(); //!< 默认构造函数（清零）
+        //! 由抢断角度与结果球速构造
         TackleResult( const rcsc::AngleDeg & angle,
                       const rcsc::Vector2D & vel );
+        //! 清零所有字段
         void clear();
     };
 
-    typedef std::vector< TackleResult > Container;
+    typedef std::vector< TackleResult > Container; //!< 抢断候选容器类型
 
 
 private:
 
-    //! candidate container
+    //! 抢断候选容器
     Container M_candidates;
 
-    //! best tackle result
+    //! 最优抢断结果
     TackleResult M_best_result;
 
-    // private for singleton
+    // 私有构造函数，仅供单例使用
     TackleGenerator();
 
-    // not used
+    // 未使用（禁用拷贝与赋值，确保单例唯一）
     TackleGenerator( const TackleGenerator & );
     const TackleGenerator & operator=( const TackleGenerator & );
 public:
 
+    //! 获取单例（抢断生成器）
     static
     TackleGenerator & instance();
 
+    //! 以本地 wm 重新生成所有抢断候选并挑选最优
     void generate( const rcsc::WorldModel & wm );
 
 
+    //! 惰性生成并在生成后返回抢断候选容器（只读）
     const Container & candidates( const rcsc::WorldModel & wm )
       {
           generate( wm );
           return M_candidates;
       }
 
+    //! 惰性生成并在生成后返回最优抢断结果（只读）
     const TackleResult & bestResult( const rcsc::WorldModel & wm )
       {
           generate( wm );
@@ -101,16 +125,21 @@ public:
 
 private:
 
+    //! 清空上次的候选与最优结果
     void clear();
 
+    //! 枚举所有抢断候选并计算最优结果
     void calculate( const rcsc::WorldModel & wm );
+    //! 对单条抢断候选打分（返回评价值）
     double evaluate( const rcsc::WorldModel & wm,
                      const TackleResult & result );
 
+    //! 预测所有对手中最先到达抢断球路的步数（取最小）
     int predictOpponentsReachStep( const rcsc::WorldModel & wm,
                                    const rcsc::Vector2D & first_ball_pos,
                                    const rcsc::Vector2D & first_ball_vel,
                                    const rcsc::AngleDeg & ball_move_angle );
+    //! 预测单个对手到达给定抢断球路的步数（max_cycle 为搜索上限）
     int predictOpponentReachStep( const rcsc::AbstractPlayerObject * opponent,
                                   const rcsc::Vector2D & first_ball_pos,
                                   const rcsc::Vector2D & first_ball_vel,

@@ -22,6 +22,16 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：intention_wait_after_set_play_kick.h
+ * 作用：声明“定位球开球后原地等待”意图类 IntentionWaitAfterSetPlayKick。
+ * 所属子系统：意图系统（intention_*）。
+ * 关键类/函数：IntentionWaitAfterSetPlayKick（继承 rcsc::SoccerIntention），
+ *   提供 finished() 与 execute() 两个接口。
+ * 关键设计点：意图系统用于声明本周期“想做什么动作”，交由决策协调；
+ *   本类在定位球开出后让球员保持面向球直到状态变化，详见对应 .cpp。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef INTENTION_WAIT_AFTER_SET_PLAY_KICK_H
@@ -32,15 +42,30 @@
 
 #include <rcsc/player/soccer_intention.h>
 
+/*!
+  \class IntentionWaitAfterSetPlayKick
+  \brief 定位球开球后原地等待的意图类，保持面向球直至状态变化。
+ */
 class IntentionWaitAfterSetPlayKick
     : public rcsc::SoccerIntention {
 private:
 
 public:
+    /*!
+      \brief 默认构造函数。
+     */
     IntentionWaitAfterSetPlayKick();
 
+    /*!
+      \brief 判断本意图是否已结束。
+      \param agent 指向球员 Agent 自身的指针。
+     */
     bool finished( const rcsc::PlayerAgent * agent );
 
+    /*!
+      \brief 每周期执行的具体动作。
+      \param agent 指向球员 Agent 自身的指针。
+     */
     bool execute( rcsc::PlayerAgent * agent );
 
 };

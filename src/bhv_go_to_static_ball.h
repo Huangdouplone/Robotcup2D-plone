@@ -47,7 +47,7 @@
 class Bhv_GoToStaticBall
     : public rcsc::SoccerBehavior {
 private:
-    const rcsc::AngleDeg M_ball_place_angle; // global angle from self final kick position
+    const rcsc::AngleDeg M_ball_place_angle; // 自身最终踢球位置看向球的全局角度
 
 public:
     Bhv_GoToStaticBall( const rcsc::AngleDeg & ball_place_angle )

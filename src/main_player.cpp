@@ -43,26 +43,49 @@
 #include <cerrno> // errno
 #include <cstring> // strerror
 #include <csignal> // sigaction
+#include <cstdio>  // fprintf
 
 namespace {
 
+// 全局唯一的球员实例
 SamplePlayer agent;
 
 /*-------------------------------------------------------------------*/
+// 信号处理函数：收到 SIGINT/SIGTERM/SIGHUP 时，优雅退出程序
 void
-sig_exit_handle( int )
+sig_exit_handle( int signo )
 {
-    std::cerr << "Killed. Exiting..." << std::endl;
+    std::cerr << "Killed by signal " << signo << ". Exiting..." << std::endl;
     agent.finalize();
     std::exit( EXIT_FAILURE );
 }
 
+/*-------------------------------------------------------------------*/
+// 崩溃信号处理: SIGSEGV / SIGFPE / SIGABRT — 打印堆栈并退出
+void
+sig_crash_handle( int signo )
+{
+    const char * name = "UNKNOWN";
+    if ( signo == SIGSEGV )      name = "SIGSEGV";
+    else if ( signo == SIGFPE )  name = "SIGFPE";
+    else if ( signo == SIGABRT ) name = "SIGABRT";
+    
+    std::fprintf( stderr, "[CRASH] Player received signal %d (%s)\n", signo, name );
+    std::fflush( stderr );
+    
+    // 重新抛出默认行为以生成 core dump
+    std::signal( signo, SIG_DFL );
+    std::raise( signo );
+}
+
 }
 
 /*-------------------------------------------------------------------*/
+// 程序入口：球员运行模式
 int
 main( int argc, char **argv )
 {
+    // 注册信号处理，确保收到中断/终止信号时优雅退出
     struct sigaction sig_action;
     sig_action.sa_handler = &sig_exit_handle;
     sig_action.sa_flags = 0;
@@ -79,8 +102,20 @@ main( int argc, char **argv )
         std::exit( EXIT_FAILURE );
     }
 
+    // 注册崩溃信号处理，以便诊断 SIGSEGV / SIGFPE / SIGABRT
+    {
+        struct sigaction crash_action;
+        crash_action.sa_handler = &sig_crash_handle;
+        crash_action.sa_flags = 0;
+        sigaction( SIGSEGV, &crash_action, NULL );
+        sigaction( SIGFPE,  &crash_action, NULL );
+        sigaction( SIGABRT, &crash_action, NULL );
+    }
+
+    // 创建与服务器通信的客户端
     rcsc::BasicClient client;
 
+    // 初始化球员 Agent（含命令行参数解析、连接服务器等）
     if ( ! agent.init( &client, argc, argv ) )
     {
         return EXIT_FAILURE;
@@ -98,7 +133,7 @@ main( int argc, char **argv )
     //           << std::flush;
 
     /*
-      Do NOT remove the following copyright notice!
+      请勿移除以下版权声明！
      */
     std::cout << "*****************************************************************\n"
               << " This program is based on agent2d created by Hidehisa Akiyama.\n"
@@ -107,6 +142,7 @@ main( int argc, char **argv )
               << "*****************************************************************\n"
               << std::flush;
 
+    // 启动主循环，持续接收感知、决策并发送动作
     client.run( &agent );
 
     return EXIT_SUCCESS;

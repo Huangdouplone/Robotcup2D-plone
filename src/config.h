@@ -1,3 +1,15 @@
+/*
+ * 文件：config.h
+ * 作用：由 configure 脚本根据 config.h.in 自动生成的编译期配置头文件。
+ * 所属子系统：构建系统（autotools / configure）。
+ * 关键宏/数据结构：HAVE_* 系列宏（标识本机编译环境具备的库、头文件、函数，
+ *   例如 HAVE_BOOST、HAVE_RCSC_TYPES_H、HAVE_FLOOR 等）、PACKAGE_* 宏
+ *   （包名、版本、缺陷报告地址等）、VERSION 宏。
+ * 关键设计点：本文件不手写，由 ./configure 自动生成；源码通过
+ *   #ifdef HAVE_CONFIG_H 并在首部 #include <config.h> 来按平台条件启用功能。
+ *   请勿手动修改本文件，否则会被重新生成覆盖。
+ */
+
 /* config.h.  Generated from config.h.in by configure.  */
 /* config.h.in.  Generated from configure.ac by autoheader.  */
 

@@ -79,7 +79,7 @@ const std::string RoleGoalie::NAME( "Goalie" );
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 角色自动注册：把 RoleGoalie 注册到 SoccerRole 工厂（按 NAME 查找）
  */
 namespace {
 rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleGoalie::create,
@@ -209,7 +209,7 @@ computeGKReflex( const rcsc::WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 每周期决策入口：可接球则接，可踢则 doKick，否则执行 doMove
  */
 bool
 RoleGoalie::execute( PlayerAgent * agent )
@@ -254,7 +254,7 @@ RoleGoalie::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 门将出球：优先安全短传后卫，落后时情境长传，否则清球解围
  */
 void
 RoleGoalie::doKick( PlayerAgent * agent )

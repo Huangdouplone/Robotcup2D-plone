@@ -130,7 +130,7 @@ evaluate_state( const PredictState & state )
 #endif
 
     //
-    // if holder is invalid, return bad evaluation
+    // 若持球者无效，返回极差的评分
     //
     if ( ! holder )
     {
@@ -145,7 +145,7 @@ evaluate_state( const PredictState & state )
 
 
     //
-    // ball is in opponent goal
+    // 球已进入对方球门
     //
     if ( state.ball().pos().x > + ( SP.pitchHalfLength() - 0.1 )
          && state.ball().pos().absY() < SP.goalHalfWidth() + 2.0 )
@@ -158,7 +158,7 @@ evaluate_state( const PredictState & state )
     }
 
     //
-    // ball is in our goal
+    // 球已进入我方球门
     //
     if ( state.ball().pos().x < - ( SP.pitchHalfLength() - 0.1 )
          && state.ball().pos().absY() < SP.goalHalfWidth() )
@@ -173,7 +173,7 @@ evaluate_state( const PredictState & state )
 
 
     //
-    // out of pitch
+    // 球出界
     //
     if ( state.ball().pos().absX() > SP.pitchHalfLength()
          || state.ball().pos().absY() > SP.pitchHalfWidth() )
@@ -188,23 +188,23 @@ evaluate_state( const PredictState & state )
 
 
     //
-    // set basic evaluation
+    // 设置基础评分
     //
     // ① 基础推进分：球 x 越靠前(进攻方向 +x) 越好
-    // Base: ball x-position (forward = better)
-    // FIX: amplify forward progress to counter the "safe back-pass" bias.
-    // Previously `point = ball.x` gave 1 point per meter forward. Now we
-    // use 2x multiplier so the chain prefers forward passes over lateral
-    // and backward passes more strongly.
+    // 基础分：球 x 坐标（越靠前越好）
+    // 修复：放大前向推进，以抵消“安全回传”的偏向。
+    // 此前“point = ball.x”每前进 1 米加 1 分；现在
+    // 改用 2 倍系数，使动作链更偏好前向传球而非横向
+    // 及向后传球。
     //
     double point = state.ball().pos().x * 2.0;
 
-    // Bonus for being close to opponent goal
+    // 接近对方球门时的奖励分
     point += std::max( 0.0,
                        40.0 - ServerParam::i().theirTeamGoalPos().dist( state.ball().pos() ) );
 
-    // Penalty for being in own defensive third (discourage back-passes
-    // that leave the ball deep in our half)
+    // 处于本方防守三区的惩罚（抑制回传
+    // 导致球滞留我方半场的行为）
     if ( state.ball().pos().x < -25.0 )
     {
         point -= ( -25.0 - state.ball().pos().x ) * 1.5;
@@ -220,16 +220,16 @@ evaluate_state( const PredictState & state )
 #endif
 
     //
-    // add bonus for goal, free situation near offside line
+    // 对“可射门 / 越位线附近自由状态”加分
     //
-    // OPTIMIZED: use state.theirPlayers() (returns const reference, no
-    // heap allocation, no container copy) instead of
+    // 优化：改用 state.theirPlayers()（返回常量引用，无
+    // 堆分配、无容器拷贝），取代
     // state.getPlayerCont( new OpponentOrUnknownPlayerPredicate( state.ourSide() ) )
-    // which allocated a predicate object and copied all opponents into a new
-    // container on every call (up to 500 times per cycle).
-    // theirPlayers() returns the exact type can_shoot_from expects
-    // (const AbstractPlayerCont &) and is also more correct: it contains
-    // only confirmed opponents, not "unknown" players.
+    // 后者会分配一个谓词对象，并将所有对手拷贝进一个新
+    // 容器（每次调用都会，单周期可达 500 次）。
+    // theirPlayers() 返回 can_shoot_from 期望的确切类型
+    // (const AbstractPlayerCont &)，且更准确：它仅包含
+    // 已确认的对手，而非“unknown”球员。
     //
     if ( FieldAnalyzer::can_shoot_from
          ( holder->unum() == state.self().unum(),
@@ -255,8 +255,8 @@ evaluate_state( const PredictState & state )
 
     //
     // ③ 支援结构分：附近有「合适战术角色」的队友则加分（按角色加权）
-    // support structure: reward having nearby teammates
-    // ACTUAL tactical roles (via TacticalContext, NOT hardcoded unum ranges)
+    // 支援结构：奖励附近有队友
+    // 真实战术角色（经由 TacticalContext，而非硬编码的号码区间）
     //
     {
         double support_value = 0.0;
@@ -275,43 +275,43 @@ evaluate_state( const PredictState & state )
                   ? ActionChainGraph::S_teammate_roles[mate_unum]
                   : TACTICAL_NONE;
 
-            // Role-aware support weight — higher = more valuable pass target
+            // 角色感知的支援权重——越高代表越有价值的传球目标
             switch ( mate_role )
             {
             case TACTICAL_FINISH:
-                // Most dangerous: in scoring position, clear pass lane
+                // 最具威胁：处于得分位置、传球线路清晰
                 support_value += 3.0;
                 break;
 
             case TACTICAL_RUNNER:
             case TACTICAL_OVERLAP:
-                // Dynamic runners creating space — excellent forward targets
+                // 动态插跑者拉开空当——极佳的前向传球目标
                 support_value += 2.5;
                 break;
 
             case TACTICAL_SUPPORT:
-                // Active passing option, good for building up play
+                // 活跃的传球选项，利于组织进攻
                 support_value += 2.0;
                 break;
 
             case TACTICAL_PRESSER:
             case TACTICAL_BALL_CHASER:
-                // Defensive players pressing forward — they're occupied,
-                // passing to them disrupts the press
+                // 前压的防守球员——他们已被牵制，
+                // 传给他们会破坏其逼抢
                 support_value += 0.5;
                 break;
 
             case TACTICAL_COVER:
             case TACTICAL_MARK:
-                // Deep defenders — poor pass target (pass backwards)
+                // 拖后的后卫——糟糕的传球目标（应回传）
                 support_value += 0.3;
                 break;
 
             case TACTICAL_HOLD_POSITION:
             case TACTICAL_NONE:
             default:
-                // Neutral / unassigned — positional fallback
-                // Weight by distance: closer = slightly better option
+                // 中性 / 未分配——位置兜底的权重
+                // 按距离加权：越近 = 略优的选项
                 support_value += ( 15.0 - dist ) / 15.0 * 1.0
                                  + std::max( 0.0, 0.5 );
                 break;
@@ -319,7 +319,7 @@ evaluate_state( const PredictState & state )
         }
         point += support_value * 2.0;
 
-        // isolation penalty
+        // 孤立惩罚
         if ( support_value < 1.0 )
         {
             point -= 10.0;
@@ -334,14 +334,14 @@ evaluate_state( const PredictState & state )
 
     //
     // ④ 前向传球通道分：队友处于前向、且传球线路无对手封堵则加分
-    // forward pass lane quality: reward having teammates in forward positions
-    // with clear pass lanes from the holder
+    // 前向传球线路质量：奖励处于靠前位置的队友
+    // 且从持球者到他们的传球线路畅通
     //
-    // OPTIMIZED: hoist opponents reference outside the teammate loop and add
-    // a squared-distance pre-filter so opponents far from the pass lane are
-    // skipped before the expensive geometry projection. The previous code
-    // fetched state.opponents() inside the inner block for every teammate
-    // and ran the full projection for all 11 opponents unconditionally.
+    // 优化：将对手引用提升到队友循环之外，并加入
+    // 平方距离预筛，使远离传球线路的对手
+    // 在昂贵的几何投影之前被跳过。旧代码
+    // 在内部块中为每个队友都获取一次 state.opponents()
+    // 并对全部 11 名对手无条件执行完整投影。
     //
     {
         const Vector2D goal = ServerParam::i().theirTeamGoalPos();
@@ -353,9 +353,9 @@ evaluate_state( const PredictState & state )
         {
             const Vector2D goal_dir = to_goal / to_goal_len;
 
-            // Hoist opponents reference outside the teammate loop — this is a
-            // const reference so there is no copy, but fetching it once avoids
-            // repeated method calls.
+            // 将对手引用提升到队友循环之外——这是一个
+            // 常量引用，因此不产生拷贝，但一次性获取可避免
+            // 重复的方法调用。
             const rcsc::PlayerCont & opps = state.opponents();
 
             const PredictPlayerPtrCont & our_players = state.ourPlayers();
@@ -370,18 +370,18 @@ evaluate_state( const PredictState & state )
 
                 if ( mate_dist < 5.0 || mate_dist > 30.0 ) continue;
 
-                // Check forward-ness: dot product with goal direction
+                // 检查前向性：与球门方向做点积
                 const double dot = ( to_mate.x * goal_dir.x + to_mate.y * goal_dir.y )
                                    / mate_dist;
 
                 if ( dot > 0.5 && mate_pos.x > holder_pos.x + 3.0 )
                 {
-                    // Forward pass lane: check if blocked by opponents
+                    // 前向传球线路：检查是否被对手封堵
                     bool lane_clear = true;
                     const Vector2D lane_dir = to_mate / mate_dist;
 
-                    // Pre-filter threshold: an opponent can only block the lane
-                    // if it is within (mate_dist + 3.0) of the holder.
+                    // 预筛阈值：对手只有处于
+                    // 距持球者 (mate_dist + 3.0) 范围内才能封堵线路。
                     const double lane_block_dist = mate_dist + 3.0;
                     const double lane_block_dist2 = lane_block_dist * lane_block_dist;
 
@@ -390,16 +390,16 @@ evaluate_state( const PredictState & state )
                     {
                         const Vector2D to_opp = o->pos() - holder_pos;
 
-                        // Squared-distance pre-filter: skip opponents too far
-                        // to be in the pass lane (avoids the projection math
-                        // for the majority of opponents).
+                        // 平方距离预筛：跳过过远的对手
+                        // 使其无法处于传球线路中（避免对大多数对手
+                        // 执行投影计算）。
                         if ( to_opp.r2() > lane_block_dist2 ) continue;
 
                         const double proj = to_opp.x * lane_dir.x + to_opp.y * lane_dir.y;
 
                         if ( proj > 0.0 && proj < mate_dist )
                         {
-                            // Opponent is between holder and teammate along the lane
+                            // 对手位于持球者与队友之间、处于该线路上
                             const Vector2D closest_on_lane = holder_pos + lane_dir * proj;
                             if ( closest_on_lane.dist( o->pos() ) < 3.0 )
                             {
@@ -420,7 +420,7 @@ evaluate_state( const PredictState & state )
 
     //
     // ⑤ 对手压迫惩罚：持球者被多名对手(<8m)包围则减分
-    // opponent pressure: penalize positions surrounded by opponents
+    // 对手压迫：惩罚被对手包围的位置
     //
     {
         int nearby_opps = 0;
@@ -444,10 +444,10 @@ evaluate_state( const PredictState & state )
 
     //
     // ⑥ 持球者战术角色偏好：按 ActionChainGraph::S_current_holder_role 做倾向加权
-    // role-aware evaluation adjustment
-    // Read the holder's tactical role from the ActionChainGraph static
-    // and apply scoring biases that encourage the chain to prefer actions
-    // consistent with the holder's role.
+    // 角色感知的评分调整
+    // 从 ActionChainGraph 的静态成员读取持球者的战术角色
+    // 并施加评分偏向，使动作链偏好
+    // 与持球者角色一致的动作。
     //
     {
         const TacticalRole role = ActionChainGraph::S_current_holder_role;
@@ -455,9 +455,9 @@ evaluate_state( const PredictState & state )
         switch ( role )
         {
         case TACTICAL_FINISH:
-            // TERMINATOR: boost states where the ball is deep in the
-            // attacking third (close to goal). Encourages shooting or
-            // advancing into the box rather than recycling possession.
+            // 终结者：强化球深入
+            // 进攻三区（贴近球门）的状态。鼓励射门或
+            // 突入禁区，而非回传倒脚。
             if ( state.ball().pos().x > 30.0 )
             {
                 point += 5.0;
@@ -465,16 +465,16 @@ evaluate_state( const PredictState & state )
             break;
 
         case TACTICAL_RUNNER:
-            // RUNNER: boost states where the ball has advanced
-            // significantly from the current holder position. Encourages
-            // forward dribbling/passing over lateral/safe play.
+            // 插跑者：强化球已明显
+            // 离开当前持球者位置的状态。鼓励
+            // 前向带球/传球，而非横向/安全传导。
             point += std::max( 0.0, state.ball().pos().x - holder->pos().x ) * 0.5;
             break;
 
         case TACTICAL_SUPPORT:
-            // SUPPORT: boost states with multiple nearby teammates
-            // (safe passing networks). Encourages ball retention over
-            // risky long balls.
+            // 支援者：强化有多名附近队友的状态
+            // （安全的传球网络）。鼓励控球而非
+            // 冒险的长传。
             {
                 const PredictPlayerPtrCont & our_players = state.ourPlayers();
                 int nearby_mates = 0;
@@ -492,9 +492,9 @@ evaluate_state( const PredictState & state )
             break;
 
         case TACTICAL_HOLD_POSITION:
-            // CONSERVATIVE: slight penalty for high-risk positions
-            // (ball deep in own half surrounded by opponents). Encourages
-            // safe clearance rather than risky dribbling from the back.
+            // 保守者：对高风险位置轻微惩罚
+            // （球深陷本方半场且被对手包围）。鼓励
+            // 安全解围，而非从后场冒险带球。
             if ( state.ball().pos().x < -20.0 )
             {
                 const rcsc::PlayerCont & opps = state.opponents();
@@ -511,9 +511,9 @@ evaluate_state( const PredictState & state )
             break;
 
         default:
-            // TACTICAL_NONE, TACTICAL_BALL_CHASER, TACTICAL_PRESSER,
-            // TACTICAL_COVER, TACTICAL_OVERLAP, TACTICAL_MARK:
-            // No role-specific adjustment — use the base evaluation.
+            // TACTICAL_NONE、TACTICAL_BALL_CHASER、TACTICAL_PRESSER、
+            // TACTICAL_COVER、TACTICAL_OVERLAP、TACTICAL_MARK：
+            // 无角色专属调整——使用基础评分。
             break;
         }
     }

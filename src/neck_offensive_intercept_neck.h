@@ -2,7 +2,7 @@
 
 /*!
   \file neck_offensive_intercept_neck.h
-  \brief default neck action to use with intercept action
+  \brief 进攻型截球场景下的转头（视线）行为 头文件
 */
 
 /*
@@ -27,6 +27,16 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：neck_offensive_intercept_neck.h
+ * 作用：声明“进攻型截球”场景下的转头/视线行为类 Neck_OffensiveInterceptNeck。
+ * 所属子系统：neck_*（视线/转头行为）。
+ * 关键类/函数：Neck_OffensiveInterceptNeck（继承 rcsc::NeckAction），提供
+ *   execute()、clone()、doTurnNeckToShootPoint()。详见对应 .cpp。
+ * 关键设计点：所有信息来自本地 WorldModel（agent->world()）与本地 effector 预测；
+ *   射门候选取自 ShootGenerator 单例。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef NECK_OFFENSIVE_INTERCEPT_NECK_H
@@ -41,27 +51,27 @@ class ViewAction;
 
 /*!
   \class Neck_OffensiveInterceptNeck
-  \brief neck action for an offensive intercept situation
+  \brief 进攻型截球场景下的转头（视线）行为类
 */
 class Neck_OffensiveInterceptNeck
     : public rcsc::NeckAction {
 public:
     /*!
-      \brief constructor
+      \brief 默认构造函数。
      */
     Neck_OffensiveInterceptNeck()
       { }
 
     /*!
-      \brief default neck action to use with intercept action
-      \param agent pointer to the agent itself
-      \return true with action, false if not performed
+      \brief 进攻型截球场景下的视线决策。
+      \param agent 指向球员 Agent 自身的指针。
+      \return 成功执行返回 true，否则返回 false。
      */
     bool execute( rcsc::PlayerAgent * agent );
 
     /*!
-      \brief create copy of this object
-      \return copy of this object
+      \brief 创建本对象的副本。
+      \return 本对象的拷贝指针。
     */
     rcsc::NeckAction * clone() const
       {
@@ -70,6 +80,10 @@ public:
 
 private:
 
+    /*!
+      \brief 若存在射门机会，则把视线对准最优射门点。
+      \param agent 指向球员 Agent 自身的指针。
+     */
     bool doTurnNeckToShootPoint( rcsc::PlayerAgent * agent );
 };
 

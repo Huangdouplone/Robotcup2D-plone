@@ -2,7 +2,7 @@
 
 /*!
   \file body_sensor.cpp
-  \brief sense_body sensor Source File
+  \brief sense_body 身体传感器 源文件
 */
 
 /*
@@ -27,6 +27,21 @@
  *EndCopyright:
  */
 
+/* ====================================================================
+ * 文件：body_sensor.cpp
+ * 【作用】BodySensor 的实现文件，具体解析服务器发来的 sense_body
+ *        字符串（涵盖 v4~v14 各版本格式），提取体力、视野、速度、
+ *        各类命令计数、手臂/指向/注意力/铲球/碰撞/犯规牌等信息。
+ * 【位置】rcsc/player 框架的“身体传感器”实现。
+ * 【关键】parse1()（逐字符快速解析，按版本分支跳过字段）；
+ *        parse2()（sscanf 多版本回退解析）；parseCollision()
+ *        （解析 {none|ball|player|post} 碰撞标记）；parseFoul()
+ *        （解析 foul 的充电周期与黄/红牌）；print() 调试输出。
+ * 【设计点】parse1 通过字符首字母判定枚举（h/l 视野质量、
+ *        o/a/i 视野宽度等）；v12+ 才包含碰撞信息，v14+ 才包含
+ *        犯规牌信息，解析时按版本号逐步 return。
+ * ==================================================================== */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -44,7 +59,7 @@ namespace rcsc {
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 构造函数，初始化所有成员变量
 */
 BodySensor::BodySensor()
     : M_time( 0, 0 )
@@ -84,50 +99,51 @@ BodySensor::BodySensor()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 逐字符快速解析 sense_body 消息（按版本分支跳过字段）
 */
 void
 BodySensor::parse1( const char * msg,
                     const double & version,
                     const GameTime & current )
 {
-    // ver. 4 & under
+    // 以下为各版本 sense_body 消息格式示例
+    // ver.4 及以下版本
     // (sense_body 0 (view_mode high normal) (stamina 4000 1) (speed 0)
     //  (kick 0) (dash 0) (turn 0) (say 0))
 
-    // ver. 5
+    // 版本 5
     // (sense_body 0 (view_mode high normal) (stamina 4000 1) (speed 0) (head_angle 0)
     //  (kick 0) (dash 0) (turn 0) (say 0) (turn_neck 0))
 
-    // ver. 6
+    // 版本 6
     // (sense_body 0 (view_mode high normal) (stamina 4000 1) (speed 0 0) (head_angle 0)
     //  (kick 0) (dash 0) (turn 0) (say 0) (turn_neck 0))
 
-    // ver. 7
+    // 版本 7
     // (sense_body 0 (view_mode high normal) (stamina 4000 1) (speed 0 0) (head_angle 0)
     //  (kick 0) (dash 0) (turn 0) (say 0) (turn_neck 0) (catch 0) (move 1) (change_view 0))
 
-    // ver. 8
+    // 版本 8
     // (sense_body 66 (view_mode high normal) (stamina 3503.4 1) (speed 0.06 -79)
     //  (head_angle 89) (kick 4) (dash 20) (turn 24) (say 0) (turn_neck 28) (catch 0)
     //  (move 1) (change_view 16) (arm (movable 0) (expires 0) (target 0 0) (count 0))
     //  (focus (target none) (count 0)) (tackle (expires 0) (count 0)))
 
-    // ver. 12
+    // 版本 12
     // (sense_body 66 (view_mode high normal) (stamina 3503.4 1) (speed 0.06 -79)
     //  (head_angle 89) (kick 4) (dash 20) (turn 24) (say 0) (turn_neck 28) (catch 0)
     //  (move 1) (change_view 16) (arm (movable 0) (expires 0) (target 0 0) (count 0))
     //  (focus (target none) (count 0)) (tackle (expires 0) (count 0))
     //  (collision {none|[(ball)][player][post]}))
 
-    // ver. 13
+    // 版本 13
     // (sense_body 66 (view_mode high normal) (stamina 3503.4 1 124000) (speed 0.06 -79)
     //  (head_angle 89) (kick 4) (dash 20) (turn 24) (say 0) (turn_neck 28) (catch 0)
     //  (move 1) (change_view 16) (arm (movable 0) (expires 0) (target 0 0) (count 0))
     //  (focus (target none) (count 0)) (tackle (expires 0) (count 0))
     //  (collision {none|[(ball)][player][post]}))
 
-    // ver. 14
+    // 版本 14
     // (sense_body 66 (view_mode high normal) (stamina 3503.4 1 124000) (speed 0.06 -79)
     //  (head_angle 89) (kick 4) (dash 20) (turn 24) (say 0) (turn_neck 28) (catch 0)
     //  (move 1) (change_view 16) (arm (movable 0) (expires 0) (target 0 0) (count 0))
@@ -139,17 +155,17 @@ BodySensor::parse1( const char * msg,
 
     M_time = current;
 
-    ++msg; // skip first paren
-    while ( *msg != '\0' && *msg != '(' ) ++msg; // skip "sense_body <time> "
+    ++msg; // 跳过左括号
+    while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳过 "sense_body <time> "
 
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(view_mode"
-    ++msg; // skip space
-    // parse view quality
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(view_mode"
+    ++msg; // 跳过空格
+    // 解析视野质量
     switch ( *msg ) {
-    case 'h':  // high
+    case 'h':  // high（高）
         M_view_quality = ViewQuality::HIGH;
         break;
-    case 'l':  // low
+    case 'l':  // low（低）
         M_view_quality = ViewQuality::LOW;
         break;
     default:
@@ -157,18 +173,18 @@ BodySensor::parse1( const char * msg,
         break;
     }
 
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip view_quality string
-    ++msg; // skip space
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过视野质量字符串
+    ++msg; // 跳过空格
 
-    // parse view width
+    // 解析视野宽度
     switch ( *( msg + 1 ) ) {
-    case 'o':  // "normal"
+    case 'o':  // "normal"（普通）
         M_view_width = ViewWidth::NORMAL;
         break;
-    case 'a':  // "narrow"
+    case 'a':  // "narrow"（窄）
         M_view_width = ViewWidth::NARROW;
         break;
-    case 'i':  // "wide"
+    case 'i':  // "wide"（宽）
         M_view_width = ViewWidth::WIDE;
         break;
     default:
@@ -178,9 +194,9 @@ BodySensor::parse1( const char * msg,
 
     char *next;
 
-    // read stamina values
+    // 读取体力值
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(stamina"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(stamina"
     M_stamina = std::strtod( msg, &next ); msg = next;
     M_effort = std::strtod( msg, &next ); msg = next;
     if ( version >= 13.0 )
@@ -193,13 +209,13 @@ BodySensor::parse1( const char * msg,
 
     // read speed values
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(speed"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(speed"
     M_speed_mag = std::strtod( msg, &next );
-    msg = next; // this value is quantized by 0.01
+    msg = next; // 该值按 0.01 量化
     if ( version >= 6.0 )
     {
-        // Sensed speed_dir is the velocity dir relative to player's face angle
-        // global_vel_dir = (sensed_speed_dir + my_global_neck_angle)
+        // 感知到的 speed_dir 是相对球员身体朝向的速度方向
+        // 全局速度方向 = (感知速度方向 + 我的全局脖颈角度)
         M_speed_dir_relative = std::strtod( msg, &next );
         msg = next;
     }
@@ -207,28 +223,28 @@ BodySensor::parse1( const char * msg,
     if ( version >= 5.0 )
     {
         while ( *msg != '(' ) ++msg;
-        while ( *msg != ' ' ) ++msg; // skip "(head_angle"
+        while ( *msg != ' ' ) ++msg; // 跳过 "(head_angle"
         M_neck_relative = std::strtod( msg, &next );
         msg = next;
     }
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(kick"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(kick"
     M_kick_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(dash"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(dash"
     M_dash_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(turn"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(turn"
     M_turn_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(say"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(say"
     M_say_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
@@ -238,7 +254,7 @@ BodySensor::parse1( const char * msg,
     }
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(turn_neck"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(turn_neck"
     M_turn_neck_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
@@ -248,17 +264,17 @@ BodySensor::parse1( const char * msg,
     }
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(catch"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(catch"
     M_catch_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(move"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(move"
     M_move_count  = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '(' ) ++msg;
-    while ( *msg != ' ' ) ++msg; // skip "(chage_view"
+    while ( *msg != ' ' ) ++msg; // 跳过 "(chage_view"
     M_change_view_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
@@ -270,19 +286,19 @@ BodySensor::parse1( const char * msg,
     // `(arm (movable <MOVABLE>) (expires <EXPIRES>)
     //   (target <DIST> <DIR>) (count <COUNT>))'
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(arm"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(arm"
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(movable"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(movable"
     M_arm_movable = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(expires"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(expires"
     M_arm_expires = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(target"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(target"
     ++msg;
     M_pointto_dist = std::strtod( msg, &next );
     msg = next;
@@ -290,18 +306,18 @@ BodySensor::parse1( const char * msg,
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(count"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(count"
     M_pointto_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     // `(focus (target <SIDE> [<UNUM>]) (count <COUNT>)'
     // <SIDE> := "none" | "l" | "r"
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(focus"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(focus"
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(target"
-    ++msg; // skip space
-    if ( *msg == 'n' ) // "none"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(target"
+    ++msg; // 跳过空格
+    if ( *msg == 'n' ) // "none"（未注意任何球员）
     {
         M_attentionto_side = NEUTRAL;
         M_attentionto_unum = Unum_Unknown;
@@ -326,20 +342,20 @@ BodySensor::parse1( const char * msg,
     }
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(count"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(count"
     M_attentionto_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     // `(tackle (expires <EXPIRES>) (count <COUNT>))'
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(tackle"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(tackle"
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(expires"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(expires"
     M_tackle_expires = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(count"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(count"
     M_tackle_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
@@ -526,13 +542,13 @@ BodySensor::parse2( const char * msg,
     }
 
     switch ( vwidth[1] ) {
-    case 'o':  // "normal"
+    case 'o':  // "normal"（普通）
         M_view_width = ViewWidth::NORMAL;
         break;
-    case 'a':  // "narrow"
+    case 'a':  // "narrow"（窄）
         M_view_width = ViewWidth::NARROW;
         break;
-    case 'i':  // "wide"
+    case 'i':  // "wide"（宽）
         M_view_width = ViewWidth::WIDE;
         break;
     default:
@@ -543,7 +559,7 @@ BodySensor::parse2( const char * msg,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 解析碰撞信息（none/ball/player/post）
 */
 bool
 BodySensor::parseCollision( const char * msg,
@@ -566,7 +582,7 @@ BodySensor::parseCollision( const char * msg,
     msg += 11;
     //while ( *msg != '\0' && *msg != '(' ) ++msg;
     //while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(collision"
-    while ( *msg == ' ' ) ++msg; // skip space
+    while ( *msg == ' ' ) ++msg; // 跳过空格
 
     if ( ! std::strncmp( msg, "none", 4 ) )
     {
@@ -622,7 +638,7 @@ BodySensor::parseCollision( const char * msg,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 解析犯规充电周期与黄/红牌信息
 */
 bool
 BodySensor::parseFoul( const char * msg,
@@ -633,7 +649,7 @@ BodySensor::parseFoul( const char * msg,
     int n_read = 0;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
-    while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(foul"
+    while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(foul"
 
     int cycles = 0;
 

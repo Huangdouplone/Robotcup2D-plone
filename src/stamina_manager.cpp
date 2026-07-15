@@ -44,35 +44,35 @@ StaminaManager::StaminaManager()
     */
     M_profiles[0] = {
         // v3.0 基础
-        /* sprint_threshold      */ 0.85,
-        /* conserve_threshold    */ 0.40,
-        /* conserve_hysteresis   */ 0.08,
-        /* sprint_power          */ 0.75,
-        /* normal_power          */ 0.55,
-        /* conserve_power        */ 0.35,
-        /* budget_ratio          */ 0.40,
-        /* emergency_override    */ 1.20,
-        /* recharge_priority     */ 3,
-        /* endgame_boost         */ 1.10,
-        /* lead_save             */ 0.78,
-        /* trail_burn            */ 1.15,
-        /* role_threshold_offset */ -0.06,
+        /* 冲刺阈值      */ 0.85,
+        /* 节能阈值    */ 0.40,
+        /* 节能迟滞   */ 0.08,
+        /* 冲刺功率          */ 0.75,
+        /* 常规功率          */ 0.55,
+        /* 节能功率        */ 0.35,
+        /* 预算比率          */ 0.40,
+        /* 紧急覆盖倍率    */ 1.20,
+        /* 恢复优先级     */ 3,
+        /* 终场加成         */ 1.10,
+        /* 领先保全             */ 0.78,
+        /* 落后拼命            */ 1.15,
+        /* 角色阈值偏移 */ -0.06,
         // v4.0 无氧
-        /* sprint_budget_cap     */ 0.50,
-        /* sprint_deplete/cycle  */ 0.08,
-        /* sprint_recover/cycle  */ 0.020,
-        /* sprint_recover_rest   */ 0.040,
+        /* 冲刺预算上限     */ 0.50,
+        /* 每周期冲刺消耗  */ 0.08,
+        /* 每周期冲刺恢复  */ 0.020,
+        /* 休息时冲刺恢复   */ 0.040,
         // v4.0 疲劳债务
-        /* debt_accumulate       */ 0.002,
-        /* debt_decay            */ 0.001,
-        /* debt_threshold        */ 5.0,
-        /* debt_penalty/unit     */ 0.02,
-        /* debt_curve            */ DEBT_LINEAR,
+        /* 债务累积率       */ 0.002,
+        /* 债务衰减率            */ 0.001,
+        /* 债务阈值        */ 5.0,
+        /* 每单位债务惩罚     */ 0.02,
+        /* 债务曲线            */ DEBT_LINEAR,
         // v4.0 比赛阶段
-        /* phase_opening         */ 0.90,
-        /* phase_main            */ 1.00,
-        /* phase_midlate         */ 0.95,
-        /* phase_fatigue         */ 0.90,
+        /* 开局阶段倍率         */ 0.90,
+        /* 主体阶段倍率            */ 1.00,
+        /* 中后段倍率         */ 0.95,
+        /* 疲劳阶段倍率         */ 0.90,
     };
 
     /* ═══ POS_CB (1) — 中后卫 ═══
@@ -653,8 +653,8 @@ StaminaManager::canExecuteRole( int unum,
     }
 
     // v4.0: 高强度角色还需检查无氧储备和疲劳债务
-    // FIX: role constants were wrong. RUNNER=6 (not 5), OVERLAP=7
-    // BALL_CHASER is exempt — chasing the ball is never optional
+    // 修复：角色常量有误。RUNNER=6（非5），OVERLAP=7
+    // BALL_CHASER 豁免——追球永远不是可选项
     if ( tactical_role == 6 // RUNNER
          || tactical_role == 7 ) // OVERLAP
     {
@@ -687,8 +687,8 @@ StaminaManager::getRoleDashModifier( int pos_cat,
 {
     const StaminaProfile & p = getProfile( pos_cat );
 
-    // FIX: role constants were mismatched. Correct mapping per
-    // TacticalRole enum: NONE=0, BALL_CHASER=1, PRESSER=2, COVER=3,
+    // 修复：角色常量不匹配。正确的映射依据
+    // TacticalRole 枚举：NONE=0, BALL_CHASER=1, PRESSER=2, COVER=3,
     // HOLD_POSITION=4, SUPPORT=5, RUNNER=6, OVERLAP=7, FINISH=8, MARK=9
     switch ( tactical_role )
     {

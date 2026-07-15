@@ -22,6 +22,15 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：neck_goalie_turn_neck.h
+ * 作用：声明守门员专用的“转头/视线”行为类 Neck_GoalieTurnNeck。
+ * 所属子系统：neck_*（视线/转头行为）。
+ * 关键类/函数：Neck_GoalieTurnNeck（继承 rcsc::NeckAction），提供
+ *   execute() 与 clone()。详见对应 .cpp。
+ * 关键设计点：所有信息来自本地 WorldModel（agent->world()）。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef TOKYOTECH_NECk_GOALIE_TURN_NECK_H
@@ -30,6 +39,10 @@
 #include <rcsc/player/soccer_action.h>
 
 
+/*!
+  \class Neck_GoalieTurnNeck
+  \brief 守门员专用的转头（视线）行为类。
+ */
 class Neck_GoalieTurnNeck
     : public rcsc::NeckAction {
 private:
@@ -37,8 +50,16 @@ private:
 
 public:
 
+    /*!
+      \brief 守门员每周期的视线决策。
+      \param agent 指向球员 Agent 自身的指针。
+     */
     bool execute( rcsc::PlayerAgent * agent );
 
+    /*!
+      \brief 创建本对象的副本。
+      \return 新建的 Neck_GoalieTurnNeck 副本指针。
+     */
     NeckAction * clone() const
       {
           return new Neck_GoalieTurnNeck;

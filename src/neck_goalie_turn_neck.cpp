@@ -22,6 +22,16 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：neck_goalie_turn_neck.cpp
+ * 作用：实现守门员（Goalie）专用的“转头/视线”行为。
+ * 所属子系统：neck_*（视线/转头行为），位于守门员角色的决策协调层。
+ * 关键类/函数：Neck_GoalieTurnNeck（继承 rcsc::NeckAction），仅实现 execute()。
+ * 关键设计点：去中心化，所有信息来自本地 WorldModel（agent->world()）。
+ *   根据球的位置与可见性决定视线：球在对方半场 → 看向中圈原点（场中）；
+ *   球未见且远离中线 → 扫描全场；其余情况 → 看向球。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -41,7 +51,9 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 守门员每周期的视线决策。
+  \param agent 指向球员 Agent 自身的指针。
+  \return 恒返回 true（总是执行了某种视线动作）。
  */
 bool
 Neck_GoalieTurnNeck::execute( PlayerAgent * agent )
@@ -49,6 +61,7 @@ Neck_GoalieTurnNeck::execute( PlayerAgent * agent )
     dlog.addText( Logger::TEAM,
                   __FILE__": Neck_GoalieTurnNeck" );
 
+    // 若球在对方半场（x>0），看向场地中心原点，兼顾前方与中场态势
     if ( agent->world().ball().pos().x > 0.0 )
     {
         dlog.addText( Logger::TEAM,
@@ -57,6 +70,7 @@ Neck_GoalieTurnNeck::execute( PlayerAgent * agent )
                                  ).execute( agent );
     }
 
+    // 若球刚被看到（posCount==0）且远离中线（|y|>15），扫描全场以获取信息
     if ( agent->world().ball().posCount() == 0
          && agent->world().ball().pos().absY() > 15.0 )
     {
@@ -65,6 +79,7 @@ Neck_GoalieTurnNeck::execute( PlayerAgent * agent )
         return Neck_ScanField().execute( agent );
     }
 
+    // 其余情况：直接看向球
     dlog.addText( Logger::TEAM,
                   __FILE__": neck to ball" );
     return Neck_TurnToBall().execute( agent );

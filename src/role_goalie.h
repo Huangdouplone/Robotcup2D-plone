@@ -60,9 +60,11 @@ public:
     // 角色名常量：值为 "Goalie"，用于 SoccerRole 注册与 Strategy 查找
     static const std::string NAME;
 
+    // 默认构造函数
     RoleGoalie()
       { }
 
+    // 析构函数（保留调试用的 cerr 输出，默认注释关闭）
     ~RoleGoalie()
       {
           //std::cerr << "delete RoleGoalie" << std::endl;

@@ -2,7 +2,7 @@
 
 /*!
   \file localization.h
-  \brief localization module Header File
+  \brief 自定位模块 头文件
 */
 
 /*
@@ -27,6 +27,23 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：localization.h
+ * 作用：声明自定位（Localization）抽象基类，定义把视觉/身体感知转换为
+ *       自机与场上对象（球、球员）绝对/相对坐标与朝向的接口。
+ * 位置：rcsc/player 框架库头文件，具体定位实现（如 DefaultLocalization）
+ *       继承此类，被 WorldModel 持有并调用。
+ * 关键类/结构：
+ *   - Localization::PlayerT：单名球员的定位结果（球衣号、门将、全局/相对
+ *     坐标、速度、身体/面向角、指向、踢球/抢断标志）。
+ *   - Localization：纯虚接口，含 updateBySenseBody / estimateSelfFace /
+ *     localizeSelf / localizeBallRelative / localizePlayer。
+ * 关键设计点：
+ *   - 所有定位方法为纯虚函数，由子类实现具体算法（三角测量等）。
+ *   - 同时输出定位值与误差估计，供上层判断信息可信度。
+ *   - 禁止拷贝（拷贝构造/赋值私有），构造为保护态。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef RCSC_PLAYER_LOCALIZER_H
@@ -43,30 +60,30 @@ class BodySensor;
 
 /*!
   \class Localization
-  \brief localization module
+  \brief 自定位模块
 */
 class Localization {
 public:
 
     /*!
-      \brief localized player info
+      \brief 已定位的球员信息
     */
     struct PlayerT {
-        int unum_; //!< uniform number
-        bool goalie_; //!< true if goalie
-        Vector2D pos_; //!< global coordinate
-        Vector2D rpos_; //!< relative coordinate
-        Vector2D vel_; //!< global velocity
-        double body_; //!< body angle
-        double face_; //!< face angle
-        bool has_face_; //!< true if face angle is seen
-        double arm_; //!< global pointing angle
-        bool pointto_; //!< true if pointing is seen
-        bool kicked_; //!< true if player performed a kick
-        bool tackle_; //!< true if tackling is seen
+        int unum_; //!< 球衣号
+        bool goalie_; //!< 若为门将则为 true
+        Vector2D pos_; //!< 全局坐标
+        Vector2D rpos_; //!< 相对坐标
+        Vector2D vel_; //!< 全局速度
+        double body_; //!< 身体角度
+        double face_; //!< 面向角度
+        bool has_face_; //!< 若观测到面向角则为 true
+        double arm_; //!< 全局指向角度
+        bool pointto_; //!< 若观测到指向则为 true
+        bool kicked_; //!< 若该球员执行过踢球则为 true
+        bool tackle_; //!< 若观测到抢断则为 true
 
         /*!
-          \brief init member variables by error value
+          \brief 用错误值初始化成员变量
         */
         PlayerT()
             : unum_( Unum_Unknown )
@@ -84,7 +101,7 @@ public:
           { }
 
         /*!
-          \brief reset all data
+          \brief 重置所有数据
         */
         void reset()
           {
@@ -95,8 +112,8 @@ public:
           }
 
         /*!
-          \brief check if velocity is estimated
-          \return true if this player has velocity info
+          \brief 检查是否已估算速度
+          \return 若该球员拥有速度信息则为 true
         */
         bool hasVel() const
           {
@@ -104,8 +121,8 @@ public:
           }
 
         /*!
-          \brief check if angle is estimated
-          \return true if this player has angle info
+          \brief 检查是否已估算角度
+          \return 若该球员拥有角度信息则为 true
         */
         bool hasAngle() const
           {
@@ -113,8 +130,8 @@ public:
           }
 
         /*!
-          \brief check if this player is pointing
-          \return true if this player is pointing somewhere
+          \brief 检查该球员是否正在指向某处
+          \return 若该球员正在指向某处则为 true
         */
         bool isPointing() const
           {
@@ -122,8 +139,8 @@ public:
           }
 
         /*!
-          \brief check if this player performed a kick.
-          \return true if this player performed a kick.
+          \brief 检查该球员是否执行过踢球。
+          \return 若该球员执行过踢球则为 true。
          */
         bool kicked() const
           {
@@ -131,8 +148,8 @@ public:
           }
 
         /*!
-          \brief check if this player is tackling
-          \return true if this player is freezed by tackle effect
+          \brief 检查该球员是否正在抢断
+          \return 若该球员被抢断效果定身则为 true
         */
         bool isTackling() const
           {
@@ -142,14 +159,14 @@ public:
 
 private:
 
-    // not used
+    // 不使用
     Localization( const Localization & );
     Localization & operator=( const Localization & );
 
 protected:
 
     /*!
-      \brief default constructor (protected)
+      \brief 默认构造函数（保护）
     */
     Localization()
       { }
@@ -157,26 +174,26 @@ protected:
 public:
 
     /*!
-      \brief destructor
+      \brief 析构函数
     */
     virtual
     ~Localization()
       { }
 
-   /*!
-      \brief update internal state using received sense_body information
-      \param body sense_body object
-      \return result
+    /*!
+      \brief 用收到的 sense_body 信息更新内部状态
+      \param body sense_body 对象
+      \return 结果
      */
     virtual
     bool updateBySenseBody( const BodySensor & body ) = 0;
 
     /*!
-      \brief estimate self facing direction.
-      \param see analyzed see information
-      \param self_face pointer to the result variable
-      \param self_face_err pointer to the result variable
-      \return result
+      \brief 估算自身面向方向。
+      \param see 解析后的 see 信息
+      \param self_face 结果变量的指针
+      \param self_face_err 结果变量的指针
+      \return 结果
      */
     virtual
     bool estimateSelfFace( const VisualSensor & see,
@@ -184,13 +201,13 @@ public:
                            double * self_face_err ) = 0;
 
     /*!
-      \brief localize self position.
-      \param see analyzed see info
-      \param self_face localized face angle
-      \param self_face_err localized face angle error
-      \param self_pos pointer to the variable to store the localized self position
-      \param self_pos_err pointer to the variable to store the localized self position error
-      \return if failed, returns false
+      \brief 对自身位置进行定位。
+      \param see 解析后的 see 信息
+      \param self_face 定位得到的面向角
+      \param self_face_err 定位得到的面向角误差
+      \param self_pos 用于存放定位后自身位置的变量指针
+      \param self_pos_err 用于存放定位后自身位置误差的变量指针
+      \return 失败则返回 false
     */
     virtual
     bool localizeSelf( const VisualSensor & see,
@@ -200,15 +217,15 @@ public:
                        Vector2D * self_pos_err ) = 0;
 
     /*!
-      \brief localze ball relative info
-      \param see analyzed see info
-      \param self_face localized self face angle
-      \param self_face_err localized self face angle error
-      \param rpos pointer to the variable to store the localized relative position
-      \param rpos_err pointer to the variable to store the localized relative position error
-      \param rvel pointer to the variable to store the localized relative velocity
-      \param rvel_err pointer to the variable to store the localized relative velocity error
-      \return if failed, returns false
+      \brief 定位球的相对信息
+      \param see 解析后的 see 信息
+      \param self_face 定位得到的自身面向角
+      \param self_face_err 定位得到的自身面向角误差
+      \param rpos 用于存放定位后相对位置的变量指针
+      \param rpos_err 用于存放定位后相对位置误差的变量指针
+      \param rvel 用于存放定位后相对速度的变量指针
+      \param rvel_err 用于存放定位后相对速度误差的变量指针
+      \return 失败则返回 false
     */
     virtual
     bool localizeBallRelative( const VisualSensor & see,
@@ -220,14 +237,14 @@ public:
                                Vector2D * rvel_err ) = 0;
 
     /*!
-      \brief localze other player
-      \param from seen player info
-      \param self_face localized self face angle
-      \param self_face_err localized self face angle error
-      \param self_pos localized self position
-      \param self_vel localized self velocity
-      \param to pointer to the variable to store the localized result
-      \return if failed, returns false
+      \brief 定位其他球员
+      \param from 观测到的球员信息
+      \param self_face 定位得到的自身面向角
+      \param self_face_err 定位得到的自身面向角误差
+      \param self_pos 定位得到的自身位置
+      \param self_vel 定位得到的自身速度
+      \param to 用于存放定位结果的变量指针
+      \return 失败则返回 false
     */
     virtual
     bool localizePlayer( const VisualSensor::PlayerT & from,

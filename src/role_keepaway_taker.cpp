@@ -53,7 +53,7 @@ const std::string RoleKeepawayTaker::NAME( "KeepawayTaker" );
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 角色自动注册：把 RoleKeepawayTaker 注册到 SoccerRole 工厂（按 NAME 查找）
  */
 namespace {
 rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleKeepawayTaker::create,
@@ -62,22 +62,22 @@ rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleKeepawayTaker::creat
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 每周期决策入口：可踢球则 doKick，否则 doMove
  */
 bool
 RoleKeepawayTaker::execute( PlayerAgent * agent )
 {
 
     //////////////////////////////////////////////////////////////
-    // play_on play
+    // 比赛进行中（play_on）
     if ( agent->world().self().isKickable() )
     {
-        // kick
+        // 踢球
         doKick( agent );
     }
     else
     {
-        // positioning
+        // 跑位
         doMove( agent );
     }
 
@@ -86,7 +86,7 @@ RoleKeepawayTaker::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 抢断成功后出球（抢球方）：直接清球解围并扫场观察
  */
 void
 RoleKeepawayTaker::doKick( PlayerAgent * agent )
@@ -97,7 +97,7 @@ RoleKeepawayTaker::doKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 无球跑位（抢球方）：直接拦截来球并盯球
  */
 void
 RoleKeepawayTaker::doMove( PlayerAgent * agent )

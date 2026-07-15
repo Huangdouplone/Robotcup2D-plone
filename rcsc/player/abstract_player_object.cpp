@@ -2,7 +2,7 @@
 
 /*!
   \file abstract_player_object.cpp
-  \brief abstract player object class Source File
+  \brief 抽象球员对象类 源文件
 */
 
 /*
@@ -27,6 +27,19 @@
  *EndCopyright:
  */
 
+/* ====================================================================
+ * 文件：abstract_player_object.cpp
+ * 【作用】AbstractPlayerObject 抽象球员对象类的实现文件，给出基类
+ *        构造函数、球员类型设置、踢球速率估算，以及在球员容器中
+ *        用评估器求最小/最大评价值的静态工具函数。
+ * 【位置】rcsc/player 框架核心，WorldModel 球员对象基类的实现。
+ * 【关键】AbstractPlayerObject::AbstractPlayerObject()（两个重载）；
+ *        setPlayerType() 设置异质类型；kickRate()；
+ *        get_minimum_evaluation()/get_maximum_evaluation()（容器遍历）。
+ * 【设计点】基类仅维护观测状态，不实现 isSelf/isGhost/isTackling；
+ *        评估函数遍历 AbstractPlayerCont 并 delete 传入的 evaluator。
+ * ==================================================================== */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -46,7 +59,8 @@ namespace rcsc {
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 默认构造函数：将所有观测成员初始化为“未知/无效”状态
+         （各 *_count 设为 1000，位置/速度设为无效值）。
 */
 AbstractPlayerObject::AbstractPlayerObject()
     : M_side( NEUTRAL )
@@ -81,7 +95,8 @@ AbstractPlayerObject::AbstractPlayerObject()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 用一次视觉观测到的球员信息（Localization::PlayerT）构造对象，
+         位置与号码计数为 0；若号码未知则仍记为 1000。
 */
 AbstractPlayerObject::AbstractPlayerObject( const SideID side,
                                             const Localization::PlayerT & p )
@@ -119,7 +134,7 @@ AbstractPlayerObject::AbstractPlayerObject( const SideID side,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 设置异质球员类型编号，并同步取得对应的 PlayerType 指针。
 */
 void
 AbstractPlayerObject::setPlayerType( const int id )
@@ -130,11 +145,13 @@ AbstractPlayerObject::setPlayerType( const int id )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 根据当前与球的距离、相对角度及身体朝向，调用球员类型
+         的 kickRate() 估算本方踢球速率。
 */
 double
 AbstractPlayerObject::kickRate() const
 {
+// 以下为旧版直接调用 kick_rate 的方式（已废弃，保留作参考）
 //     return kick_rate( this->distFromBall(),
 //                       ( this->angleFromBall() + AngleDeg( 180.0 ) - this->body() ).degree(),
 //                       this->playerTypePtr()->kickPowerRate(), //ServerParam::i().kickPowerRate(),
@@ -147,7 +164,8 @@ AbstractPlayerObject::kickRate() const
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 用给定的评估器遍历球员容器，求所有球员中的最小评价值；
+         传入的 evaluator 会在函数内被 delete。
 */
 double
 AbstractPlayerObject::get_minimum_evaluation( const AbstractPlayerCont & cont,
@@ -174,7 +192,8 @@ AbstractPlayerObject::get_minimum_evaluation( const AbstractPlayerCont & cont,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 用给定的评估器遍历球员容器，求所有球员中的最大评价值；
+         传入的 evaluator 会在函数内被 delete。
 */
 double
 AbstractPlayerObject::get_maximum_evaluation( const AbstractPlayerCont & cont,

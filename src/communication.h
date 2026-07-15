@@ -44,22 +44,34 @@ namespace rcsc {
 class PlayerAgent;
 }
 
+/*!
+  \class Communication
+  \brief 通信管理器抽象基类：定义球员之间通信的接口。
+ */
 class Communication {
 public:
 
+    // 智能指针别名，便于在代码中以 shared_ptr 方式持有 Communication 实例
     typedef boost::shared_ptr< Communication > Ptr;
 
 protected:
 
+    // 受保护的默认构造函数：仅允许子类构造
     Communication()
       { }
 
 public:
 
+    // 虚析构函数，确保通过基类指针析构子类对象时行为正确
     virtual
     ~Communication()
       { }
 
+    /*!
+      \brief 通信主逻辑（纯虚函数，由具体子类实现）。
+      \param agent 指向球员 Agent 自身的指针。
+      \return 是否成功执行通信逻辑。
+     */
     virtual
     bool execute( rcsc::PlayerAgent * agent ) = 0;
 };

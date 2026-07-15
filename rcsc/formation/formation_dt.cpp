@@ -415,9 +415,11 @@ FormationDT::interpolate( const int unum,
         double dist_2i = tri->vertex( 2 )->pos().dist( intersection_12 );
 
         // interpolation result of vertex_1 & vertex_2
+        double denom_12 = dist_1i + dist_2i;
+        if ( denom_12 < 1.0e-5 ) denom_12 = 1.0e-5;
         Vector2D result_12
             = result_1
-            + ( result_2 - result_1 ) * ( dist_1i / ( dist_1i + dist_2i ) );
+            + ( result_2 - result_1 ) * ( dist_1i / denom_12 );
 
         // distance from vertex_0 to ball
         double dist_0b = tri->vertex( 0 )->pos().dist( focus_point );
@@ -425,9 +427,11 @@ FormationDT::interpolate( const int unum,
         double dist_ib = intersection_12.dist( focus_point );
 
         // interpolation result of vertex_0 & intersection_12
+        double denom_0i = dist_0b + dist_ib;
+        if ( denom_0i < 1.0e-5 ) denom_0i = 1.0e-5;
         Vector2D result_012
             = result_0
-            + ( result_12 - result_0 ) * ( dist_0b / ( dist_0b + dist_ib ) );
+            + ( result_12 - result_0 ) * ( dist_0b / denom_0i );
 
         return result_012;
     }

@@ -27,6 +27,26 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：shoot_generator.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的候选动作生成器（*_generator）
+ * 作用：实现 ShootGenerator（单例），基于本地 WorldModel(wm) 枚举“射门”候选路线
+ *       (courses)。它在对方球门门框宽度上按 DIST_DIVS 个目标点采样，对每个目标点
+ *       由低到高枚举出球速度，逐一检查门将是否可扑救、场上对手是否可拦截；最后为
+ *       每条可行路线打分（一步到位、门将/对手不可及、偏离门将角度、靠近门柱中心等
+ *       更优），供 ActGen_Shoot 等使用。
+ * 关键类/函数：
+ *   - ShootGenerator：射门候选生成器，courses() 返回算好的路线列表
+ *   - createShoot：枚举某目标点的可行球速并做拦截检查（两个重载）
+ *   - maybeGoalieCatch / opponentCanReach：预测门将/对手能否抢在球到前拦截
+ *   - evaluateCourses：为所有候选路线打分排序
+ * 关键设计点：
+ *   1) 严格去中心化：仅用本地 wm（自身可踢状态、拦截表、对手列表、门将等），
+ *      不使用全知全局单例。
+ *   2) 仅在自身可踢或下周期能控球、且非停表/开球/任意球等状态下生成。
+ *   3) 门框目标点随射程微调（远处略放宽），已方深入对方半场时前移目标。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -60,8 +80,9 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：预分配射门路线容器(32)，并调用 clear() 复位状态。
  */
+
 ShootGenerator::ShootGenerator()
 {
     M_courses.reserve( 32 );
@@ -71,8 +92,9 @@ ShootGenerator::ShootGenerator()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 单例访问接口：返回进程内唯一的 ShootGenerator 实例。
  */
+
 ShootGenerator &
 ShootGenerator::instance()
 {
@@ -82,8 +104,9 @@ ShootGenerator::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 复位内部状态：计数归零并清空路线表，为下一周期重新生成做准备。
  */
+
 void
 ShootGenerator::clear()
 {
@@ -93,8 +116,18 @@ ShootGenerator::clear()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 主入口：为当前周期生成射门候选路线。
+ * 参数：wm - 本地世界模型，所有感知数据(自身可踢状态、拦截表、比赛模式、门将等)
+ *            均来自它，严禁使用全知全局单例。
+ * 关键步骤：
+ *   1) 本周期已生成则直接返回；仅当自身可踢或下周期能控球、且非停表/开球/间接
+ *      任意球时继续。
+ *   2) 离对方球门过远(>30)则放弃。
+ *   3) 计算出球起点与门框左右目标点(随射程/位置微调)，按 DIST_DIVS 个采样点
+ *      遍历，对每个目标调用 createShoot 枚举可行球速。
+ *   4) 最后 evaluateCourses 为所有候选打分。
  */
+
 void
 ShootGenerator::generate( const WorldModel & wm )
 {
@@ -197,8 +230,14 @@ ShootGenerator::generate( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 对单个门框目标点枚举可行射门：按出球速度由低到高循环，调用 5 参版 createShoot
+ * 验证每条候选。若门将和对手都不可及(goalie_never_reach_ 且 opponent_never_reach_)
+ * 则提前返回(SEARCH_UNTIL_MAX_SPEED_AT_SAME_POINT)，否则枚举到最大球速。
+ * 参数：wm - 本地世界模型；target_point - 门框上的目标点。
+ * 注意：目标点方向上若门将位置精度过低(posCount 5~30)且自身对该方向精度差，
+ *       则直接放弃该目标点。
  */
+
 void
 ShootGenerator::createShoot( const WorldModel & wm,
                              const Vector2D & target_point )
@@ -328,8 +367,15 @@ ShootGenerator::createShoot( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 射门候选的核心验证：给定目标点与出球速度，判断该射门能否成功(不被门将/对手拦截)。
+ * 参数：wm - 本地世界模型；target_point - 目标点；first_ball_speed - 出球速度；
+ *       ball_move_angle - 射门方向；ball_move_dist - 传球距离。
+ * 返回：true 表示可行并加入路线表，false 表示被拦截。
+ * 关键逻辑：一步到位(ball_reach_step<=1)直接加入；否则遍历对方球员——门将看
+ *       扑救(maybeGoalieCatch)、场上球员看拦截(opponentCanReach)，任一能抢先到
+ *       球则该候选作废；都不及则加入路线。
  */
+
 bool
 ShootGenerator::createShoot( const WorldModel & wm,
                              const Vector2D & target_point,
@@ -372,7 +418,7 @@ ShootGenerator::createShoot( const WorldModel & wm,
         return true;
     }
 
-    // estimate opponent interception
+    // 估算对手拦截
 
     const double opponent_x_thr = SP.theirPenaltyAreaLineX() - 30.0;
     const double opponent_y_thr = SP.penaltyAreaHalfWidth();
@@ -386,7 +432,7 @@ ShootGenerator::createShoot( const WorldModel & wm,
         if ( (*o)->pos().x < opponent_x_thr ) continue;
         if ( (*o)->pos().absY() > opponent_y_thr ) continue;
 
-        // behind of shoot course
+        // 位于射门路线后方
         if ( ( ball_move_angle - (*o)->angleFromSelf() ).abs() > 90.0 )
         {
             continue;
@@ -407,7 +453,7 @@ ShootGenerator::createShoot( const WorldModel & wm,
         }
 
         //
-        // check field player
+        // 检查场上球员（非门将）
         //
 
         if ( (*o)->posCount() > 10 ) continue;
@@ -430,8 +476,14 @@ ShootGenerator::createShoot( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 判断门将能否在球到达前将球扑住。
+ * 参数：goalie - 本地 wm 中的对方门将；course - 当前射门路线(含球速/方向/到达步数)。
+ * 返回：true 表示门将可扑到(该射门作废)；false 表示不可及。
+ * 关键逻辑：按周期模拟球惯性位置与门将惯性位置，禁区内用 catch 范围、区外用
+ *       可踢范围，结合转身/冲刺周期与观察延迟罚步；仅在“差一步可及”时把
+ *       course.goalie_never_reach_ 置 false（表示并非绝对不可及）。
  */
+
 bool
 ShootGenerator::maybeGoalieCatch( const PlayerObject * goalie,
                                   Course & course )
@@ -440,7 +492,7 @@ ShootGenerator::maybeGoalieCatch( const PlayerObject * goalie,
                                                 -ServerParam::i().penaltyAreaHalfWidth() ),
                                       Size2D( ServerParam::i().penaltyAreaLength(),
                                               ServerParam::i().penaltyAreaWidth() ) );
-    static const double CONTROL_AREA_BUF = 0.15;  // buffer for kick table
+    static const double CONTROL_AREA_BUF = 0.15;  // 踢球表的缓冲量
 
     const ServerParam & SP = ServerParam::i();
 
@@ -604,8 +656,13 @@ ShootGenerator::maybeGoalieCatch( const PlayerObject * goalie,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 判断一名场上对手能否在球到达前将球拦截。
+ * 参数：opponent - 本地 wm 中的对手球员；course - 当前射门路线。
+ * 返回：true 表示对手可拦截(该射门作废)；false 表示不可及。
+ * 关键逻辑：与门将类似但用可踢范围(kickableArea)；能抢先到球返回 true；仅在
+ *       “差一步可及”时把 course.opponent_never_reach_ 置 false。
  */
+
 bool
 ShootGenerator::opponentCanReach( const PlayerObject * opponent,
                                   Course & course )
@@ -741,8 +798,17 @@ ShootGenerator::opponentCanReach( const PlayerObject * opponent,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 为所有候选射门路线打分排序。
+ * 参数：wm - 本地世界模型，用于取得门将位置。
+ * 打分规则：
+ *   - 一步射门(kick_step_==1) 加分 +50；
+ *   - 门将不可及(goalie_never_reach_) 加分 +100；
+ *   - 对手不可及(opponent_never_reach_) 加分 +100；
+ *   - 再乘 goalie_rate：偏离门将方向角度的高斯权重（越偏离门将越优）；
+ *   - 再乘 y_rate：目标点越靠近门柱中心(横向越居中)越优。
+ * 最终分数写入 course.score_，供上层择优。
  */
+
 void
 ShootGenerator::evaluateCourses( const WorldModel & wm )
 {

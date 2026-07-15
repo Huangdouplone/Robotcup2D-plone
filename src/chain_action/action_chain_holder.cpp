@@ -83,8 +83,9 @@ ActionChainHolder::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 便捷访问：返回 ActionChainHolder 单例的 const 引用（等价于 instance()）。
  */
+
 const
 ActionChainHolder &
 ActionChainHolder::i()
@@ -94,8 +95,10 @@ ActionChainHolder::i()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置场地评估器(evaluator)：用于给动作链候选打分，决定最优动作。
+ * 参数：evaluator - 评估器智能指针。
  */
+
 void
 ActionChainHolder::setFieldEvaluator( const FieldEvaluator::ConstPtr & evaluator )
 {
@@ -104,8 +107,10 @@ ActionChainHolder::setFieldEvaluator( const FieldEvaluator::ConstPtr & evaluator
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置动作生成器(generator)：用于枚举传球/带球/射门等候选动作。
+ * 参数：generator - 生成器智能指针。
  */
+
 void
 ActionChainHolder::setActionGenerator( const ActionGenerator::ConstPtr & generator )
 {
@@ -114,8 +119,9 @@ ActionChainHolder::setActionGenerator( const ActionGenerator::ConstPtr & generat
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 返回当前设置的场地评估器(evaluator)。
  */
+
 FieldEvaluator::ConstPtr
 ActionChainHolder::fieldEvaluator() const
 {
@@ -124,8 +130,9 @@ ActionChainHolder::fieldEvaluator() const
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 返回当前设置的动作生成器(generator)。
  */
+
 ActionGenerator::ConstPtr
 ActionChainHolder::actionGenerator() const
 {
@@ -224,8 +231,10 @@ ActionChainHolder::update( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 返回本周期已计算好的动作链图(ActionChainGraph)的 const 引用，
+ * 供角色决策查询最优动作序列。
  */
+
 const ActionChainGraph &
 ActionChainHolder::graph() const
 {

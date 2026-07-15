@@ -2,7 +2,7 @@
 
 /*!
   \file freeform_parser.cpp
-  \brief coach's freeform message parser Source File
+  \brief 教练自由格式消息解析器 源文件
 */
 
 /*
@@ -25,6 +25,20 @@
  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
  *EndCopyright:
+ */
+
+/*
+ * 文件：freeform_parser.cpp
+ * 作用：实现 FreeformParser，解析教练员通过自由格式消息下发的
+ *       (player_types ...) 信息，据此更新对方球员（按球衣号）的球员类型。
+ * 位置：rcsc/player 框架库，被音频解析流程调用（WorldModel 收到 coach
+ *       freeform 时触发）。
+ * 关键类/函数：
+ *   - FreeformParser::parse()：逐字段扫描消息，校验球衣号(1..11)与
+ *     球员类型 id，调用 world.setTheirPlayerType() 写入世界模型。
+ * 关键设计点：
+ *   - 仅支持 (player_types ...) 一种消息；不匹配则返回 0 交由其他解析器。
+ *   - 使用 sscanf 与 ')' 作为结束符手工推进指针，逐条解析。
  */
 
 /////////////////////////////////////////////////////////////////////
@@ -64,7 +78,7 @@ FreeformParser::parse( const char * msg )
 {
     if ( std::strncmp( msg, "(player_types ", 14 ) != 0 )
     {
-        // unsupported message type
+        // 不支持的消息类型
         return 0;
     }
 
@@ -131,4 +145,4 @@ FreeformParser::parse( const char * msg )
 }
 
 
-} // end namespace rcsc
+} // 命名空间 rcsc 结束

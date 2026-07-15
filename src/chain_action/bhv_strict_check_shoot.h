@@ -2,7 +2,7 @@
 
 /*!
   \file bhv_strict_check_shoot.h
-  \brief strict checked shoot action using ShootGenerator.
+  \brief 使用 ShootGenerator 的严格校验射门行为.
 */
 
 /*
@@ -28,9 +28,15 @@
  */
 
 /*
- * 文件：bhv_strict_check_shoot.h
- * 作用：定义严格检查射门行为类 Bhv_StrictCheckShoot，该类使用 ShootGenerator
- * 来生成并执行严格检查后的射门动作。
+ *本文件作用：定义 Bhv_StrictCheckShoot 行为，使用 ShootGenerator 生成多条射门候选，经
+ *           严格拦截校验后挑选最优射门并执行（含射门前转头确认射门点）。
+ *所属子系统：chain_action 动作链决策系统 → 角色(role)层调用的具体行为。
+ *关键类：Bhv_StrictCheckShoot——继承自 rcsc::SoccerBehavior；execute(agent) 执行射门行为。
+ *关键设计点：
+ *  - 行为完全依赖本机 WorldModel（wm，来自本地感知），严禁 Ball::i()/WorldModel::i() 等
+ *    全局单例；射门候选来源于本地 ShootGenerator 单例（本队允许的单例之一）。
+ *  - 先以 ShootGenerator 计算并取最优射门，doTurnNeckToShootPoint 在踢球前转头确认射门点
+ *    以避免误判。
  */
 
 /////////////////////////////////////////////////////////////////////
@@ -43,7 +49,7 @@
 
 /*!
   \class Bhv_StrictCheckShoot
-  \brief strict checked shoot action
+  \brief 严格校验射门行为：用 ShootGenerator 选最优射门并执行
  */
 class Bhv_StrictCheckShoot
     : public rcsc::SoccerBehavior {
@@ -51,20 +57,21 @@ private:
 
 public:
     /*!
-      \brief accessible from global.
+      \brief 可被全局访问的构造函数.
      */
     Bhv_StrictCheckShoot()
       { }
 
     /*!
-      \brief execute action
-      \param agent pointer to the agent itself
-      \return true if action is performed
+      \brief 执行射门行为
+      \param agent 指向智能体自身的指针
+      \return 若执行了动作则返回 true
      */
     bool execute( rcsc::PlayerAgent * agent );
 
 private:
 
+    //! 踢球前转头朝向射门点，确认射门方向与是否有封堵
     bool doTurnNeckToShootPoint( rcsc::PlayerAgent * agent,
                                  const rcsc::Vector2D & shoot_point );
 };

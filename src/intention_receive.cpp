@@ -1,5 +1,19 @@
 // -*-c++-*-
 
+/*
+ * 文件：intention_receive.cpp
+ * 作用：实现“接球”意图（Intention），集成 ReceiverIntelligence 智能定位、
+ *   体力策略与行动链预规划，决定每周期如何跑位接球。
+ * 所属子系统：意图系统（intention_*），位于 角色/chain_action → Body_* 的决策协调层。
+ * 关键类/函数：IntentionReceive（继承 rcsc::SoccerIntention）。
+ *   - computeSmartPlan()：首次执行时计算智能规划（最优位置/冲刺力/是否截球等）。
+ *   - finished()：判断本意图是否已结束。
+ *   - execute()：每周期执行的具体动作，分截球/卡位/普通移动三种模式。
+ *   - doIntercept()/doShieldMove()/doNormalMove()：三种子模式。
+ * 关键设计点：去中心化，所有信息来自本地 WorldModel（agent->world()）；
+ *   通过与 ReceiverIntelligence（允许使用的智能模块）协作生成接球规划。
+ */
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -29,6 +43,15 @@
 using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
+/*!
+  \brief 构造函数：初始化接球目标、球速、冲刺力度、缓冲距离、最大步数与起始时间。
+  \param target_point 原始传球目标点（全局坐标）。
+  \param ball_vel 预判的球速度（用于到达时间估算）。
+  \param dash_power 基准冲刺力度（智能模块不可用时的回退值）。
+  \param buf 到达缓冲距离。
+  \param max_step 最大执行步数。
+  \param start_time 意图开始时间。
+ */
 IntentionReceive::IntentionReceive( const Vector2D & target_point,
                                     const Vector2D & ball_vel,
                                     const double & dash_power,
@@ -46,6 +69,10 @@ IntentionReceive::IntentionReceive( const Vector2D & target_point,
 }
 
 /*-------------------------------------------------------------------*/
+/*!
+  \brief 计算智能规划（仅在首个 execute 周期调用一次）。
+  \param agent 指向球员 Agent 自身的指针。
+ */
 void
 IntentionReceive::computeSmartPlan( const PlayerAgent * agent )
 {
@@ -75,6 +102,12 @@ IntentionReceive::computeSmartPlan( const PlayerAgent * agent )
 }
 
 /*-------------------------------------------------------------------*/
+/*!
+  \brief 判断本接球意图是否已结束。
+  \param agent 指向球员 Agent 自身的指针。
+  \return 当剩余步数耗尽、自身已可踢球、存在可踢球队友、球极近、
+          或时间异常时返回 true；否则返回 false。
+ */
 bool
 IntentionReceive::finished( const PlayerAgent * agent )
 {
@@ -126,6 +159,11 @@ IntentionReceive::finished( const PlayerAgent * agent )
 }
 
 /*-------------------------------------------------------------------*/
+/*!
+  \brief 每周期执行的具体接球动作。
+  \param agent 指向球员 Agent 自身的指针。
+  \return 成功执行返回 true；若步数耗尽返回 false。
+ */
 bool
 IntentionReceive::execute( PlayerAgent * agent )
 {
@@ -167,6 +205,11 @@ IntentionReceive::execute( PlayerAgent * agent )
 }
 
 /*-------------------------------------------------------------------*/
+/*!
+  \brief 接球意图的“截球”子模式：直接去截球并安排视线。
+  \param agent 指向球员 Agent 自身的指针。
+  \return 恒返回 true（已执行动作）。
+ */
 bool
 IntentionReceive::doIntercept( PlayerAgent * agent )
 {
@@ -203,6 +246,11 @@ IntentionReceive::doIntercept( PlayerAgent * agent )
 }
 
 /*-------------------------------------------------------------------*/
+/*!
+  \brief 接球意图的“卡位”子模式：移动到卡位点挡在球与对手之间。
+  \param agent 指向球员 Agent 自身的指针。
+  \return 恒返回 true（已执行动作）。
+ */
 bool
 IntentionReceive::doShieldMove( PlayerAgent * agent )
 {
@@ -235,6 +283,11 @@ IntentionReceive::doShieldMove( PlayerAgent * agent )
 }
 
 /*-------------------------------------------------------------------*/
+/*!
+  \brief 接球意图的“普通移动”子模式：按智能规划的最优位置移动。
+  \param agent 指向球员 Agent 自身的指针。
+  \return 恒返回 true（已执行动作）。
+ */
 bool
 IntentionReceive::doNormalMove( PlayerAgent * agent )
 {

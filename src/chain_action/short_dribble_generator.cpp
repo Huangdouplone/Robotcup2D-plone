@@ -27,6 +27,25 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：short_dribble_generator.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的候选动作生成器（*_generator）
+ * 作用：实现 ShortDribbleGenerator（单例），基于本地 WorldModel(wm) 枚举“短距离带球”
+ *       (short dribble)候选路线。短带球指持球者把球轻拨到前方，随后自身追球控球，
+ *       用于在狭小空间摆脱或微调身位。它在 16 个方向角上枚举，计算每个方向所需的
+ *       转身数，模拟“踢球+转身+冲刺”若干步后球的可控落点，并验证对手无法抢先截到，
+ *       把可行方案作为 Dribble 协作动作加入路线表。
+ * 关键类/函数：
+ *   - ShortDribbleGenerator：短带球候选生成器，courses() 返回算好的路线列表
+ *   - createCourses：按角度枚举并过滤危险方向
+ *   - simulateDashes / simulateKickTurnsDashes：模拟带球过程、生成候选
+ *   - createSelfCache：缓存自身各步位置；checkOpponent：对手拦截检查
+ * 关键设计点：
+ *   1) 严格去中心化：仅用本地 wm（自身状态、拦截表、对手列表等），不用全知单例。
+ *   2) 仅在 PlayOn 或点球模式下生成；支持 setQueuedAction 把上周期排队动作直接复用。
+ *   3) 在己方半场深处/靠近边线等危险区限制带球方向，避免无谓冒险。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -63,6 +82,7 @@ using namespace rcsc;
 
 namespace {
 
+// 调试辅助：把被否决的带球候选在日志中画红点并标注编号
 inline
 void
 debug_paint_failed( const int count,
@@ -81,8 +101,9 @@ debug_paint_failed( const int count,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：初始化排队动作时间，预分配带球路线容器(128)，并调用 clear() 复位。
  */
+
 ShortDribbleGenerator::ShortDribbleGenerator()
     : M_queued_action_time( 0, 0 )
 {
@@ -93,8 +114,9 @@ ShortDribbleGenerator::ShortDribbleGenerator()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 单例访问接口：返回进程内唯一的 ShortDribbleGenerator 实例。
  */
+
 ShortDribbleGenerator &
 ShortDribbleGenerator::instance()
 {
@@ -104,8 +126,9 @@ ShortDribbleGenerator::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 复位内部状态：计数归零，出球起点/速度置空，并清空路线表。
  */
+
 void
 ShortDribbleGenerator::clear()
 {
@@ -117,8 +140,16 @@ ShortDribbleGenerator::clear()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 主入口：为当前周期生成短带球候选路线。
+ * 参数：wm - 本地世界模型，所有感知数据(自身可踢、比赛模式、拦截表、排队动作等)
+ *            均来自它，严禁使用全知全局单例。
+ * 关键步骤：
+ *   1) 本周期已生成则直接返回；仅当 PlayOn 或点球模式时继续。
+ *   2) 处理上周期排队的带球动作(M_queued_action)：时间匹配则复用，否则清空。
+ *   3) 仅当自身可踢且未冻结时更新出球起点/速度，否则直接返回。
+ *   4) createCourses 枚举各方向候选，最后按到对方球门距离排序。
  */
+
 void
 ShortDribbleGenerator::generate( const WorldModel & wm )
 {
@@ -137,7 +168,7 @@ ShortDribbleGenerator::generate( const WorldModel & wm )
     }
 
     //
-    // check queued action
+    // 检查排队的动作
     //
 
     if ( M_queued_action_time != wm.time() )
@@ -150,7 +181,7 @@ ShortDribbleGenerator::generate( const WorldModel & wm )
     }
 
     //
-    // updater ball holder
+    // 更新持球者（出球起点）
     //
     if ( wm.self().isKickable()
          && ! wm.self().isFrozen() )
@@ -190,8 +221,11 @@ ShortDribbleGenerator::generate( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置“排队带球动作”：把上一步决策选中的带球动作暂存，下一周期若时间仍匹配则
+ * 直接复用，避免在动作链切换时丢失已规划好的带球。
+ * 参数：wm - 本地世界模型（取其当前周期时间）；action - 待排队的协作动作。
  */
+
 void
 ShortDribbleGenerator::setQueuedAction( const rcsc::WorldModel & wm,
                                         CooperativeAction::Ptr action )
@@ -202,8 +236,12 @@ ShortDribbleGenerator::setQueuedAction( const rcsc::WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 枚举带球方向并生成候选：在 16 个方向角(angle_div)上遍历，对每个角度计算需要的
+ * 转身数(n_turn)，在己方半场深处/靠近边线等危险区剔除过大角度；随后调用
+ * simulateKickTurnsDashes（以及条件编译下的 simulateDashes）模拟带球过程并注册可行
+ * 候选。所有信息来自本地 wm。
  */
+
 void
 ShortDribbleGenerator::createCourses( const WorldModel & wm )
 {
@@ -217,7 +255,7 @@ ShortDribbleGenerator::createCourses( const WorldModel & wm )
     const double my_first_speed = wm.self().vel().r();
 
     //
-    // angle loop
+    // 角度循环
     //
 
     for ( int a = 0; a < angle_div; ++a )
@@ -225,7 +263,7 @@ ShortDribbleGenerator::createCourses( const WorldModel & wm )
         AngleDeg dash_angle = wm.self().body() + ( angle_step * a );
 
         //
-        // angle filter
+        // 角度过滤（剔除危险方向）
         //
 
         if ( wm.self().pos().x < 16.0
@@ -253,7 +291,7 @@ ShortDribbleGenerator::createCourses( const WorldModel & wm )
 
         int n_turn = 0;
 
-        double my_speed = my_first_speed * ptype.playerDecay(); // first action is kick
+        double my_speed = my_first_speed * ptype.playerDecay(); // 首个动作是踢球
         double dir_diff = AngleDeg( angle_step * a ).abs();
 
         while ( dir_diff > 10.0 )
@@ -278,7 +316,7 @@ ShortDribbleGenerator::createCourses( const WorldModel & wm )
         if ( a == 0 )
         {
             //
-            // simulate only dashes (no kick, no turn)
+            // 仅模拟冲刺（不踢球、不转身）
             //
             simulateDashes( wm );
         }
@@ -299,8 +337,11 @@ ShortDribbleGenerator::createCourses( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * （条件编译 DEBUG 用）纯冲刺模拟：不做踢球/转身，仅沿当前身体方向连续冲刺，逐步
+ * 检查球始终处于可踢范围内且不被对手抢先到达，把可行的“无踢球带球”方案注册为候选。
+ * 参数：wm - 本地世界模型。当对手到达周期 <= 当前冲刺步数时立即放弃该方向。
  */
+
 void
 ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
 {
@@ -391,7 +432,7 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
         }
 
         //
-        // check kickable area
+        // 检查可踢区域
         //
 
         double self_noise = std::min( 0.1, first_self_pos.dist( self_pos ) * SP.playerRand() );
@@ -404,7 +445,7 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
         if ( ball_rel.r2()
              > std::pow( max_accel_len + kickable_area - self_noise - ball_noise - 0.15, 2 ) )
         {
-            // never kickable
+            // 永远不可踢
 #ifdef DEBUG_PRINT_SIMULATE_DASHES
             dlog.addText( Logger::DRIBBLE,
                           "(simulateDashes) NG n_dash=%d. ball_rel(%.2f %.2f) dist=%.3f never kickable",
@@ -421,7 +462,7 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
         if ( accel_segment.dist( ball_pos )
              > kickable_area - self_noise - ball_noise - 0.15 )
         {
-            // never kickable
+            // 永远不可踢
 #ifdef DEBUG_PRINT_SIMULATE_DASHES
             dlog.addText( Logger::DRIBBLE,
                           "(simulateDashes) NG n_dash=%d. ball_rel(%.2f %.2f) segment_dist=%.3f never kickable",
@@ -433,7 +474,7 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
         }
 
         //
-        // simulate next dash
+        // 模拟下一次冲刺
         //
 
 #ifdef DEBUG_PRINT_SIMULATE_DASHES
@@ -484,7 +525,7 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
 
         double adjust_dash_power = dash_accel_len / ( ptype.dashPowerRate() * stamina.effort() );
         Vector2D adjust_dash_accel = unit_accel * dash_accel_len;
-        self_pos += adjust_dash_accel; // add accel
+        self_pos += adjust_dash_accel; // 累加加速度
         self_vel += adjust_dash_accel;
         self_vel *= ptype.playerDecay();
         stamina.simulateDash( ptype, adjust_dash_power );
@@ -494,8 +535,8 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
         CooperativeAction::Ptr ptr( new Dribble( wm.self().unum(),
                                                  ball_pos,
                                                  wm.ball().vel().r(),
-                                                 0, // n_kick
-                                                 0, // n_turn
+                                                 0, // 踢球次数
+                                                 0, // 转身次数
                                                  n_dash,
                                                  "nokickDribble" ) );
         ptr->setIndex( M_total_count );
@@ -514,8 +555,15 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 模拟“踢球+转身+冲刺”带球过程并注册可行候选。
+ * 参数：wm - 本地世界模型；dash_angle - 带球方向；n_turn - 所需转身数。
+ * 关键步骤：
+ *   1) 用 createSelfCache 缓存自身各步位置。
+ *   2) 对冲刺步数 [min_dash, max_dash] 枚举，计算球的可控落点(ball_trap_pos)。
+ *   3) 反推所需出球速度/力量，超限或初始碰撞则放弃。
+ *   4) 通过 checkOpponent 确认对手无法抢先到球，才把 Dribble 候选加入路线表。
  */
+
 void
 ShortDribbleGenerator::simulateKickTurnsDashes( const WorldModel & wm,
                                                 const AngleDeg & dash_angle,
@@ -529,7 +577,7 @@ ShortDribbleGenerator::simulateKickTurnsDashes( const WorldModel & wm,
     static std::vector< Vector2D > self_cache;
 
     //
-    // create self position cache
+    // 创建自身位置缓存
     //
     createSelfCache( wm, dash_angle, n_turn, max_dash, self_cache );
 
@@ -620,7 +668,7 @@ ShortDribbleGenerator::simulateKickTurnsDashes( const WorldModel & wm,
             CooperativeAction::Ptr ptr( new Dribble( wm.self().unum(),
                                                      ball_trap_pos,
                                                      first_vel.r(),
-                                                     1, // n_kick
+                                                     1, // 踢球次数
                                                      n_turn,
                                                      n_dash,
                                                      "shortDribble" ) );
@@ -647,8 +695,12 @@ ShortDribbleGenerator::simulateKickTurnsDashes( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 缓存自身在“踢球后各步”的位置序列(self_cache)。
+ * 参数：wm - 本地世界模型；dash_angle - 带球方向；n_turn/n_dash - 转身/冲刺步数；
+ *       self_cache - 输出的位置缓存（先推入踢球后第一步，再依次推入转身、冲刺各步）。
+ * 考虑球员类型衰减与体力(stamina)约束，供 simulateKickTurnsDashes 直接查表用。
  */
+
 void
 ShortDribbleGenerator::createSelfCache( const WorldModel & wm,
                                         const AngleDeg & dash_angle,
@@ -669,7 +721,7 @@ ShortDribbleGenerator::createSelfCache( const WorldModel & wm,
     my_pos += my_vel;
     my_vel *= ptype.playerDecay();
 
-    self_cache.push_back( my_pos ); // first element is next cycle just after kick
+    self_cache.push_back( my_pos ); // 首元素为踢球后下一周期的位置
 
     for ( int i = 0; i < n_turn; ++i )
     {
@@ -702,8 +754,13 @@ ShortDribbleGenerator::createSelfCache( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 检查在给定带球落点(ball_trap_pos)经过 dribble_step 步后，是否会有对手抢先截到球。
+ * 参数：wm - 本地世界模型；ball_trap_pos - 球的可控落点；dribble_step - 带球总步数。
+ * 返回：true 表示无对手能抢先拦截（该带球可行），false 表示被对手封堵。
+ * 关键逻辑：遍历本地 wm 的对手(按距自身距离排序，>20 提前结束)，估算其转身+冲刺
+ *       到达落点的步数(含观察延迟、抢断、位置精度等罚步)，若 <= dribble_step 则否决。
  */
+
 bool
 ShortDribbleGenerator::checkOpponent( const WorldModel & wm,
                                       const Vector2D & ball_trap_pos,
@@ -764,7 +821,7 @@ ShortDribbleGenerator::checkOpponent( const WorldModel & wm,
         }
 
         //
-        // dash
+        // 冲刺
         //
 
         double dash_dist = target_dist;
@@ -774,7 +831,7 @@ ShortDribbleGenerator::checkOpponent( const WorldModel & wm,
         int n_dash = ptype->cyclesToReachDistance( dash_dist );
 
         //
-        // turn
+        // 转身
         //
 
         int n_turn = ( (*o)->bodyCount() > 1

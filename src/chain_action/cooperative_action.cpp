@@ -88,8 +88,9 @@ CooperativeAction::CooperativeAction( const ActionCategory & category,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置动作类别（Pass/Dribble/Shoot 等）。
  */
+
 void
 CooperativeAction::setCategory( const ActionCategory & category )
 {
@@ -98,8 +99,9 @@ CooperativeAction::setCategory( const ActionCategory & category )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置执行该动作的球员号码。
  */
+
 void
 CooperativeAction::setPlayerUnum( const int unum )
 {
@@ -108,8 +110,9 @@ CooperativeAction::setPlayerUnum( const int unum )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置目标球员号码（接球队友；传球类动作使用）。
  */
+
 void
 CooperativeAction::setTargetPlayerUnum( const int unum )
 {
@@ -118,8 +121,9 @@ CooperativeAction::setTargetPlayerUnum( const int unum )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置动作目标点。
  */
+
 void
 CooperativeAction::setTargetPoint( const Vector2D & point )
 {
@@ -128,8 +132,9 @@ CooperativeAction::setTargetPoint( const Vector2D & point )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置出球初速度（首球速）。
  */
+
 void
 CooperativeAction::setFirstBallSpeed( const double & speed )
 {
@@ -138,8 +143,9 @@ CooperativeAction::setFirstBallSpeed( const double & speed )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置首次转身力矩。
  */
+
 void
 CooperativeAction::setFirstTurnMoment( const double & moment )
 {
@@ -148,8 +154,9 @@ CooperativeAction::setFirstTurnMoment( const double & moment )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置首次冲刺力量。
  */
+
 void
 CooperativeAction::setFirstDashPower( const double & power )
 {
@@ -158,8 +165,9 @@ CooperativeAction::setFirstDashPower( const double & power )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置首次冲刺方向。
  */
+
 void
 CooperativeAction::setFirstDashAngle( const AngleDeg & angle )
 {
@@ -168,8 +176,9 @@ CooperativeAction::setFirstDashAngle( const AngleDeg & angle )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置动作预计持续步数。
  */
+
 void
 CooperativeAction::setDurationStep( const int duration_step )
 {
@@ -178,8 +187,9 @@ CooperativeAction::setDurationStep( const int duration_step )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置踢球次数。
  */
+
 void
 CooperativeAction::setKickCount( const int count )
 {
@@ -188,8 +198,9 @@ CooperativeAction::setKickCount( const int count )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置冲刺次数。
  */
+
 void
 CooperativeAction::setDashCount( const int count )
 {
@@ -198,8 +209,9 @@ CooperativeAction::setDashCount( const int count )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置转身次数。
  */
+
 void
 CooperativeAction::setTurnCount( const int count )
 {
@@ -208,8 +220,9 @@ CooperativeAction::setTurnCount( const int count )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置是否为最终动作（true 表示动作后球权结束，如射门/解围）。
  */
+
 void
 CooperativeAction::setFinalAction( const bool on )
 {
@@ -218,8 +231,9 @@ CooperativeAction::setFinalAction( const bool on )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 设置动作描述字符串（调试/日志用）。
  */
+
 void
 CooperativeAction::setDescription( const char * description )
 {

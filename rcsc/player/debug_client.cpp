@@ -2,7 +2,7 @@
 
 /*!
   \file debug_client.cpp
-  \brief Interface for Soccer Viewer & soccerwindow2 Source File
+  \brief 调试服务器（Soccer Viewer 与 soccerwindow2）接口 源文件
 */
 
 /*
@@ -25,6 +25,26 @@
  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
  *EndCopyright:
+ */
+
+/*
+ * 文件：debug_client.cpp
+ * 作用：实现调试客户端类 DebugClient，将本机球员的决策上下文（自机、球、
+ *       队友/对手、听到的喊话、目标点、线/三角/矩形/圆等绘制元素）拼装成
+ *       文本协议，发送给调试服务器（Soccer Viewer、soccerwindow2）或写入
+ *       .dcl 日志文件，用于在线/离线可视化。
+ * 位置：rcsc/player 底层框架库；WorldModel 与 ActionEffector 在每个决策
+ *       周期结束后调用 DebugClient::writeAll()。
+ * 关键类/函数：
+ *   - DebugClient：连接/写盘/拼装/发送/清除调试信息的主类。
+ *   - 匿名命名空间内的 PlayerPrinter / LinePrinter / TrianglePrinter /
+ *     RectPrinter / CirclePrinter：把各类对象格式化为调试协议文本。
+ *   - toStr()：依据 WorldModel 与 ActionEffector 生成调试消息主体。
+ * 关键设计点：
+ *   - 通过 UDP socket 实时发送，或落盘为 <team>-<unum>.dcl。
+ *   - 调试消息采用自定义文本协议：((debug (format-version 3)) (time ..)
+ *     (s ..) (b ..) (t|o|u ..) ...)。
+ *   - 线/三角/矩形/圆均设数量上限，避免单条消息过大。
  */
 
 /////////////////////////////////////////////////////////////////////
@@ -53,18 +73,18 @@
 
 namespace rcsc {
 
-// accessible only from this file
+// 仅本文件可访问
 namespace {
 
-//! max send buffer size for debug client
+//! 调试客户端发送缓冲区的最大尺寸
 #define G_BUFFER_SIZE 8192*4
 
-//! global variable
+//! 全局变量
 static char g_buffer[G_BUFFER_SIZE];
 
 /*-------------------------------------------------------------------*/
 
-//! rounding utility
+//! 取整辅助函数
 inline
 double
 ROUND( const double & val,
@@ -226,7 +246,7 @@ public:
 
 
 
-} // end of noname namespace
+} // 匿名命名空间结束
 
 
 /*-------------------------------------------------------------------*/
@@ -386,19 +406,19 @@ DebugClient::toStr( const WorldModel & world,
          << world.time().cycle() << ")";
 
 
-    // self
+    // 自机
     /*
       SELF ::=  (s SIDE PLAYER_NUMBER POS_X POS_Y VEL_X VEL_Y
       BODY_DIRECTION FACE_DIRECTION  [(c "COMMENT")])
-      where SIDE is 'l' or 'r'.
-      where PLAYER_NUMBER is 1 to 11.
-      where POS_X and POS_Y is absolute coordinate.
-      where VEL_X and VEL_Y is absolute velocity.
-      where BODY_DIRECTION is absolute player body direction (degree).
-      where NECK_DIRECTION is body relative face direction (degree).
-      This is equals to (absolute_face_direction - BODY_DIRECTION).
-      where COMMENT is a string.
-      Typically, it is used as information accuracy.
+      SIDE 为 'l' 或 'r'。
+      PLAYER_NUMBER 取值 1 到 11。
+      POS_X 与 POS_Y 为绝对坐标。
+      VEL_X 与 VEL_Y 为绝对速度。
+      BODY_DIRECTION 为球员的绝对身体朝向（角度）。
+      NECK_DIRECTION 为相对身体的面向朝向（角度）。
+      其值等于 (绝对面向角 - 身体朝向)。
+      COMMENT 为字符串。
+      通常用来表示信息精度。
     */
     if ( world.self().posValid() )
     {
@@ -420,7 +440,7 @@ DebugClient::toStr( const WorldModel & world,
         ostr << "\"))";
     }
 
-    // ball
+    // 球
     /*
       BALL_INFO ::=  (b POS_X POS_Y [VEL_X VEL_Y] [(c "COMMENT")])
     */
@@ -444,16 +464,16 @@ DebugClient::toStr( const WorldModel & world,
              << "\"))";
     }
 
-    // players
+    // 球员
     /*
       PLAYER_INFO ::=  (TEAM [PLAYER_NUMBER] POS_X POS_Y
       [(bd BODY_DIRECTION)] [(c "COMMENT")])
-      TEAM is one of follows.
-      't' (teammate), 'o' (opponent),
-      'u' (unknown), 'ut' (unknown teammate), 'ut' (unknown opponent).
-      When TEAM is 't' or 'o', PLAYER_NUMBER must be specified.
-      Otherwise PLAYER_NUMBER must not be specified.
-      Body direction and comment is optional.
+      TEAM 取下列之一：
+      't'（队友）、'o'（对手）、
+      'u'（未知）、'ut'（未知队友）、'ut'（未知对手）。
+      当 TEAM 为 't' 或 'o' 时，必须给出 PLAYER_NUMBER。
+      否则不得给出 PLAYER_NUMBER。
+      身体朝向与注释均为可选项。
     */
 
     std::for_each( world.teammates().begin(),
@@ -468,7 +488,7 @@ DebugClient::toStr( const WorldModel & world,
                    world.unknownPlayers().end(),
                    PlayerPrinter( ostr, 'u' ) );
 
-    // say message
+    // 喊话消息
     if ( ! effector.getSayMessage().empty() )
     {
         ostr << " (say \"";
@@ -481,7 +501,7 @@ DebugClient::toStr( const WorldModel & world,
         ostr << " {" << effector.getSayMessage() << "}\")";
     }
 
-    // heard information
+    // 听到的信息
     if ( world.audioMemory().time() == world.time() )
     {
         ostr << " (hear ";
@@ -489,13 +509,13 @@ DebugClient::toStr( const WorldModel & world,
         ostr << ')';
     }
 
-    // target number
+    // 目标球员号
     if ( M_target_unum != Unum_Unknown )
     {
         ostr << " (target-teammate " << M_target_unum << ")";
     }
 
-    // target point
+    // 目标点
     if ( M_target_point.isValid() )
     {
         ostr << " (target-point "
@@ -503,13 +523,13 @@ DebugClient::toStr( const WorldModel & world,
              << ")";
     }
 
-    // message
+    // 消息
     if ( ! M_message.empty() )
     {
         ostr << " (message \"" << M_message << "\")";
     }
 
-    // lines
+    // 线
     std::for_each( M_lines.begin(), M_lines.end(),
                    LinePrinter( ostr ) );
     // triangles

@@ -61,7 +61,7 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief Bhv_BasicMove 每周期执行：抢断、追球拦截或回阵位跑位
  */
 bool
 Bhv_BasicMove::execute( PlayerAgent * agent )
@@ -73,19 +73,19 @@ Bhv_BasicMove::execute( PlayerAgent * agent )
     const int pos_cat = static_cast<int>( fm::posCategory( wm.self().unum() ) );
 
     //-----------------------------------------------
-    // tackle with FM-derived probability
+    // 基于 FM 派生概率的抢断
     if ( Bhv_BasicTackle( fm::tackleProb( pos_cat ), 80.0 ).execute( agent ) )
     {
         return true;
     }
 
     /*--------------------------------------------------------*/
-    // chase ball
+    // 追球
     const int self_min = wm.interceptTable()->selfReachCycle();
     const int mate_min = wm.interceptTable()->teammateReachCycle();
 
-    // position-specific max chase distance from home
-    double max_chase = 35.0; // default for attackers
+    // 按位置区分的、距本阵位可追球的最大距离
+    double max_chase = 35.0; // 前锋（攻击者）的默认值
     if ( pos_cat == fm::POS_CB ) max_chase = 20.0;
     else if ( pos_cat == fm::POS_SB || pos_cat == fm::POS_DM ) max_chase = 25.0;
 
@@ -98,7 +98,7 @@ Bhv_BasicMove::execute( PlayerAgent * agent )
               )
          )
     {
-        // only intercept if within max chase distance from home
+        // 仅当在距本阵位最大追球范围内时才拦截
         const Vector2D ball_pos = wm.ball().pos();
         const double chase_dist = ball_pos.dist( home_pos );
 
@@ -135,7 +135,7 @@ Bhv_BasicMove::execute( PlayerAgent * agent )
     agent->debugClient().setTarget( target_point );
     agent->debugClient().addCircle( target_point, dist_thr );
 
-    // Field boundary clamp (pitch: x=[-52.5,52.5] y=[-34,34])
+    // 场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
     if ( target_point.x < -51.5 ) target_point.x = -51.5;
     if ( target_point.x >  51.5 ) target_point.x =  51.5;
     if ( target_point.y < -33.5 ) target_point.y = -33.5;

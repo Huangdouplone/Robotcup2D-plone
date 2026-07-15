@@ -27,6 +27,28 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：strict_check_pass_generator.cpp
+ * 所属子系统：chain_action（动作链决策系统）中的候选动作生成器支撑模块
+ * 作用：实现 StrictCheckPassGenerator，基于本地 WorldModel(wm) 为“严格检查传球”
+ *       生成候选路线(courses)。所谓“严格检查”，是指每条传球路线都要经过对手拦截/
+ *       封堵的精确模拟验证，只保留不会被对手抢断的安全传球。它既是动作链里
+ *       ActGen_StrictCheckPass 的数据来源，也可被其他决策复用。
+ * 关键类/数据结构：
+ *   - StrictCheckPassGenerator：单例，持有当前出球者(passer)、接球候选(receivers)、
+ *     对手(opponents)以及最终路线表(courses)。
+ *   - Receiver：对一名潜在接球队友的封装，预存其位置/速度/惯性终点/罚球距离等。
+ *   - Opponent：对一名对手球员的封装，预存位置/速度/虚拟冲刺补偿距离。
+ * 关键设计点：
+ *   1) 严格去中心化：所有信息只来自本地 wm（持球者、抢断表 interceptTable、
+ *      越位线 offsideLineX、音频记忆 audioMemory 等），不使用任何全局全知单例。
+ *   2) 三类传球：直传(D, 传到队友当前惯性终点)、前导传球(L, 传到队友前方空当)、
+ *      直塞球/穿透传球(T, 传到防守身后空当)。
+ *   3) 对每条候选逐一用 predictOpponentsReachStep 模拟“对手最快几步能到球”，
+ *      若对手比接球者更快到达则该候选作废。
+ *   4) 通过 getNearestReceiverUnum 保证落点最接近的是目标接球者本人，避免误判。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -76,6 +98,7 @@ using namespace rcsc;
 
 namespace {
 
+// 调试辅助：把被否决的传球候选在日志中画红点并标注编号
 inline
 void
 debug_paint_failed_pass( const int count,
@@ -98,8 +121,12 @@ debug_paint_failed_pass( const int count,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 接球者(Receiver)构造函数：对一名潜在接球队友做预处理与缓存。
+ * 优先使用“最近看到(seen)”的位置/速度（当 seenPosCount <= posCount 时更可靠），
+ * 并计算其惯性终点(inertia_pos_)、罚球距离(penalty_distance_)与对应步数、
+ * 以及相对出球点的角度(angle_from_ball_)，供后续路线生成与步数预测直接使用。
  */
+
 StrictCheckPassGenerator::Receiver::Receiver( const AbstractPlayerObject * p,
                                               const Vector2D & first_ball_pos )
     : player_( p ),
@@ -116,8 +143,11 @@ StrictCheckPassGenerator::Receiver::Receiver( const AbstractPlayerObject * p,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 对手(Opponent)构造函数：缓存一名对手球员的位置/速度，并估计其“虚拟冲刺补偿
+ * 距离”(bonus_distance_)。该距离用于后续预测“对手最快几步能到球”时，
+ * 把对手的接控范围适当外扩，使拦截判断更保守、更安全。
  */
+
 StrictCheckPassGenerator::Opponent::Opponent( const AbstractPlayerObject * p )
     : player_( p ),
       pos_( p->seenPosCount() <= p->posCount() ? p->seenPos() : p->pos() ),
@@ -130,8 +160,10 @@ StrictCheckPassGenerator::Opponent::Opponent( const AbstractPlayerObject * p )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：初始化单例内部状态，预分配接收候选(11)/对手(16)/路线(1024)容量，
+ * 并调用 clear() 复位。
  */
+
 StrictCheckPassGenerator::StrictCheckPassGenerator()
     : M_update_time( -1, 0 ),
       M_total_count( 0 ),
@@ -148,8 +180,10 @@ StrictCheckPassGenerator::StrictCheckPassGenerator()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 单例访问接口：返回进程内唯一的 StrictCheckPassGenerator 实例。
+ * 生成候选时由 ActGen_StrictCheckPass 等调用，基于本地 wm 计算路线。
  */
+
 StrictCheckPassGenerator &
 StrictCheckPassGenerator::instance()
 {
@@ -159,8 +193,10 @@ StrictCheckPassGenerator::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 复位所有内部状态：计数归零、出球者置空、各类路线计数清零，并清空接收候选、
+ * 对手与路线表，为下一周期重新生成做准备。
  */
+
 void
 StrictCheckPassGenerator::clear()
 {
@@ -177,8 +213,17 @@ StrictCheckPassGenerator::clear()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 主入口：为当前周期生成严格检查传球路线表(courses)。
+ * 参数：wm - 本地世界模型，本函数所有感知数据(谁可踢球、拦截表、比赛模式、
+ *            越位线等)均来自它，严禁使用全知全局单例。
+ * 关键步骤：
+ *   1) 本周期已生成则直接返回(避免重复计算)。
+ *   2) 跳过停表周期与罚球点球模式。
+ *   3) updatePasser 确定出球者；无出球者或落点无效则返回。
+ *   4) updateReceivers 收集接球候选（为空则返回）；updateOpponents 收集对手。
+ *   5) createCourses 生成直传/前导/直塞三类路线，最后按到对方球门距离排序。
  */
+
 void
 StrictCheckPassGenerator::generate( const WorldModel & wm )
 {
@@ -251,8 +296,15 @@ StrictCheckPassGenerator::generate( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 确定当前/最近的出球者(passer)与出球起点(first_point)。
+ * 参数：wm - 本地世界模型，数据来自抢断表 interceptTable 与自身可踢状态。
+ * 关键逻辑：
+ *   1) 若自己可踢且未冻结，出球者为自己，起点为球当前位置。
+ *   2) 否则比较 self/teammate/opponent 到达球的周期：若对手明显更早控球则放弃。
+ *   3) 在 self 与 teammate 中选取先到者；只有其到达周期 <= 2 才设为出球者。
+ *   4) 若出球者非自己且离自己过远(>30)，放弃（避免为无关球员算路线）。
  */
+
 void
 StrictCheckPassGenerator::updatePasser( const WorldModel & wm )
 {
@@ -334,8 +386,10 @@ StrictCheckPassGenerator::updatePasser( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 比较器：按接球者相对出球点的角度(angle_from_ball_)升序排序。
+ * 曾用于按角度组织接球候选（当前代码已改用距离排序，此处保留备用）。
  */
+
 struct ReceiverAngleCompare {
 
     bool operator()( const StrictCheckPassGenerator::Receiver & lhs,
@@ -347,8 +401,10 @@ struct ReceiverAngleCompare {
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 比较器：按接球者到指定点(通常为对方球门)的距离平方升序排序。
+ * 用于 updateReceivers 中将接球候选按“离对方球门更近”优先排列。
  */
+
 namespace {
 struct ReceiverDistCompare {
 
@@ -368,13 +424,20 @@ struct ReceiverDistCompare {
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 收集潜在接球者候选(receiver_candidates)。
+ * 参数：wm - 本地世界模型，遍历我方球员(ourPlayers)获取感知信息。
+ * 关键逻辑：
+ *   - 若出球者是自己：过滤掉号码未知/位置精度差(posCount>10)/正在抢断/
+ *     处于越位线之后/靠近己方球门的门将；并丢弃距出球点超过 40 的队友。
+ *   - 若出球者是队友：只保留“自己”作为接球候选。
+ *   最后按到对方球门距离排序，便于优先尝试更靠前的接应点。
  */
+
 void
 StrictCheckPassGenerator::updateReceivers( const WorldModel & wm )
 {
     const ServerParam & SP = ServerParam::i();
-    const double max_dist2 = std::pow( 40.0, 2 ); // Magic Number
+    const double max_dist2 = std::pow( 40.0, 2 ); // 魔法数字（经验常数）
 
     const bool is_self_passer = ( M_passer->unum() == wm.self().unum() );
 
@@ -411,7 +474,7 @@ StrictCheckPassGenerator::updateReceivers( const WorldModel & wm )
         }
         else
         {
-            // ignore other players
+            // 忽略其他球员
             if ( (*p)->unum() != wm.self().unum() )
             {
                 continue;
@@ -453,8 +516,10 @@ StrictCheckPassGenerator::updateReceivers( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 收集对手信息：遍历本地 wm 的所有对方球员(theirPlayers)，为每个构造 Opponent
+ * 对象（缓存位置/速度/虚拟冲刺补偿距离），存入 M_opponents，供后续拦截预测使用。
  */
+
 void
 StrictCheckPassGenerator::updateOpponents( const WorldModel & wm )
 {
@@ -479,8 +544,11 @@ StrictCheckPassGenerator::updateOpponents( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 生成全部传球路线：依次以 'D'(直传)、'L'(前导传球)、'T'(直塞球) 三种类型，
+ * 遍历每个接球候选调用对应的 create*Pass，把通过严格检查的候选收集到 M_courses。
+ * 参数：wm - 本地世界模型。
  */
+
 void
 StrictCheckPassGenerator::createCourses( const WorldModel & wm )
 {
@@ -513,15 +581,23 @@ StrictCheckPassGenerator::createCourses( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 生成“直传(Direct Pass)”候选：把球传到接球者当前的惯性终点(receive_point)。
+ * 参数：wm - 本地世界模型；receiver - 接球候选。
+ * 关键步骤：
+ *   1) 过滤落点出界、或位于己方球门附近且处于出球点后方的危险区。
+ *   2) 计算传球距离，须在 [MIN_DIRECT_PASS_DIST, MAX_DIRECT_PASS_DIST] 内。
+ *   3) 门球模式下禁止传到己方禁区内。
+ *   4) 确定球速范围与到达步数区间(start_step..max_step)，交给 createPassCommon
+ *      做对手拦截验证并生成候选。
  */
+
 void
 StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
                                             const Receiver & receiver )
 {
     static const int MIN_RECEIVE_STEP = 3;
 #ifdef CREATE_SEVERAL_CANDIDATES_ON_SAME_POINT
-    static const int MAX_RECEIVE_STEP = 15; // Magic Number
+    static const int MAX_RECEIVE_STEP = 15; // 魔法数字（经验常数）
 #endif
 
     static const double MIN_DIRECT_PASS_DIST
@@ -536,7 +612,7 @@ StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
     const ServerParam & SP = ServerParam::i();
 
     //
-    // check receivable area
+    // 检查可接球区域
     //
     if ( receiver.pos_.x > SP.pitchHalfLength() - 1.5
          || receiver.pos_.x < - SP.pitchHalfLength() + 5.0
@@ -552,7 +628,7 @@ StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
     }
 
     //
-    // avoid dangerous area
+    // 避开危险区域
     //
     if ( receiver.pos_.x < M_first_point.x + 1.0
          && receiver.pos_.dist2( SP.ourTeamGoalPos() ) < std::pow( 18.0, 2 ) )
@@ -605,7 +681,7 @@ StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
     }
 
     //
-    // decide ball speed range
+    // 确定球速范围
     //
 
     const double max_receive_ball_speed
@@ -651,8 +727,17 @@ StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 生成“前导传球(Leading Pass)”候选：把球传到接球者前方空当，使其跑动中接球。
+ * 参数：wm - 本地世界模型；receiver - 接球候选。
+ * 关键步骤：
+ *   1) 以 角度网格(ANGLE_DIVS=24) × 距离网格(DIST_DIVS=4) 在接球者惯性终点周围
+ *      枚举落点。
+ *   2) 过滤出界、距己方球门过近、门球禁区、传球距离超限、落点被其他接球者更近
+ *      占据的候选。
+ *   3) 预测接球者到达步数(含按到传球线距离的罚步)，确定球速范围后交给
+ *      createPassCommon 验证生成。
  */
+
 void
 StrictCheckPassGenerator::createLeadingPass( const WorldModel & wm,
                                              const Receiver & receiver )
@@ -702,7 +787,7 @@ StrictCheckPassGenerator::createLeadingPass( const WorldModel & wm,
 #endif
 
     //
-    // distance loop
+    // 距离循环
     //
     for ( int d = 1; d <= DIST_DIVS; ++d )
     {
@@ -714,7 +799,7 @@ StrictCheckPassGenerator::createLeadingPass( const WorldModel & wm,
         //     = static_cast< int >( std::floor( player_move_dist * 0.3 ) );
 
         //
-        // angle loop
+        // 角度循环
         //
         for ( int a = 0; a < ANGLE_DIVS; a += a_step )
         {
@@ -869,8 +954,17 @@ StrictCheckPassGenerator::createLeadingPass( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 生成“直塞球/穿透传球(Through Pass)”候选：把球送到防守线身后的空当。
+ * 参数：wm - 本地世界模型；receiver - 接球候选。
+ * 关键步骤：
+ *   1) 在接球者速度方向附近(±40°)按 角度×距离 枚举落点，限制最小接球 x
+ *      (避免越位/太靠后)。
+ *   2) 若收到该接球者的语音传球请求(pass request)或落点方向与其速度吻合，
+ *      则不额外罚步；否则接球步数 +1（甚至再 +1）。
+ *   3) 过滤越位线之后、出界、距离超限、被其他接球者更近的候选，交给
+ *      createPassCommon 验证生成。
  */
+
 void
 StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
                                              const Receiver & receiver )
@@ -917,7 +1011,7 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
     }
 
     //
-    // initialize ball speed range
+    // 初始化球速范围
     //
 
     const double max_ball_speed = ( wm.gameMode().type() == GameMode::PlayOn
@@ -935,12 +1029,12 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
     const double min_receive_ball_speed = 0.001;
 
     //
-    // check communication
+    // 检查通讯（队友传球请求）
     //
 
     bool pass_requested = false;
     AngleDeg requested_move_angle = 0.0;
-    if ( wm.audioMemory().passRequestTime().cycle() > wm.time().cycle() - 10 ) // Magic Number
+    if ( wm.audioMemory().passRequestTime().cycle() > wm.time().cycle() - 10 ) // 魔法数字（经验常数）
     {
         for ( std::vector< AudioMemory::PassRequest >::const_iterator it = wm.audioMemory().passRequest().begin();
               it != wm.audioMemory().passRequest().end();
@@ -969,7 +1063,7 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
 #endif
 
     //
-    // angle loop
+    // 角度循环
     //
     for ( int a = 0; a <= ANGLE_DIVS; ++a )
     {
@@ -977,7 +1071,7 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
         const Vector2D unit_rvec = Vector2D::from_polar( 1.0, angle );
 
         //
-        // distance loop
+        // 距离循环
         //
         for ( double move_dist = MIN_MOVE_DIST;
               move_dist < MAX_MOVE_DIST;
@@ -1143,8 +1237,15 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 传球候选的核心验证与生成：对给定落点，遍历到达步数区间 [min_step, max_step]，
+ * 用几何级数反推所需首球速，检查首/末球速是否落在允许范围；再预测踢球次数与
+ * 对手最快到达步数，判断该传球是否会被拦截。通过则构造 Pass 动作加入 M_courses，
+ * 并按类型(D/L/T)累计计数。
+ * 参数：wm - 本地世界模型；receiver - 接球者；receive_point - 落点；
+ *       min/max_step - 到达步数区间；各 ball_speed - 首/末球速允许范围；
+ *       ball_move_dist/angle - 传球距离/方向；description - 候选标签。
  */
+
 void
 StrictCheckPassGenerator::createPassCommon( const WorldModel & wm,
                                             const Receiver & receiver,
@@ -1276,7 +1377,7 @@ StrictCheckPassGenerator::createPassCommon( const WorldModel & wm,
                  && step >= 15
                  && ( ! opponent
                       || ! opponent->goalie() )
-                 && o_step >= step ) // Magic Number
+                 && o_step >= step ) // 魔法数字（经验常数）
             {
                 AngleDeg receive_move_angle = ( receive_point - receiver.pos_ ).th();
                 if ( ( receiver.player_->body() - receive_move_angle ).abs() < 15.0 )
@@ -1300,8 +1401,8 @@ StrictCheckPassGenerator::createPassCommon( const WorldModel & wm,
 
         if ( failed )
         {
-            // opponent can reach the ball faster than the receiver.
-            // then, break the loop, because ball speed is decreasing in the loop.
+            // 对手比接球者更快到达球。
+            // 则跳出循环，因为循环中球速在递减。
 #ifdef DEBUG_PRINT_FAILED_PASS
             dlog.addText( Logger::PASS,
                           "%d: xxx type=%c unum=%d (%.1f %.1f) step=%d >= opp[%d]Step=%d,"
@@ -1430,8 +1531,10 @@ StrictCheckPassGenerator::createPassCommon( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 返回离给定点 pos 最近的接球候选球员号码。用于在枚举落点时确认该点确实最靠近
+ * 目标接球者本人（避免误判为别的队友更近而作废候选）。
  */
+
 int
 StrictCheckPassGenerator::getNearestReceiverUnum( const Vector2D & pos )
 {
@@ -1455,8 +1558,12 @@ StrictCheckPassGenerator::getNearestReceiverUnum( const Vector2D & pos )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 预测接球者到达落点 pos 所需的步数(转身周期 + 冲刺周期 + 观察延迟罚步)。
+ * 参数：receiver - 接球候选；pos - 落点；use_penalty - 是否计入虚拟冲刺罚距离。
+ * 关键点：前导传球(L)类型会按方向追加转身并乘以 1.05 的距离系数，更保守。
+ * 返回：总步数（含 1 步观察延迟罚步）。
  */
+
 int
 StrictCheckPassGenerator::predictReceiverReachStep( const Receiver & receiver,
                                                     const Vector2D & pos,
@@ -1527,7 +1634,7 @@ StrictCheckPassGenerator::predictReceiverReachStep( const Receiver & receiver,
 #endif
     return ( n_turn == 0
              ? n_turn + n_dash
-             : n_turn + n_dash + 1 ); // 1 step penalty for observation delay.
+             : n_turn + n_dash + 1 ); // 1 步观察延迟罚步。
     // if ( ! use_penalty )
     // {
     //     return n_turn + n_dash;
@@ -1537,8 +1644,11 @@ StrictCheckPassGenerator::predictReceiverReachStep( const Receiver & receiver,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 对所有对手求“最快能到球”的步数：逐个调用单数版 predictOpponentReachStep，
+ * 取到达周期最小者（同周期时取虚拟冲刺补偿距离更大者），并通过 opponent 输出
+ * 参数返回对应的最快对手。供 createPassCommon 判断整条传球路线是否被拦截。
  */
+
 int
 StrictCheckPassGenerator::predictOpponentsReachStep( const WorldModel & wm,
                                                      const Vector2D & first_ball_pos,
@@ -1592,8 +1702,14 @@ StrictCheckPassGenerator::predictOpponentsReachStep( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 预测单个对手在 max_cycle 周期内能否抢在接球者之前到达球的落点。
+ * 参数：wm - 本地世界模型；opponent - 对手封装；first_ball_pos/vel - 球初位置/速度；
+ *       ball_move_angle - 传球方向；receive_point - 落点；max_cycle - 最大模拟周期；
+ * 关键逻辑：按周期模拟球惯性位置，计算对手冲刺距离(减去虚拟补偿与可控区缓冲)，
+ *       结合转身/冲刺周期与观察延迟罚步，判断是否抢先到球。返回最早到达周期，
+ *       不可达则返回 1000。直塞球(T)类型对身后空当放宽拦截判定。
  */
+
 int
 StrictCheckPassGenerator::predictOpponentReachStep( const WorldModel & wm,
                                                     const Opponent & opponent,
@@ -1736,7 +1852,7 @@ StrictCheckPassGenerator::predictOpponentReachStep( const WorldModel & wm,
         }
 
         //
-        // dash
+        // 冲刺
         //
 
         int n_dash = ptype->cyclesToReachDistance( dash_dist );
@@ -1753,7 +1869,7 @@ StrictCheckPassGenerator::predictOpponentReachStep( const WorldModel & wm,
         }
 
         //
-        // turn
+        // 转身
         //
         int n_turn = ( opponent.player_->bodyCount() > 1
                        ? 0
@@ -1767,12 +1883,12 @@ StrictCheckPassGenerator::predictOpponentReachStep( const WorldModel & wm,
 
         int n_step = ( n_turn == 0
                        ? n_turn + n_dash
-                       : n_turn + n_dash + 1 ); // 1 step penalty for observation delay
+                       : n_turn + n_dash + 1 ); // 1 步观察延迟罚步
 
         int bonus_step = 0;
         if ( opponent.player_->isTackling() )
         {
-            bonus_step = -5; // Magic Number
+            bonus_step = -5; // 魔法数字（经验常数）
         }
 
         // if ( receive_point.x < 0.0 )

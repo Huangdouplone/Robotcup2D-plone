@@ -436,8 +436,13 @@ TackleGenerator::calculate( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 评估一次解围/抢断结果的分值。
+ * 参数：wm - 本地世界模型；result - 解围结果(球速/方向/落点)。
+ * 返回：该候选的分数（越高越优）。
+ * 关键逻辑：计算球最终落点——若滚向对方球门则给极高得分(接近射门)；
+ *       若滚向己方球门则惩罚；否则按对手最早到达步数等做常规评估。
  */
+
 double
 TackleGenerator::evaluate( const WorldModel & wm,
                            const TackleResult & result )
@@ -461,7 +466,7 @@ TackleGenerator::evaluate( const WorldModel & wm,
 #endif
 
     //
-    // moving to their goal
+    // 朝对方球门移动
     //
     if ( ball_end_point.x > SP.pitchHalfLength()
          && wm.ball().pos().dist2( SP.theirTeamGoalPos() ) < std::pow( 20.0, 2 ) )
@@ -489,7 +494,7 @@ TackleGenerator::evaluate( const WorldModel & wm,
     }
 
     //
-    // moving to our goal
+    // 朝己方球门移动
     //
     if ( ball_end_point.x < -SP.pitchHalfLength() )
     {
@@ -517,7 +522,7 @@ TackleGenerator::evaluate( const WorldModel & wm,
     }
 
     //
-    // normal evaluation
+    // 常规评估
     //
 
     int opponent_reach_step = predictOpponentsReachStep( wm,
@@ -639,8 +644,12 @@ TackleGenerator::evaluate( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 对所有对手求“最早能到解围球路径”的步数：取到达周期最小者。
+ * 参数：wm - 本地世界模型；first_ball_pos/vel - 解围球初位置/速度；
+ *       ball_move_angle - 解围方向。
+ * 返回：最早到达周期（越小表示越危险）；球出界时按出界点估算上限。
  */
+
 int
 TackleGenerator::predictOpponentsReachStep( const WorldModel & wm,
                                             const Vector2D & first_ball_pos,
@@ -700,8 +709,13 @@ TackleGenerator::predictOpponentsReachStep( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 预测单个对手在 max_cycle 内能否抢在解围球到达前拦截。
+ * 参数：opponent - 对手；first_ball_pos/vel - 解围球初状态；ball_move_angle - 方向；
+ *       max_cycle - 最大模拟周期。
+ * 关键逻辑：按周期模拟球位置与对手惯性位置，结合转身/冲刺周期与观察延迟罚步，
+ *       返回最早到达周期，不可达返回较大值(如 50)。
  */
+
 int
 TackleGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent,
                                            const Vector2D & first_ball_pos,
@@ -779,7 +793,7 @@ TackleGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent
         }
 
         //
-        // dash
+        // 冲刺
         //
 
         int n_dash = ptype->cyclesToReachDistance( dash_dist );
@@ -797,7 +811,7 @@ TackleGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent
         }
 
         //
-        // turn
+        // 转身
         //
         int n_turn = ( opponent->bodyCount() > 1
                        ? 0

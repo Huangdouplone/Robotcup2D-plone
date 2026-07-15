@@ -58,9 +58,11 @@ public:
     // 角色名常量：值为 "DefensiveHalf"，用于 SoccerRole 注册与 Strategy 查找
     static const std::string NAME;
 
+    // 默认构造函数
     RoleDefensiveHalf()
       { }
 
+    // 析构函数
     ~RoleDefensiveHalf()
       { }
 

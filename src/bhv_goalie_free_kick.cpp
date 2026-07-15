@@ -62,7 +62,7 @@
 
 /*-------------------------------------------------------------------*/
 /*!
-  execute action
+  \brief 门将主罚任意球主入口：按“等待→首次移动→二次移动→开球”状态机执行。
 */
 bool
 Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
@@ -101,7 +101,7 @@ Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
         return true;
     }
 
-    // first move
+    // 首次移动
     if ( ! s_first_move )
     {
         rcsc::Vector2D move_target( rcsc::ServerParam::i().ourPenaltyAreaLineX() - 1.5,
@@ -115,8 +115,8 @@ Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
         return true;
     }
 
-    // after first move
-    // check stamina recovery or wait teammate
+    // 首次移动之后
+    // 等待体力恢复或等待队友接应
     rcsc::Rect2D our_pen( rcsc::Vector2D( -52.5, -40.0 ),
                           rcsc::Vector2D( -36.0, 40.0 ) );
     if ( time_diff < 50
@@ -132,7 +132,7 @@ Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
         return true;
     }
 
-    // second move
+    // 二次移动
     if ( ! s_second_move )
     {
         rcsc::Vector2D kick_point = getKickPoint( agent );
@@ -145,8 +145,8 @@ Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
 
     s_second_wait_count++;
 
-    // after second move
-    // wait see info
+    // 二次移动之后
+    // 等待观察信息（see 与 time 同步）
     if ( s_second_wait_count < 5
          || agent->world().seeTime() != agent->world().time() )
     {
@@ -158,7 +158,7 @@ Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
     s_second_move = false;
     s_second_wait_count = 0;
 
-    // register kick intention
+    // 登记开球意图
     doKick( agent );
 
     return true;
@@ -166,7 +166,7 @@ Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 在若干候选踢球点中，选择“对手密集度（距离倒数之和）最低”的点作为门将开球点。
 */
 rcsc::Vector2D
 Bhv_GoalieFreeKick::getKickPoint( const rcsc::PlayerAgent * agent )
@@ -191,7 +191,8 @@ Bhv_GoalieFreeKick::getKickPoint( const rcsc::PlayerAgent * agent )
               it != candidates.end();
               ++it )
         {
-            it->second += 1.0 / (*o)->pos().dist2( it->first );
+            const double d2 = (*o)->pos().dist2( it->first );
+            it->second += 1.0 / std::max( d2, 0.0001 );
         }
     }
 
@@ -213,7 +214,7 @@ Bhv_GoalieFreeKick::getKickPoint( const rcsc::PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 决定门将开球方式：优先“战术感知短传”给就近后卫，否则标准传球或解围。
 */
 void
 Bhv_GoalieFreeKick::doKick( rcsc::PlayerAgent * agent )
@@ -221,10 +222,9 @@ Bhv_GoalieFreeKick::doKick( rcsc::PlayerAgent * agent )
     const rcsc::WorldModel & wm = agent->world();
     const rcsc::Vector2D ball_pos = wm.ball().pos();
 
-    // ─── P0: TacticalContext-aware short pass option ───
-    //    Before trying the standard Body_Pass, look for a safe short
-    //    pass to a nearby defender (CB/SB). This reduces turnovers from
-    //    blind clearances and builds possession from the back.
+    // ─── P0：基于战术感知的短传选项 ───
+    //    在尝试标准 Body_Pass 之前，先寻找一个安全的短传给就近后卫（CB/SB）。
+    //    这能减少盲目大脚导致的失误，从后场开始组织控球。
 
     const double short_pass_max_dist = 30.0;
     int best_defender = 0;
@@ -240,7 +240,7 @@ Bhv_GoalieFreeKick::doKick( rcsc::PlayerAgent * agent )
         double dist = mate.pos().dist( ball_pos );
         if ( dist > short_pass_max_dist ) continue;
 
-        // Check if teammate is under opponent pressure
+        // 检查队友是否被对手逼抢
         bool under_pressure = false;
         for ( auto & opp : wm.opponents() )
         {
@@ -252,7 +252,7 @@ Bhv_GoalieFreeKick::doKick( rcsc::PlayerAgent * agent )
         }
         if ( under_pressure ) continue;
 
-        // Check passing lane
+        // 检查传球线路是否被对手封堵
         bool lane_blocked = false;
         rcsc::Vector2D gk_to_mate = mate.pos() - ball_pos;
         double mt_dist = gk_to_mate.r();
@@ -276,7 +276,7 @@ Bhv_GoalieFreeKick::doKick( rcsc::PlayerAgent * agent )
         if ( lane_blocked ) continue;
 
         double score = ( short_pass_max_dist - dist ) / short_pass_max_dist;
-        if ( unum <= 3 ) score *= 1.2; // CB bonus
+        if ( unum <= 3 ) score *= 1.2; // 中后卫（CB）加权加成
 
         if ( score > best_defender_score )
         {
@@ -286,7 +286,7 @@ Bhv_GoalieFreeKick::doKick( rcsc::PlayerAgent * agent )
         }
     }
 
-    // Execute short pass if found a good target
+    // 找到合适目标则执行短传
     if ( best_defender > 0 && best_defender_score > 0.3 )
     {
         agent->debugClient().addMessage( "GK_Short#%d", best_defender );
@@ -298,7 +298,7 @@ Bhv_GoalieFreeKick::doKick( rcsc::PlayerAgent * agent )
         return;
     }
 
-    // ─── Standard distribution: Body_Pass or ClearBall ───
+    // ─── 标准出球方式：Body_Pass 或 ClearBall ───
     rcsc::Vector2D target_point;
     double pass_speed = 0.0;
 
@@ -328,7 +328,7 @@ Bhv_GoalieFreeKick::doKick( rcsc::PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 等待时机：转身面向球门线方向（必要时面向球）并扫描场地。
 */
 void
 Bhv_GoalieFreeKick::doWait( rcsc::PlayerAgent * agent )

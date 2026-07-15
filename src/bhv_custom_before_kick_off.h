@@ -45,17 +45,17 @@
 
 /*!
   \class Bhv_CustomBeforeKickOff
-  \brief custom action for before_kick_off
+  \brief 开球前（before_kick_off）的自定义站位移动行为
  */
 class Bhv_CustomBeforeKickOff
     : public rcsc::SoccerBehavior {
 private:
-    //! target position for move command
+    //! 移动命令的目标位置
     rcsc::Vector2D M_move_point;
 public:
     /*!
-      \brief construct with target position
-      \param point target position for move command
+      \brief 以目标位置构造
+      \param point 移动命令的目标位置
      */
     explicit
     Bhv_CustomBeforeKickOff( const rcsc::Vector2D & point )
@@ -63,9 +63,9 @@ public:
       { }
 
     /*!
-      \brief execute action
-      \param agent pointer to the agent itself
-      \return true if action is performed
+      \brief 执行行为
+      \param agent 指向球员自身智能体的指针
+      \return 若已执行动作则返回 true
      */
     bool execute( rcsc::PlayerAgent * agent );
 };

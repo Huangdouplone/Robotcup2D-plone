@@ -2,7 +2,7 @@
 
 /*!
   \file body_sensor.h
-  \brief sense_body sensor Header File
+  \brief sense_body 身体传感器 头文件
 */
 
 /*
@@ -27,6 +27,21 @@
  *EndCopyright:
  */
 
+/* ====================================================================
+ * 文件：body_sensor.h
+ * 【作用】定义 BodySensor 类，作为 sense_body 消息的“解析结果容器”，
+ *        保存服务器每周期回送的球员自身状态（体力、视野、速度、各
+ *        命令计数、手臂/指向/注意力/铲球/碰撞/犯规牌等）。
+ * 【位置】rcsc/player 框架的“身体传感器”模块，是感知层（解析
+ *        sense_body）与 WorldModel（核对命令计数、更新自身状态）的桥梁。
+ * 【关键】BodySensor（大量 M_* 状态成员，均为原始解析值）；
+ *        parse()/parse1()/parse2() 两种解析实现；
+ *        parseCollision()/parseFoul() 子解析；以及成对出现的访问器。
+ * 【设计点】parse1 用极快的指针扫描（针对不同 client 版本分支），
+ *        parse2 用 std::sscanf 按版本匹配格式；提供同名的 count
+ *        访问器供 ActionEffector::checkCommandCount() 核对命令。
+ * ==================================================================== */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef RCSC_PLAYER_BODY_SENSOR_H
@@ -42,86 +57,86 @@ namespace rcsc {
 
 /*!
   \class BodySensor
-  \brief sense_body info holder
+  \brief sense_body 信息保存器
 */
 class BodySensor {
 public:
 
-    GameTime M_time; //!< updated game time
+    GameTime M_time; //!< 更新时刻
 
-    ViewQuality M_view_quality; //!< sensed view quality
-    ViewWidth M_view_width; //!< sensed view width
-    double M_stamina; //!< sensed stamina value
-    double M_effort; //!< sensed effort value
-    double M_stamina_capacity; //!< sensed stamina capacity
-    double M_speed_mag; //!< sensed speed magnitude. this is quantized by 0.01.
-    double M_speed_dir_relative; //!< speed dir. this is relative to face angle.
-    double M_neck_relative; //!< neck angle. this is relative to body angle
+    ViewQuality M_view_quality; //!< 感知到的视野质量
+    ViewWidth M_view_width; //!< 感知到的视野宽度
+    double M_stamina; //!< 感知到的体力值
+    double M_effort; //!< 感知到的 effort 值
+    double M_stamina_capacity; //!< 感知到的体力上限
+    double M_speed_mag; //!< 感知到的速度大小，以 0.01 为量化单位
+    double M_speed_dir_relative; //!< 速度方向，相对于身体朝向
+    double M_neck_relative; //!< 脖子角度，相对于身体角度
 
-    int M_kick_count; //!< sensed command count
-    int M_dash_count; //!< sensed command count
-    int M_turn_count; //!< sensed command count
-    int M_say_count; //!< sensed command count
-    int M_turn_neck_count; //!< sensed command count
-    int M_catch_count; //!< sensed command count
-    int M_move_count; //!< sensed command count
-    int M_change_view_count; //!< sensed command count
+    int M_kick_count; //!< 感知到的命令计数
+    int M_dash_count; //!< 感知到的命令计数
+    int M_turn_count; //!< 感知到的命令计数
+    int M_say_count; //!< 感知到的命令计数
+    int M_turn_neck_count; //!< 感知到的命令计数
+    int M_catch_count; //!< 感知到的命令计数
+    int M_move_count; //!< 感知到的命令计数
+    int M_change_view_count; //!< 感知到的命令计数
 
     /*!
-      the number of cycles till the arm is movable.
-      if 0, arm is movable now
+      手臂可动前还需经过的周期数。
+      若为 0，表示手臂当前可动
     */
     int M_arm_movable;
     /*!
-      the number of cycles till the arm stops pointing.
-      if 0, player is not pointing.
+      手臂停止指向前还需经过的周期数。
+      若为 0，表示球员当前未指向任何位置。
     */
     int M_arm_expires;
 
     /*!
-      the distance of the point the player is pointing to, relative to the
-      player's position, accurate to 10cm
+      球员所指向的点相对于自身位置的距离，
+      精确到 10cm
     */
     double M_pointto_dist;
 
     /*!
-      the direction of the point the player is pointing to, relative to the
-      player's face angle, accurate to 0.1 deg.
+      球员所指向的点相对于自身朝向的方向，
+      精确到 0.1 度
     */
     double M_pointto_dir;
 
-    int M_pointto_count; //!< sensed command count
+    int M_pointto_count; //!< 感知到的命令计数
 
-    SideID M_attentionto_side; //!< attended side
-    int M_attentionto_unum; //!< attended player number
-    int M_attentionto_count; //!< sensed command count
+    SideID M_attentionto_side; //!< 注意的队伍
+    int M_attentionto_unum; //!< 注意的球员号码
+    int M_attentionto_count; //!< 感知到的命令计数
 
     /*!
-      the number of cycles the current tackle will last for.
-      if 0, player is not tackling.
+      当前铲球还将持续的周期数。
+      若为 0，表示球员当前未铲球。
     */
-    int M_tackle_expires; //!< tackle expire cycles
-    int M_tackle_count; //!< sensed command count1
+    int M_tackle_expires; //!< 铲球持续周期数
+    int M_tackle_count; //!< 感知到的命令计数
 
-    bool M_none_collided; //!< true if 'none' collides
-    bool M_ball_collided; //!< ball collision info
-    bool M_player_collided; //!< player collision info
-    bool M_post_collided; //!< post collision info
+    bool M_none_collided; //!< 若收到 'none' 碰撞标记则为 true
+    bool M_ball_collided; //!< 与球的碰撞信息
+    bool M_player_collided; //!< 与球员的碰撞信息
+    bool M_post_collided; //!< 与门柱的碰撞信息
 
-    int M_charged_expires; //!< foul charged expire cycle
-    Card M_card; //!< yellow/red card
+    int M_charged_expires; //!< 犯规 charge 的剩余周期
+    Card M_card; //!< 黄牌/红牌状态
 
 public:
     /*!
-      \brief init member variables
+      \brief 初始化成员变量
     */
     BodySensor();
 
     /*!
-      \brief analyze server message
-      \param msg raw server message
-      \param version client version
-      \param current current game time
+      \brief 解析服务器消息
+      \param msg 原始服务器消息
+      \param version 客户端版本
+      \param current 当前比赛时间
     */
     void parse( const char * msg,
                 const double & version,
@@ -131,19 +146,19 @@ public:
       }
 
     /*!
-      \brief analyze server message usind very ugly style but very fast
-      \param msg server message
-      \param version client version
-      \param current current game time
+      \brief 解析服务器消息，采用不优雅但极快的风格
+      \param msg 服务器消息
+      \param version 客户端版本
+      \param current 当前比赛时间
     */
     void parse1( const char * msg,
                  const double & version,
                  const GameTime & current );
     /*!
-      \brief analyze server message using std::sscanf.
-      \param msg server message
-      \param version client version
-      \param current current game time
+      \brief 使用 std::sscanf 解析服务器消息
+      \param msg 服务器消息
+      \param version 客户端版本
+      \param current 当前比赛时间
     */
     void parse2( const char * msg,
                  const double & version,
@@ -152,19 +167,19 @@ public:
 private:
 
     /*!
-      \brief analyze collision information contained by sense_body message.
-      \param msg server message started with (collision
-      \param pointer pointer to the next character after parsing
-      \return parsing result
+      \brief 解析 sense_body 消息中包含的碰撞信息
+      \param msg 以 (collision 开头的服务器消息
+      \param pointer 解析后指向下一个字符的指针
+      \return 解析结果
      */
     bool parseCollision( const char * msg,
                          char ** next );
 
     /*!
-      \brief analyze card information
-      \param msg server message started with (card
-      \param pointer pointer to the next character after parsing
-      \return parsing result
+      \brief 解析黄/红牌信息
+      \param msg 以 (card 开头的服务器消息
+      \param pointer 解析后指向下一个字符的指针
+      \return 解析结果
      */
     bool parseFoul( const char * msg,
                     char ** next );
@@ -172,8 +187,8 @@ private:
 public:
 
     /*!
-      \brief get last updated time
-      \return const reference to the game time
+      \brief 获取最近一次更新的时刻
+      \return 比赛时刻的常量引用
     */
     const
     GameTime & time() const
@@ -182,8 +197,8 @@ public:
       }
 
     /*!
-      \brief get analyzed view quality
-      \return const reference to the view quality object
+      \brief 获取解析得到的视野质量
+      \return 视野质量对象的常量引用
     */
     const
     ViewQuality & viewQuality() const
@@ -192,8 +207,8 @@ public:
       }
 
     /*!
-      \brief get analyzed view width
-      \return const reference to the view width object
+      \brief 获取解析得到的视野宽度
+      \return 视野宽度对象的常量引用
     */
     const
     ViewWidth & viewWidth() const
@@ -202,8 +217,8 @@ public:
       }
 
     /*!
-      \brief get analyzed stamina value
-      \return stamina value
+      \brief 获取解析得到的体力值
+      \return 体力值
     */
     const
     double & stamina() const
@@ -212,8 +227,8 @@ public:
       }
 
     /*!
-      \brief get analyzed effort
-      \return effort value
+      \brief 获取解析得到的 effort 值
+      \return effort 值
     */
     const
     double & effort() const
@@ -222,8 +237,8 @@ public:
       }
 
     /*!
-      \brief get analized stamina capacity value
-      \return stamina capacity value
+      \brief 获取解析得到的体力上限值
+      \return 体力上限值
      */
     const
     double & staminaCapacity() const
@@ -232,8 +247,8 @@ public:
       }
 
     /*!
-      \brief get analyzed speed value
-      \return scalar value of velocity
+      \brief 获取解析得到的速度值
+      \return 速度的标量值
     */
     const
     double & speedMag() const
@@ -242,8 +257,8 @@ public:
       }
 
     /*!
-      \brief get analyzed velocity direction relative to player's face direction
-      \return velocity direction
+      \brief 获取相对球员身体朝向的速度方向
+      速度方向
     */
     const
     double & speedDir() const
@@ -252,8 +267,8 @@ public:
       }
 
     /*!
-      \brief get analyzed neck angle
-      \return neck angle value
+      \brief 获取解析得到的脖子角度
+      \return 脖子角度值
     */
     const
     double & neckDir() const
@@ -262,8 +277,8 @@ public:
       }
 
     /*!
-      \brief get analyzed kick count
-      \return count of performed kick command
+      \brief 获取解析得到的踢球计数
+      \return 已执行的踢球命令计数
     */
     int kickCount() const
       {
@@ -271,8 +286,8 @@ public:
       }
 
     /*!
-      \brief get analyzed dash count
-      \return count of performed kick command
+      \brief 获取解析得到的冲刺计数
+      \return 已执行的冲刺命令计数
     */
     int dashCount() const
       {
@@ -280,8 +295,8 @@ public:
       }
 
     /*!
-      \brief get analyzed turn count
-      \return count of performed turn command
+      \brief 获取解析得到的转向计数
+      \return 已执行的转向命令计数
     */
     int turnCount() const
       {
@@ -289,8 +304,8 @@ public:
       }
 
     /*!
-      \brief get analyzed say count
-      \return count of performed say command
+      \brief 获取解析得到的 say 计数
+      \return 已执行的 say 命令计数
     */
     int sayCount() const
       {
@@ -298,8 +313,8 @@ public:
       }
 
     /*!
-      \brief get analyzed turn_neck count
-      \return count of performed turn_neck command
+      \brief 获取解析得到的转脖计数
+      \return 已执行的转脖命令计数
     */
     int turnNeckCount() const
       {
@@ -307,8 +322,8 @@ public:
       }
 
     /*!
-      \brief get analyzed catch count
-      \return count of performed catch command
+      \brief 获取解析得到的接球计数
+      \return 已执行的接球命令计数
     */
     int catchCount() const
       {
@@ -316,8 +331,8 @@ public:
       }
 
     /*!
-      \brief get analyzed move count
-      \return count of performed move command
+      \brief 获取解析得到的移动计数
+      \return 已执行的移动命令计数
     */
     int moveCount() const
       {
@@ -325,8 +340,8 @@ public:
       }
 
     /*!
-      \brief get analyzed change_view count
-      \return count of performed change_view command
+      \brief 获取解析得到的切换视野计数
+      \return 已执行的切换视野命令计数
     */
     int changeViewCount() const
       {
@@ -334,8 +349,8 @@ public:
       }
 
     /*!
-      \brief get analyzed cycles till the arm is movable
-      \return cycles till the arm is movable
+      \brief 获取手臂可动前的剩余周期
+      \return 手臂可动前的剩余周期
     */
     int armMovable() const
       {
@@ -343,8 +358,8 @@ public:
       }
 
     /*!
-      \brief get analyzed cycles till the arm stops pointing
-      \return cycles till the arm is movable
+      \brief 获取手臂停止指向前的剩余周期
+      \return 手臂停止指向前的剩余周期
     */
     int armExpires() const
       {
@@ -352,8 +367,8 @@ public:
       }
 
     /*!
-      \brief get analyzed distance to the point that player is pointing
-      \return distance value
+      \brief 获取球员所指向点的距离
+      \return 距离值
     */
     const
     double & pointtoDist() const
@@ -362,8 +377,8 @@ public:
       }
 
     /*!
-      \brief get analyzed direction relative to player's face
-      \return direction value
+      \brief 获取相对球员身体朝向的方向
+      \return 方向值
     */
     const
     double & pointtoDir() const
@@ -372,8 +387,8 @@ public:
       }
 
     /*!
-      \brief get analyzed pointto count
-      \return count of performed pointto command
+      \brief 获取解析得到的指向计数
+      \return 已执行的指向命令计数
     */
     int pointtoCount() const
       {
@@ -381,8 +396,8 @@ public:
       }
 
     /*!
-      \brief get analyzed attended player's side
-      \return side Id
+      \brief 获取解析得到的注意球员所属队伍
+      \return 队伍标识
     */
     SideID attentiontoSide() const
       {
@@ -390,8 +405,8 @@ public:
       }
 
     /*!
-      \brief get analyzed attended player's uniform number
-      \return uniform number
+      \brief 获取解析得到的注意球员号码
+      \return 球员号码
     */
     int attentiontoUnum() const
       {
@@ -399,8 +414,8 @@ public:
       }
 
     /*!
-      \brief get analyzed attentionto count
-      \return count of performed attentionto command
+      \brief 获取解析得到的注意命令计数
+      \return 已执行的注意命令计数
     */
     int attentiontoCount() const
       {
@@ -408,8 +423,8 @@ public:
       }
 
     /*!
-      \brief get analyzed cycles the current tackle will last for
-      \return cycles till tackle is exired
+      \brief 获取当前铲球持续的剩余周期
+      \return 铲球持续的剩余周期
     */
     int tackleExpires() const
       {
@@ -417,8 +432,8 @@ public:
       }
 
     /*!
-      \brief get analyzed tackle count
-      \return count of performed tackle command
+      \brief 获取解析得到的铲球计数
+      \return 已执行的铲球命令计数
     */
     int tackleCount() const
       {
@@ -426,8 +441,8 @@ public:
       }
 
     /*!
-      \brief get the information wheter the agent receive does not collide.
-      \return true if this body sensor has 'none' collision information.
+      \brief 获取本周期未发生碰撞的信息
+      \return 若身体传感器含“无碰撞”信息则返回 true
      */
     bool noneCollided() const
       {
@@ -435,8 +450,8 @@ public:
       }
 
     /*!
-      \brief get the information wheter the agent collides with ball
-      \return true if the agent collides with ball.
+      \brief 获取本周期是否与球发生碰撞的信息
+      \return 若与球发生碰撞则返回 true
      */
     bool ballCollided() const
       {
@@ -444,8 +459,8 @@ public:
       }
 
     /*!
-      \brief get the information wheter the agent collides with player
-      \return true if the agent collides with player.
+      \brief 获取本周期是否与其他球员发生碰撞的信息
+      \return 若与其他球员发生碰撞则返回 true
      */
     bool playerCollided() const
       {
@@ -453,8 +468,8 @@ public:
       }
 
     /*!
-      \brief get the information wheter the agent collides with posts
-      \return true if the agent collides with posts.
+      \brief 获取本周期是否与门柱发生碰撞的信息
+      \return 若与门柱发生碰撞则返回 true
      */
     bool postCollided() const
       {
@@ -462,8 +477,8 @@ public:
       }
 
     /*!
-      \brief get expire cycle of foul charge
-      \return expire cycle of foul charge
+      \brief 获取犯规指控的剩余有效周期
+      \return 犯规指控的剩余有效周期
      */
     int chargedExpires() const
       {
@@ -471,8 +486,8 @@ public:
       }
 
     /*!
-      \brief get the yellow/red card status
-      \return card type
+      \brief 获取黄牌/红牌状态
+      \return 牌的类型
      */
     Card card() const
       {
@@ -480,9 +495,9 @@ public:
       }
 
     /*!
-      \brief put data to output stream
-      \param os reference to the output stream
-      \return reference to the output stream
+      \brief 将数据输出到输出流
+      \param os 输出流的引用
+      \return 输出流的引用
     */
     std::ostream & print( std::ostream & os ) const;
 };

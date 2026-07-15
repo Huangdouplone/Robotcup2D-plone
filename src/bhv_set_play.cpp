@@ -221,8 +221,8 @@ Bhv_SetPlay::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief 求定位球冲刺功率：依是否我方死球、体力、相对球/阵型位置计算安全力度。
+*/
 double
 Bhv_SetPlay::get_set_play_dash_power( const PlayerAgent * agent )
 {
@@ -374,6 +374,10 @@ Bhv_SetPlay::get_avoid_circle_point( const WorldModel & wm,
     }
 
     AngleDeg target_angle = ( target_point - wm.self().pos() ).th();
+    if ( target_point == wm.self().pos() )
+    {
+        target_angle = ( target_point - wm.ball().pos() ).th();
+    }
     AngleDeg ball_target_angle = ( target_point - wm.ball().pos() ).th();
     bool ball_is_left = wm.ball().angleFromSelf().isLeftOf( target_angle );
 
@@ -715,7 +719,7 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
     Vector2D adjusted_point = get_avoid_circle_point( wm, target_point );
 
     //
-    // go to the target point
+    // 走到目标点
     //
     double dist_thr = wm.ball().distFromSelf() * 0.1;
     if ( dist_thr < 0.7 ) dist_thr = 0.7;

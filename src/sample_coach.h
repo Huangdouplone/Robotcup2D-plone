@@ -22,6 +22,20 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：sample_coach.h
+ * 作用：声明教练（Coach）运行模式的入口类 SampleCoach。
+ * 所属子系统：coach 模式（全局观战的“全知”实体）。
+ * 关键类/函数：SampleCoach（继承 rcsc::CoachAgent）。
+ *   - initImpl()/actionImpl()：初始化与每周期主决策。
+ *   - handleServerParam()/handlePlayerParam()/handlePlayerType()：收到服务器参数消息后回调。
+ *   - doSubstitute* / getBestTypeForPosition* / scoreTypeForPosition：根据位置
+ *     自动选择/轮换最优球员类型（hetero type）。
+ *   - MatchLogger 结构体：增强的 JSON 比赛日志（已含中文注释）。
+ * 关键设计点：教练属于被允许的全知实体，可访问全场 GlobalWorldModel；
+ *   本队球员严禁此类全知单例（去中心化架构）。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef SAMPLE_COACH_H
@@ -61,40 +75,39 @@ public:
 protected:
 
     /*!
-      You can override this method.
-      But, CoachAgent::initImpl() must be called in this method.
-    */
+      \brief 可重写此方法进行初始化，但必须在其中调用 CoachAgent::initImpl()。
+      \param cmd_parser 命令行参数解析器。
+     */
     virtual
     bool initImpl( rcsc::CmdLineParser & cmd_parser );
 
-    //! main decision making
+    //! 主决策（每个周期调用）
     virtual
     void actionImpl();
 
     /*!
-      this method is automatically called just after receiving server_param message.
+      \brief 收到 server_param 消息后自动调用。
      */
     virtual
     void handleServerParam();
 
     /*!
-      this method is automatically called just after receiving player_param message.
+      \brief 收到 player_param 消息后自动调用。
      */
     virtual
     void handlePlayerParam();
 
     /*!
-      this method is automatically called just after receiving player_type message.
+      \brief 收到 player_type 消息后自动调用。
      */
     virtual
     void handlePlayerType();
 
 private:
 
-    void doSubstitute();
-
-    void doFirstSubstitute();
-    void doSubstituteTiredPlayers();
+    void doSubstitute();       // 换人总入口
+    void doFirstSubstitute();   // 首发换型
+    void doSubstituteTiredPlayers();  // 替换疲劳球员
 
     void substituteTo( const int unum,
                        const int type );
@@ -102,33 +115,32 @@ private:
     int getFastestType( PlayerTypePtrCont & candidates );
 
     /*!
-      \brief select the best player type for a given position
-      \param unum uniform number of the player
-      \param candidates available player types (will be modified)
-      \return selected type id, or Hetero_Unknown
-    */
+      \brief 为给定位置挑选最优的球员类型（hetero type）。
+      \param unum 球员号码。
+      \param candidates 可用球员类型集合（会被修改：移除已选类型）。
+      \return 选中的类型 id；若无法决定则返回 Hetero_Unknown。
+     */
     int getBestTypeForPosition( const int unum,
                                 PlayerTypePtrCont & candidates );
 
     /*!
-      \brief get position category from uniform number
-      \param unum uniform number
-      \return position category index (0=GK, 1=CB, 2=SB, 3=DM, 4=OH, 5=SF, 6=CF)
-    */
+      \brief 根据球员号码确定其位置类别。
+      \param unum 球员号码。
+      \return 位置类别索引（0=GK, 1=CB, 2=SB, 3=DM, 4=OH, 5=SF, 6=CF）。
+     */
     static int getPositionCategory( const int unum );
 
     /*!
-      \brief score a player type for a position category
-      \param type player type to evaluate
-      \param pos_cat position category index
-      \return fitness score (higher = better fit)
-    */
+      \brief 评估某球员类型对某一位置类别的适配度。
+      \param type 待评估的球员类型。
+      \param pos_cat 位置类别索引。
+      \return 适配度评分（越高越合适）。
+     */
     static double scoreTypeForPosition( const rcsc::PlayerType * type,
                                         const int pos_cat );
 
-    void sayPlayerTypes();
-
-    void sendTeamGraphic();
+    void sayPlayerTypes();   // 通过 say 播报己方球员类型
+    void sendTeamGraphic();  // 发送队标（TeamGraphic）
 
     // ================================================================
     // 增强 JSON 比赛日志

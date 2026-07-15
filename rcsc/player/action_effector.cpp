@@ -2,7 +2,7 @@
 
 /*!
   \file action_effector.cpp
-  \brief Effector Source File
+  \brief 动作执行器 源文件
 */
 
 /*
@@ -26,6 +26,22 @@
 
  *EndCopyright:
  */
+
+/* ====================================================================
+ * 文件：action_effector.cpp
+ * 【作用】ActionEffector 的实现文件，具体构造各类球员命令对象并
+ *        计算其“预估效果”（加速度/角度/计数等），同时与 sense_body
+ *        计数核对、生成最终发送给服务器的命令字符串。
+ * 【位置】rcsc/player 框架的“底层动作执行器”实现，由 PlayerAgent
+ *        在感知-决策-动作循环中被调用。
+ * 【关键】setKick/setDash/setTurn/setCatch/setMove/setTackle 等
+ *        命令注册函数；conserve_dash_power() 节能 dash；makeCommand()
+ *        拼装命令串；checkCommandCount() 核对命令计数；
+ *        queuedNext* 系列前瞻估算。
+ * 【设计点】所有命令参数先按 ServerParam 归一化/裁剪再创建对象；
+ *        踢球/转身/冲刺都额外记录带噪声的预估效果；makeCommand()
+ *        后所有命令对象被 delete。
+ * ==================================================================== */
 
 /////////////////////////////////////////////////////////////////////
 

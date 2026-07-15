@@ -22,6 +22,15 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：sample_trainer.h
+ * 作用：声明训练器（Trainer）运行模式的入口类 SampleTrainer。
+ * 所属子系统：trainer 模式（备用/历史代码）。
+ * 关键类/函数：SampleTrainer（继承 rcsc::TrainerAgent），提供
+ *   initImpl()、actionImpl() 及若干训练示例方法。详见对应 .cpp。
+ * 关键设计点：训练器属于被允许的全知实体，可通过 world() 获取全场信息。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef SAMPLE_TRAINER_H
@@ -29,37 +38,47 @@
 
 #include <rcsc/trainer/trainer_agent.h>
 
+/*!
+  \class SampleTrainer
+  \brief 训练器（Trainer）运行模式的入口类。
+ */
 class SampleTrainer
     : public rcsc::TrainerAgent {
 private:
 
 public:
 
+    /*!
+      \brief 构造函数。
+     */
     SampleTrainer();
 
+    /*!
+      \brief 析构函数。
+     */
     virtual
     ~SampleTrainer();
 
 protected:
 
     /*!
-      You can override this method.
-      But you must call TrainerAgent::doInit() in this method.
-    */
+      \brief 可重写此方法进行初始化，但必须在其中调用 TrainerAgent::doInit()。
+      \param cmd_parser 命令行参数解析器。
+     */
     virtual
     bool initImpl( rcsc::CmdLineParser & cmd_parser );
 
-    //! main decision
+    //! 主决策（每个训练周期调用）
     virtual
     void actionImpl();
 
 
 private:
 
-    void sampleAction();
-    void recoverForever();
-    void doSubstitute();
-    void doKeepaway();
+    void sampleAction();      // 示例：摆球与截球训练
+    void recoverForever();    // 示例：持续恢复体能
+    void doSubstitute();     // 示例：换人/更换球员类型
+    void doKeepaway();       // 示例：keepaway 训练
 
 };
 

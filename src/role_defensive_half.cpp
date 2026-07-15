@@ -82,7 +82,7 @@ const std::string RoleDefensiveHalf::NAME( "DefensiveHalf" );
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 角色自动注册：把 RoleDefensiveHalf 注册到 SoccerRole 工厂（按 NAME 查找）
  */
 namespace {
 rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleDefensiveHalf::create,
@@ -91,13 +91,14 @@ rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleDefensiveHalf::creat
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 每周期决策入口：可踢球则执行 doKick，否则执行 doMove
  */
 bool
 RoleDefensiveHalf::execute( PlayerAgent * agent )
 {
     bool kickable = agent->world().self().isKickable();
     if ( agent->world().existKickableTeammate()
+         && ! agent->world().teammatesFromBall().empty()
          && agent->world().teammatesFromBall().front()->distFromBall()
          < agent->world().ball().distFromSelf() )
     {
@@ -118,7 +119,7 @@ RoleDefensiveHalf::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 持球出球（后腰）：chain action → 护球 → 基础进攻踢 → 定向解围
  */
 void
 RoleDefensiveHalf::doKick( PlayerAgent * agent )
@@ -203,7 +204,7 @@ RoleDefensiveHalf::doKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 无球中场屏障跑位（后腰）：抢断/拦截、统一防线前移、战术角色偏移、Voronoi 与阵型覆盖
  */
 void
 RoleDefensiveHalf::doMove( PlayerAgent * agent )
@@ -427,7 +428,7 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 4) Pressing: 仅在中场区域逼抢（DM 不能深入对方半场）
+    // 4) 中场逼抢：仅在中场区域逼抢（DM 不能深入对方半场）
     if ( ball_pos.x > -15.0 && ball_pos.x < 15.0
          && wm.existKickableOpponent()
          && wm.ball().distFromSelf() < 15.0 )

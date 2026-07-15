@@ -2,7 +2,7 @@
 
 /*!
   \file neck_default_intercept_neck.h
-  \brief default neck action to use with intercept action
+  \brief 与截球动作配合使用的默认转头（视线）行为 头文件
 */
 
 /*
@@ -27,6 +27,16 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：neck_default_intercept_neck.h
+ * 作用：声明截球时的默认“转头/视线”行为类 Neck_DefaultInterceptNeck。
+ * 所属子系统：neck_*（视线/转头行为）。
+ * 关键类/函数：Neck_DefaultInterceptNeck（继承 rcsc::NeckAction），提供
+ *   多个构造函数、execute()、clone()、doTurnToReceiver()。详见对应 .cpp。
+ * 关键设计点：持有一个动作链图引用（M_chain_graph）以判断首动作是否为传球，
+ *   并可挂载默认视角/视线动作；所有信息来自本地 wm 与 ActionChainHolder::i()。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef NECK_DEFAULT_INTERCEPT_NECK_H
@@ -43,21 +53,23 @@ class ViewAction;
 class ActionChainGraph;
 
 /*!
-  \class NeckDefaultInterceptNeck
-  \brief default neck action to use with intercept action
+  \class Neck_DefaultInterceptNeck
+  \brief 与截球动作配合使用的默认转头（视线）行为类
 */
 class Neck_DefaultInterceptNeck
     : public rcsc::NeckAction {
 private:
+    // 决策层提供的动作链图（用于判断首个动作是否为传球）
     const ActionChainGraph & M_chain_graph;
 
+    // 可选的默认视角动作与默认视线动作（为空则使用回退逻辑）
     rcsc::ViewAction * M_default_view_act;
     rcsc::NeckAction * M_default_neck_act;
 
 
 public:
     /*!
-      \brief constructor
+      \brief 构造函数：显式传入动作链图与默认视角/视线动作。
      */
     explicit
     Neck_DefaultInterceptNeck( const ActionChainGraph & chain_graph,
@@ -68,6 +80,9 @@ public:
           M_default_neck_act( neck )
       { }
 
+    /*!
+      \brief 构造函数：从全局 ActionChainHolder 获取动作链图。
+     */
     explicit
     Neck_DefaultInterceptNeck( rcsc::ViewAction * view = static_cast< rcsc::ViewAction * >( 0 ),
                                rcsc::NeckAction * neck = static_cast< rcsc::NeckAction * >( 0 ) )
@@ -76,6 +91,9 @@ public:
           M_default_neck_act( neck )
       { }
 
+    /*!
+      \brief 构造函数：仅指定默认视线动作（其余取默认）。
+     */
     explicit
     Neck_DefaultInterceptNeck( rcsc::NeckAction * neck = static_cast< rcsc::NeckAction * >( 0 ) )
         : M_chain_graph( ActionChainHolder::i().graph() ),
@@ -84,29 +102,29 @@ public:
       { }
 
     /*!
-      \brief destruct sub actions if exists
+      \brief 析构函数：释放默认视角/视线动作（若存在）。
      */
     ~Neck_DefaultInterceptNeck();
 
     /*!
-      \brief default neck action to use with intercept action
-      \param agent pointer to the agent itself
-      \return true with action, false if not performed
+      \brief 默认视线动作：与截球动作配合使用。
+      \param agent 指向球员 Agent 自身的指针。
+      \return 成功执行返回 true，否则返回 false。
      */
     bool execute( rcsc::PlayerAgent * agent );
 
     /*!
-      \brief create copy of this object
-      \return copy of this object
+      \brief 创建本对象的副本。
+      \return 本对象的拷贝指针。
     */
     rcsc::NeckAction * clone() const;
 
 private:
 
     /*!
-      \brief implementation of this action
-      \param agent pointer to the agent itself
-      \return true with action, false if not performed
+      \brief 本动作的核心实现：若首动作为传球则转向接球者。
+      \param agent 指向球员 Agent 自身的指针。
+      \return 成功执行返回 true，否则返回 false。
      */
     bool doTurnToReceiver( rcsc::PlayerAgent * agent );
 };

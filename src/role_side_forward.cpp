@@ -72,7 +72,7 @@ const std::string RoleSideForward::NAME( "SideForward" );
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 角色自动注册：把 RoleSideForward 注册到 SoccerRole 工厂（按 NAME 查找）
  */
 namespace {
 rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleSideForward::create,
@@ -81,13 +81,14 @@ rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleSideForward::create,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 每周期决策入口：可踢球则执行 doKick，否则执行 doMove
  */
 bool
 RoleSideForward::execute( PlayerAgent * agent )
 {
     bool kickable = agent->world().self().isKickable();
     if ( agent->world().existKickableTeammate()
+         && ! agent->world().teammatesFromBall().empty()
          && agent->world().teammatesFromBall().front()->distFromBall()
          < agent->world().ball().distFromSelf() )
     {
@@ -108,22 +109,22 @@ RoleSideForward::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 持球出球（边锋）：统一交给 chain action 规划射门/传中/传球/盘带
  */
 void
 RoleSideForward::doKick( PlayerAgent * agent )
 {
     //
-    // 1) Chain action — unified shoot/cross/pass/dribble planning
+    // 1) Chain action —— 统一的射门/传中/传球/盘带规划
     //
-    // REMOVED: hardcoded cut-inside shot (dist<32, |y|<20, self_x>15)
-    // and cross (|ball_y|>15, ball_x>20).
-    // The chain now evaluates:
-    //   - Direct shooting (Shoot min=1)
-    //   - Crossing (Cross generator at step 0)
-    //   - Pass sequences (DirectPass at step 1+)
-    //   - Dribble sequences (SimpleDribble at step 1+)
-    // so it will choose the optimal action without role-level bypassing.
+    // 已移除：原先硬编码的内切射门（dist<32、|y|<20、self_x>15）
+    // 以及传中（|ball_y|>15、ball_x>20）。
+    // 现在统一交给 chain 评估：
+    //   - 直接射门（Shoot 最小步数=1）
+    //   - 传中（Cross 生成器在 step 0）
+    //   - 传球序列（DirectPass 在 step 1+）
+    //   - 盘带序列（SimpleDribble 在 step 1+）
+    // 这样它会选择最优动作，而不在角色层绕过 chain 评估。
     //
     if ( Bhv_ChainAction().execute( agent ) )
     {
@@ -141,7 +142,7 @@ RoleSideForward::doKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 无球边路进攻跑位（边锋）：内切、动态站位、OVERLAP/FINISH/SUPPORT/BALL_CHASER/PRESSER 偏移、反击套边
  */
 void
 RoleSideForward::doMove( PlayerAgent * agent )
@@ -156,7 +157,7 @@ RoleSideForward::doMove( PlayerAgent * agent )
         TacticalContext::roleName( tactical_role ) );
 
     //
-    // 1) Tackle attempt — SF tackle probability 0.52, body direction threshold 85
+    // 1) 抢断：边锋抢断概率 0.52，身体朝向阈值 85
     //
     if ( Bhv_BasicTackle( fm::tackleProb( fm::POS_SF ), 85.0 ).execute( agent ) )
     {
@@ -165,7 +166,7 @@ RoleSideForward::doMove( PlayerAgent * agent )
         return;
     }
 
-    // === BALL_CHASER: aggressive intercept ===
+    // === BALL_CHASER：激进拦截 ===
     if ( tactical_role == TACTICAL_BALL_CHASER
          && ! wm.existKickableTeammate()
          && self_min <= 4
@@ -181,8 +182,8 @@ RoleSideForward::doMove( PlayerAgent * agent )
     }
 
     //
-    // 2) Intercept — chase the ball if we can reach it quickly
-    //    AND it's not too far from our tactical_role position
+    // 2) 拦截 —— 能快速到达球时追球，
+    //    且不偏离本战术角色站位太远
     //
     if ( self_min <= 4 )
     {
@@ -204,13 +205,13 @@ RoleSideForward::doMove( PlayerAgent * agent )
     }
 
     //
-    // 3) Determine wing side: unum 9 = left winger, others = right winger
+    // 3) 判断边路：unum 9 = 左边锋，其余 = 右边锋
     //
     const bool is_left = ( wm.self().unum() == 9 );
     (void)is_left; // side is implicitly encoded in home_y from formation
 
     //
-    // 4) Dynamic positioning — OFFSET-BASED MODEL
+    // 4) 动态站位 —— 基于偏移量(offset)模型
     //
     const Vector2D home_pos = Strategy::i().getPosition( wm.self().unum() );
     const double home_x = home_pos.x;
@@ -250,19 +251,19 @@ RoleSideForward::doMove( PlayerAgent * agent )
         }
     }
 
-    // X: push forward with the ball, but don't drop behind home position
+    // X：随球前压，但不退到 home 位置之后
     double sf_x = std::max( home_x, ball_pos.x + 5.0 );
     sf_x = std::max( -5.0, std::min( sf_x, 42.0 ) );
 
     sf_x = std::min( sf_x, wm.offsideLineX() - 1.0 );
 
-    // Y: strongly anchored to formation (touchline), ball provides minor correction
+    // Y：强烈锚定阵型（贴近边线），球仅作轻微修正
     double sf_y = home_y * 0.85 + ball_pos.y * 0.15;
     sf_y = std::max( -30.0, std::min( sf_y, 30.0 ) );
 
     Vector2D base_target( sf_x, sf_y );
 
-    // ─── Offset from formation ───
+    // ─── 相对阵型位置的偏移(offset) ───
     Vector2D offset = base_target - home_pos;
     double max_offset_x = TacticalContext::getRoleMaxOffsetX( tactical_role );
     double max_offset_y = TacticalContext::getRoleMaxOffsetY( tactical_role );
@@ -274,7 +275,7 @@ RoleSideForward::doMove( PlayerAgent * agent )
     else                            spring_decay = 0.95;
 
     //
-    // 4.5 Tactical role: OVERLAP / FINISH / SUPPORT (offset model)
+    // 4.5 战术角色：OVERLAP / FINISH / SUPPORT（偏移模型）
     //
     if ( tactical_role == TACTICAL_OVERLAP )
     {
@@ -289,7 +290,8 @@ RoleSideForward::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        offset *= spring_decay;
+        // OVERLAP 进攻套边不衰减
+        offset *= 1.0;
         Vector2D final_target = home_pos + offset;
 
         if ( final_target.x > 51.5 ) final_target.x = 51.5;
@@ -321,7 +323,8 @@ RoleSideForward::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        offset *= spring_decay;
+        // FINISH 进攻终结不衰减
+        offset *= 1.0;
         Vector2D final_target = home_pos + offset;
 
         if ( final_target.x > 51.5 ) final_target.x = 51.5;
@@ -428,7 +431,7 @@ RoleSideForward::doMove( PlayerAgent * agent )
         agent->debugClient().addMessage( "SF_Cover" );
     }
 
-    // ─── Clamp + Voronoi + Coordination ───
+    // ─── 钳制 + Voronoi 间距优化 + 协同补位 ───
     if ( offset.x >  max_offset_x ) offset.x =  max_offset_x;
     if ( offset.x < -max_offset_x ) offset.x = -max_offset_x;
     if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
@@ -444,9 +447,11 @@ RoleSideForward::doMove( PlayerAgent * agent )
         offset = voronoi_pos - home_pos;
     }
 
-    // 但对 BALL_CHASER / PRESSER 不衰减——追球偏移必须保持
+    // 但对 BALL_CHASER / PRESSER / OVERLAP / FINISH 不衰减
     if ( tactical_role != TACTICAL_BALL_CHASER
-         && tactical_role != TACTICAL_PRESSER )
+         && tactical_role != TACTICAL_PRESSER
+         && tactical_role != TACTICAL_OVERLAP
+         && tactical_role != TACTICAL_FINISH )
     {
         offset *= spring_decay;
     }
@@ -467,14 +472,14 @@ RoleSideForward::doMove( PlayerAgent * agent )
     }
 
     //
-    // Dash power: use tactical_role role-aware dash power
+    // 冲刺功率：使用考虑战术角色的体力感知冲刺功率
     //
     const double dash_power = Strategy::get_normal_dash_power( wm, tactical_role );
     const double max_dash_power = wm.self().getSafetyDashPower( dash_power );
 
     //
-    // 5) Counter-attack overlap: when a teammate has the ball and it's
-    //    in the attacking half, check if we can sprint behind the defense
+    // 5) 反击套边：队友持球且进入进攻半场时，
+    //    判断能否从防线身后插上冲刺
     //
     if ( wm.existKickableTeammate()
          && ball_pos.x > 10.0 )
@@ -516,14 +521,14 @@ RoleSideForward::doMove( PlayerAgent * agent )
     }
 
     //
-    // 6) Normal movement: go to the dynamically computed target
+    // 6) 常规跑位：移动到动态计算出的目标点
     //
     agent->debugClient().addMessage( "SFMove" );
     dlog.addText( Logger::TEAM,
                   __FILE__": doMove() target=(%.1f, %.1f) home=(%.1f, %.1f)",
                   target.x, target.y, home_x, home_y );
 
-    // Final field boundary clamp
+    // 最终场地边界钳制
     if ( target.x < -51.5 ) target.x = -51.5;
     if ( target.x >  51.5 ) target.x =  51.5;
     if ( target.y < -33.5 ) target.y = -33.5;

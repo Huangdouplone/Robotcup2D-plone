@@ -2,7 +2,7 @@
 
 /*!
   \file body_force_shoot.h
-  \brief kick ball to goal by force
+  \brief 以最大力量将球强行踢向对方球门.
 */
 
 /*
@@ -27,6 +27,18 @@
  *EndCopyright:
  */
 
+/*
+ *本文件作用：定义 Body_ForceShoot 行为动作，以最大力量将球直接踢向对方球门（强行射门），
+ *           用于明显射门机会下、忽略精度而追求球速与穿透力的场景。
+ *所属子系统：chain_action 动作链决策系统 → Body_*（rcsc 底层动作原语层）。
+ *关键类：Body_ForceShoot——继承自 rcsc::BodyAction，重写 execute(agent) 执行强力射门。
+ *关键设计点：
+ *  - 作为动作链中"射门"动作的底层执行体，由上层行为（如 Bhv_ChainAction）在决策射门后
+ *    调用；执行完全依赖本机 WorldModel（wm，来自本地感知），严禁使用 Ball::i()/
+ *    WorldModel::i() 等全局单例。
+ *  - execute() 始终返回 true（动作必然执行）。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BODY_FORCE_SHOOT_H
@@ -36,21 +48,21 @@
 
 /*!
   \class Body_ForceShoot
-  \brief kick ball to goal by force
+  \brief 以最大力量将球直接踢向对方球门（强行射门）
 */
 class Body_ForceShoot
     : public rcsc::BodyAction {
 
 public:
     /*!
-      \brief constructor
+      \brief 构造函数
      */
     Body_ForceShoot();
 
     /*!
-      \brief do shoot
-      \param agent agent pointer to the agent itself
-      \return always true
+      \brief 执行射门动作
+      \param agent 指向智能体自身的指针
+      \return 始终返回 true
      */
     bool execute( rcsc::PlayerAgent * agent );
 };

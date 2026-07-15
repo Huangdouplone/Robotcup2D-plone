@@ -50,6 +50,8 @@
 #include <rcsc/common/server_param.h>
 #include <rcsc/common/logger.h>
 
+#include <cmath> // std::isnan, std::isinf
+
 using namespace rcsc;
 
 // #define DEBUG_PRINT
@@ -64,6 +66,31 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
 {
     const ServerParam & SP = ServerParam::i();
     const WorldModel & wm = agent->world();
+
+    // ─── 防护: 坐标非法时退回安全位 ───
+    if ( ! M_move_point.isValid()
+         || std::isnan( M_move_point.x ) || std::isnan( M_move_point.y )
+         || std::isinf( M_move_point.x ) || std::isinf( M_move_point.y ) )
+    {
+        M_move_point.assign( 0.0, 0.0 );
+    }
+    // 场地钳位
+    if ( M_move_point.absX() > SP.pitchHalfLength() + 2.0 )
+        M_move_point.x = ( M_move_point.x > 0 ? SP.pitchHalfLength() : -SP.pitchHalfLength() );
+    if ( M_move_point.absY() > SP.pitchHalfWidth() + 2.0 )
+        M_move_point.y = ( M_move_point.y > 0 ? SP.pitchHalfWidth() : -SP.pitchHalfWidth() );
+
+    // ─── 球坐标防护 ───
+    const Vector2D ball_pos = wm.ball().pos();
+    if ( ! ball_pos.isValid()
+         || std::isnan( ball_pos.x ) || std::isnan( ball_pos.y )
+         || std::isinf( ball_pos.x ) || std::isinf( ball_pos.y ) )
+    {
+        // 球坐标非法→直接走向目标位
+        agent->doMove( M_move_point.x, M_move_point.y );
+        agent->setNeckAction( new Neck_TurnToRelative( 0.0 ) );
+        return true;
+    }
 
     if ( wm.time().cycle() == 0
          && wm.time().stopped() < 5 )
@@ -175,6 +202,7 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
     }
 
     if ( kickoff_side != wm.ourSide()
+         && M_move_point.r() > 1.0e-3
          && M_move_point.r() < ServerParam::i().centerCircleR() + 0.1 )
     {
         M_move_point *= ( ServerParam::i().centerCircleR() + 0.5 ) / M_move_point.r();

@@ -65,7 +65,9 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 主入口：决定对方球门球时本球员的行为。
+  先尝试拦截/上抢来球（doChaseBall）；否则计算对方禁区前的拦截点，
+  由离该点最近的球员上前封堵，其余球员保持常规站位。
  */
 bool
 Bhv_TheirGoalKickMove::execute( PlayerAgent * agent )
@@ -149,7 +151,7 @@ Bhv_TheirGoalKickMove::execute( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // already there
+        // 已经到位，转身看球
         Body_TurnToBall().execute( agent );
     }
     agent->setNeckAction( new Neck_ScanField() );
@@ -158,7 +160,7 @@ Bhv_TheirGoalKickMove::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 常规站位：走向策略给定的阵型位置，并做向球吸引与避开对方禁区修正。
  */
 void
 Bhv_TheirGoalKickMove::doNormal( PlayerAgent * agent )
@@ -168,7 +170,7 @@ Bhv_TheirGoalKickMove::doNormal( PlayerAgent * agent )
 
     Vector2D target_point = Strategy::i().getPosition( wm.self().unum() );
 
-    // attract to ball
+    // 向球吸引（修正站位目标 y）
     if ( target_point.x > 25.0
          && ( target_point.y * wm.ball().pos().y < 0.0
               || target_point.absY() < 10.0 )
@@ -178,7 +180,7 @@ Bhv_TheirGoalKickMove::doNormal( PlayerAgent * agent )
         target_point.y += ydiff * 0.4;
     }
 
-    // check penalty area
+    // 检查是否进入对方禁区
     if ( wm.self().pos().x > ServerParam::i().theirPenaltyAreaLineX()
          && target_point.absY() < ServerParam::i().penaltyAreaHalfWidth() )
     {
@@ -197,7 +199,7 @@ Bhv_TheirGoalKickMove::doNormal( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // already there
+        // 已经到位，转身看球
         Body_TurnToBall().execute( agent );
     }
     agent->setNeckAction( new Neck_TurnToBallOrScan() );
@@ -205,7 +207,9 @@ Bhv_TheirGoalKickMove::doNormal( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 判断是否拦截来球并上前逼抢。
+  当球在运动中、本球员能在 10 步内到达球的惯性点且该点不在对方
+  禁区内时，执行拦截动作并返回 true；否则返回 false。
  */
 bool
 Bhv_TheirGoalKickMove::doChaseBall( PlayerAgent * agent )
@@ -248,7 +252,7 @@ Bhv_TheirGoalKickMove::doChaseBall( PlayerAgent * agent )
                   __FILE__": doChaseBall. cycle = %d  get_pos(%.2f %.2f)",
                   self_min, get_pos.x, get_pos.y );
 
-    // can chase !!
+    // 可以上抢！
     agent->debugClient().addMessage( "GKickGetBall" );
     Body_Intercept().execute( agent );
     agent->setNeckAction( new Neck_TurnToBallOrScan() );

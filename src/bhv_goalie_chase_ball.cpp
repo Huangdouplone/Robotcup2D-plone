@@ -63,7 +63,7 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-  execute action
+  \brief 门将追球主入口：先尝试抢断，再按接球点选择拦截 / 滑步追球 / 到位停止。
 */
 bool
 Bhv_GoalieChaseBall::execute( PlayerAgent * agent )
@@ -72,7 +72,7 @@ Bhv_GoalieChaseBall::execute( PlayerAgent * agent )
                   __FILE__": Bhv_GoalieChaseBall" );
 
     //////////////////////////////////////////////////////////////////
-    // tackle
+    // 抢断
     if ( Bhv_BasicTackle( 0.8, 90.0 ).execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
@@ -84,7 +84,7 @@ Bhv_GoalieChaseBall::execute( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     ////////////////////////////////////////////////////////////////////////
-    // get active interception catch point
+    // 取得当前可主动拦截的接球点
 
     Vector2D my_int_pos = wm.ball().inertiaPoint( wm.interceptTable()->selfReachCycle() );
     dlog.addText( Logger::TEAM,
@@ -148,7 +148,7 @@ Bhv_GoalieChaseBall::execute( PlayerAgent * agent )
                           " myvel-ang=%f body=%f. go to ball direct",
                           wm.ball().vel().th().degree(),
                           wm.self().body().degree() );
-            // ball vel angle is same to my body angle
+            // 球速方向与自身身体朝向一致
             // BUG FIX: 将追球目标夹取在场地内, 避免追出场地
             Vector2D catch_target = wm.ball().pos();
             if ( catch_target.x < -SP.pitchHalfLength() ) catch_target.x = -SP.pitchHalfLength();
@@ -166,10 +166,10 @@ Bhv_GoalieChaseBall::execute( PlayerAgent * agent )
     }
 
     //----------------------------------------------------------
-    // body is already face to intersection
-    // only dash to intersection
+    // 身体已朝向交点
+    // 只需朝交点冲刺
 
-    // check catch point
+    // 检查接球点是否在可触范围
     if ( intersection.absX() > SP.pitchHalfLength() + SP.catchableArea()
          || intersection.x > SP.ourPenaltyAreaLineX() - SP.catchableArea()
          || intersection.absY() > SP.penaltyAreaHalfWidth() - SP.catchableArea()
@@ -191,7 +191,7 @@ Bhv_GoalieChaseBall::execute( PlayerAgent * agent )
     }
 
     //----------------------------------------------------------
-    // check already there
+    // 检查是否已到位
     const Vector2D my_inertia_final_pos
         = inertia_final_point( wm.self().pos(),
                                wm.self().vel(),
@@ -199,7 +199,7 @@ Bhv_GoalieChaseBall::execute( PlayerAgent * agent )
     double dist_thr = 0.2 + wm.ball().distFromSelf() * 0.1;
     if ( dist_thr < 0.5 ) dist_thr = 0.5;
 
-    // if already intersection point stop dash
+    // 若已在交点附近则停止冲刺
     if ( my_inertia_final_pos.dist( intersection ) < dist_thr )
     {
         agent->debugClient().addMessage( "StopForChase" );
@@ -209,14 +209,14 @@ Bhv_GoalieChaseBall::execute( PlayerAgent * agent )
     }
 
     //----------------------------------------------------------
-    // forward or backward
+    // 前冲还是后撤
 
     dlog.addText( Logger::TEAM,
                   __FILE__": slide move. point=(%.1f, %.1f)",
                   intersection.x, intersection.y );
     if ( wm.ball().pos().x > -35.0 )
     {
-        if ( wm.ball().pos().y * intersection.y < 0.0 ) // opposite side
+        if ( wm.ball().pos().y * intersection.y < 0.0 ) // 异侧
         {
             intersection.y = 0.0;
         }
@@ -233,8 +233,8 @@ Bhv_GoalieChaseBall::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief 按目标点相对门将身体的角度，选择前冲 / 后撤 / 转身再前冲 / 转身再后撤。
+*/
 void
 Bhv_GoalieChaseBall::doGoToCatchPoint( PlayerAgent * agent,
                                        const Vector2D & target_point )
@@ -257,7 +257,7 @@ Bhv_GoalieChaseBall::doGoToCatchPoint( PlayerAgent * agent,
 
     agent->debugClient().setTarget( target_point );
 
-    // forward dash
+    // 前冲
     if ( rel_angle.abs() < angle_buf )
     {
         dash_power = std::min( wm.self().stamina() + wm.self().playerType().extraStamina(),
@@ -267,7 +267,7 @@ Bhv_GoalieChaseBall::doGoToCatchPoint( PlayerAgent * agent,
         agent->debugClient().addMessage( "GoToCatch:Forward" );
         agent->doDash( dash_power );
     }
-    // back dash
+    // 后撤
     else if ( rel_angle.abs() > 180.0 - angle_buf )
     {
         dash_power = SP.minDashPower();
@@ -295,7 +295,7 @@ Bhv_GoalieChaseBall::doGoToCatchPoint( PlayerAgent * agent,
         agent->debugClient().addMessage( "GoToCatch:Back" );
         agent->doDash( dash_power );
     }
-    // forward dash turn
+    // 前冲转身
     else if ( rel_angle.abs() < 90.0 )
     {
         dlog.addText( Logger::TEAM,
@@ -319,8 +319,8 @@ Bhv_GoalieChaseBall::doGoToCatchPoint( PlayerAgent * agent,
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief 判定当前是否进入“门将应追球”的情形（危险区 / 射门移动 / 可拦截等）。
+*/
 bool
 Bhv_GoalieChaseBall::is_ball_chase_situation( const PlayerAgent  * agent )
 {
@@ -348,13 +348,13 @@ Bhv_GoalieChaseBall::is_ball_chase_situation( const PlayerAgent  * agent )
     int opp_min = wm.interceptTable()->opponentReachCycle();
 
     ////////////////////////////////////////////////////////////////////////
-    // ball is in very dangerous area
+    // 球位于极危险区域（门前）
     const Vector2D ball_next_pos = wm.ball().pos() + wm.ball().vel();
     if ( ball_next_pos.x < -SP.pitchHalfLength() + 8.0
          && ball_next_pos.absY() < SP.goalHalfWidth() + 3.0 )
     {
-        // exist kickable teammate
-        // avoid back pass
+        // 存在可踢球队友
+        // 避免回传（避免门将贸然追球）
         if ( wm.existKickableTeammate() )
         {
             dlog.addText( Logger::TEAM,
@@ -384,7 +384,7 @@ Bhv_GoalieChaseBall::is_ball_chase_situation( const PlayerAgent  * agent )
     }
 
     ////////////////////////////////////////////////////////////////////////
-    // check shoot moving
+    // 检查是否处于射门移动
     if ( is_ball_shoot_moving( agent )
          && self_min < opp_min )
     {
@@ -394,7 +394,7 @@ Bhv_GoalieChaseBall::is_ball_chase_situation( const PlayerAgent  * agent )
     }
 
     ////////////////////////////////////////////////////////////////////////
-    // get active interception catch point
+    // 取得当前可主动拦截的接球点
 
     const Vector2D my_int_pos = wm.ball().inertiaPoint( wm.interceptTable()->selfReachCycle() );
 
@@ -409,8 +409,8 @@ Bhv_GoalieChaseBall::is_ball_chase_situation( const PlayerAgent  * agent )
     }
 
     ////////////////////////////////////////////////////////////////////////
-    // Now, I can chase the ball
-    // check the ball possessor
+    // 现在可以追球
+    // 检查球权归属
 
     if ( wm.existKickableTeammate()
          && ! wm.existKickableOpponent() )
@@ -447,8 +447,8 @@ Bhv_GoalieChaseBall::is_ball_chase_situation( const PlayerAgent  * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief 判定球是否处于“射门移动”状态（朝向球门、且在门将可扑范围内无持球者）。
+*/
 bool
 Bhv_GoalieChaseBall::is_ball_shoot_moving( const PlayerAgent * agent )
 {
@@ -467,7 +467,7 @@ Bhv_GoalieChaseBall::is_ball_shoot_moving( const PlayerAgent * agent )
     }
 #endif
 
-    // check opponent kicker
+    // 检查对手主罚者（持球者）
     if ( wm.existKickableOpponent() )
     {
         dlog.addText( Logger::TEAM,

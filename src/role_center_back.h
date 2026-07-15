@@ -60,9 +60,11 @@ public:
     // 角色名常量：值为 "CenterBack"，用于 SoccerRole 注册与 Strategy 查找
     static const std::string NAME;
 
+    // 默认构造函数
     RoleCenterBack()
       { }
 
+    // 析构函数
     ~RoleCenterBack()
       { }
 

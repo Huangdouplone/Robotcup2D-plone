@@ -22,6 +22,18 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：intention_receive.h
+ * 作用：声明“接球”意图类 IntentionReceive，集成 ReceiverIntelligence
+ *   智能定位、体力策略与行动链预规划。
+ * 所属子系统：意图系统（intention_*）。
+ * 关键类/函数：IntentionReceive（继承 rcsc::SoccerIntention），提供
+ *   computeSmartPlan()、finished()、execute() 及三种子模式 doIntercept()/
+ *   doShieldMove()/doNormalMove()。详见对应 .cpp。
+ * 关键设计点：所有信息来自本地 WorldModel（agent->world()）；
+ *   智能规划结果保存在 M_plan 中，首次 execute 时计算一次。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef TOKYOTECH_INTENAION_RECEIVE_H

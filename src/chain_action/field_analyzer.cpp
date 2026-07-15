@@ -64,8 +64,9 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 构造函数：默认初始化 FieldAnalyzer（无特殊成员）。
  */
+
 FieldAnalyzer::FieldAnalyzer()
 {
 
@@ -73,8 +74,9 @@ FieldAnalyzer::FieldAnalyzer()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 单例访问接口：返回进程内唯一的 FieldAnalyzer 实例。
  */
+
 FieldAnalyzer &
 FieldAnalyzer::instance()
 {
@@ -84,8 +86,12 @@ FieldAnalyzer::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 估计对手的“虚拟冲刺补偿距离”：按位置可信度(posCount)累加一个随时间指数衰减的
+ * 最大速度，等效于对手为抢球可多覆盖的距离。该距离用于拦截判断时外扩其控制范围，
+ * 使预测更保守。
+ * 参数：player - 本地 wm 中的对手球员。
  */
+
 double
 FieldAnalyzer::estimate_virtual_dash_distance( const rcsc::AbstractPlayerObject * player )
 {
@@ -106,8 +112,13 @@ FieldAnalyzer::estimate_virtual_dash_distance( const rcsc::AbstractPlayerObject 
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 预测球员从当前身体朝向转到目标方向所需的转身周期数。
+ * 参数：ptype - 球员类型；player_body - 当前身体朝向；player_speed - 当前速度；
+ *       target_dist - 到目标距离；target_angle - 目标方向；dist_thr - 容差距离
+ *       (决定允许的转身余量 turn_margin)；use_back_dash - 是否允许用后向冲刺缩短角度差。
+ * 返回：所需转身次数。
  */
+
 int
 FieldAnalyzer::predict_player_turn_cycle( const rcsc::PlayerType * ptype,
                                           const rcsc::AngleDeg & player_body,
@@ -157,8 +168,13 @@ FieldAnalyzer::predict_player_turn_cycle( const rcsc::PlayerType * ptype,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 预测“自身”在等待 wait_cycle 步后到达目标点所需的总周期(转身+冲刺)。
+ * 参数：wm - 本地世界模型；target_point - 目标点；dist_thr - 容差距离；
+ *       wait_cycle - 先等待的步数；save_recovery - 是否保留体力恢复阈值；
+ *       stamina - 可选输出，返回到达时的体力模型。
+ * 返回：到达周期；不可达返回 1000。
  */
+
 int
 FieldAnalyzer::predict_self_reach_cycle( const WorldModel & wm,
                                          const Vector2D & target_point,
@@ -204,7 +220,7 @@ FieldAnalyzer::predict_self_reach_cycle( const WorldModel & wm,
         AngleDeg target_angle = ( target_point - inertia_pos ).th();
 
         //
-        // turn
+        // 转身
         //
 
         int n_turn = predict_player_turn_cycle( &ptype,
@@ -226,7 +242,7 @@ FieldAnalyzer::predict_self_reach_cycle( const WorldModel & wm,
         }
 
         //
-        // dash
+        // 冲刺
         //
 
         int n_dash = ptype.cyclesToReachDistance( dash_dist );
@@ -287,8 +303,13 @@ FieldAnalyzer::predict_self_reach_cycle( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 预测任意球员(含对手/队友)到达目标点的最少周期。
+ * 参数：player - 目标球员；target_point - 目标点；dist_thr - 容差；penalty_distance -
+ *       罚距离(外扩控制范围)；body_count_thr - 身体朝向不可信阈值；default_n_turn -
+ *       朝向不可信时的默认转身数；wait_cycle - 等待步数；use_back_dash - 后向冲刺。
+ * 先用惯性终点做快速估计，落点在周期上限内再逐周期模拟，返回最早到达周期。
  */
+
 int
 FieldAnalyzer::predict_player_reach_cycle( const AbstractPlayerObject * player,
                                            const Vector2D & target_point,
@@ -386,8 +407,12 @@ FieldAnalyzer::predict_player_reach_cycle( const AbstractPlayerObject * player,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 预测完成某次踢球所需的踢球次数。依据出球速度：自身可踢且一脚可达则 1 次；
+ * 否则按首球速阈值(>2.5→3 次，>1.5→2 次)估算，用于传球耗时计算。
+ * 参数：wm - 本地世界模型；kicker - 踢球者；first_ball_speed - 出球速度；
+ *       ball_move_angle - 出球方向。
  */
+
 int
 FieldAnalyzer::predict_kick_count( const WorldModel & wm,
                                    const AbstractPlayerObject * kicker,
@@ -427,8 +452,13 @@ FieldAnalyzer::predict_kick_count( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 计算球从 ball_from 到 ball_to 的线段与场地边界线段(p1-p2)的交点，并按
+ * field_back_offset 沿来向往回偏移，避免落点压在线上出界。
+ * 参数：ball_from/ball_to - 球移动线段两端；p1/p2 - 边界线段两端；
+ *       field_back_offset - 回退距离。
+ * 返回：交点(已回退)；无交点则返回 ball_to。
  */
+
 Vector2D
 FieldAnalyzer::get_ball_field_line_cross_point( const Vector2D & ball_from,
                                                 const Vector2D & ball_to,
@@ -459,8 +489,12 @@ FieldAnalyzer::get_ball_field_line_cross_point( const Vector2D & ball_from,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 预测若干步后球可能被场地边界“挡回”的位置：从当前球位置出发，依次沿场地四角
+ * 的边求与球预测线段的交点并回退，得到界内落点。
+ * 参数：wm - 本地世界模型；predict_step - 预测步数；field_back_offset - 边界回退量。
+ * 若当前与预测位置都在界外则直接夹取到界内。
  */
+
 Vector2D
 FieldAnalyzer::get_field_bound_predict_ball_pos( const WorldModel & wm,
                                                  const int predict_step,
@@ -522,8 +556,11 @@ FieldAnalyzer::get_field_bound_predict_ball_pos( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 匿名命名空间：辅助结构 Player，描述一名球员相对某参考点的角度(angle_from_pos_)
+ * 与“遮蔽角(hide_angle_)”——即该球员能封堵多大角度范围的射门。供 can_shoot_from /
+ * opponent_can_shoot_from 判断射门角度是否被遮挡。
  */
+
 namespace {
 
 struct Player {
@@ -561,8 +598,13 @@ struct Player {
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 判断从 pos 点(己方球员)能否射门：枚举朝对方球门的角度，扣除各对手的遮蔽角后，
+ * 若最大未被封堵的角度空隙 >= 阈值则可读门。
+ * 参数：is_self - 是否为自身射门(自身扣除整段遮蔽角，对手扣一半)；pos - 射门点；
+ *       opponents - 本地 wm 中的对手集合；valid_opponent_threshold - 对手位置精度阈值。
+ * 返回：true 表示射门线路未被封堵。
  */
+
 bool
 FieldAnalyzer::can_shoot_from( const bool is_self,
                                const Vector2D & pos,
@@ -597,7 +639,7 @@ FieldAnalyzer::can_shoot_from( const bool is_self,
     const AngleDeg goal_plus_angle = ( goal_plus - pos ).th();
 
     //
-    // create opponent list
+    // 创建对手列表
     //
 
     std::vector< Player > opponent_candidates;
@@ -631,7 +673,7 @@ FieldAnalyzer::can_shoot_from( const bool is_self,
     }
 
     //
-    // TODO: improve the search algorithm (e.g. consider only angle width between opponents)
+    // TODO: 改进搜索算法（例如只考虑对手之间的角度宽度）
     //
     // std::sort( opponent_candidates.begin(), opponent_candidates.end(),
     //            Opponent::Compare() );
@@ -704,8 +746,14 @@ FieldAnalyzer::can_shoot_from( const bool is_self,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 判断对手从 pos 点能否射门(对称逻辑，用我方队友封堵)。
+ * 参数：pos - 对手射门点；teammates - 本地 wm 中的我方球员；valid_teammate_threshold -
+ *       队友位置精度阈值；shoot_dist_threshold / shoot_angle_threshold / teammate_dist_threshold -
+ *       射门距离/角度/队友距离阈值(<=0 时用默认值)；max_angle_diff_result - 可选输出
+ *       最大未被封堵角度；calculate_detail - 是否逐队友计算细节。
+ * 离己方近门柱过远则不可射门；否则枚举朝我方球门角度，扣除队友遮蔽角判断。
  */
+
 bool
 FieldAnalyzer::opponent_can_shoot_from( const Vector2D & pos,
                                         const AbstractPlayerCont & teammates,
@@ -760,7 +808,7 @@ FieldAnalyzer::opponent_can_shoot_from( const Vector2D & pos,
     }
 
     //
-    // create teammate list
+    // 创建队友列表
     //
     std::vector< Player > teammate_candidates;
     teammate_candidates.reserve( teammates.size() );
@@ -804,7 +852,7 @@ FieldAnalyzer::opponent_can_shoot_from( const Vector2D & pos,
     }
 
     //
-    // TODO: improve the search algorithm (e.g. consider only angle width between opponents)
+    // TODO: 改进搜索算法（例如只考虑对手之间的角度宽度）
     //
     // std::sort( opponent_candidates.begin(), opponent_candidates.end(),
     //            Opponent::Compare() );
@@ -906,8 +954,10 @@ FieldAnalyzer::opponent_can_shoot_from( const Vector2D & pos,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 返回球员集合中离给定点最近的(非 ghost、位置精度达标的)球员的直线距离。
+ * 参数：point - 参考点；players - 球员集合；count_thr - 位置精度阈值(-1 表示不限制)。
  */
+
 double
 FieldAnalyzer::get_dist_player_nearest_to_point( const Vector2D & point,
                                                  const PlayerCont & players,
@@ -946,8 +996,9 @@ FieldAnalyzer::get_dist_player_nearest_to_point( const Vector2D & point,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 返回己方球门“近门柱”坐标：按 point.y 的符号取上/下门柱(-pitchHalfLength, ±goalHalfWidth)。
  */
+
 Vector2D
 FieldAnalyzer::get_our_team_near_goal_post_pos( const Vector2D & point )
 {
@@ -959,8 +1010,9 @@ FieldAnalyzer::get_our_team_near_goal_post_pos( const Vector2D & point )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 返回己方球门“远门柱”坐标：取与 near 门柱相反的门柱(-pitchHalfLength, ∓goalHalfWidth)。
  */
+
 Vector2D
 FieldAnalyzer::get_our_team_far_goal_post_pos( const Vector2D & point )
 {
@@ -972,8 +1024,9 @@ FieldAnalyzer::get_our_team_far_goal_post_pos( const Vector2D & point )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 返回对方球门“近门柱”坐标：按 point.y 符号取上/下门柱(+pitchHalfLength, ±goalHalfWidth)。
  */
+
 Vector2D
 FieldAnalyzer::get_opponent_team_near_goal_post_pos( const Vector2D & point )
 {
@@ -985,8 +1038,9 @@ FieldAnalyzer::get_opponent_team_near_goal_post_pos( const Vector2D & point )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 返回对方球门“远门柱”坐标：取与 near 门柱相反的门柱(+pitchHalfLength, ∓goalHalfWidth)。
  */
+
 Vector2D
 FieldAnalyzer::get_opponent_team_far_goal_post_pos( const Vector2D & point )
 {
@@ -998,8 +1052,9 @@ FieldAnalyzer::get_opponent_team_far_goal_post_pos( const Vector2D & point )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 计算 point 到己方球门两门柱的最小距离（取近门柱一侧）。
  */
+
 double
 FieldAnalyzer::get_dist_from_our_near_goal_post( const Vector2D & point )
 {
@@ -1015,8 +1070,9 @@ FieldAnalyzer::get_dist_from_our_near_goal_post( const Vector2D & point )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 计算 point 到对方球门两门柱的最小距离（取近门柱一侧）。
  */
+
 double
 FieldAnalyzer::get_dist_from_opponent_near_goal_post( const Vector2D & point )
 {
@@ -1032,8 +1088,10 @@ FieldAnalyzer::get_dist_from_opponent_near_goal_post( const Vector2D & point )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 统计从当前持球者出发、用给定初速能成功传出（通过 pass_checker 校验）的己方队友数量。
+ * max_count >= 0 时达到上限即提前返回。
  */
+
 int
 FieldAnalyzer::get_pass_count( const PredictState & state,
                                const PassChecker & pass_checker,
@@ -1080,8 +1138,10 @@ FieldAnalyzer::get_pass_count( const PredictState & state,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 判断球是否正朝己方球门方向运动（考虑门柱缓冲 post_buffer）。
+ * 通过比较球运动方向与连接“球-两门柱”的夹角范围来判定。
  */
+
 bool
 FieldAnalyzer::is_ball_moving_to_our_goal( const Vector2D & ball_pos,
                                            const Vector2D & ball_vel,
@@ -1101,8 +1161,9 @@ FieldAnalyzer::is_ball_moving_to_our_goal( const Vector2D & ball_pos,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 根据预测状态判断当前是否应作为“最终动作”（如靠近对方球门时仍需继续寻找射门等下一步）。
  */
+
 bool
 FieldAnalyzer::to_be_final_action( const PredictState & state )
 {
@@ -1111,8 +1172,9 @@ FieldAnalyzer::to_be_final_action( const PredictState & state )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 根据当前世界模型判断当前是否应作为“最终动作”。
  */
+
 bool
 FieldAnalyzer::to_be_final_action( const WorldModel & wm )
 {
@@ -1121,19 +1183,21 @@ FieldAnalyzer::to_be_final_action( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 最终动作判定核心逻辑：球已进入对方半场深处（x>30）则不算最终动作（仍需继续组织，如射门）；
+ * 若球越过对方防守线（越位线）则判定为最终动作，不再向下搜索。
  */
+
 bool
 FieldAnalyzer::to_be_final_action( const Vector2D & ball_pos,
                                    const double their_defense_player_line_x )
 {
-    // if near opponent goal, search next action such as shoot
+    // 若已接近对方球门，仍需继续寻找下一步动作（如射门），不算最终动作
     if ( ball_pos.x > 30.0 )
     {
         return false;
     }
 
-    // if over offside line, final action
+    // 若已越过对方防守线（越位线），则判定为最终动作
     if ( ball_pos.x > their_defense_player_line_x )
     {
         return true;
@@ -1146,8 +1210,9 @@ FieldAnalyzer::to_be_final_action( const Vector2D & ball_pos,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 单参数版：以己方禁区附近一点作为基准点，查找位于对手与基准点连线方向上的己方挡拆队员。
  */
+
 const AbstractPlayerObject *
 FieldAnalyzer::get_blocker( const WorldModel & wm,
                             const Vector2D & opponent_pos )
@@ -1161,8 +1226,10 @@ FieldAnalyzer::get_blocker( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 双参数版：在 base_pos 与 opponent_pos 的攻击方向上，寻找距离对手在 [1,4] 米、夹角 < 15° 的
+ * 己方非门将球员作为挡拆者（用于遮挡对手拦截路线）。信息过旧的队员被忽略。
  */
+
 const AbstractPlayerObject *
 FieldAnalyzer::get_blocker( const WorldModel & wm,
                             const Vector2D & opponent_pos,
@@ -1205,8 +1272,10 @@ FieldAnalyzer::get_blocker( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 每周期更新场地分析数据：用静态 GameTime 去重（同一时刻只更新一次），
+ * 并在开球前/进球后/点球模式下跳过。当前 Voronoi 图更新被注释停用，仅保留计时日志。
  */
+
 void
 FieldAnalyzer::update( const WorldModel & wm )
 {
@@ -1242,8 +1311,10 @@ FieldAnalyzer::update( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 重新构建三类 Voronoi 图：全体球员、己方队友、传球分析（排除己方只含对手+己方球门与对方两角）。
+ * 用于在去中心化条件下估计传球空间与责任分区。
  */
+
 void
 FieldAnalyzer::updateVoronoiDiagram( const WorldModel & wm )
 {
@@ -1274,14 +1345,14 @@ FieldAnalyzer::updateVoronoiDiagram( const WorldModel & wm )
         }
     }
 
-    // our goal
+    // 己方球门
     M_pass_voronoi_diagram.addPoint( Vector2D( - ServerParam::i().pitchHalfLength() + 5.5, 0.0 ) );
     //     M_pass_voronoi_diagram.addPoint( Vector2D( - ServerParam::i().pitchHalfLength() + 5.5,
     //                                                - ServerParam::i().goalHalfWidth() ) );
     //     M_pass_voronoi_diagram.addPoint( Vector2D( - ServerParam::i().pitchHalfLength() + 5.5,
     //                                                + ServerParam::i().goalHalfWidth() ) );
 
-    // opponent side corners
+    // 对方半场两角
     M_pass_voronoi_diagram.addPoint( Vector2D( + ServerParam::i().pitchHalfLength() + 10.0,
                                                - ServerParam::i().pitchHalfWidth() - 10.0 ) );
     M_pass_voronoi_diagram.addPoint( Vector2D( + ServerParam::i().pitchHalfLength() + 10.0,
@@ -1296,8 +1367,9 @@ FieldAnalyzer::updateVoronoiDiagram( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 调试日志：把传球用 Voronoi 图的分段与射线绘制到调试图层（蓝色）。
  */
+
 void
 FieldAnalyzer::writeDebugLog()
 {

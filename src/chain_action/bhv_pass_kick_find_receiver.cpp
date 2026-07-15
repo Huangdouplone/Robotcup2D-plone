@@ -920,13 +920,13 @@ Bhv_PassKickFindReceiver::doTurnBodyNeckToReceiver( PlayerAgent * agent,
     const double y_step = std::max( 3.0, max_y / 5.0 );
     const double y_sign = sign( receiver_pos.y );
 
-    // on the static x line (x = max_x)
+    // 在静态 x 线上（x = max_x）
     for ( double y = 0.0; y < max_y + 0.001; y += y_step )
     {
         body_points.push_back( Vector2D( max_x, y * y_sign ) );
     }
 
-    // on the static y line (y == receiver_pos.y)
+    // 在静态 y 线上（y == receiver_pos.y）
     for ( double x_rate = 0.9; x_rate >= 0.0; x_rate -= 0.1 )
     {
         double x = std::min( max_x,

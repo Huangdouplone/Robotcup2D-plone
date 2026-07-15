@@ -46,9 +46,11 @@
 
 namespace {
 
+// 全局唯一的教练实例
 SampleCoach agent;
 
 /*-------------------------------------------------------------------*/
+// 信号处理函数：收到 SIGINT/SIGTERM/SIGHUP 时，优雅退出程序
 void
 sigExitHandle( int )
 {
@@ -61,9 +63,11 @@ sigExitHandle( int )
 
 
 /*-------------------------------------------------------------------*/
+// 程序入口：教练运行模式
 int
 main( int argc, char **argv )
 {
+    // 注册信号处理，确保收到中断/终止信号时优雅退出
     struct sigaction sig_action ;
     sig_action.sa_handler = &sigExitHandle ;
     sig_action.sa_flags = 0;
@@ -80,8 +84,10 @@ main( int argc, char **argv )
         std::exit( EXIT_FAILURE );
     }
 
+    // 创建与服务器通信的客户端
     rcsc::BasicClient client;
 
+    // 初始化教练 Agent（含命令行参数解析、连接服务器等）
     if ( ! agent.init( &client, argc, argv ) )
     {
         return EXIT_FAILURE;
@@ -99,7 +105,7 @@ main( int argc, char **argv )
     //           << std::flush;
 
     /*
-      Do NOT remove the following copyright notice!
+      请勿移除以下版权声明！
      */
     std::cout << "*****************************************************************\n"
               << " This program is based on agent2d created by Hidehisa Akiyama.\n"
@@ -108,6 +114,7 @@ main( int argc, char **argv )
               << "*****************************************************************\n"
               << std::flush;
 
+    // 启动主循环，持续接收感知、决策并发送动作
     client.run( &agent );
 
     return EXIT_SUCCESS;

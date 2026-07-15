@@ -2,7 +2,7 @@
 
 /*!
   \file action_effector.h
-  \brief player's action effecto manager Header File
+  \brief 球员动作执行管理器 头文件
 */
 
 /*
@@ -26,6 +26,23 @@
 
  *EndCopyright:
  */
+
+/* ====================================================================
+ * 文件：action_effector.h
+ * 【作用】定义 ActionEffector 类，管理与执行球员动作命令（kick/dash/
+ *        turn/catch/move/tackle 等 body 命令，以及 turn_neck/
+ *        change_view/pointto/attentionto/say 等支持命令），并保存
+ *        每条命令的“预估效果”，供 WorldModel 更新自身状态使用。
+ * 【位置】rcsc/player 框架的“底层动作执行器”，位于 PlayerAgent 与
+ *        命令对象（player_command）之间；WorldModel 在更新前后与之交互。
+ * 【关键】ActionEffector；命令对象指针 M_command_*；命令计数数组
+ *        M_command_counter；各动作的预估效果成员（M_kick_accel 等）；
+ *        set*/get* 命令注册与效果读取接口；queuedNext* 系列根据
+ *        已排队命令预估下一周期自身/球的状态。
+ * 【设计点】命令对象动态分配，生成命令字符串后释放；checkCommandCount()
+ *        将内部命令计数与 sense_body 的计数对比，丢失时重置效果；
+ *        queuedNext* 用于决策前的前瞻（next-cycle）推算。
+ * ==================================================================== */
 
 /////////////////////////////////////////////////////////////////////
 
@@ -52,133 +69,133 @@ class ServerParam;
 
 /*!
   \class ActionEffector
-  \brief manages action effect, command counter
+  \brief 管理动作效果与命令计数
 */
 class ActionEffector {
 private:
-    //! const reference to the PlayerAgent instance
+    //! 对 PlayerAgent 实例的常量引用
     const PlayerAgent & M_agent;
 
-    //! pointer of body action for dynamic allocation
+    //! 用于动态分配的 body 动作命令指针
     PlayerBodyCommand * M_command_body;
 
-    //! pointer of turn_neck for dynamic allocation
+    //! 用于动态分配的 turn_neck 命令指针
     PlayerTurnNeckCommand * M_command_turn_neck;
-    //! pointer of change_view for dynamic allocation
+    //! 用于动态分配的 change_view 命令指针
     PlayerChangeViewCommand * M_command_change_view;
-    //! pointer of say for dynamic allocation
+    //! 用于动态分配的 say 命令指针
     PlayerSayCommand * M_command_say;
-    //! pointer of pointto for dynamic allocation
+    //! 用于动态分配的 pointto 命令指针
     PlayerPointtoCommand * M_command_pointto;
-    //! pointer to attentionto for dynamic allocation
+    //! 用于动态分配的 attentionto 命令指针
     PlayerAttentiontoCommand * M_command_attentionto;
 
 
-    //! command counter
+    //! 命令计数数组
     int M_command_counter[PlayerCommand::ILLEGAL + 1];
 
-    //! last time when command is composed. used only to check action count
+    //! 命令拼装完成时刻，仅用于核对动作计数
     GameTime M_last_action_time;
 
-    //! last body command type
+    //! 上一次 body 命令类型
     PlayerCommand::Type M_last_body_command_type;
-    //! checker of turn_neck. true if turn_neck was done at last
+    //! turn_neck 检查器：上一周期执行过 turn_neck 则为 true
     bool M_done_turn_neck;
 
-    // stored last action effect variables
+    // 保存的“上一次动作效果”变量
 
-    // kick effect
-    Vector2D M_kick_accel;       //!< estimated last kick accel
-    Vector2D M_kick_accel_error; //!< estimated last kick accel error
+    // 踢球效果
+    Vector2D M_kick_accel;       //!< 估算的上一次踢球加速度
+    Vector2D M_kick_accel_error; //!< 估算的上一次踢球加速度误差
 
-    // turn effect
-    double M_turn_actual; //!< estimated last 'real' turn moment
-    double M_turn_error;  //!< estimated turn moment error
+    // 转身效果
+    double M_turn_actual; //!< 估算的上一次“真实”转身角度
+    double M_turn_error;  //!< 估算的转身角度误差
 
-    // dash effect
-    Vector2D M_dash_accel; //!< estimated last dash accel
+    // 冲刺效果
+    Vector2D M_dash_accel; //!< 估算的上一次冲刺加速度
     //Vector2D M_dash_accel_error;
-    double M_dash_power; //!< last dash power to update stamina
-    double M_dash_dir; //!< last dash direction relative to body (or reverse body)
+    double M_dash_power; //!< 上一次冲刺力量（用于更新体力）
+    double M_dash_dir; //!< 上一次冲刺方向（相对身体或反方向）
 
-    // move effect
-    Vector2D M_move_pos; //!< last move coordinates
+    // 移动效果
+    Vector2D M_move_pos; //!< 上一次 move 坐标
 
-    // catch effect
-    GameTime M_catch_time; //!< last catch time
+    // 接球效果
+    GameTime M_catch_time; //!< 上一次接球时刻
 
-    // tackle effect
-    double M_tackle_power; //!< last tackle power
-    double M_tackle_dir;   //!< last tackle dir == body dir
-    bool M_tackle_foul;    //!< last tackle foul switch
+    // 铲球效果
+    double M_tackle_power; //!< 上一次铲球力量
+    double M_tackle_dir;   //!< 上一次铲球方向（== 身体方向）
+    bool M_tackle_foul;    //!< 上一次铲球“恶意犯规”开关
 
-    // turn_neck effect
-    double M_turn_neck_moment; //!< last turn_neck moment
+    // 转颈效果
+    double M_turn_neck_moment; //!< 上一次 turn_neck 角度
 
-    // say effect
-    std::string M_say_message; //!< last said message string
+    // 喊话效果
+    std::string M_say_message; //!< 上一次 say 消息字符串
     std::vector< const SayMessage * > M_say_messages;
 
-    // pointto effect
-    Vector2D M_pointto_pos;  //!< last pointto coordinates
+    // 指向效果
+    Vector2D M_pointto_pos;  //!< 上一次 pointto 坐标
 
 
-    // not used
+    // 未使用
     ActionEffector();
-    // nocopyable
+    // 禁止拷贝
     ActionEffector( const ActionEffector & );
     ActionEffector operator=( const ActionEffector & );
 public:
     /*!
-      \brief init member variables
-      \param agent const reference to the PlayerAgent instance
+      \brief 初始化成员变量
+      \param agent 对 PlayerAgent 实例的常量引用
     */
     explicit
     ActionEffector( const PlayerAgent & agent );
 
     /*!
-      \brief destruct dynamic allocated command objects
+      \brief 析构函数：释放动态分配的命令对象
     */
     ~ActionEffector();
 
     /*!
-      \brief reset all command effect. called just before action decision
+      \brief 重置所有命令效果，在动作决策前调用
     */
     void reset();
 
     /*!
-      \brief increment command count
-      \param type target command type
+      \brief 增加命令计数
+      \param type 目标命令类型
     */
     void incCommandCount( const PlayerCommand::Type type );
 
     /*!
-      \brief compare internal command count with sensed command count
-      \param sense analyzed sense_body info
+      \brief 将内部命令计数与 sense_body 的感知计数进行比对
+      \param sense 已解析的 sense_body 信息
 
-      This method is called when sense_body received.
-      This method MUST be called before WorldModel update
+      收到 sense_body 时调用本方法；
+      且必须在 WorldModel 更新之前调用。
     */
     void checkCommandCount( const BodySensor & sense );
 
     /*!
-      \brief make command string and update last action time
-      \param to reference to the output stream
-      \return reference to the output stream
+      \brief 拼装命令字符串并更新上一次动作时刻
+      \param to 输出流的引用
+      \return 输出流的引用
 
-      After command string composition, all command objects are deleted.
+      命令字符串拼装完成后，所有命令对象都会被释放。
     */
     std::ostream & makeCommand( std::ostream & to );
 
     /*!
-      \brief delete all command objects and say messages.
+      \brief 释放所有命令对象与 say 消息。
      */
     void clearAllCommands();
 
     ///////////////////////////////////////////////////////////////
     /*!
-      \brief get const pointer to the player's body command object
-      \return const pointer to the body command object
+      \brief 获取球员 body 命令对象的常量指针
+      \return body 命令对象的常量指针
     */
     const
     PlayerBodyCommand * bodyCommand() const
@@ -187,8 +204,8 @@ public:
       }
 
     /*!
-      \brief get const pointer to the player's turn_neck command object
-      \return const pointer to the turn_neck command object
+      \brief 获取球员 turn_neck 命令对象的常量指针
+      \return turn_neck 命令对象的常量指针
     */
     const
     PlayerTurnNeckCommand * turnNeckCommand() const
@@ -197,8 +214,8 @@ public:
       }
 
     /*!
-      \brief get const pointer to the player's change_view command object
-      \return const pointer to the change_view command object
+      \brief 获取球员 change_view 命令对象的常量指针
+      \return change_view 命令对象的常量指针
     */
     const
     PlayerChangeViewCommand * changeViewCommand() const
@@ -207,8 +224,8 @@ public:
       }
 
     /*!
-      \brief get const pointer to the player's say command object
-      \return const pointer to the say command object
+      \brief 获取球员 say 命令对象的常量指针
+      \return say 命令对象的常量指针
     */
     const
     PlayerSayCommand * sayCommand() const
@@ -217,8 +234,8 @@ public:
       }
 
     /*!
-      \brief get const pointer to the player's pointto command object
-      \return const pointer to the pointto command object
+      \brief 获取球员 pointto 命令对象的常量指针
+      \return pointto 命令对象的常量指针
     */
     const
     PlayerPointtoCommand * pointtoCommand() const
@@ -227,8 +244,8 @@ public:
       }
 
     /*!
-      \brief get const pointer to the player's attentionto command object
-      \return const pointer to the attentionto command object
+      \brief 获取球员 attentionto 命令对象的常量指针
+      \return attentionto 命令对象的常量指针
     */
     const
     PlayerAttentiontoCommand * attentiontoCommand() const
@@ -237,148 +254,147 @@ public:
       }
 
     ///////////////////////////////////////////////////////////////
-    // register base command
+    // 注册基础命令
 
     /*!
-      \brief create kick command and its effect with kick parameter
-      \param power kick power for command argument
-      \param rel_dir kick direction relative to body angle for command argument
+      \brief 用踢球参数创建 kick 命令及其效果
+      \param power 作为命令参数的踢球力量
+      \param rel_dir 作为命令参数的、相对身体角度的踢球方向
 
-      power is normalized by server parameter
+      力量会按服务器参数归一化
     */
     void setKick( const double & power,
                   const AngleDeg & rel_dir );
 
     /*!
-      \brief create dash command and its effect with dash parameter
-      \param power dash power for command argument
+      \brief 用冲刺参数创建 dash 命令及其效果
+      \param power 作为命令参数的冲刺力量
 
-      power is normalized by server parameter
-      useless dash power is reduceed automatically.
+      力量会按服务器参数归一化；
+      无用的冲刺力量会被自动削减。
     */
     void setDash( const double & power );
 
     /*!
-      \brief create dash command and its effect with dash parameter
-      \param power dash power for command argument
-      \param rel_dir dash direction for command argument
+      \brief 用冲刺参数创建 dash 命令及其效果
+      \param power 作为命令参数的冲刺力量
+      \param rel_dir 作为命令参数的冲刺方向
 
-      power is normalized by server parameter
-      useless dash power is reduceed automatically.
+      力量会按服务器参数归一化；
+      无用的冲刺力量会被自动削减。
     */
     void setDash( const double & power,
                   const AngleDeg & rel_dir );
 
     /*!
-      \brief create turn command and its effect with turn parameter
-      \param moment turn moment that player wants to perform
+      \brief 用转身参数创建 turn 命令及其效果
+      \param moment 球员希望执行的转身角度
 
-      command argument, moment is calculated using current player's speed
-      and its inertia moment parameter.
-      command argument moment is normalized by server parameter.
+      命令参数中的转身角度，会依据球员当前速度与
+      惯性力矩参数计算而得，并按服务器参数归一化。
     */
     void setTurn( const AngleDeg & moment );
 
     /*!
-      \brief create catch command.
+      \brief 创建 catch（接球）命令。
 
-      command argumment, catch direction is calculated in this method.
-      catch direction is calculated using diagonal line direction
+      命令参数中的接球方向在本方法内计算，
+      由（接球区域的）对角线方向决定。
     */
     void setCatch();
 
     /*!
-      \brief create move command and its effect with move parameter
-      \param x move target point x
-      \param y move target point y
+      \brief 用移动参数创建 move 命令及其效果
+      \param x 移动目标点 x 坐标
+      \param y 移动目标点 y 坐标
     */
     void setMove( const double & x,
                   const double & y );
 
     /*!
-      \brief create tackle command and its effect with tackle parameter
-      \param power_or_dir tackle power or directin for command argument
-      \param foul intentional foul switch
+      \brief 用铲球参数创建 tackle 命令及其效果
+      \param power_or_dir 作为命令参数的铲球力量或方向
+      \param foul 是否故意犯规
 
-      power is normalized by server parameter
+      力量会按服务器参数归一化
     */
     void setTackle( const double & power_or_dir,
                     const bool foul );
 
     ///////////////////////////////////////////////////////////////
-    // register support command
+    // 注册“支持类”命令
 
     /*!
-      \brief create turn_neck command and its effect with turn_neck parameter
-      \param moment turn_neck moment that player wants to perform
+      \brief 用 turn_neck 参数创建 turn_neck 命令及其效果
+      \param moment 球员希望执行的转颈角度
 
-      command argument moment is normalized by server parameter.
+      作为命令参数的角度会按服务器参数归一化。
     */
     void setTurnNeck( const AngleDeg & moment );
 
     /*!
-      \brief create change_view command
-      \param width view width that player wants.
+      \brief 创建 change_view 命令
+      \param width 球员希望的视野宽度。
 
-      ViewQuality should not be changed by user
+      视野质量（ViewQuality）不应由用户更改
     */
     void setChangeView( const ViewWidth & width );
 
     /*
-      brief create say command
-      param msg say message string
-      param version client version
+      brief 创建 say 命令（已废弃，保留作参考）
+      param msg say 消息字符串
+      param version 客户端版本
     */
     //void setSay( const std::string & msg,
     //const double & version );
 
     /*!
-      \brief add new say message
-      \param message say message object. this must be a dynamically allocated object.
+      \brief 追加一条新的 say 消息
+      \param message say 消息对象，必须是动态分配的对象。
      */
     void addSayMessage( const SayMessage * message );
 
     /*!
-      \brief remove the registered say message if exist
-      \param header message header character
-      \return true if removed
+      \brief 若存在则移除已注册的 say 消息
+      \param header 消息头字符
+      \return 移除成功返回 true
      */
     bool removeSayMessage( const char header );
 
     /*!
-      \brief create pointto command and its effect with pointto parameter
-      \param x target point x
-      \param y target point y
+      \brief 用 pointto 参数创建 pointto 命令及其效果
+      \param x 目标点 x 坐标
+      \param y 目标点 y 坐标
     */
     void setPointto( const double & x,
                      const double & y );
 
     /*!
-      \brief create pointto command by off mode
+      \brief 以关闭（off）模式创建 pointto 命令
     */
     void setPointtoOff();
 
     /*!
-      \brief create attentionto command
-      \param side target player's side
-      \param unum target player's uniform number
+      \brief 创建 attentionto（注意力聚焦）命令
+      \param side 目标球员的队伍
+      \param unum 目标球员的号码
     */
     void setAttentionto( const SideID side,
                          const int unum );
 
     /*!
-      \brief create attentionto command by off mode
+      \brief 以关闭（off）模式创建 attentionto 命令
     */
     void setAttentiontoOff();
 
     ///////////////////////////////////////////////////////////////
 
-    // accessor method
-    // for action effect estimation
+    // 访问器方法
+    // 用于动作效果估算
 
     /*!
-      \brief get last command composition time
-      \return const reference to the game time
+      \brief 获取上一次命令拼装时刻
+      \return 对比赛时间的常量引用
     */
     const
     GameTime & lastActionTime() const
@@ -387,8 +403,8 @@ public:
       }
 
     /*!
-      \brief get last perfomed command type to update SelfObject
-      \return command type Id
+      \brief 获取上一次执行的命令类型，用于更新 SelfObject
+      \return 命令类型 Id
     */
     PlayerCommand::Type lastBodyCommandType() const
       {
@@ -396,8 +412,8 @@ public:
       }
 
     /*!
-      \brief check if turn_neck is performed to update SelfObject
-      \return true if turn_neck is performed in previous cycle
+      \brief 检查为更新 SelfObject 是否执行过 turn_neck
+      \return 若上一周期执行过 turn_neck 则返回 true
     */
     bool doneTurnNeck() const
       {
@@ -410,9 +426,9 @@ public:
 
     //////////////////////////////////////////
     /*!
-      \brief get estimated kick action effect
-      \param accel variable pointer to store the estimated ball accel
-      \param accel_err variable pointer to store the estimated ball accel error
+      \brief 获取估算的踢球动作效果
+      \param accel 用于保存估算球加速度的指针
+      \param accel_err 用于保存估算球加速度误差的指针
     */
     void getKickInfo( Vector2D * accel,
                       Vector2D * accel_err ) const
@@ -423,9 +439,9 @@ public:
 
     //////////////////////////////////////////
     /*!
-      \brief get estimated turn action effect
-      \param moment variable pointer to store the estimated actual turned moment
-      \param err variable pointer to store the estimated turned moment error
+      \brief 获取估算的转身动作效果
+      \param moment 用于保存估算“真实”转身角度的指针
+      \param err 用于保存估算转身角度误差的指针
     */
     void getTurnInfo( double * moment,
                       double * err ) const
@@ -436,9 +452,9 @@ public:
 
     //////////////////////////////////////////
     /*!
-      \brief get estimated dash action effect
-      \param accel variable pointer to store the estimated dash accel
-      \param power variable pointer to store the used dash power
+      \brief 获取估算的冲刺动作效果
+      \param accel 用于保存估算冲刺加速度的指针
+      \param power 用于保存所用冲刺力量的指针
     */
     void getDashInfo( Vector2D * accel,
                       /*Vector2D * acc_err,*/
@@ -452,8 +468,8 @@ public:
     //////////////////////////////////////////
 
     /*!
-      \brief get move action effect
-      \return moved position
+      \brief 获取移动（move）动作效果
+      \return 移动后的坐标
     */
     const
     Vector2D & getMovePos() const
@@ -464,8 +480,8 @@ public:
     //////////////////////////////////////////
 
     /*!
-      \brief get last time catch action is performed
-      \return game time object
+      \brief 获取上一次执行接球（catch）动作的时刻
+      \return 比赛时间对象
     */
     const
     GameTime & getCatchTime() const
@@ -475,9 +491,9 @@ public:
 
     //////////////////////////////////////////
     /*!
-      \brief get tackle action effect
-      \param power variable pointer to store the used tackle power
-      \param dir variable pointer to store the tackle direction
+      \brief 获取铲球（tackle）动作效果
+      \param power 用于保存所用铲球力量的指针
+      \param dir 用于保存铲球方向的指针
     */
     void getTackleInfo( double * power,
                         double * dir,
@@ -489,8 +505,8 @@ public:
       }
 
     /*!
-      \brief get the last tackle foul switch.
-      \return the value of the last tackle foul switch.
+      \brief 获取上一次铲球“恶意犯规”开关值。
+      \return 上一次铲球“恶意犯规”开关的值。
      */
     bool tackleFoul() const
       {
@@ -499,8 +515,8 @@ public:
 
     //////////////////////////////////////////
     /*!
-      \brief get turn_neck action effect
-      \return performed turn_neck moment
+      \brief 获取转颈（turn_neck）动作效果
+      \return 已执行的 turn_neck 角度
     */
     const
     double & getTurnNeckMoment() const
@@ -510,8 +526,8 @@ public:
 
     //////////////////////////////////////////
     /*!
-      \brief get say action effect
-      \return say message string
+      \brief 获取喊话（say）动作效果
+      \return say 消息字符串
     */
     const
     std::string & getSayMessage() const
@@ -520,14 +536,14 @@ public:
       }
 
     /*!
-      \brief get the total length of current reserved messages
-      \return the total length of current reserved messages
+      \brief 获取当前预留消息的总长度
+      \return 当前预留消息的总长度
      */
     int getSayMessageLength() const;
 
     /*!
-      \brief get the reserved say messages
-      \return const reference to the say message builder container
+      \brief 获取预留的 say 消息
+      \return 对 say 消息构造器容器的常量引用
      */
     const
     std::vector< const SayMessage * > & sayMessageCont() const
@@ -537,8 +553,8 @@ public:
 
     //////////////////////////////////////////
     /*!
-      \brief get pointto action effect
-      \return estimated pointed position
+      \brief 获取指向（pointto）动作效果
+      \return 估算的指向坐标
     */
     const
     Vector2D & getPointtoPos() const
@@ -547,16 +563,16 @@ public:
       }
 
     /////////////////////////////////////////
-    // get queued action info
+    // 获取“已排队动作”的前瞻信息
     /*!
-      \brief get estimated next body angle using queued action effect
-      \return estimated body angle
+      \brief 用已排队（queued）的动作效果，估算下一周期的自身身体角度
+      \return 估算的身体角度
     */
     AngleDeg queuedNextSelfBody() const;
 
     /*!
-      \brief get estimated next body angle using queued action effect
-      \return estimated body angle
+      \brief 用已排队的动作效果，估算下一周期的自身身体角度
+      \return 估算的身体角度
     */
     AngleDeg queuedNextMyBody() const
       {
@@ -564,14 +580,14 @@ public:
       }
 
     /*!
-      \brief get estimated next position using queued action effect
-      \return estimated global position
+      \brief 用已排队的动作效果，估算下一周期的位置
+      \return 估算的全局位置
     */
     Vector2D queuedNextSelfPos() const;
 
     /*!
-      \brief get estimated next position using queued action effect
-      \return estimated global position
+      \brief 用已排队的动作效果，估算下一周期的位置
+      \return 估算的全局位置
     */
     Vector2D queuedNextMyPos() const
       {
@@ -579,61 +595,60 @@ public:
       }
 
     /*!
-      \brief check if ball will be kickable in the next cycle
-      \return true if ball will be kickable
+      \brief 检查下一周期球是否可被踢到
+      \return 可踢到返回 true
      */
     bool queuedNextBallKickable() const;
 
     /*!
-      \brief get estimated next ball position using queued action effect
-      \return estimated ball position
+      \brief 用已排队的动作效果，估算下一周期的球位置
+      \return 估算的球位置
     */
     Vector2D queuedNextBallPos() const;
 
     /*!
-      \brief get estimated next ball velocity using queued action effect
-      \return estimated ball velocity
+      \brief 用已排队的动作效果，估算下一周期的球速度
+      \return 估算的球速度
     */
     Vector2D queuedNextBallVel() const;
 
     /*!
-      \brief get estimated next angle of target point relative to estimated
-      body angle using queued action effect
-      \param target target point
-      \return angle relative to estimated body angle
+      \brief 用已排队的动作效果，估算目标点相对“估算身体角度”的下一周期角度
+      \param target 目标点
+      \return 相对估算身体角度的角度
     */
     AngleDeg queuedNextAngleFromBody( const Vector2D & target ) const;
 
     /*!
-      \brief get next view width using queued action effect
-      \return queued view width
+      \brief 用已排队的动作效果，获取下一周期的视野宽度
+      \return 排队后的视野宽度
     */
     ViewWidth queuedNextViewWidth() const;
 
     /*!
-      \brief check if the target point can see only by turn_neck with the buffer
-      \param point target point
-      \param angle_buf angle buffer for the half view width
-      \return true if player can see the point only by turn_neck
+      \brief 检查目标点是否仅凭转颈（turn_neck）即可看到（考虑缓冲角）
+      \param point 目标点
+      \param angle_buf 半视野宽度的角度缓冲
+      \return 仅凭转颈即可看到该点则返回 true
      */
     bool queuedNextCanSeeWithTurnNeck( const Vector2D & point,
                                        const double & angle_buf ) const;
 
     /*!
-      \brief get cycles till next see message arrival using queued action effect
-      \return cycle value till next see message
+      \brief 用已排队的动作效果，获取距下一次 see 消息到达的周期数
+      \return 距下次 see 消息的周期值
      */
     int queuedNextSeeCycles() const;
 
 private:
 
     /*!
-      \brief create say command object using the registered say message objects
+      \brief 用已注册的 say 消息对象，创建 say 命令对象
      */
     void makeSayCommand();
 
     /*!
-      \brief erase all say message objects
+      \brief 清除所有 say 消息对象
      */
     void clearSayMessages();
 

@@ -81,7 +81,7 @@ const std::string RoleSideBack::NAME( "SideBack" );
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 角色自动注册：把 RoleSideBack 注册到 SoccerRole 工厂（按 NAME 查找）
  */
 namespace {
 rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleSideBack::create,
@@ -90,13 +90,14 @@ rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleSideBack::create,
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+  \brief 每周期决策入口：可踢球则执行 doKick，否则执行 doMove
+ */
 bool
 RoleSideBack::execute( PlayerAgent * agent )
 {
     bool kickable = agent->world().self().isKickable();
     if ( agent->world().existKickableTeammate()
+         && ! agent->world().teammatesFromBall().empty()
          && agent->world().teammatesFromBall().front()->distFromBall()
          < agent->world().ball().distFromSelf() )
     {
@@ -117,8 +118,8 @@ RoleSideBack::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+  \brief 持球出球（边后卫）：优先 chain action，近身护球，否则基础进攻踢
+ */
 void
 RoleSideBack::doKick( PlayerAgent * agent )
 {
@@ -160,8 +161,8 @@ RoleSideBack::doKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
-*/
+  \brief 无球边路防守跑位（边后卫）：抢断/拦截、统一防线、PRESSER/COVER/MARK/OVERLAP/BALL_CHASER 偏移、逼抢与支援
+ */
 void
 RoleSideBack::doMove( PlayerAgent * agent )
 {
@@ -245,7 +246,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
     }
 
     //=============================================================
-    // Step 3: 统一防线定位 — 使用 tactical_helpers 确保 CB/SB/DM 对齐
+    // 步骤 3：统一防线定位 — 使用 tactical_helpers 确保 CB/SB/DM 对齐
     //=============================================================
 
     // --- X: 与 CB 使用同一防线公式 ---
@@ -409,7 +410,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
         agent->debugClient().addMessage( "SBFinish" );
     }
 
-    // ─── Clamp offset to role limits ───
+    // ─── 将偏移钳制在本角色允许范围内 ───
     if ( offset.x >  max_offset_x ) offset.x =  max_offset_x;
     if ( offset.x < -max_offset_x ) offset.x = -max_offset_x;
     if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
@@ -425,11 +426,13 @@ RoleSideBack::doMove( PlayerAgent * agent )
         offset = voronoi_pos - home_pos;
     }
 
-    // ─── Formation spring ───
-    // 但对 BALL_CHASER / PRESSER 不衰减——追球偏移必须保持
+    // ─── 阵型弹性衰减 ───
+    // 但对 BALL_CHASER / PRESSER / OVERLAP / FINISH 不衰减——进攻跑位偏移必须保持
     int role_duration = TacticalContext::instance().getRoleDuration( unum );
     if ( tactical_role != TACTICAL_BALL_CHASER
-         && tactical_role != TACTICAL_PRESSER )
+         && tactical_role != TACTICAL_PRESSER
+         && tactical_role != TACTICAL_OVERLAP
+         && tactical_role != TACTICAL_FINISH )
     {
         double spring_decay = 1.0;
         if ( role_duration > 15 )       spring_decay = 0.75;
@@ -438,10 +441,10 @@ RoleSideBack::doMove( PlayerAgent * agent )
         offset *= spring_decay;
     }
 
-    // ─── Coordination offset ───
+    // ─── 协同补位偏移（去中心化补空）───
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, unum, tactical_role );
 
-    // ─── Final target ───
+    // ─── 最终目标点 ───
     // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
     Vector2D target;
     if ( tactical_role == TACTICAL_HOLD_POSITION
@@ -456,7 +459,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
     }
 
     //=============================================================
-    // Step 4: Flank pressing — opponent kickable on my flank
+    // 步骤 4：边路逼抢 —— 对手在本侧可踢球时逼近
     //=============================================================
     if ( wm.existKickableOpponent()
          && ball_on_my_flank
@@ -478,12 +481,12 @@ RoleSideBack::doMove( PlayerAgent * agent )
         agent->debugClient().addMessage( "SBPress" );
     }
     //=============================================================
-    // Step 5: Attacking support — teammate has ball in opp half
+    // 步骤 5：进攻支援 —— 队友持球时前插接应（门槛降低到中场）
     //=============================================================
     else if ( wm.existKickableTeammate()
-              && ball_x > 0.0 )
+              && ball_x > -10.0 )
     {
-        double support_x = std::min( ball_x - 5.0, 25.0 );
+        double support_x = std::min( ball_x + 5.0, 35.0 );
         Vector2D support_target( support_x, target.y );
         target = support_target;
 
@@ -501,13 +504,13 @@ RoleSideBack::doMove( PlayerAgent * agent )
     }
 
     //=============================================================
-    // Step 6: Execute movement
+    // 步骤 6：执行跑位
     //=============================================================
 
     agent->debugClient().setTarget( target );
     agent->debugClient().addCircle( target, 1.5 );
 
-    // Final field boundary clamp (pitch: x=[-52.5,52.5] y=[-34,34])
+    // 最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
     if ( target.x < -51.5 ) target.x = -51.5;
     if ( target.x >  51.5 ) target.x =  51.5;
     if ( target.y < -33.5 ) target.y = -33.5;
@@ -518,7 +521,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
         Body_TurnToBall().execute( agent );
     }
 
-    // Neck action: watch ball if opponent kickable nearby, else scan
+    // 颈部动作：对手可踢球且靠近时盯球，否则扫场观察
     if ( wm.existKickableOpponent()
          && wm.ball().distFromSelf() < 18.0 )
     {

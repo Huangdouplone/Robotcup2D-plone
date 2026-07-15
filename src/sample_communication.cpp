@@ -838,7 +838,8 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     {
         objects[0].score_ = 1000.0;
     }
-    else if ( objects[0].score_ > 0.0 )
+    else if ( objects[0].score_ > 0.0
+              && ! wm.ball().stateRecord().empty() )
     {
         const BallObject::State & prev_state = wm.ball().stateRecord().front();
 

@@ -66,7 +66,7 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 开球主入口：若自己是离球最近者则执行 doKick()，否则执行 doMove()。
 */
 bool
 Bhv_SetPlayKickOff::execute( PlayerAgent * agent )
@@ -90,20 +90,20 @@ Bhv_SetPlayKickOff::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 开球踢球者：走到球旁、等待，计算目标点后一步 SmartKick 传给最近队友。
 */
 void
 Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
 {
     //
-    // go to the ball position
+    // 走到球的位置
     if ( Bhv_GoToStaticBall( 0.0 ).execute( agent ) )
     {
         return;
     }
 
     //
-    // wait
+    // 等待
     //
 
     if ( doKickWait( agent ) )
@@ -112,7 +112,7 @@ Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
     }
 
     //
-    // kick
+    // 踢球
     //
 
     const WorldModel & wm = agent->world();
@@ -121,7 +121,7 @@ Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
     Vector2D target_point;
     double ball_speed = max_ball_speed;
 
-            // teammate not found
+            // 未找到队友
     if ( wm.teammatesFromSelf().empty() )
     {
         target_point.assign( ServerParam::i().pitchHalfLength(),
@@ -139,7 +139,7 @@ Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
 
         if ( dist > 35.0 )
         {
-            // too far
+            // 太远
             target_point.assign( ServerParam::i().pitchHalfLength(),
                                  static_cast< double >
                                  ( -1 + 2 * wm.time().cycle() % 2 )
@@ -190,7 +190,7 @@ Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
 
     agent->debugClient().setTarget( target_point );
 
-    // enforce one step kick
+    // 强制执行一步踢球
     Body_SmartKick( target_point,
                     ball_speed,
                     ball_speed * 0.96,
@@ -200,7 +200,7 @@ Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 开球等待：等待更优时机或执行拖延战术，超时 / 僵局则强制开球。
 */
 bool
 Bhv_SetPlayKickOff::doKickWait( PlayerAgent * agent )
@@ -280,7 +280,7 @@ Bhv_SetPlayKickOff::doKickWait( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 开球非踢球者：按 Strategy 站位移动，并将 x 限制在中圈附近（避免越位）。
 */
 void
 Bhv_SetPlayKickOff::doMove( PlayerAgent * agent )

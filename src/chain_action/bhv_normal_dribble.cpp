@@ -154,7 +154,8 @@ IntentionNormalDribble::finished( const PlayerAgent * agent )
     // ─── FM 改编：队友接近球时不立即结束运球 ───
     // 原版一有队友在球附近就结束，紧密阵型中容易意外中断
     // 只有队友明显更接近球（至少近 0.3m）时才让出球权
-    if ( wm.existKickableTeammate() )
+    if ( wm.existKickableTeammate()
+         && ! wm.teammatesFromBall().empty() )
     {
         const AbstractPlayerObject * tm = wm.teammatesFromBall().front();
         if ( tm && tm->distFromBall() < wm.ball().distFromSelf() - 0.3 )
@@ -196,8 +197,8 @@ IntentionNormalDribble::finished( const PlayerAgent * agent )
         return true;
     }
 
-    // playmode is checked in PlayerAgent::parse()
-    // and intention queue is totally managed at there.
+    // 比赛模式已在 PlayerAgent::parse() 中检查，
+    // 意图队列也在那里集中管理，此处无需再处理。
 
     dlog.addText( Logger::DRIBBLE,
                   __FILE__": (finished). not finished yet." );

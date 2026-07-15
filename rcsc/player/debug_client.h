@@ -2,7 +2,7 @@
 
 /*!
   \file debug_client.h
-  \brief Interface for Soccer Viewer & soccerwindow2 Header File
+  \brief 调试服务器（Soccer Viewer 与 soccerwindow2）接口 头文件
 */
 
 /*
@@ -25,6 +25,21 @@
  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
  *EndCopyright:
+ */
+
+/*
+ * 文件：debug_client.h
+ * 作用：声明调试客户端类 DebugClient，作为球员智能与可视化工具
+ *       （Soccer Viewer、soccerwindow2）之间的接口。
+ * 位置：rcsc/player 框架库头文件，供 world_model 等模块包含。
+ * 关键类/结构：
+ *   - DebugClient：对外提供 connect/open/close/writeAll/clear 以及
+ *     addMessage/addLine/addTriangle/addRectangle/addCircle 等接口。
+ *   - 内部维护主缓冲区、目标球员/点、绘制几何队列等。
+ * 关键设计点：
+ *   - MAX_LINE/MAX_TRIANGLE/MAX_RECT/MAX_CIRCLE 限制单条消息元素数量。
+ *   - M_on 控制是否生成调试信息；M_connected/M_write_mode 区分
+ *     实时发送与写盘两种模式。
  */
 
 /////////////////////////////////////////////////////////////////////
@@ -52,135 +67,135 @@ class ActionEffector;
 
 /*!
   \class DebugClient
-  \brief Debug Server Interface class.
+  \brief 调试服务器接口类。
 
-  Current supported debug servers:
+  当前支持的调试服务器：
   - Soccer_Viewer
-  - soccerwindow2.
+  - soccerwindow2。
 */
 class DebugClient {
 public:
 
-    static const std::size_t MAX_LINE = 50; //!< maximum number of lines in one message.
-    static const std::size_t MAX_TRIANGLE = 50; //!< maximum number of triangles in one message.
-    static const std::size_t MAX_RECT = 50; //!< maximum number of rectangles in one message.
-    static const std::size_t MAX_CIRCLE = 50; //!< maximum number of circles in one message.
+    static const std::size_t MAX_LINE = 50; //!< 单条消息中线条的最大数量。
+    static const std::size_t MAX_TRIANGLE = 50; //!< 单条消息中三角形的最大数量。
+    static const std::size_t MAX_RECT = 50; //!< 单条消息中矩形的最大数量。
+    static const std::size_t MAX_CIRCLE = 50; //!< 单条消息中圆形的最大数量。
 
 private:
 
-    //! if false, all debug info are not created.
+    //! 为 false 时，不生成任何调试信息。
     bool M_on;
 
-    //! flag to check connection.
+    //! 连接状态标志。
     bool M_connected;
 
-    //! connection to a debug server
+    //! 到调试服务器的连接
     boost::shared_ptr< UDPSocket > M_socket;
 
-    //! output file stream
+    //! 输出文件流
     std::ofstream M_server_log;
 
-    //! flag to check write mode
+    //! 写盘模式标志
     bool M_write_mode;
 
-    //! main buffer to output all
+    //! 输出所有信息的主缓冲区
     std::string M_main_buffer;
 
-    //! target number shown in display
+    //! 显示中指示的目标球员号
     int M_target_unum;
-    //! target point shown in display
+    //! 显示中指示的目标点
     Vector2D M_target_point;
-    //! message shown in display
+    //! 显示中指示的消息
     std::string M_message;
 
-    //! lines shown in display
+    //! 显示中绘制的线条
     std::vector< Segment2D > M_lines;
-    //! triangle info to be drawn
+    //! 待绘制的三角形信息
     std::vector< Triangle2D > M_triangles;
-    //! rectanble info to be drawn
+    //! 待绘制的矩形信息
     std::vector< Rect2D > M_rectangles;
-    //! circle info to be drawn
+    //! 待绘制的圆形信息
     std::vector< Circle2D > M_circles;
 
 
 public:
     /*!
-      \brief init and/or reserve member variables
+      \brief 初始化和/或预留成员变量
     */
     DebugClient();
 
     /*!
-      \brief close connection and files.
+      \brief 关闭连接与文件。
     */
     ~DebugClient();
 
     /*!
-      \brief connect to the debug server
-      \param hostname host name string thatdebug server is running
-      \param port port number for debug server connection
+      \brief 连接到调试服务器
+      \param hostname 调试服务器运行所在的主机名字符串
+      \param port 调试服务器连接所用端口号
     */
     void connect( const std::string & hostname,
                   const int port );
 
     /*!
-      \brief open debug server message log file.
-      \param log_dir directry path name.
-      \param teamname team name.
-      \param unum player's uniform number.
+      \brief 打开调试服务器消息日志文件。
+      \param log_dir 日志目录路径名。
+      \param teamname 队名。
+      \param unum 球员球衣号。
      */
     bool open( const std::string & log_dir,
                const std::string & teamname,
                const int unum );
 
     /*!
-      \brief output to stream or socket
-      \param world const reference to the world model object
-      \param effector const reference to the action effector object
+      \brief 输出到流或 socket
+      \param world 对 WorldModel 对象的 const 引用
+      \param effector 对 ActionEffector 对象的 const 引用
     */
     void writeAll( const WorldModel & world,
                    const ActionEffector & effector );
 
 private:
     /*!
-      \brief close file and connection
+      \brief 关闭文件与连接
     */
     void close();
 
     /*!
-      \brief make debug message
-      \param world const reference to the world mode object
-      \param effector const reference to the action effector object
+      \brief 生成调试消息
+      \param world 对 WorldModel 对象的 const 引用
+      \param effector 对 ActionEffector 对象的 const 引用
     */
     void toStr( const WorldModel & world,
                 const ActionEffector & effector );
 
     /*!
-      \brief send debug message to the debug server
+      \brief 向调试服务器发送调试消息
     */
     void send();
 
     /*!
-      \brief write debug message to disk
-      \param cycle current game cycle
+      \brief 将调试消息写入磁盘
+      \param cycle 当前比赛周期
     */
     void write( const long & cycle );
 
 public:
     /*!
-      \brief clear all data
+      \brief 清除所有数据
     */
     void clear();
 
     /*!
-      \brief add formated string to buffer
-      \param msg formated text
+      \brief 向缓冲区追加格式化字符串
+      \param msg 格式化文本
     */
     void addMessage( const char * msg,
                      ... );
 
     /*!
-      \brief set target player
-      \param unum target player's uniform number
+      \brief 设置目标球员
+      \param unum 目标球员的球衣号
     */
     void setTarget( const int unum )
       {
@@ -188,8 +203,8 @@ public:
       }
 
     /*!
-      \brief set target point
-      \param p target point
+      \brief 设置目标点
+      \param p 目标点
     */
     void setTarget( const Vector2D & p )
       {
@@ -197,18 +212,18 @@ public:
       }
 
     /*!
-      \brief set line info to be drawn
-      \param from line start point
-      \param to line end point
+      \brief 设置待绘制的线段信息
+      \param from 线段起点
+      \param to 线段终点
     */
     void addLine( const Vector2D & from,
                   const Vector2D & to );
 
     /*!
-      \brief set triangle info to be drawn
-      \param v1 vertex 1
-      \param v2 vertex 2
-      \param v3 vertex 3
+      \brief 设置待绘制的三角形信息
+      \param v1 顶点 1
+      \param v2 顶点 2
+      \param v3 顶点 3
     */
     void addTriangle( const Vector2D & v1,
                       const Vector2D & v2,
@@ -221,21 +236,21 @@ public:
       }
 
     /*!
-      \brief set triangle info to be drawn
-      \param tri triangle object
+      \brief 设置待绘制的三角形信息
+      \param tri 三角形对象
     */
     void addTriangle( const Triangle2D & tri );
 
     /*!
-      \brief set rectangle info to be drawn
-      \param rect rectanble object
+      \brief 设置待绘制的矩形信息
+      \param rect 矩形对象
     */
     void addRectangle( const Rect2D & rect );
 
     /*!
-      \brief set circle info to be drawn
-      \param center center coordinate
-      \param radius radius value
+      \brief 设置待绘制的圆信息
+      \param center 圆心坐标
+      \param radius 半径值
      */
     void addCircle( const Vector2D & center,
                     const double & radius )
@@ -244,8 +259,8 @@ public:
       }
 
     /*!
-      \brief set circle info to be drawn
-      \param circle circle object
+      \brief 设置待绘制的圆信息
+      \param circle 圆对象
      */
     void addCircle( const Circle2D & circle );
 };

@@ -515,7 +515,7 @@ SelfPassGenerator::canKick( const WorldModel & wm,
     const AngleDeg target_angle = ( receive_pos - ball_pos ).th();
 
     //
-    // check kick possibility
+    // 检查可踢性
     //
     double first_speed = calc_first_term_geom_series( ball_pos.dist( receive_pos ),
                                                       SP.ballDecay(),
@@ -539,7 +539,7 @@ SelfPassGenerator::canKick( const WorldModel & wm,
     }
 
     //
-    // check collision
+    // 检查碰撞
     //
     const Vector2D my_next = wm.self().pos() + wm.self().vel();
     const Vector2D ball_next
@@ -564,7 +564,7 @@ SelfPassGenerator::canKick( const WorldModel & wm,
     }
 
     //
-    // check opponent kickable area
+    // 检查对手可踢区域
     //
 
     const PlayerPtrCont::const_iterator o_end = wm.opponentsFromSelf().end();

@@ -2,7 +2,7 @@
 
 /*!
   \file predict_ball_object.h
-  \brief predict ball object class Header File
+  \brief 动作链推演用的预测球对象类头文件.
 */
 
 /*

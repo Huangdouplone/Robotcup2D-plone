@@ -115,7 +115,7 @@ public:
 
 private:
     //
-    // factories
+    // 工厂
     //
 #ifndef USE_GENERIC_FACTORY
     typedef std::map< std::string, SoccerRole::Creator > RoleFactory;
@@ -127,7 +127,7 @@ private:
 
 
     //
-    // formations
+    // 阵型
     //
 
     rcsc::Formation::Ptr M_before_kick_off_formation;
@@ -152,20 +152,20 @@ private:
     int M_goalie_unum;
 
 
-    // situation type
+    // 情境类型
     SituationType M_current_situation;
 
-    // role assignment
+    // 角色分配
     std::vector< int > M_role_number;
 
-    // current home positions
+    // 当前主场位置
     std::vector< PositionType > M_position_types;
     std::vector< rcsc::Vector2D > M_positions;
 
-    // private for singleton
+    // 单例私有
     Strategy();
 
-    // not used
+    // 未使用
     Strategy( const Strategy & );
     const Strategy & operator=( const Strategy & );
 public:
@@ -181,7 +181,7 @@ public:
       }
 
     //
-    // initialization
+    // 初始化
     //
 
     bool init( rcsc::CmdLineParser & cmd_parser );
@@ -189,7 +189,7 @@ public:
 
 
     //
-    // update
+    // 更新
     //
 
     void update( const rcsc::WorldModel & wm );
@@ -199,7 +199,7 @@ public:
                        const int unum1 );
 
     //
-    // accessor to the current information
+    // 当前信息的访问接口
     //
 
     int goalieUnum() const { return M_goalie_unum; }

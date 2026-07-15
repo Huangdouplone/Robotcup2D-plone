@@ -363,8 +363,10 @@ ClearGenerator::createCourses( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+ * 匿名命名空间：定义按"相对出球方向的角度"比较对手的比较器 OpponentAngleCompare，
+ * 用于把对手按与解围方向的角度排序，优先检查角度更接近的拦截者。
  */
+
 namespace {
 
 struct OpponentAngleCompare {

@@ -83,7 +83,7 @@ const std::string RoleOffensiveHalf::NAME( "OffensiveHalf" );
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 角色自动注册：把 RoleOffensiveHalf 注册到 SoccerRole 工厂（按 NAME 查找）
  */
 namespace {
 rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleOffensiveHalf::create,
@@ -92,13 +92,14 @@ rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleOffensiveHalf::creat
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 每周期决策入口：可踢球则执行 doKick，否则执行 doMove
  */
 bool
 RoleOffensiveHalf::execute( PlayerAgent * agent )
 {
     bool kickable = agent->world().self().isKickable();
     if ( agent->world().existKickableTeammate()
+         && ! agent->world().teammatesFromBall().empty()
          && agent->world().teammatesFromBall().front()->distFromBall()
          < agent->world().ball().distFromSelf() )
     {
@@ -119,7 +120,7 @@ RoleOffensiveHalf::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief kick action for OH — playmaker distribution
+  \brief 持球组织出球（前腰/playmaker）：统一交给 chain action 规划射门/直塞/盘带
  */
 void
 RoleOffensiveHalf::doKick( PlayerAgent * agent )
@@ -154,7 +155,7 @@ RoleOffensiveHalf::doKick( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief move action for OH — box-to-box midfielder
+  \brief 无球 box-to-box 跑位（前腰）：动态站位、RUNNER/OVERLAP/COVER、支援与正常跑位
  */
 void
 RoleOffensiveHalf::doMove( PlayerAgent * agent )
@@ -266,7 +267,7 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     else                            spring_decay = 0.95;
 
     /*--------------------------------------------------------*/
-    // 3.5 战术角色覆盖: SUPPORT / RUNNER / OVERLAP (bounded offset)
+    // 3.5 战术角色覆盖：SUPPORT / RUNNER / OVERLAP（有界偏移）
     //
     if ( tactical_role == TACTICAL_RUNNER )
     {
@@ -280,7 +281,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        offset *= spring_decay;
+        // RUNNER 进攻跑位不衰减
+        offset *= 1.0;
 
         Vector2D final_target = home_pos + offset;
 
@@ -317,7 +319,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        offset *= spring_decay;
+        // FINISH 进攻终结不衰减
+        offset *= 1.0;
         Vector2D final_target = home_pos + offset;
 
         if ( final_target.x > 51.5 ) final_target.x = 51.5;
@@ -351,7 +354,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        offset *= spring_decay;
+        // OVERLAP 进攻套边不衰减
+        offset *= 1.0;
 
         Vector2D final_target = home_pos + offset;
 
@@ -444,9 +448,12 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         offset = voronoi_pos - home_pos;
     }
 
-    // 但对 BALL_CHASER / PRESSER 不衰减——追球偏移必须保持
+    // 但对 BALL_CHASER / PRESSER / OVERLAP / FINISH / RUNNER 不衰减
     if ( tactical_role != TACTICAL_BALL_CHASER
-         && tactical_role != TACTICAL_PRESSER )
+         && tactical_role != TACTICAL_PRESSER
+         && tactical_role != TACTICAL_OVERLAP
+         && tactical_role != TACTICAL_FINISH
+         && tactical_role != TACTICAL_RUNNER )
     {
         offset *= spring_decay;
     }

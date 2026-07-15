@@ -2,7 +2,7 @@
 
 /*!
   \file audio_sensor.cpp
-  \brief audio message analyzer Source File
+  \brief 听觉消息解析器 源文件
 */
 
 /*
@@ -26,6 +26,21 @@
 
  *EndCopyright:
  */
+
+/* ====================================================================
+ * 文件：audio_sensor.cpp
+ * 【作用】AudioSensor 的实现文件，具体解析各类 hear 消息：队友/
+ *        对方球员的 say 消息（含方向、号码、内容），在线教练的
+ *        freeform/clang 消息，以及训练员/裁判消息，并交由注册的
+ *        解析器进一步处理。
+ * 【位置】rcsc/player 框架的“听觉传感器解析”实现。
+ * 【关键】parsePlayerMessage()（v7+ 完整格式）、parseCoachMessage()
+ *        （freeform/clang）、parseTrainerMessage()、parseTeammateMessage()
+ *        （按 header 分派给 SayMessageParser）；addParser()/removeParser()
+ *        管理解析器。
+ * 【设计点】消息字符串采用逐字符扫描 + sscanf 解析；队友消息按
+ *        当前周期去重后缓存并触发解析；解析失败时输出错误日志。
+ * ==================================================================== */
 
 /////////////////////////////////////////////////////////////////////
 
@@ -129,11 +144,11 @@ AudioSensor::parsePlayerMessage( const char * msg,
                                  const GameTime & current )
 {
     /*
-      players' communication audio format
-      // from other
-      v7-: (hear <TIME> <DIR> <MSG>)
+      球员之间的通信听觉消息格式
+      // 来自其他球员
+      v7 及以前: (hear <TIME> <DIR> <MSG>)
       v7:  (hear <TIME> <DIR> "<MSG>")
-      v8+: (hear <TIME> <DIR> our <UNUM> "<MSG>")
+      v8 及以后: (hear <TIME> <DIR> our <UNUM> "<MSG>")
       (hear <TIME> <DIR> opp "<MSG>")
       (hear <TIME> our)
       (hear <TIME> opp)
@@ -145,7 +160,7 @@ AudioSensor::parsePlayerMessage( const char * msg,
     char sender[8];
     int n_read = 0;
 
-    // v8+ complete message
+    // v8 及以后 完整消息格式
     if ( std::sscanf( msg, " (hear %ld %lf %7[^ ] %d %n ",
                       &cycle, &dir, sender, &unum, &n_read ) != 4 )
     {
@@ -182,7 +197,7 @@ AudioSensor::parsePlayerMessage( const char * msg,
 
     if ( message.str_.empty() )
     {
-        // empty message
+        // 空消息
         return;
     }
 
@@ -220,25 +235,25 @@ void
 AudioSensor::parseCoachMessage( const char * msg,
                                 const GameTime & current )
 {
-    // (hear <time> online_coach_{left,right} <msg>) : v7-
-    // (hear <time> online_coach_{left,right} (freeform "<msg>")) : v7+
-    // (hear <time> online_coach_{left,right} <clang>)   : v7+
+    // (hear <time> online_coach_{left,right} <msg>) ：v7 及以前
+    // (hear <time> online_coach_{left,right} (freeform "<msg>")) ：v7 及以后
+    // (hear <time> online_coach_{left,right} <clang>)   ：v7 及以后
 
-    // skip "(hear "
+    // 跳过 "(hear "
     while ( *msg != ' ' && *msg != '\0' ) ++msg;
     while ( *msg == ' ' ) ++msg;
 
-    // skip "<time> "
+    // 跳过 "<time> "
     while ( *msg != ' ' && *msg != '\0' ) ++msg;
     while ( *msg == ' ' ) ++msg;
 
-    // skip sender
+    // 跳过发送者
     while ( *msg != ' ' && *msg != '\0' ) ++msg;
     while ( *msg == ' ' ) ++msg;
 
     if ( *msg != '(' )
     {
-        // not a clang message
+        // 不是 clang 消息
         M_freeform_message_time = current;
         M_freeform_message.assign( msg );
         if ( ! M_freeform_message.empty()
@@ -255,7 +270,7 @@ AudioSensor::parseCoachMessage( const char * msg,
         return;
     }
 
-    // clang message
+    // clang 消息
 
     char msg_type[32];
     int n_read = 0;
@@ -292,7 +307,7 @@ AudioSensor::parseCoachMessage( const char * msg,
     M_freeform_message_time = current;
     M_freeform_message = msg;
 
-    // remove quotation or parenthesis
+    // 去除引号或括号
     if ( quated )
     {
         std::string::size_type pos = M_freeform_message.find_last_of( '\"' );
@@ -341,9 +356,9 @@ AudioSensor::parseTrainerMessage( const char * msg,
                                   const GameTime & current )
 {
 
-    // (hear <time> referee <msg>) : v7-
-    // (hear <time> coach "<msg>") : v7+
-    // (hear <time> coach <clang>) : v7+
+    // (hear <time> referee <msg>) ：v7 及以前
+    // (hear <time> coach "<msg>") ：v7 及以后
+    // (hear <time> coach <clang>) ：v7 及以后
 
     int n_read = 0;
     long cycle;
@@ -372,7 +387,7 @@ AudioSensor::parseTrainerMessage( const char * msg,
     M_trainer_message.erase();
     M_trainer_message = msg;
 
-    // remove quotation or parenthesis
+    // 去除引号或括号
     std::string::size_type pos = M_trainer_message.rfind( end_char );
     if ( pos == std::string::npos )
     {

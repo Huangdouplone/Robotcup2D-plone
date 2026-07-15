@@ -2,7 +2,7 @@
 
 /*!
   \file keepaway_communication.cpp
-  \brief communication planner for keepaway mode Source File
+  \brief keepaway（抢圈）模式的通信规划器 源文件
 */
 
 /*
@@ -25,6 +25,20 @@
  the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
 
  *EndCopyright:
+ */
+
+/*
+ * 文件：keepaway_communication.cpp
+ * 作用：实现 keepaway（抢圈/控球）模式下的通信规划器。
+ * 所属子系统：通信子系统（communication），属于 keepaway / trainer 备用模式。
+ * 关键类/函数：KeepawayCommunication（继承 Communication）。
+ *   - execute()：每个决策周期执行通信逻辑（说话 + 注意力分配）。
+ *   - sayPlan()：播报本队的战术计划（当前未实现，返回 false）。
+ *   - attentiontoSomeone()：根据本地 WorldModel 的截球表，把注意力集中到
+ *     关键队友身上，确保能看到关键信息。
+ * 关键设计点：去中心化，所有信息来自本地 wm（agent->world()）；
+ *   通过 attentionto（关注指令）让队员重点关注持球/最近球的队友，提升态势感知。
+ *   多数 keepaway 代码为备用/历史代码，但结构需可读。
  */
 
 /////////////////////////////////////////////////////////////////////
@@ -53,7 +67,7 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 默认构造函数。
  */
 KeepawayCommunication::KeepawayCommunication()
 {
@@ -62,7 +76,7 @@ KeepawayCommunication::KeepawayCommunication()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 析构函数。本类不持有需要释放的资源，函数体为空。
  */
 KeepawayCommunication::~KeepawayCommunication()
 {
@@ -71,19 +85,24 @@ KeepawayCommunication::~KeepawayCommunication()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 每个决策周期执行的通信主逻辑。
+  \param agent 指向球员 Agent 自身的指针。
+  \return 当未启用通信或比赛不处于 PlayOn 时返回 false；否则执行通信并返回 true。
  */
 bool
 KeepawayCommunication::execute( PlayerAgent * agent )
 {
+    // 仅在“启用通信”且“比赛处于 PlayOn（正常进行）”时才进行通信
     if ( ! agent->config().useCommunication()
          || agent->world().gameMode().type() != GameMode::PlayOn )
     {
         return false;
     }
 
+    // 播报本队战术计划（当前实现为空，恒返回 false）
     sayPlan( agent );
 
+    // 根据本地态势把注意力集中到关键队友身上
     attentiontoSomeone( agent );
 
     return true;
@@ -91,7 +110,9 @@ KeepawayCommunication::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 播报本队战术计划（keepaway 模式下未实现）。
+  \param agent 指向球员 Agent 自身的指针（当前未使用）。
+  \return 恒返回 false，表示未发送任何计划信息。
  */
 bool
 KeepawayCommunication::sayPlan( PlayerAgent * )
@@ -101,18 +122,26 @@ KeepawayCommunication::sayPlan( PlayerAgent * )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief 根据本地 WorldModel 的截球表，把注意力集中到关键队友身上。
+  \param agent 指向球员 Agent 自身的指针。
 
+  设计点（去中心化）：本函数仅依赖本地 wm 中的截球表（interceptTable）与
+  最近球队友信息，不使用任何全知全局单例。
+  优先关注“最快到达球的队友”（持球者），其次关注“最近球的队友”；
+  若都不满足，则关闭注意力（doAttentiontoOff），转而扫描全场。
  */
 void
 KeepawayCommunication::attentiontoSomeone( PlayerAgent * agent )
 {
     const WorldModel & wm = agent->world();
 
+    // 取本地截球表：最快到达球的队友、以及我方/队友/对手的最短截球周期
     const PlayerObject * fastest_teammate = wm.interceptTable()->fastestTeammate();
     const int self_min = wm.interceptTable()->selfReachCycle();
     const int mate_min = wm.interceptTable()->teammateReachCycle();
     const int opp_min = wm.interceptTable()->opponentReachCycle();
 
+    // 情况1：若最快到达球的队友比自己更快、且不会明显慢于对手，则关注该持球队友
     if ( fastest_teammate
          && fastest_teammate->unum() != Unum_Unknown )
     {
@@ -122,15 +151,17 @@ KeepawayCommunication::attentiontoSomeone( PlayerAgent * agent )
              && wm.ball().inertiaPoint( mate_min ).dist2( agent->effector().queuedNextSelfPos() )
              < std::pow( 35.0, 2 ) )
         {
-            // set attention to ball nearest teammate
+            // 将注意力集中到离球最近的队友（持球者）身上
             agent->debugClient().addMessage( "AttBallOwner%d", fastest_teammate->unum() );
             agent->doAttentionto( wm.ourSide(), fastest_teammate->unum() );
             return;
         }
     }
 
+    // 取离球最近的队友（搜索半径 5 个周期）
     const PlayerObject * nearest_teammate = wm.getTeammateNearestToBall( 5 );
 
+    // 情况2：对手逼近（≤3 周期）且我方/队友更快，且距离合理 → 关注最近球队友
     if ( nearest_teammate
          && nearest_teammate->unum() != Unum_Unknown
          && opp_min <= 3
@@ -144,6 +175,7 @@ KeepawayCommunication::attentiontoSomeone( PlayerAgent * agent )
         return;
     }
 
+    // 情况3：球已较长时间未被看到（posCount>=3），且最近球队友离球较近 → 关注
     if ( nearest_teammate
          && nearest_teammate->unum() != Unum_Unknown
          && wm.ball().posCount() >= 3
@@ -154,6 +186,7 @@ KeepawayCommunication::attentiontoSomeone( PlayerAgent * agent )
         return;
     }
 
+    // 情况4：最近球队友离球极近（<2.0）→ 关注
     if ( nearest_teammate
          && nearest_teammate->unum() != Unum_Unknown
          && nearest_teammate->distFromSelf() < 45.0
@@ -164,6 +197,7 @@ KeepawayCommunication::attentiontoSomeone( PlayerAgent * agent )
         return;
     }
 
+    // 其他情况：关闭注意力（不再聚焦特定队友），转由视线扫描获取信息
     agent->debugClient().addMessage( "AttOff" );
     agent->doAttentiontoOff();
 }

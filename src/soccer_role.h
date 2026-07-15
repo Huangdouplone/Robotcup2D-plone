@@ -83,14 +83,14 @@ protected:
       { }
 
 public:
-    //! destructor
+    //! 析构函数
     virtual
     ~SoccerRole()
       {
           //std::cerr << "delete SoccerRole" << std::endl;
       }
 
-    //! decide action
+    //! 决定动作
     virtual
     bool execute( rcsc::PlayerAgent * agent ) = 0;  // 【核心】角色每周期决策入口（纯虚，子类必须重写）
 

@@ -718,6 +718,14 @@ Strategy::updatePosition( const WorldModel & wm )
 
     Vector2D ball_pos = wm.ball().inertiaPoint( ball_step );
 
+    // ─── 场地钳位：进球后球可能在场外 (x<-52.5)，防止下游 NaN/crash ───
+    const double max_x = ServerParam::i().pitchHalfLength() + 3.0;
+    const double max_y = ServerParam::i().pitchHalfWidth()  + 3.0;
+    if ( ball_pos.absX() > max_x )
+        ball_pos.x = ( ball_pos.x > 0 ? max_x : -max_x );
+    if ( ball_pos.absY() > max_y )
+        ball_pos.y = ( ball_pos.y > 0 ? max_y : -max_y );
+
     dlog.addText( Logger::TEAM,
                   __FILE__": HOME POSITION: ball pos=(%.1f %.1f) step=%d",
                   ball_pos.x, ball_pos.y,
@@ -906,7 +914,7 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // corner kick (dedicated corner formations, no longer routed to kick-in)
+    // 角球（专用角球阵型，不再回退到踢入阵型）
     //
     if ( wm.gameMode().type() == GameMode::CornerKick_ )
     {
@@ -921,7 +929,7 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // our indirect free kick
+    // 我方间接任意球
     //
     if ( ( wm.gameMode().type() == GameMode::BackPass_
            && wm.gameMode().side() == wm.theirSide() )
@@ -932,7 +940,7 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // opponent indirect free kick
+    // 对方间接任意球
     //
     if ( ( wm.gameMode().type() == GameMode::BackPass_
            && wm.gameMode().side() == wm.ourSide() )
@@ -943,7 +951,7 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // after foul
+    // 犯规之后
     //
     if ( wm.gameMode().type() == GameMode::FoulCharge_
          || wm.gameMode().type() == GameMode::FoulPush_ )
@@ -951,7 +959,7 @@ Strategy::getFormation( const WorldModel & wm ) const
         if ( wm.gameMode().side() == wm.ourSide() )
         {
             //
-            // opponent (indirect) free kick
+            // 对方（间接）任意球
             //
             if ( wm.ball().pos().x < ServerParam::i().ourPenaltyAreaLineX() + 1.0
                  && wm.ball().pos().absY() < ServerParam::i().penaltyAreaHalfWidth() + 1.0 )
@@ -966,7 +974,7 @@ Strategy::getFormation( const WorldModel & wm ) const
         else
         {
             //
-            // our (indirect) free kick
+            // 我方（间接）任意球
             //
             if ( wm.ball().pos().x > ServerParam::i().theirPenaltyAreaLineX()
                  && wm.ball().pos().absY() < ServerParam::i().penaltyAreaHalfWidth() )
@@ -981,7 +989,7 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // goal kick
+    // 球门球
     //
     if ( wm.gameMode().type() == GameMode::GoalKick_ )
     {
@@ -996,7 +1004,7 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // goalie catch
+    // 门将接球
     //
     if ( wm.gameMode().type() == GameMode::GoalieCatch_ )
     {
@@ -1020,7 +1028,7 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // other set play
+    // 其他定位球
     //
     if ( wm.gameMode().isOurSetPlay( wm.ourSide() ) )
     {
@@ -1033,7 +1041,7 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // unknown
+    // 未知
     //
     switch ( M_current_situation ) {
     case Defense_Situation:
@@ -1161,7 +1169,7 @@ Strategy::get_ball_area( const Vector2D & ball_pos )
             return BA_DefMidField;
         }
     }
-    // 2009-06-17 akiyama: -36.5 -> -35.5
+    // 2009-06-17 akiyama：边界 -36.5 改为 -35.5
     //else if ( ball_pos.x > -36.5 )
     else if ( ball_pos.x > -35.5 )
     {
@@ -1186,7 +1194,7 @@ Strategy::get_ball_area( const Vector2D & ball_pos )
                           //-36.5, -17.0, 36.5 - 30.0, 34.0,
                           -35.5, -17.0, 35.5 - 30.0, 34.0,
                           "#00ff00" );
-            // 2009-06-17 akiyama: Stopper -> DefMidField
+            // 2009-06-17 akiyama：Stopper 改为 DefMidField
             //return BA_Stopper;
             return BA_DefMidField;
         }
@@ -1386,7 +1394,7 @@ Strategy::getDefensiveCenter( const WorldModel & wm )
     double shift_y = tactical::getDefensiveShiftY( wm );
     double center_y = anchor_y + shift_y;
 
-    // clamp Y to pitch bounds
+    // 将 Y 钳制在场地边界内
     center_y = std::max( -30.0, std::min( 30.0, center_y ) );
 
     dlog.addText( Logger::TEAM,

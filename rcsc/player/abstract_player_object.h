@@ -2,7 +2,7 @@
 
 /*!
   \file abstract_player_object.h
-  \brief abstract player object class Header File
+  \brief 抽象球员对象类 头文件
 */
 
 /*
@@ -27,6 +27,24 @@
  *EndCopyright:
  */
 
+/* ====================================================================
+ * 文件：abstract_player_object.h
+ * 【作用】定义抽象的“球员对象”类 AbstractPlayerObject，表示场上一名球员
+ *        （己方 / 对方 / 未知）的观测状态。它是 WorldModel 中
+ *        SelfObject（自身）与 PlayerObject（其他球员）的抽象基类。
+ * 【位置】rcsc/player 框架核心，WorldModel 球员信息的统一基类，配合
+ *        world_model.h、player_evaluator.h 为决策提供统一接口。
+ * 【关键】AbstractPlayerObject（各类观测成员 M_pos/M_vel/M_body 等）；
+ *        AbstractPlayerCont（const AbstractPlayerObject* 的 vector 别名）；
+ *        kickRate() 估算踢球速率；inertiaPoint()/inertiaFinalPoint()
+ *        按球员类型推算惯性到达点；get_minimum/maximum_evaluation()
+ *        用评估器在容器中求极值。
+ * 【设计点】所有观测量都配 *_count 计数器表示距上次观测的周期数
+ *        （越小越新，1000 表示未知）；分别维护 seen_*（视觉最近值）
+ *        与 heard_*（听觉最近值），pos_* 为综合后的全局估计值；
+ *        isSelf()/isGhost()/isTackling() 等为虚函数，由派生类实现。
+ * ==================================================================== */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef RCSC_PLAYER_ABSTRACT_PLAYER_OBJECT_H
@@ -49,64 +67,64 @@ typedef std::vector< const AbstractPlayerObject * > AbstractPlayerCont;
 
 /*!
   \class AbstractPlayerObject
-  \brief abstact player object class
+  \brief 抽象球员对象类
 */
 class AbstractPlayerObject {
 protected:
 
-    SideID M_side; //!< team side
-    int  M_unum; //!< uniform number
-    int M_unum_count; //!< accuracy count
-    bool M_goalie; //!< goalie flag
+    SideID M_side; //!< 队伍（左/右/中立）
+    int  M_unum; //!< 球衣号码
+    int M_unum_count; //!< 号码识别准确度计数
+    bool M_goalie; //!< 是否为守门员
 
-    int M_type; //!< player type id
-    const PlayerType * M_player_type; //!< player type reference
-    Card M_card; //!< card information
+    int M_type; //!< 异质球员类型编号
+    const PlayerType * M_player_type; //!< 球员类型指针
+    Card M_card; //!< 红黄牌信息
 
-    Vector2D M_pos; //!< global coordinate
-    int M_pos_count; //!< main accuracy counter
+    Vector2D M_pos; //!< 全局坐标
+    int M_pos_count; //!< 主准确度计数器
 
-    Vector2D M_seen_pos; //!< last seen global coordinate
-    int M_seen_pos_count; //!< count since last observation
+    Vector2D M_seen_pos; //!< 最近一次视觉观测到的全局坐标
+    int M_seen_pos_count; //!< 距上次观测的周期计数
 
-    Vector2D M_heard_pos; //!< last heard global coordinate
-    int M_heard_pos_count; //!< count since last observation
+    Vector2D M_heard_pos; //!< 最近一次听觉得到的全局坐标
+    int M_heard_pos_count; //!< 距上次观测的周期计数
 
-    Vector2D M_vel; //!< velocity
-    int M_vel_count; //!< accuracy count
+    Vector2D M_vel; //!< 速度
+    int M_vel_count; //!< 准确度计数
 
-    Vector2D M_seen_vel; //!< last seen velocity
-    int M_seen_vel_count; //!< count since last observation
+    Vector2D M_seen_vel; //!< 最近一次视觉观测到的速度
+    int M_seen_vel_count; //!< 距上次观测的周期计数
 
-    AngleDeg M_body; //!< global body angle
-    int M_body_count; //!< body angle accuracy
-    AngleDeg M_face; //!< global neck angle
-    int M_face_count; //!< face angle accuracy
+    AngleDeg M_body; //!< 全局身体朝向角
+    int M_body_count; //!< 身体朝向准确度
+    AngleDeg M_face; //!< 全局脖子（视线）朝向角
+    int M_face_count; //!< 脖子朝向准确度
 
-    bool M_kicked; //!< kicking state
+    bool M_kicked; //!< 是否执行了踢球
 
-    double M_dist_from_ball; //!< distance from ball
-    AngleDeg M_angle_from_ball; //!< angle from ball
-    double M_dist_from_self; //!< distance from self
-    AngleDeg M_angle_from_self; //!< angle from self
+    double M_dist_from_ball; //!< 到球的距离
+    AngleDeg M_angle_from_ball; //!< 到球的角度
+    double M_dist_from_self; //!< 到自身的距离
+    AngleDeg M_angle_from_self; //!< 到自身的角度
 
 public:
 
     /*!
-      \brief initialize member variables.
+      \brief 初始化成员变量。
     */
     AbstractPlayerObject();
 
     /*!
-      \brief initialize member variables using observed info
-      \param side analyzed side info
-      \param p analyzed seen player info
+      \brief 使用观测信息初始化成员变量
+      \param side 已分析的队伍信息
+      \param p 已分析的视觉球员信息
     */
     AbstractPlayerObject( const SideID side,
                           const Localization::PlayerT & p );
 
     /*!
-      \brief destructor. nothing to do
+      \brief 析构函数，无操作
     */
     virtual
     ~AbstractPlayerObject()
@@ -115,8 +133,8 @@ public:
 
     // ------------------------------------------
     /*!
-      \brief check if this player is self or not
-      \return true if this player is self
+      \brief 判断该球员是否为自身
+      \return 如果是自身则返回 true
      */
     virtual
     bool isSelf() const
@@ -125,8 +143,8 @@ public:
       }
 
     /*!
-      \brief check if this player is ghost object or not
-      \return true if this player may be ghost object
+      \brief 判断该球员是否为幽灵对象
+      \return 如果可能是幽灵对象则返回 true
      */
     virtual
     bool isGhost() const
@@ -135,8 +153,8 @@ public:
       }
 
     /*!
-      \brief get the counter value as a ghost recognition
-      \return count as a ghost recognition
+      \brief 获取作为幽灵识别的计数
+      \return 返回幽灵识别计数
      */
     virtual
     int ghostCount() const
@@ -145,22 +163,22 @@ public:
       }
 
     /*!
-      \brief check if player is tackling or not
-      \return checked result
+      \brief 判断该球员是否正在铲球
+      \return 返回判断结果
      */
     virtual
     bool isTackling() const = 0;
 
     /*!
-      \brief update player type id
-      \param type new player type id
+      \brief 更新球员类型编号
+      \param type 新的球员类型编号
      */
     virtual
     void setPlayerType( const int type );
 
     /*!
-      \brief update card state
-      \param card new card type
+      \brief 更新红黄牌状态
+      \param card 新的牌类型
      */
     void setCard( const Card card )
       {
@@ -170,8 +188,8 @@ public:
     // ------------------------------------------
 
     /*!
-      \brief get team side id
-      \return side id (LEFT,RIGHT,NEUTRAL)
+      \brief 获取队伍编号
+      \return 返回队伍编号（左/右/中立）
     */
     SideID side() const
       {
@@ -179,8 +197,8 @@ public:
       }
 
     /*!
-      \brief get player's uniform number
-      \return uniform number. if unknown player, returned -1
+      \brief 获取球员球衣号码
+      \return 返回球衣号码；若是未知球员则返回 -1
     */
     int unum() const
       {
@@ -188,8 +206,8 @@ public:
       }
 
     /*!
-      \brief get uniform number accuracy count
-      \return count since last observation
+      \brief 获取球衣号码的准确度计数
+      \return 返回距上次观测的计数
      */
     int unumCount() const
       {
@@ -197,8 +215,8 @@ public:
       }
 
     /*!
-      \brief get goalie flag
-      \return true if this player is goalie
+      \brief 获取是否为守门员标志
+      \return 如果是守门员则返回 true
     */
     bool goalie() const
       {
@@ -206,8 +224,8 @@ public:
       }
 
     /*!
-      \brief get the player type id
-      \return player type id
+      \brief 获取球员类型编号
+      \return 返回球员类型编号
      */
     int type() const
       {
@@ -215,8 +233,8 @@ public:
       }
 
     /*!
-      \brief get the player type as a pointer.
-      \return player type pointer variable
+      \brief 以指针形式获取球员类型
+      \return 返回球员类型指针变量
      */
     const
     PlayerType * playerTypePtr() const
@@ -225,8 +243,8 @@ public:
       }
 
     /*!
-      \brief get card type
-      \return card type{NO_CARD,YELLOW,RED}
+      \brief 获取牌类型
+      \return 返回牌类型{NO_CARD,YELLOW,RED}
      */
     Card card() const
       {
@@ -234,8 +252,8 @@ public:
       }
 
     /*!
-      \brief get global position
-      \return const reference to the point object
+      \brief 获取全局位置
+      \return 返回点对象的常量引用
     */
     const
     Vector2D & pos() const
@@ -244,8 +262,8 @@ public:
       }
 
     /*!
-      \brief get global position accuracy
-      \return count since last observation
+      \brief 获取全局位置准确度
+      \return 返回距上次观测的计数
     */
     int posCount() const
       {
@@ -253,8 +271,8 @@ public:
       }
 
     /*!
-      \brief get the last seen position
-      \return const reference to the point object
+      \brief 获取最近一次视觉观测到的位置
+      \return 返回点对象的常量引用
      */
     const
     Vector2D & seenPos() const
@@ -272,8 +290,8 @@ public:
       }
 
     /*!
-      \brief get the last heard position
-      \return const reference to the point object
+      \brief 获取最近一次听觉得到的位置
+      \return 返回点对象的常量引用
      */
     const
     Vector2D & heardPos() const
@@ -282,8 +300,8 @@ public:
       }
 
     /*!
-      \brief get the number of cycles since last observation
-      \return count since last observation
+      \brief 获取距上次观测的周期数
+      \return 返回距上次观测的计数
     */
     int heardPosCount() const
       {
@@ -291,8 +309,8 @@ public:
       }
 
     /*!
-      \brief get velocity
-      \return const reference to the vector object
+      \brief 获取速度
+      \return 返回向量对象的常量引用
     */
     const
     Vector2D & vel() const
@@ -301,8 +319,8 @@ public:
       }
 
     /*!
-      \brief get velocity accuracy
-      \return count from last observation
+      \brief 获取速度准确度
+      \return 返回距上次观测的计数
     */
     int velCount() const
       {
@@ -310,8 +328,8 @@ public:
       }
 
     /*!
-      \brief get the last seen velocity
-      \return const reference to the vector object
+      \brief 获取最近一次视觉观测到的速度
+      \return 返回向量对象的常量引用
      */
     const
     Vector2D & seenVel() const
@@ -320,8 +338,8 @@ public:
       }
 
     /*!
-      \brief get the number of cycles since last observation
-      \return count since last seen
+      \brief 获取距上次观测的周期数
+      \return 返回距上次观测的计数
     */
     int seenVelCount() const
       {
@@ -329,18 +347,18 @@ public:
       }
 
     /*!
-      \brief get global body angle
-      \return const reference to the angle object
+      \brief 获取全局身体朝向角
+      \return 返回角度对象的常量引用
     */
     const
     AngleDeg & body() const
       {
-          return M_body; // global body angle
+          return M_body; // 全局身体朝向角
       }
 
     /*!
-      \brief get global body angle accuracy
-      \return count from last observation
+      \brief 获取全局身体朝向准确度
+      \return 返回距上次观测的计数
     */
     int bodyCount() const
       {
@@ -348,18 +366,18 @@ public:
       }
 
     /*!
-      \brief get global neck angle
-      \return const reference to the angle object
+      \brief 获取全局脖子（视线）朝向角
+      \return 返回角度对象的常量引用
     */
     const
     AngleDeg & face() const
       {
-          return M_face; // global neck angle
+          return M_face; // 全局脖子（视线）朝向角
       }
 
     /*!
-      \brief get global neck angle accuracy
-      \return count from last observation
+      \brief 获取全局脖子朝向准确度
+      \return 返回距上次观测的计数
     */
     int faceCount() const
       {
@@ -367,8 +385,8 @@ public:
       }
 
     /*!
-      \brief get kicking state information
-      \return true if player performed the kick.
+      \brief 获取踢球状态信息
+      \return 若球员执行了踢球则返回 true
      */
     bool kicked() const
       {
@@ -376,8 +394,8 @@ public:
       }
 
     /*!
-      \brief get distance from ball
-      \return distance value from ball
+      \brief 获取到球的距离
+      \return 返回到球的距离值
     */
     const
     double & distFromBall() const
@@ -386,8 +404,8 @@ public:
       }
 
     /*!
-      \brief get angle from ball
-      \return absolute angle value from ball
+      \brief 获取到球的角度
+      \return 返回到球的绝对角度值
     */
     const
     AngleDeg & angleFromBall() const
@@ -396,8 +414,8 @@ public:
       }
 
     /*!
-      \brief get distance from self
-      \return distance value from self
+      \brief 获取到自身的距离
+      \return 返回到自身的距离值
     */
     const
     double & distFromSelf() const
@@ -406,8 +424,8 @@ public:
       }
 
     /*!
-      \brief get global angle from self position
-      \return angle value from self position
+      \brief 获取相对自身位置的全局角度
+      \return 返回相对自身位置的角度值
     */
     const
     AngleDeg & angleFromSelf() const
@@ -416,16 +434,16 @@ public:
       }
 
     /*!
-      \brief get current estimated kick power rate
-      \return calculated kick rate value
+      \brief 获取当前估算的踢球速率
+      \return 返回计算所得的踢球速率值
     */
     virtual
     double kickRate() const;
 
     /*!
-      \brief estimate reach point
-      \param n_step this method estimates ball point after this steps
-      \return estimated point vector
+      \brief 估算到达点
+      \param n_step 该方法估算经过 n_step 步后的位置
+      \return 返回估算得到的点向量
     */
     Vector2D inertiaPoint( const int n_step ) const
       {
@@ -435,8 +453,8 @@ public:
       }
 
     /*!
-      \brief estimate final reach point
-      \return estimated point vector
+      \brief 估算最终到达点
+      \return 返回估算得到的点向量
     */
     Vector2D inertiaFinalPoint() const
       {
@@ -447,9 +465,9 @@ public:
 
     // ------------------------------------------
     /*!
-      \brief template method. check if player is in the region
-      \param region template resion. REGION must have method contains()
-      \return true if region contains player position
+      \brief 模板方法：判断球员是否位于区域内
+      \param region 模板区域，REGION 必须提供 contains() 方法
+      \return 若区域包含球员位置则返回 true
     */
     template < typename REGION >
     bool isWithin( const REGION & region ) const
@@ -458,17 +476,17 @@ public:
       }
 
     /*!
-      \brief get minimum evaluation value within the input container using evaluator
-      \param cont container of AbstractPlayerObject
-      \param evaluator evaluator object (has to be dynamically allocated)
+      \brief 用评估器在输入容器中求最小评价值
+      \param cont AbstractPlayerObject 容器
+      \param evaluator 评估器对象（必须动态分配）
      */
     static double get_minimum_evaluation( const AbstractPlayerCont & cont,
                                           const PlayerEvaluator * evaluator );
 
     /*!
-      \brief get maximum evaluation value within the input container using evaluator
-      \param cont container of AbstractPlayerObject
-      \param evaluator evaluator object (has to be dynamically allocated)
+      \brief 用评估器在输入容器中求最大评价值
+      \param cont AbstractPlayerObject 容器
+      \param evaluator 评估器对象（必须动态分配）
      */
     static double get_maximum_evaluation( const AbstractPlayerCont & cont,
                                           const PlayerEvaluator * evaluator );

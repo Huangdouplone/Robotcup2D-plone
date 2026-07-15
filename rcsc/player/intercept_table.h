@@ -2,7 +2,7 @@
 
 /*!
   \file intercept_table.h
-  \brief interception info holder Header File
+  \brief 截球信息表 头文件
 */
 
 /*
@@ -27,6 +27,22 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：intercept_table.h
+ * 作用：声明截球信息表 InterceptTable 与单条截球方案 InterceptInfo，
+ *       描述“某球员在第几周期、以何种动作序列到达球”的估算结果。
+ * 位置：rcsc/player 框架库头文件，被 WorldModel 与其他决策模块包含。
+ * 关键类/结构：
+ *   - InterceptInfo：保存模式(NORMAL/EXHAUST)、转向/冲刺周期、冲刺功率与
+ *     角度、最终自机位置、到球距离、剩余体力；含比较器 Cmp/Equal。
+ *   - InterceptTable：维护各角色的最早截球周期与对应球员指针，以及
+ *     自机截球方案缓存 M_self_cache。
+ * 关键设计点：
+ *   - 通过 reachCycle() = turnCycle + dashCycle 估算总周期。
+ *   - 缓存自机多种截球方案，供“智能截球”按需选取。
+ *   - 不可拷贝（拷贝构造/赋值私有），以 WorldModel 引用构造。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef RCSC_PLAYER_INTERCEPT_TABLE_H
@@ -45,34 +61,34 @@ class WorldModel;
 
 /*!
   \class InterceptInfo
-  \brief interception data that contains required action count
+  \brief 包含所需动作数的截球数据
 */
 class InterceptInfo {
 public:
     /*!
       \enum Mode
-      \brief stamina consumption mode
+      \brief 体力消耗模式
      */
     enum Mode {
-        NORMAL = 0, //!< ball gettable without stamina exhaust
-        EXHAUST = 100, //!< fastest ball gettable, but recovery may be consumed.
+        NORMAL = 0, //!< 不消耗体力即可触球
+        EXHAUST = 100, //!< 最快触球，但可能消耗恢复值
     };
 
 private:
     bool M_valid;
-    Mode M_mode; //!< interception mode, NORMAL or EXHAUST
-    int M_turn_cycle; //!< estimated turn cycles
-    int M_dash_cycle; //!< estimated dash cycles
-    double M_dash_power; //!< dash power
-    AngleDeg M_dash_angle; //!< first dash angle
-    Vector2D M_self_pos; //!< final self position
-    double M_ball_dist; //!< final squared ball distance
-    double M_stamina; //!< final stamina value
+    Mode M_mode; //!< 截球模式，NORMAL 或 EXHAUST
+    int M_turn_cycle; //!< 预计转向周期数
+    int M_dash_cycle; //!< 预计冲刺周期数
+    double M_dash_power; //!< 冲刺功率
+    AngleDeg M_dash_angle; //!< 首次冲刺角度
+    Vector2D M_self_pos; //!< 最终自机位置
+    double M_ball_dist; //!< 最终到球距离的平方
+    double M_stamina; //!< 最终体力值
 
 public:
 
     /*!
-      \brief create invalid info
+      \brief 构造一个无效信息
      */
     InterceptInfo()
         : M_valid( false ),
@@ -87,7 +103,7 @@ public:
       { }
 
     /*!
-      \brief construct with all variables
+      \brief 用全部变量构造
     */
     InterceptInfo( const Mode mode,
                    const int turn_cycle,
@@ -109,8 +125,8 @@ public:
       { }
 
     /*!
-      \brief check if this object is legal one or not.
-      \return checked result.
+      \brief 检查本对象是否为合法数据。
+      \return 检查结果。
      */
     bool isValid() const
       {
@@ -118,8 +134,8 @@ public:
       }
 
     /*!
-      \brief set valie property.
-      \param valid new value.
+      \brief 设置合法属性。
+      \param valid 新值。
      */
     void setValid( const bool valid )
       {
@@ -127,8 +143,8 @@ public:
       }
 
     /*!
-      \brief get interception mode Id
-      \return mode Id
+      \brief 获取截球模式 Id
+      \return 模式 Id
     */
     Mode mode() const
       {
@@ -136,8 +152,8 @@ public:
       }
 
     /*!
-      \brief get estimated total turn cycles
-      \return the number of turn cycles
+      \brief 获取预计的总转向周期数
+      \return 转向周期数
     */
     int turnCycle() const
       {
@@ -145,8 +161,8 @@ public:
       }
 
     /*!
-      \brief get estimated total dash cycles
-      \return the number of dash cycles
+      \brief 获取预计的总冲刺周期数
+      \return 冲刺周期数
     */
     int dashCycle() const
       {
@@ -154,8 +170,8 @@ public:
       }
 
     /*!
-      \brief get esitimated total cycle to reach
-      \return the number of total cycles
+      \brief 获取预计的到达总周期数
+      \return 总周期数
     */
     int reachCycle() const
       {
@@ -163,8 +179,8 @@ public:
       }
 
     /*!
-      \brief get dash power to be used
-      \return dash power to be used
+      \brief 获取将要使用的冲刺功率
+      \return 将要使用的冲刺功率
     */
     const
     double & dashPower() const
@@ -173,8 +189,8 @@ public:
       }
 
     /*!
-      \brief ger first dash angle
-      \return first dash angle
+      \brief 获取首次冲刺角度
+      \return 首次冲刺角度
      */
     const
     AngleDeg & dashAngle() const
@@ -183,8 +199,8 @@ public:
       }
 
     /*!
-      \brief get the final self position
-      \return final self position
+      \brief 获取最终自机位置
+      \return 最终自机位置
      */
     const
     Vector2D & selfPos() const
@@ -193,8 +209,8 @@ public:
       }
 
     /*!
-      \brief get the final squared ball distance
-      \return final squared ball distance
+      \brief 获取最终到球距离的平方
+      \return 最终到球距离的平方
      */
     const
     double & ballDist() const
@@ -203,8 +219,8 @@ public:
       }
 
     /*!
-      \brief get the final self stamina value
-      \return final self stamina value
+      \brief 获取最终自机体力值
+      \return 最终自机体力值
      */
     const
     double & stamina() const
@@ -214,14 +230,14 @@ public:
 
     /*!
       \class Cmp
-      \brief interception info compare function object
+      \brief 截球信息比较函数对象
     */
     struct Cmp {
         /*!
-          \brief operator function
-          \param lhs left hand side variable
-          \param rhs right hand side variable
-          \return compared result
+          \brief 比较运算符函数
+          \param lhs 左侧变量
+          \param rhs 右侧变量
+          \return 比较结果
         */
         bool operator()( const InterceptInfo & lhs,
                          const InterceptInfo & rhs ) const
@@ -236,14 +252,14 @@ public:
 
     /*!
       \class Equal
-      \brief interception info compare function object
+      \brief 截球信息相等比较函数对象
     */
     struct Equal {
         /*!
-          \brief operator function
-          \param lhs left hand side variable
-          \param rhs right hand side variable
-          \return compared result
+          \brief 比较运算符函数
+          \param lhs 左侧变量
+          \param rhs 右侧变量
+          \return 比较结果
         */
         bool operator()( const InterceptInfo & lhs,
                          const InterceptInfo & rhs ) const
@@ -261,93 +277,93 @@ public:
 
 /*!
   \class InterceptTable
-  \brief interception info holder for all players
+  \brief 面向所有球员的截球信息表
 */
 class InterceptTable {
 private:
 
-    //! maximal estimation cycle
+    //! 最大估计周期
     static const std::size_t MAX_CYCLE;
 
-    //! const reference to the WorldModel instance
+    //! 对 WorldModel 实例的常量引用
     const WorldModel & M_world;
 
-    //! last updated time
+    //! 上次更新时刻
     GameTime M_update_time;
 
-    //! cache of predicted future ball positions
+    //! 预测的未来球位置缓存
     std::vector< Vector2D > M_ball_pos_cache;
     //std::vector< Vector2D > M_ball_vel_cache;
 
-    //! predicted min reach cycle for self without stamina exhaust
+    //! 自机不消耗体力时预测的最小到达周期
     int M_self_reach_cycle;
-    //! predicted min reach cycle for self with stamina exhaust
+    //! 自机消耗体力时预测的最小到达周期
     int M_self_exhaust_reach_cycle;
-    //! predicted min reach cycle for teammate
+    //! 队友预测的最小到达周期
     int M_teammate_reach_cycle;
-    //! predicted reach cycle for second fastest teammate
+    //! 第二快队友的预测到达周期
     int M_second_teammate_reach_cycle;
-    //! predicted min reach cycle for teammate goalie
+    //! 队友门将预测的最小到达周期
     int M_goalie_reach_cycle;
-    //! predicted min reach cycle for opponent
+    //! 对手预测的最小到达周期
     int M_opponent_reach_cycle;
-    //! predicted reach cycle for second fastest opponent
+    //! 第二快对手的预测到达周期
     int M_second_opponent_reach_cycle;
 
-    //! const pointer to the fastest ball gettable teammate player object
+    //! 指向最快可触球队友球员对象的常量指针
     const PlayerObject * M_fastest_teammate;
-    //! const pointer to the second fastest ball gettable teammate player object
+    //! 指向第二快可触球队友球员对象的常量指针
     const PlayerObject * M_second_teammate;
-    //! const pointer to the fastest ball gettable opponent player object
+    //! 指向最快可触球对手球员对象的常量指针
     const PlayerObject * M_fastest_opponent;
-    //! const pointer to the second fastest ball gettable opponent player object
+    //! 指向第二快可触球对手球员对象的常量指针
     const PlayerObject * M_second_opponent;
 
-    //! interception info cache for smart interception
+    //! 用于智能截球方案的截球信息缓存
     std::vector< InterceptInfo > M_self_cache;
 
 
-    //! not used
+    //! 不使用
     InterceptTable();
-    // noncopyable
+    // 不可拷贝
     InterceptTable( const InterceptTable & );
     InterceptTable & operator=( const InterceptTable & );
 public:
     /*!
-      \brief init member variables, reserve cache vector memory
+      \brief 初始化成员变量并预留缓存向量内存
     */
     explicit
     InterceptTable( const WorldModel & world );
 
     /*!
-      \brief destructor. nothing to do
+      \brief 析构函数。不做任何事。
     */
     ~InterceptTable();
 
     /*!
-      \brief recreate all interception info
+      \brief 重建所有截球信息
     */
     void update();
 
     /*!
-      \brief set teammate intercept info mainly by heard info
-      \param unum uniform number
-      \param cycle interception cycle
+      \brief 主要通过听到的信息设置队友截球信息
+      \param unum 球衣号码
+      \param cycle 截球周期
      */
     void hearTeammate( const int unum,
                        const int cycle );
 
     /*!
-      \brief set opponent intercept info mainly by heard info
-      \param unum uniform number
-      \param cycle interception cycle
+      \brief 主要通过听到的信息设置对手截球信息
+      \param unum 球衣号码
+      \param cycle 截球周期
      */
     void hearOpponent( const int unum,
                        const int cycle );
 
     /*!
-      \brief get minimal ball gettable cycle for self without stamina exhaust
-      \return cycle value to get the ball
+      \brief 获取自机不消耗体力时的最小触球周期
+      \return 触球所需的周期值
     */
     int selfReachCycle() const
       {
@@ -355,8 +371,8 @@ public:
       }
 
     /*!
-      \brief get minimal ball gettable cycle for self with stamina exhaust
-      \return cycle value to get the ball
+      \brief 获取自机消耗体力时的最小触球周期
+      \return 触球所需的周期值
     */
     int selfExhaustReachCycle() const
       {
@@ -364,8 +380,8 @@ public:
       }
 
     /*!
-      \brief get minimal ball gettable cycle for teammate
-      \return cycle value to get the ball
+      \brief 获取队友的最小触球周期
+      \return 触球所需的周期值
     */
     int teammateReachCycle() const
       {
@@ -373,8 +389,8 @@ public:
       }
 
     /*!
-      \brief get the ball access cycle for the second teammate
-      \return cycle value to get the ball
+      \brief 获取第二队友的触球周期
+      \return 触球所需的周期值
     */
     int secondTeammateReachCycle() const
       {
@@ -382,8 +398,8 @@ public:
       }
 
     /*!
-      \brief get the ball access cycle for the teammate goalie
-      \return cycle value to get the ball
+      \brief 获取队友门将的触球周期
+      \return 触球所需的周期值
     */
     int goalieReachCycle() const
       {
@@ -391,8 +407,8 @@ public:
       }
 
     /*!
-      \brief get minimal ball gettable cycle for opponent
-      \return cycle value to get the ball
+      \brief 获取对手的最小触球周期
+      \return 触球所需的周期值
     */
     int opponentReachCycle() const
       {
@@ -400,8 +416,8 @@ public:
       }
 
     /*!
-      \brief get the ball access cycle for the second opponent
-      \return cycle value to get the ball
+      \brief 获取第二对手的触球周期
+      \return 触球所需的周期值
     */
     int secondOpponentReachCycle() const
       {
@@ -409,9 +425,9 @@ public:
       }
 
     /*!
-      \brief get the teammate object fastest to the ball
-      \return const pointer to the PlayerObject.
-      if not exist such a player, return NULL
+      \brief 获取最快可触球队友对象
+      \return 指向 PlayerObject 的常量指针。
+      若不存在该球员，则返回 NULL
     */
     const
     PlayerObject * fastestTeammate() const
@@ -420,9 +436,9 @@ public:
       }
 
     /*!
-      \brief get the teammate object second fastest to the ball
-      \return const pointer to the PlayerObject.
-      if not exist such a player, return NULL
+      \brief 获取第二快可触球队友对象
+      \return 指向 PlayerObject 的常量指针。
+      若不存在该球员，则返回 NULL
     */
     const
     PlayerObject * secondTeammate() const
@@ -431,9 +447,9 @@ public:
       }
 
     /*!
-      \brief get the oppnent object fastest to the ball
-      \return const pointer to the PlayerObject.
-      if not exist such a player, return NULL
+      \brief 获取最快可触球对手对象
+      \return 指向 PlayerObject 的常量指针。
+      若不存在该球员，则返回 NULL
     */
     const
     PlayerObject * fastestOpponent() const
@@ -442,9 +458,9 @@ public:
       }
 
     /*!
-      \brief get the oppnent object second fastest to the ball
-      \return const pointer to the PlayerObject.
-      if not exist such a player, return NULL
+      \brief 获取第二快可触球对手对象
+      \return 指向 PlayerObject 的常量指针。
+      若不存在该球员，则返回 NULL
     */
     const
     PlayerObject * secondOpponent() const
@@ -453,8 +469,8 @@ public:
       }
 
     /*!
-      \brief get self interception cache container
-      \return const reference to the interception info container
+      \brief 获取自机截球方案缓存容器
+      \return 截球信息容器的常量引用
     */
     const
     std::vector< InterceptInfo > & selfCache() const
@@ -464,27 +480,27 @@ public:
 
 private:
     /*!
-      \brief clear all cached data
+      \brief 清除所有缓存数据
     */
     void clear();
 
     /*!
-      \brief create cache of future ball status
+      \brief 创建未来球状态的缓存
     */
     void createBallCache();
 
     /*!
-      \brief predict self interception
+      \brief 预测自机截球
     */
     void predictSelf();
 
     /*!
-      \predict teammate interception
+      \predict 队友截球
     */
     void predictTeammate();
 
     /*!
-      \predict opponent interception
+      \predict 对手截球
     */
     void predictOpponent();
 };

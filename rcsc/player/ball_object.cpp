@@ -2,7 +2,7 @@
 
 /*!
   \file ball_object.cpp
-  \brief ball object class Source File
+  \brief 球对象类 源文件
 */
 
 /*
@@ -26,6 +26,21 @@
 
  *EndCopyright:
  */
+
+/* ====================================================================
+ * 文件：ball_object.cpp
+ * 【作用】BallObject 的实现文件，负责依据动作效果、比赛模式、视觉/
+ *        听觉/碰撞/全状态等多来源信息，推算并维护球的全局位置、
+ *        相对位置、速度及其可信度，并支持球的历史记录与惯性推算。
+ * 【位置】rcsc/player 框架中 WorldModel 的“球对象”实现。
+ * 【关键】update()（每周期内部状态推进，含踢球加速、速度上限、
+ *        风力、setplay 处理）；updateByHear()（听觉融合）；
+ *        updateSelfRelated()（结合自身移动更新相对位置）；
+ *        updateWindEffect()/updateByCollision()/updateByFullstate()；
+ *        inertiaPoint()/inertiaFinalPoint()/calc_travel_step()。
+ * 【设计点】setplay 模式下球速度强制为 0；听觉更新按“发送者距球
+ *        距离 + 自身可信度”分级采信；ghost 检测靠位置差异触发。
+ * ==================================================================== */
 
 /////////////////////////////////////////////////////////////////////
 
@@ -146,7 +161,7 @@ BallObject::update( const ActionEffector & act,
     Vector2D new_vel( 0.0, 0.0 );
 
     ////////////////////////////////////////////////////////////////////////
-    // vel
+    // 速度
     if ( velValid() )
     {
         Vector2D accel( 0.0, 0.0 );
@@ -156,13 +171,13 @@ BallObject::update( const ActionEffector & act,
         new_vel = vel();
 
         /////////////////////////////////////////////////////////////
-        // kicked in last cycle
-        // get info from stored action param
+        // 上一周期被踢
+        // 从保存的动作参数中获取信息
         if ( act.lastBodyCommandType() == PlayerCommand::KICK )
         {
             act.getKickInfo( &accel, &accel_err );
 
-            // check max accel
+            // 检查加速度上限
             tmp = accel.r();
             if ( tmp > ServerParam::i().ballAccelMax() )
             {
@@ -179,7 +194,7 @@ BallObject::update( const ActionEffector & act,
 #endif
         }
 
-        // check max vel
+        // 检查速度上限
         tmp = new_vel.r();
         if ( tmp > ServerParam::i().ballSpeedMax() )
         {
@@ -187,16 +202,16 @@ BallObject::update( const ActionEffector & act,
             tmp = ServerParam::i().ballSpeedMax();
         }
 
-        // add move noise.
-        // ball speed max is not considerd, therefore value of tmp is not changed.
+        // 加入移动噪声
+        // 未考虑球速上限，因此 tmp 的值不变
         M_state.vel_error_.add( tmp * ServerParam::i().ballRand(),
                                 tmp * ServerParam::i().ballRand() );
-        // add kick noise
+        // 加入踢球噪声
         M_state.vel_error_ += accel_err;
     }
 
     ////////////////////////////////////////////////////////////////////////
-    // wind effect
+    // 风力影响
     updateWindEffect();
 
     ////////////////////////////////////////////////////////////////////////
@@ -208,12 +223,12 @@ BallObject::update( const ActionEffector & act,
          || pmode == GameMode::GoalieCatch_
          || pmode == GameMode::PenaltyTaken_ )
     {
-        // ball position may change.
+        // 球的位置可能发生变化
         M_state.pos_count_ = std::min( 1000, M_state.pos_count_ + 1 );
     }
     else
     {
-        // if setplay playmode, ball does not move until playmode change to playon.
+        // 在 setplay 模式下，球在比赛模式切换为 playon 之前不会移动
 
         if ( pmode == GameMode::BeforeKickOff
              || pmode == GameMode::KickOff_ )
@@ -227,15 +242,15 @@ BallObject::update( const ActionEffector & act,
                           __FILE__" (update) before_kick_off. set to center." );
 #endif
         }
-        // if I didin't see the ball in this setplay playmode,
-        // we must check the ball first.
+        // 若在本 setplay 模式下没有看到球，
+        // 必须先检查球
         else if ( posCount() > 1
                   || ( rposCount() > 0
                        && distFromSelf() < ServerParam::i().visibleDistance() )
                   )
         {
-            // NOT seen at last cycle, but internal info means ball visible.
-            // !!! IMPORTANT to check the ghost
+            // 上一周期未看到，但内部信息表明球可见
+            // !!! 必须检查幽灵球
 #ifdef DEBUG_PRINT
             dlog.addText( Logger::WORLD,
                           __FILE__" (update) SetPlay. but not seen. posCount=%d"
@@ -255,7 +270,7 @@ BallObject::update( const ActionEffector & act,
             M_state.pos_count_ = 1;
         }
 
-        // in SetPlay mode, ball velocity must be Zero.
+        // 在 SetPlay 模式下，球速度必须为 0
         new_vel.assign( 0.0, 0.0 );
 
         M_state.vel_error_.assign( 0.0, 0.0 );
@@ -264,19 +279,19 @@ BallObject::update( const ActionEffector & act,
         M_state.seen_vel_count_ = 0;
     }
 
-    // update position with velocity
+    // 用速度更新位置
     if ( posValid() )
     {
         M_state.pos_ += new_vel;
         M_state.pos_error_ += M_state.vel_error_;
     }
 
-    // vel decay
+    // 速度衰减
     M_state.vel_ = new_vel;
     M_state.vel_ *= ServerParam::i().ballDecay();
     M_state.vel_error_ *= ServerParam::i().ballDecay();
 
-    // update accuracy counter
+    // 更新精度计数器
     M_state.rpos_count_ = std::min( 1000, M_state.rpos_count_ + 1 );
     M_state.seen_pos_count_ = std::min( 1000, M_state.seen_pos_count_ + 1 );
     M_state.heard_pos_count_ = std::min( 1000, M_state.heard_pos_count_ + 1 );
@@ -287,10 +302,10 @@ BallObject::update( const ActionEffector & act,
 
     // M_state.ghost_count_ = 0;
 
-    // set previous rpos
+    // 设置上一周期的相对位置
     M_rpos_prev = rpos();
 
-    // M_rpos is updated using visual info or self info
+    // M_rpos 由视觉信息或自身信息更新
 }
 
 /*-------------------------------------------------------------------*/
@@ -333,12 +348,12 @@ BallObject::updateByFullstate( const Vector2D & pos,
 void
 BallObject::updateWindEffect()
 {
-    // ball_speed_max is not considerd in rcssserver
-    // wind effect
+    // rcssserver 中没有考虑球速上限
+    // 风力影响
 #if 0
-    if ( ! ServerParam::i().windNone() ) // use wind
+    if ( ! ServerParam::i().windNone() ) // 使用风
     {
-        if ( ! ServerParam::i().useWindRandom() ) // but static initialization
+        if ( ! ServerParam::i().useWindRandom() ) // 静态初始化
         {
             Vector2D wind_vector( 1,
                                   ServerParam::i().windForce(),
@@ -357,7 +372,7 @@ BallObject::updateWindEffect()
         }
         else
         {
-            // it is necessary to estimate wind force & dir
+            // 需要估算风力与风向
 
         }
     }
@@ -671,17 +686,17 @@ BallObject::updateByHear( const ActionEffector & act,
 void
 BallObject::updateSelfRelated( const SelfObject & self )
 {
-    // seen
+    // 已观测到
     if ( rposCount() == 0 )
     {
-        // M_rpos is already updated
+        // M_rpos 已更新
         M_dist_from_self = rpos().r();
         M_angle_from_self = rpos().th();
     }
-    // not seen
+    // 未观测到
     else
     {
-        // update rpos
+        // 更新相对位置
         if ( M_rpos_prev.isValid()
              && self.lastMove().isValid() )
         {
@@ -690,7 +705,7 @@ BallObject::updateSelfRelated( const SelfObject & self )
                           __FILE__" (updateSelfRelated) update rpos using self move(%.2f %.2f)",
                           self.lastMove().x, self.lastMove().y );
 #endif
-            // M_rpos_prev is updated in update()
+            // M_rpos_prev 在 update() 中更新
             M_state.rpos_
                 = M_rpos_prev
                 + ( vel() / ServerParam::i().ballDecay() )
@@ -698,11 +713,11 @@ BallObject::updateSelfRelated( const SelfObject & self )
             M_state.rpos_error_ += velError();
             M_state.rpos_error_ += ( self.velError() / self.playerType().playerDecay() );
         }
-        // it is not necessary to consider other case.
+        // 无需考虑其他情况
 
-        // update dist & angle
+        // 更新距离与角度
 
-        // at least, rpos is valid
+        // 至少相对位置是有效的
         if ( rpos().isValid()
              && posCount() > rposCount() )
         {

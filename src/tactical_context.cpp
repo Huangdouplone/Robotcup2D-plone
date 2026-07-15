@@ -1119,7 +1119,7 @@ TacticalContext::getRoleMaxOffsetX( TacticalRole role )
     case TACTICAL_HOLD_POSITION: return 2.0;
     case TACTICAL_SUPPORT:       return 8.0;
     case TACTICAL_RUNNER:        return 15.0;
-    case TACTICAL_OVERLAP:       return 12.0;
+    case TACTICAL_OVERLAP:       return 25.0;
     case TACTICAL_FINISH:        return 20.0;
     case TACTICAL_MARK:          return 12.0;
     case TACTICAL_NONE:
@@ -1318,7 +1318,12 @@ TacticalContext::computeGapFillOffset( const WorldModel & wm,
             // 计算有界填补偏移
             Vector2D to_slot = slot_pos - self_pos;
             const double mag = to_slot.r();
-            if ( mag > MAX_FILL_OFFSET )
+            // 防御性编程：距离过近时无需偏移，避免除以零
+            if ( mag < 1e-3 )
+            {
+                to_slot = Vector2D( 0.0, 0.0 );
+            }
+            else if ( mag > MAX_FILL_OFFSET )
             {
                 to_slot *= MAX_FILL_OFFSET / mag;
             }

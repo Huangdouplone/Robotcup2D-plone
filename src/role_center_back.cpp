@@ -83,7 +83,7 @@ const std::string RoleCenterBack::NAME( "CenterBack" );
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 角色自动注册：把 RoleCenterBack 注册到 SoccerRole 工厂（按 NAME 查找）
  */
 namespace {
 rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleCenterBack::create,
@@ -92,13 +92,14 @@ rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleCenterBack::create,
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief 每周期决策入口：可踢球则执行 doKick，否则执行 doMove
  */
 bool
 RoleCenterBack::execute( PlayerAgent * agent )
 {
     bool kickable = agent->world().self().isKickable();
     if ( agent->world().existKickableTeammate()
+         && ! agent->world().teammatesFromBall().empty()
          && agent->world().teammatesFromBall().front()->distFromBall()
          < agent->world().ball().distFromSelf() )
     {
@@ -119,7 +120,7 @@ RoleCenterBack::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief kick action for CB
+  \brief 持球出球（中后卫）：优先 chain action，其次护球，否则基础进攻踢
  */
 void
 RoleCenterBack::doKick( PlayerAgent * agent )

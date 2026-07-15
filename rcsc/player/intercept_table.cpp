@@ -2,7 +2,7 @@
 
 /*!
   \file intercept_table.cpp
-  \brief interception info holder Source File
+  \brief 截球信息表 源文件
 */
 
 /*
@@ -25,6 +25,23 @@
  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
  *EndCopyright:
+ */
+
+/*
+ * 文件：intercept_table.cpp
+ * 作用：实现 InterceptTable，预测在给定周期内“谁（自机/队友/对手/门将）
+ *       能最先截到球”，为决策（抢球/传球/封堵）提供关键依据。
+ * 位置：rcsc/player 框架库，WorldModel 每周期 update 时调用。
+ * 关键类/函数：
+ *   - InterceptTable::update()：主入口，先建球位置缓存，再分别预测自机/
+ *     队友/对手的截球周期。
+ *   - createBallCache()：按 ballDecay 递推未来若干周期球的位置。
+ *   - predictSelf()/predictTeammate()/predictOpponent()：调用
+ *     SelfInterceptV13 / PlayerIntercept 估算各自最早可达周期。
+ *   - hearTeammate()/hearOpponent()：根据听到的喊话修正截球周期。
+ * 关键设计点：
+ *   - 区分“不消耗体力(NORMAL)”与“可耗尽体力(EXHAUST)”两种到达模式。
+ *   - 仅对感知精度足够（posCount 阈值）的球员做预测，Ghost/低精度跳过。
  */
 
 /////////////////////////////////////////////////////////////////////
@@ -118,10 +135,10 @@ InterceptTable::update()
     dlog.addText( Logger::INTERCEPT,
                   __FILE__" (update)" );
 
-    // clear all data
+    // 清除所有数据
     this->clear();
 
-    // playmode check
+    // 比赛模式检查
     if ( M_world.gameMode().type() == GameMode::TimeOver
          || M_world.gameMode().type() == GameMode::BeforeKickOff )
     {
@@ -359,14 +376,14 @@ InterceptTable::createBallCache()
         if ( i >= 5
              && bvel.r2() < 0.01*0.01 )
         {
-            // ball stopped
+            // 球已停止
             break;
         }
 
         if ( bpos.absX() > pitch_x_max
              || bpos.absY() > pitch_y_max )
         {
-            // out of pitch
+            // 出界
             break;
         }
     }
@@ -406,8 +423,8 @@ InterceptTable::predictSelf()
                   << std::endl;
         dlog.addText( Logger::INTERCEPT,
                       "Intercept Self. Self cache is empty!" );
-        // if self cache is empty,
-        // reach point should be the inertia final point of the ball
+        // 若自机缓存为空，
+        // 到达点应为球的惯性终止点
         return;
     }
 

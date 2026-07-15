@@ -272,8 +272,18 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     double target_dist = 10.0;
     if ( ! receiver )
     {
-        target_dist = wm.teammatesFromSelf().front()->distFromSelf();
-        target_point = wm.teammatesFromSelf().front()->pos();
+        // 防御性编程：确保队友容器非空再访问 front()，避免空容器导致段错误崩溃
+        if ( ! wm.teammatesFromSelf().empty() )
+        {
+            target_dist = wm.teammatesFromSelf().front()->distFromSelf();
+            target_point = wm.teammatesFromSelf().front()->pos();
+        }
+        else
+        {
+            // 无可见队友时默认大脚开向前场
+            target_point = Vector2D( ServerParam::i().pitchHalfLength() - 5.0, 0.0 );
+            target_dist = 40.0;
+        }
     }
     else
     {

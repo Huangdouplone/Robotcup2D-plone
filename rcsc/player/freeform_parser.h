@@ -2,7 +2,7 @@
 
 /*!
   \file freeform_parser.h
-  \brief coach's freeform message parser Header File
+  \brief 教练自由格式消息解析器 头文件
 */
 
 /*
@@ -27,6 +27,19 @@
  *EndCopyright:
  */
 
+/*
+ * 文件：freeform_parser.h
+ * 作用：声明 FreeformParser 类，作为教练自由格式音频消息的解析接口基类。
+ * 位置：rcsc/player 框架库头文件，被音频传感器（AudioSensor）与
+ *       WorldModel 引用。
+ * 关键类：
+ *   - FreeformParser：持有 WorldModel 引用，提供虚函数 parse() 与
+ *     智能指针类型别名 Ptr。构造函数为保护态，禁止拷贝。
+ * 关键设计点：
+ *   - 解析器以多态形式组织，parse() 返回已读取字节数：成功返回 >0，
+ *     消息 ID 不匹配返回 0（尝试下一个解析器），解析失败返回 -1。
+ */
+
 /////////////////////////////////////////////////////////////////////
 
 #ifndef RCSC_PLAYER_FREEFORM_PARSER_H
@@ -46,47 +59,47 @@ class WorldModel;
 
 /*!
   \class FreeformParser
-  \brief coach's freeform message parser
+  \brief 教练自由格式消息解析器
  */
 class FreeformParser {
 public:
 
-    //! pointer type alias
+    //! 智能指针类型别名
     typedef boost::shared_ptr< FreeformParser > Ptr;
 
 private:
 
-    // not used
+    // 不使用
     FreeformParser();
     FreeformParser( const FreeformParser & );
     FreeformParser & operator=( const FreeformParser & );
 
 protected:
 
-    //! reference to the world model
+    //! 对 WorldModel 的引用
     WorldModel & M_world;
 
 public:
 
     /*!
-      \brief protected constructer
-      \param world reference to the world model
+      \brief 受保护的构造函数
+      \param world 对 WorldModel 的引用
      */
     explicit
     FreeformParser( WorldModel & world );
 
     /*!
-      \brief virtual destruct. do nothing.
+      \brief 虚析构函数。不做任何事。
      */
     virtual
     ~FreeformParser()
       { }
 
     /*!
-      \brief analyzes freeform message.
-      \retval bytes read if success
-      \retval 0 message ID is not match. other parser should be tried.
-      \retval -1 failed to parse
+      \brief 解析自由格式消息。
+      \retval 成功时返回已读取的字节数
+      \retval 0 消息 ID 不匹配，应尝试其它解析器。
+      \retval -1 解析失败
     */
     virtual
     int parse( const char * msg );

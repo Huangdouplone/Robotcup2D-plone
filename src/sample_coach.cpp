@@ -84,7 +84,7 @@ SampleCoach::SampleCoach()
     : CoachAgent()
 {
     //
-    // register audio memory & say message parsers
+    // 注册音频记忆与 say 消息解析器
     //
 
     boost::shared_ptr< AudioMemory > audio_memory( new AudioMemory );
@@ -174,7 +174,7 @@ SampleCoach::initImpl( CmdLineParser & cmd_parser )
     }
 
     //////////////////////////////////////////////////////////////////
-    // Add your code here.
+    // 在此添加你的代码。
     //////////////////////////////////////////////////////////////////
 
     if ( config().useTeamGraphic() )
@@ -372,7 +372,7 @@ SampleCoach::doFirstSubstitute()
     ordered_unum.reserve( 11 );
 
 #if 0
-    // side back has priority
+    // 边后卫优先
     ordered_unum.push_back( 11 ); // center forward
     ordered_unum.push_back( 2 );  // center back
     ordered_unum.push_back( 3 );  // center back
@@ -384,7 +384,7 @@ SampleCoach::doFirstSubstitute()
     ordered_unum.push_back( 7 );  // defensive half
     ordered_unum.push_back( 8 );  // defensive half
 #else
-    // wing player has priority
+    // 边路球员优先
     ordered_unum.push_back( 11 ); // center forward
     ordered_unum.push_back( 2 );  // center back
     ordered_unum.push_back( 3 );  // center back
@@ -399,8 +399,8 @@ SampleCoach::doFirstSubstitute()
 
 
     //
-    // goalie:
-    // goalie is always assigned to the default type so far.
+    // 守门员：
+    // 守门员目前始终分配为默认类型。
     //
 
     if ( config().version() >= 14.0 )
@@ -424,7 +424,7 @@ SampleCoach::doFirstSubstitute()
     }
 
     //
-    // change field players
+    // 更换场上球员
     //
 
     for ( std::vector< int >::iterator unum = ordered_unum.begin();
@@ -462,14 +462,14 @@ SampleCoach::doSubstituteTiredPlayers()
 
     if ( substitute_count >= PlayerParam::i().subsMax() )
     {
-        // over the maximum substitution
+        // 超过最大换人次数
         return;
     }
 
     const ServerParam & SP = ServerParam::i();
 
     //
-    // check game time
+    // 检查比赛时间
     //
     const int half_time = SP.actualHalfTime();
     const int normal_time = half_time * SP.nrNormalHalfs();
@@ -486,7 +486,7 @@ SampleCoach::doSubstituteTiredPlayers()
                   __FILE__": consider to substitute tired teammates." );
 
     //
-    // create candidate teamamte
+    // 创建候选队友
     //
     std::vector< int > tired_teammate_unum;
 
@@ -510,7 +510,7 @@ SampleCoach::doSubstituteTiredPlayers()
     }
 
     //
-    // create candidate player type
+    // 创建候选球员类型
     //
     PlayerTypePtrCont candidates;
 
@@ -533,7 +533,7 @@ SampleCoach::doSubstituteTiredPlayers()
     }
 
     //
-    // try substitution
+    // 尝试换人
     //
 
 
@@ -547,7 +547,7 @@ SampleCoach::doSubstituteTiredPlayers()
             substituteTo( *unum, type );
             if ( ++substitute_count >= PlayerParam::i().subsMax() )
             {
-                // over the maximum substitution
+                // 超过最大换人次数
                 break;
             }
         }
@@ -607,7 +607,7 @@ SampleCoach::getFastestType( PlayerTypePtrCont & candidates )
         return Hetero_Unknown;
     }
 
-    // sort by max speed
+    // 按最大速度排序
     std::sort( candidates.begin(),
                candidates.end(),
                RealSpeedMaxCmp() );
@@ -713,7 +713,7 @@ SampleCoach::scoreTypeForPosition( const rcsc::PlayerType * type,
         return 0.0;
     }
 
-    // Weight vectors per position category [7 positions][11 params]
+    // 按位置类别的权重向量 [7 个位置][11 个参数]
     static const double W[7][11] = {
         //           spd   stam  kPR   inert size  decay kM    kR    fDP   eff   catch
         /* 0:GK  */ {0.15, 0.05, 0.05, 0.10, 0.00, 0.05, 0.00, 0.00, 0.00, 0.10, 0.50},
@@ -725,8 +725,8 @@ SampleCoach::scoreTypeForPosition( const rcsc::PlayerType * type,
         /* 6:CF  */ {0.30, 0.10, 0.25, 0.10, 0.10, 0.05, 0.05, 0.05, 0.00, 0.00, 0.00},
     };
 
-    // Normalization references (approximate typical range for each param)
-    // These are based on rcssserver 19 tradeoff bounds
+    // 归一化参考值（每个参数的近似典型范围）
+    // 这些基于 rcssserver 19 的权衡边界
     const double REF[11] = {
         1.3,   // 0: realSpeedMax     (~1.0 - 1.5)
         65.0,  // 1: staminaIncMax    (~35 - 80)
@@ -741,7 +741,7 @@ SampleCoach::scoreTypeForPosition( const rcsc::PlayerType * type,
         1.2,   // 10: catchAreaStretch(~1.0 - 1.3)
     };
 
-    // Extract normalized values
+    // 提取归一化数值
     double v[11];
     v[0]  = type->realSpeedMax()           / REF[0];
     v[1]  = type->staminaIncMax()          / REF[1];
@@ -755,7 +755,7 @@ SampleCoach::scoreTypeForPosition( const rcsc::PlayerType * type,
     v[9]  = type->effortMax()              / REF[9];
     v[10] = type->catchAreaLengthStretch() / REF[10];
 
-    // Compute weighted score
+    // 计算加权分数
     double score = 0.0;
     for ( int i = 0; i < 11; ++i )
     {
@@ -782,7 +782,7 @@ SampleCoach::getBestTypeForPosition( const int unum,
 
     const int pos_cat = getPositionCategory( unum );
 
-    // Score all candidates
+    // 对所有候选评分
     double best_score = -1.0;
     PlayerTypePtrCont::iterator best_it = candidates.end();
 
