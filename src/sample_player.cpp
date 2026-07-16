@@ -59,6 +59,8 @@
 
 #include "soccer_role.h"
 
+#include <stdexcept> // for try-catch exception handling
+
 #include "sample_communication.h"
 #include "keepaway_communication.h"
 
@@ -265,6 +267,8 @@ SamplePlayer::initImpl( CmdLineParser & cmd_parser )
 void
 SamplePlayer::actionImpl()
 {
+    try
+    {
     //
     // 更新阵型（Strategy）与场上分析器（FieldAnalyzer）
     //
@@ -314,11 +318,18 @@ SamplePlayer::actionImpl()
 
         if ( ! role_ptr )
         {
+            // 防御性修复：角色创建失败时不断开连接，只跳过该周期
+            // 原代码会调用 M_client->setServerAlive(false) 导致球员永久掉线
+            // 现改为记录错误并保持连接，球员该周期保持静止
             std::cerr << config().teamName() << ": "
                       << world().self().unum()
-                      << " Error. Role is not registerd.\nExit ..."
+                      << " Warning: Role creation failed at cycle "
+                      << world().time().cycle()
+                      << ", skipping action (player stays connected)"
                       << std::endl;
-            M_client->setServerAlive( false );
+            dlog.addText( Logger::TEAM,
+                          __FILE__": Role creation failed for unum=%d cycle=%d, skipping",
+                          world().self().unum(), world().time().cycle() );
             return;
         }
     }
@@ -359,6 +370,30 @@ SamplePlayer::actionImpl()
     // 其他定位球（SetPlay）模式
     //
     Bhv_SetPlay().execute( this );
+
+    } // end try
+    catch ( const std::exception & e )
+    {
+        // 防御性修复：捕获所有 C++ 异常，防止球员因未捕获异常崩溃掉线
+        std::cerr << config().teamName() << ": "
+                  << world().self().unum()
+                  << " [EXCEPTION] at cycle " << world().time().cycle()
+                  << ": " << e.what()
+                  << " — skipping action, player stays connected"
+                  << std::endl;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": EXCEPTION at cycle=%d: %s",
+                      world().time().cycle(), e.what() );
+    }
+    catch ( ... )
+    {
+        // 捕获未知异常
+        std::cerr << config().teamName() << ": "
+                  << world().self().unum()
+                  << " [UNKNOWN EXCEPTION] at cycle " << world().time().cycle()
+                  << " — skipping action, player stays connected"
+                  << std::endl;
+    }
 }
 
 /*-------------------------------------------------------------------*/

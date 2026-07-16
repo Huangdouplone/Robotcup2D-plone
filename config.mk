@@ -36,14 +36,14 @@ GXX             =   g++
 ################### update begin ####################
 CFLAGS          =   -std=c++11 -O -Wall -W -pipe \
                     -MMD -MP -MF "$(@:%.o=%.d)" -MT "$(@:%.o=%.d)" -MT "$@"
-EXTR_CFLAGS     =   
+EXTR_CFLAGS     =
 CPPFLAGS        =   -std=c++11 -O -Wall -W -pipe \
                     -MMD -MP -MF "$(@:%.o=%.d)" -MT "$(@:%.o=%.d)" -MT "$@"
 ##################### update end #######################
 EXTR_RCSC_CPPFLAGS	=   -Wno-deprecated-declarations
 EXTR_SRC_CPPFLAGS		=   -Wno-deprecated-declarations
 
-LDFLAGS         =   
+LDFLAGS         =
 EXTR_LDFLAGS    =   
 
 LIBS            =   

@@ -37,11 +37,11 @@
  *        命令对象（player_command）之间；WorldModel 在更新前后与之交互。
  * 【关键】ActionEffector；命令对象指针 M_command_*；命令计数数组
  *        M_command_counter；各动作的预估效果成员（M_kick_accel 等）；
- *        set*/get* 命令注册与效果读取接口；queuedNext* 系列根据
- *        已排队命令预估下一周期自身/球的状态。
- * 【设计点】命令对象动态分配，生成命令字符串后释放；checkCommandCount()
- *        将内部命令计数与 sense_body 的计数对比，丢失时重置效果；
- *        queuedNext* 用于决策前的前瞻（next-cycle）推算。
+ *        set、get命令注册与效果读取接口; queuedNext系列根据
+ *        已排队命令预估下一周期自身/球的状态
+ * [设计点] 命令对象动态分配,生成命令字符串后释放; checkCommandCount()
+ *        将内部命令计数与 sense_body 的计数对比,丢失时重置效果;
+ *        queuedNext用于决策前的前瞻(next-cycle)推算
  * ==================================================================== */
 
 /////////////////////////////////////////////////////////////////////

@@ -82,6 +82,12 @@ ActGen_Cross::generate( std::vector< ActionStatePair > * result,
         return;
     }
 
+    // 防御性修复：ballHolder 可能为 null
+    if ( ! state.ballHolder() )
+    {
+        return;
+    }
+
     const std::vector< CooperativeAction::Ptr > & courses = CrossGenerator::instance().courses( wm );
 
     //

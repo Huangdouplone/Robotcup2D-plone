@@ -152,15 +152,19 @@ computeGKReflex( const rcsc::WorldModel & wm )
         r.level = std::max( r.level, prox );
     }
 
-    // (2) 球进入我方半场 -> 提升自身速度 (Anticipation / Pace)
+    // (2) 球进入我方半场 -> 提升自身速度 + 扩大防守到大禁区
     if ( ball_pos.x < 0.0 )
     {
         r.level = std::max( r.level, 0.4 );
-        // 球在大禁区内 -> 扩大防守到大禁区
-        if ( big_box.contains( ball_pos ) )
-        {
-            r.defending = true;
-        }
+        // 球在我方半场 -> 进入防守态 (扩大站位到大禁区)
+        r.defending = true;
+    }
+
+    // (2b) 球距球门 30m 内 -> 即使不在我方半场也进入防守态
+    if ( dist_goal_to_ball < 30.0 )
+    {
+        r.level = std::max( r.level, 0.3 );
+        r.defending = true;
     }
 
     // (3) 离球最近的对方球员 在大禁区内 -> 扩大防守
@@ -194,12 +198,13 @@ computeGKReflex( const rcsc::WorldModel & wm )
         r.level = std::max( r.level, 0.9 );
     }
 
-    r.level = std::max( 0.0, std::min( 1.0, r.level ) );
+    // 确保 level 至少有 0.2 的基础反应 (避免球远时完全无反应)
+    r.level = std::max( 0.2, std::min( 1.0, r.level ) );
 
-    // 冲刺功率: 由 0.55*max 线性升至 max, 随反应增强.
+    // 冲刺功率: 由 0.70*max 线性升至 max, 随反应增强.
     // 关键点: 完全不调用 StaminaManager, 即"独立于常规体力策略".
     const double max_p = SP.maxDashPower();
-    const double min_p = max_p * 0.55;
+    const double min_p = max_p * 0.70;
     r.dashPower = min_p + ( max_p - min_p ) * r.level;
 
     return r;
@@ -419,15 +424,18 @@ RoleGoalie::doMove( PlayerAgent * agent )
     if ( ! wm.existKickableTeammate()
          && self_min <= opp_min
          && self_min <= mate_min + 1
-         && self_min <= 3 )
+         && self_min <= 5 )  // 从 <=3 放宽到 <=5，门将能更积极出击
     {
         const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
 
-        // BUG FIX: 仅当拦截点「在场地内且在大禁区内」才出击.
-        //   旧逻辑 self_min<=2 即 Body_Intercept, 球出界/禁区外时门将会
-        //   追出场地导致防守空缺 (无红牌下场).
+        // 出击范围: 大禁区外扩 3m (允许门将在禁区边缘截球)
+        // 原: big_box.contains() 限制在大禁区内
+        // 新: x > -39 (大禁区线-3), absY < 23 (大禁区半宽+3)
+        const double rush_x_min = SP.ourPenaltyAreaLineX() - 3.0; // -36 - 3 = -39
+        const double rush_y_max = SP.penaltyAreaHalfWidth() + 3.0; // 20.16 + 3 ≈ 23
         if ( field.contains( intercept_est )
-             && big_box.contains( intercept_est ) )
+             && intercept_est.x > rush_x_min
+             && intercept_est.absY() < rush_y_max )
         {
             dlog.addText( Logger::ROLE,
                           __FILE__": (doMove) RUSH: self_min=%d int_pt=(%.1f,%.1f)",
@@ -472,33 +480,34 @@ RoleGoalie::doMove( PlayerAgent * agent )
         const Vector2D ball_to_goal = goal_center - ball_pos;
         const double ball_to_goal_dist = ball_to_goal.r();
 
-        // GK 站位深度: 根据球距调整
-        // 球远 (> 30m): GK 站在球门线上 (保守)
+        // GK 站位深度: 根据球距调整 (更积极的前压)
+        // 球远 (> 25m): GK 稍微前出 (不再站死在门线上)
         // 球近 (< 15m): GK 出击到点球点附近 (积极)
         double gk_advance_ratio = 0.0;
         if ( ball_to_goal_dist > 0.1 )
         {
             // 球越近, 出击越深
             if ( ball_to_goal_dist < 15.0 )
-                gk_advance_ratio = 0.6; // 球很近, 出击到 60% 位置
+                gk_advance_ratio = 0.7; // 球很近, 出击到 70% 位置 (原 0.6)
             else if ( ball_to_goal_dist < 25.0 )
-                gk_advance_ratio = 0.3; // 中等距离
+                gk_advance_ratio = 0.45; // 中等距离 (原 0.3)
             else
-                gk_advance_ratio = 0.1; // 远距离, 几乎站在门线上
+                gk_advance_ratio = 0.2; // 远距离, 也适度前出 (原 0.1)
         }
 
         // 目标点: 球门线上 + 向球方向偏移
         Vector2D target_pos = goal_center + ( ball_to_goal / ball_to_goal_dist )
                               * ( ball_to_goal_dist * gk_advance_ratio );
 
-        // Y: 在球门柱之间 (-7 ~ +7), 偏向球 Y (保留)
-        double target_y = ball_pos.y * 0.5;
-        const double goal_half_width = SP.goalHalfWidth(); // 7.0
-        target_y = std::max( -goal_half_width + 0.5,
-                             std::min( goal_half_width - 0.5, target_y ) );
+        // Y: 偏向球 Y, 扩大覆盖范围以封堵射门角度
+        double target_y = ball_pos.y * 0.6; // 从 0.5 提升到 0.6, 更积极封堵
+        // 夹取到大禁区半宽范围内 (原为球门柱内 ±6.5, 现扩大到大禁区 ±10)
+        const double gk_y_max = std::min( SP.penaltyAreaHalfWidth() - 1.0, 10.0 );
+        target_y = std::max( -gk_y_max, std::min( gk_y_max, target_y ) );
         target_pos.y = target_y;
 
         // 根据威胁选择夹取禁区: 防守态 -> 大禁区, 否则 -> 小禁区 (防守站位)
+        // 注意: computeGKReflex 已放宽 defending 条件, 球在我方半场时即为 true
         const Rect2D & clamp_box = reflex.defending ? big_box : small_box;
         if ( target_pos.x < clamp_box.minX() + 1.0 ) target_pos.x = clamp_box.minX() + 1.0;
         if ( target_pos.x > clamp_box.maxX() - 1.0 ) target_pos.x = clamp_box.maxX() - 1.0;
@@ -525,11 +534,11 @@ RoleGoalie::doMove( PlayerAgent * agent )
         const double dist_to_target = self_pos.dist( target_pos );
         if ( dist_to_target < 2.0 )
         {
-            dash_power *= 0.3; // 很近了, 小碎步调整
+            dash_power *= 0.5; // 很近了, 适度减速 (原 0.3, 过于保守导致门将几乎停步)
         }
         else if ( dist_to_target < 5.0 )
         {
-            dash_power *= 0.6;
+            dash_power *= 0.75; // 中距离保持较高功率 (原 0.6)
         }
 
         if ( ! Body_GoToPoint( target_pos, 0.5, dash_power ).execute( agent ) )

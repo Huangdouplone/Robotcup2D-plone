@@ -619,10 +619,61 @@ Strategy::createRole( const int unum,
 
     if ( ! role )
     {
+        // 防御性修复：角色创建失败时尝试返回后备角色，避免球员掉线
         std::cerr << __FILE__ << ": " << __LINE__
                   << " ***ERROR*** unsupported role name ["
-                  << role_name << "]"
+                  << role_name << "] for unum=" << unum
+                  << " number=" << number
+                  << " cycle=" << world.time().cycle()
+                  << " mode=" << world.gameMode().type()
+                  << ". Attempting fallback..."
                   << std::endl;
+
+        // 根据号码返回默认后备角色
+        // 这比返回 null 导致球员掉线要好得多
+        if ( number == 1 )
+        {
+            role = SoccerRole::Ptr( new RoleGoalie() );
+        }
+        else if ( number == 2 || number == 3 )
+        {
+            role = SoccerRole::Ptr( new RoleCenterBack() );
+        }
+        else if ( number == 4 || number == 5 )
+        {
+            role = SoccerRole::Ptr( new RoleSideBack() );
+        }
+        else if ( number == 6 )
+        {
+            role = SoccerRole::Ptr( new RoleDefensiveHalf() );
+        }
+        else if ( number == 7 || number == 8 )
+        {
+            role = SoccerRole::Ptr( new RoleOffensiveHalf() );
+        }
+        else if ( number == 9 || number == 10 )
+        {
+            role = SoccerRole::Ptr( new RoleSideForward() );
+        }
+        else if ( number == 11 )
+        {
+            role = SoccerRole::Ptr( new RoleCenterForward() );
+        }
+
+        if ( role )
+        {
+            std::cerr << __FILE__ << ": " << __LINE__
+                      << " Fallback role created for unum=" << unum
+                      << " number=" << number
+                      << std::endl;
+        }
+        else
+        {
+            std::cerr << __FILE__ << ": " << __LINE__
+                      << " ***FATAL*** Could not create fallback role for unum=" << unum
+                      << " number=" << number
+                      << std::endl;
+        }
     }
     return role;
 }

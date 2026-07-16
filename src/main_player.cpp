@@ -44,6 +44,8 @@
 #include <cstring> // strerror
 #include <csignal> // sigaction
 #include <cstdio>  // fprintf
+#include <execinfo.h> // backtrace, backtrace_symbols_fd
+#include <unistd.h> // STDERR_FILENO
 
 namespace {
 
@@ -69,10 +71,22 @@ sig_crash_handle( int signo )
     if ( signo == SIGSEGV )      name = "SIGSEGV";
     else if ( signo == SIGFPE )  name = "SIGFPE";
     else if ( signo == SIGABRT ) name = "SIGABRT";
-    
-    std::fprintf( stderr, "[CRASH] Player received signal %d (%s)\n", signo, name );
+
+    // 打印崩溃信息和堆栈追踪
+    std::fprintf( stderr, "\n[CRASH] Player %d received signal %d (%s) at cycle %d\n",
+                  agent.world().self().unum(),
+                  signo, name,
+                  agent.world().time().cycle() );
+    std::fprintf( stderr, "[CRASH] Stack trace:\n" );
+
+    // 获取并打印调用堆栈
+    void * trace[32];
+    int trace_size = backtrace( trace, 32 );
+    backtrace_symbols_fd( trace, trace_size, STDERR_FILENO );
+
+    std::fprintf( stderr, "[CRASH] End of stack trace\n\n" );
     std::fflush( stderr );
-    
+
     // 重新抛出默认行为以生成 core dump
     std::signal( signo, SIG_DFL );
     std::raise( signo );

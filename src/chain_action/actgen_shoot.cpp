@@ -79,6 +79,13 @@ ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
 {
     const AbstractPlayerObject * holder = state.ballHolder();
 
+    // 防御性修复：ballHolder() 可能返回 nullptr（预测状态中无持球者）
+    // 未检查即解引用会导致 SIGSEGV 崩溃
+    if ( ! holder )
+    {
+        return;
+    }
+
     if ( holder->posCount() > VALID_PLAYER_THRESHOLD
          || holder->isGhost() )
     {
