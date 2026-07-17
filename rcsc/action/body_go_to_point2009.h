@@ -46,18 +46,23 @@ class Body_GoToPoint2009
     : public BodyAction {
 private:
     //! target point to be reached
+// 中文：! 目标 点 到 为 reached
     const Vector2D M_target_point;
     //! distance threshold to the target point
+// 中文：! 距离 阈值 到 该 目标 点
     const double M_dist_thr;
     //! maximum power parameter (this value has to be positive)
     const double M_max_dash_power;
     //! preferred dash speed. negative value means no preferred speed
+// 中文：! preferred 冲刺 速度. negative 值 means 无 preferred 速度
     const double M_dash_speed;
     //! recommended reach cycle
+// 中文：! recommended 到达 cycle
     const int M_cycle;
     //! if this is true, agent must save recover parameter.
     const bool M_save_recovery;
     //! minimal turn buffer
+// 中文：! minimal 转身 buffer
     const double M_dir_thr;
 
     //! internal variable. if this value is true, agent will dash backward.

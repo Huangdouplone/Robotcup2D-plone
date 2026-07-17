@@ -48,6 +48,7 @@ namespace rcsc {
 class RandomEngine {
 public:
     //! alias of the randome engine object type.
+// 中文：alias 的 该 randome engine object 类型.
     typedef boost::mt19937 base_type;
 private:
     //! engine object
@@ -64,8 +65,10 @@ private:
       { }
 
     //! not used for singleton.
+// 中文：未使用 用于 singleton.
     RandomEngine( const RandomEngine & );
     //! not used for singleton.
+// 中文：未使用 用于 singleton.
     RandomEngine & operator=( const RandomEngine & );
 
 public:
@@ -110,15 +113,19 @@ template < typename DstType >
 class UniformRNG {
 public:
     //! alias of the result value type
+// 中文：alias 的 该 result 值 类型
     typedef typename DstType::result_type result_type;
     //! alias of the generator function object type. engine type must be reference
+// 中文：alias 的 该 generator 函数 object 类型. engine 类型 must 为 reference
     typedef boost::variate_generator< RandomEngine::base_type&,
                                       DstType > Generator;
 private:
     //! random number generator object
+// 中文：随机 号码 generator object
     Generator M_gen;
 
     //! default constructor must not be used
+// 中文：默认 constructor must 不 为 已使用
     UniformRNG();
 public:
     /*!
@@ -143,10 +150,13 @@ public:
 };
 
 //! alias of the uniform small int number generator
+// 中文：alias 的 该 uniform small int 号码 generator
 typedef UniformRNG< boost::uniform_smallint<> > UniformSmallInt;
 //! alias of the uniform int number generator
+// 中文：alias 的 该 uniform int 号码 generator
 typedef UniformRNG< boost::uniform_int<> > UniformInt;
 //! alias of the uniform real number generator
+// 中文：alias 的 该 uniform real 号码 generator
 typedef UniformRNG< boost::uniform_real<> > UniformReal;
 
 }

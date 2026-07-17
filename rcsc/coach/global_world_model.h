@@ -56,6 +56,7 @@ class GlobalWorldModel {
 private:
 
     //! client protocol version
+// 中文：! 客户端 protocol version
     int M_client_version;
 
     //! heard info memory
@@ -66,6 +67,7 @@ private:
     //
 
     //! last updated time
+// 中文：! 最后 updated 时间
     GameTime M_time;
     //! last see_global(look) received time
     GameTime M_see_time;
@@ -77,12 +79,14 @@ private:
     std::string M_team_name_right; //!< right teamname string
 
     //! last updated playmode
+// 中文：! 最后 updated playmode
     GameMode M_game_mode;
 
     GameTime M_training_time; //!< training start/end time for keepaway
 
     //
     // objects
+// 中文：对象
     //
 
     GlobalBallObject M_ball; //!< ball instance
@@ -93,12 +97,15 @@ private:
 
     //
     // player type management
+// 中文：球员 类型 management
     //
 
     //! player type analyzer instance
+// 中文：! 球员 类型 分析器 instance
     PlayerTypeAnalyzer M_player_type_analyzer;
 
     //! available player type set for player substitution by online coach
+// 中文：! 可用 球员 类型 设置 用于 球员 substitution 用 在线 教练
     std::vector< int > M_available_player_type_id;
 
     int M_substitute_count_left; //!< number of player substitution in left team
@@ -108,12 +115,15 @@ private:
     int M_player_type_id_right[11]; //!< right team player type id
 
     //! counter of each used player type for left team
+// 中文：! counter 的 每个 used 球员 类型 用于 左 队伍
     std::vector< int > M_player_type_used_count_left;
     //! counter of each used player type for right team
+// 中文：! counter 的 每个 used 球员 类型 用于 右 队伍
     std::vector< int > M_player_type_used_count_right;
 
     //
     // card information
+// 中文：红黄牌信息
     //
 
     bool M_yellow_card_left[11]; //!< left team's yellow card
@@ -123,21 +133,27 @@ private:
 
     //
     // coach language management
+// 中文：教练 language management
     //
 
     //! last play_on start cycle
+// 中文：! 最后 play_on 起始 cycle
     long M_last_playon_start;
 
     //! the number of allowd freeform message
+// 中文：! 该 号码 的 允许 自由格式 消息
     int M_freeform_allowed_count;
 
     //! the number of send out freeform message
+// 中文：! 该 号码 的 发送 out 自由格式 消息
     int M_freeform_send_count;
 
 
     //! not used
+// 中文：! 不 used
     GlobalWorldModel( const GlobalWorldModel & );
     //! not used
+// 中文：! 不 used
     GlobalWorldModel & operator=( const GlobalWorldModel & );
 public:
     /*!
@@ -468,6 +484,7 @@ public:
 
     //
     // player type information
+// 中文：球员 类型 信息
     //
 
     /*!
@@ -580,6 +597,7 @@ public:
 
     //
     // card information
+// 中文：红黄牌信息
     //
 
     /*!
@@ -645,6 +663,7 @@ public:
 
     //
     // coach language info
+// 中文：教练 language info
     //
 
     /*!

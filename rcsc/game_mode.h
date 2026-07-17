@@ -59,40 +59,65 @@ public:
         TimeOver,
         PlayOn,
         KickOff_,    // Left | Right
+// 中文：左 | 右
         KickIn_,     // Left | Right
+// 中文：左 | 右
         FreeKick_,   // Left | Right
+// 中文：左 | 右
         CornerKick_, // Left | Right
+// 中文：左 | 右
         GoalKick_,   // Left | Right
+// 中文：左 | 右
         AfterGoal_,  // Left | Right
+// 中文：左 | 右
         //Drop_Ball,   // Left | Right
         OffSide_,    // Left | Right
+// 中文：左 | 右
         PenaltyKick_,         // Left | Right
+// 中文：左 | 右
         FirstHalfOver,
         Pause,
         Human,
         FoulCharge_, // Left | Right
+// 中文：左 | 右
         FoulPush_,   // Left | Right
+// 中文：左 | 右
         FoulMultipleAttacker_, // Left | Right
+// 中文：左 | 右
         FoulBallOut_,    // Left | Right
+// 中文：左 | 右
         BackPass_,       // Left | Right
+// 中文：左 | 右
         FreeKickFault_, // Left | Right
+// 中文：左 | 右
 
         CatchFault_, // Left | Right
+// 中文：左 | 右
         IndFreeKick_, // Left | Right
+// 中文：左 | 右
 
         PenaltySetup_, // Left | Right
+// 中文：左 | 右
         PenaltyReady_, // Left | Right
+// 中文：左 | 右
         PenaltyTaken_, // Left | Right
+// 中文：左 | 右
         PenaltyMiss_, // Left | Right
+// 中文：左 | 右
         PenaltyScore_, // Left | Right
+// 中文：左 | 右
 
         // these are not a real playmode
+// 中文：这些 是 不 一个 real 比赛模式
         PenaltyOnfield_, // next real playmode is PenaltySetup_
+// 中文：next real 比赛模式 是 PenaltySetup_
         PenaltyFoul_,    // next real playmode is PenaltyMiss_ or PenaltyScore_
+// 中文：next real 比赛模式 是 PenaltyMiss_ 或 PenaltyScore_
         //PenaltyWinner_,  // next real playmode is TimeOver
         //PenaltyDraw,     // next real playmode is TimeOver
 
         GoalieCatch_, // Left | Right
+// 中文：左 | 右
         ExtendHalf,
         MODE_MAX
     };
@@ -100,6 +125,7 @@ public:
 
     /*
     // normal playmode string
+// 中文：常规 比赛模式 字符串
 
     "before_kick_off"
     "time_over"
@@ -152,6 +178,7 @@ public:
     "penalty_score_r"
 
     // extend playmode
+// 中文：extend 比赛模式
 
     "goal_l_<SCORE>"
     "goal_r_<SCORE>"
@@ -180,16 +207,21 @@ public:
 private:
 
     //! last update time
+// 中文：最后 更新 时间
     GameTime M_time;
 
     //! playmode type Id
+// 中文：比赛模式 类型 标识
     Type M_type;
     //! side info in playmode
+// 中文：side 信息 在 比赛模式
     SideID M_side;
 
     //! left team's score
+// 中文：左 队伍's 比分
     int M_score_left;
     //! rigth team's score
+// 中文：rigth 队伍's 比分
     int M_score_right;
 public:
     /*!

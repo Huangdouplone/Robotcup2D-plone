@@ -117,6 +117,7 @@ GlobalWorldModel::setPlayerParam()
 
     //
     // default type
+// 中文：默认 类型
     //
     if ( ! PlayerParam::i().allowMultDefaultType() )
     {
@@ -400,6 +401,7 @@ GlobalWorldModel::updateGameMode( const GameMode & game_mode,
 
     //
     // update freeform capacity
+// 中文：更新 自由格式 capacity
     //
     if ( game_mode.type() != GameMode::BeforeKickOff
          && game_mode.type() != GameMode::TimeOver
@@ -436,11 +438,13 @@ GlobalWorldModel::updateAfterSeeGlobal( const GlobalVisualSensor & see_global,
          && M_see_time.stopped() != current.stopped() - 1 )
     {
         // missed cycles??
+// 中文：遗漏的周期？
         if ( M_see_time.cycle() == current.cycle()
              && M_see_time.stopped() > 0
              && current.stopped() == 0 )
         {
             // back from the stopped mode
+// 中文：back 从 该 停止 模式
         }
         else
         {
@@ -507,6 +511,7 @@ GlobalWorldModel::updatePlayers( const GlobalVisualSensor & see_global )
 {
     //
     // update player instance container
+// 中文：更新 球员 instance container
     //
 
     std::list< GlobalPlayerObject > new_players;
@@ -545,6 +550,7 @@ GlobalWorldModel::updatePlayers( const GlobalVisualSensor & see_global )
 
     //
     // update player object pointer array
+// 中文：更新 球员 对象 pointer array
     //
 
     M_players_left.clear();
@@ -575,11 +581,13 @@ GlobalWorldModel::updatePlayerType()
 {
     //
     // analyze
+// 中文：分析
     //
     M_player_type_analyzer.update();
 
     //
     // update analyzed opponent player type id array
+// 中文：更新 analyzed 对手 球员 类型 id array
     //
     for ( int unum = 1; unum <= 11; ++unum )
     {
@@ -599,6 +607,7 @@ GlobalWorldModel::updatePlayerType()
 
     //
     // update used count array
+// 中文：更新 used count array
     //
     if ( ourSide() == RIGHT )
     {
@@ -627,6 +636,7 @@ GlobalWorldModel::updatePlayerType()
 
     //
     // set to player object instance
+// 中文：设置 到 球员 对象 instance
     //
     for ( std::list< GlobalPlayerObject >::iterator p = M_players.begin(),
               end = M_players.end();
@@ -735,6 +745,7 @@ GlobalWorldModel::canSubstitute( const int unum,
     if ( ourSide() == NEUTRAL )
     {
         // trainer can always substitute any player to any type.
+// 中文：训练器 can always substitute any 球员 到 any 类型.
         return true;
     }
 
@@ -1011,6 +1022,7 @@ GlobalWorldModel::canSendFreeform() const
     }
 
     // the period that coach can sent the freeform message is very restricted.
+// 中文：该 period 该 教练 can 已发送 该 自由格式 消息 是 very restricted.
 
     long playon_period = time().cycle() - M_last_playon_start;
 

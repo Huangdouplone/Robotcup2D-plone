@@ -103,6 +103,7 @@ get_best_advance_angle( const PlayerAgent * agent,
 {
     const double angle_range = upper_angle - lower_angle;
     // defalut angle step is 8.0
+// 中文：defalut 角度 步 是 8.0
     const int ANGLE_DIVS
         = static_cast< int >( rint( angle_range / 8.0 ) ) + 1;
     const double angle_step = angle_range / ( ANGLE_DIVS - 1 );
@@ -190,6 +191,7 @@ Body_AdvanceBall2009::execute( PlayerAgent * agent )
     {
         agent->debugClient().addMessage( "Advance" );
         // enforce one step kick
+// 中文：enforce 一步踢球
         Body_KickOneStep( target_point,
                           ServerParam::i().ballSpeedMax()
                           ).execute( agent );

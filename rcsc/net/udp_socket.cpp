@@ -104,3 +104,4 @@ UDPSocket::receive( char * buf,
 }
 
 } // end namespace
+// 中文：命名空间结束

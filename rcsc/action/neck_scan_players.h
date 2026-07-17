@@ -49,6 +49,7 @@ class Neck_ScanPlayers
 public:
 
     //! invalid angle value
+// 中文：! 无效 角度 值
     static const double INVALID_ANGLE;
 
 private:

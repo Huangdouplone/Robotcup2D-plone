@@ -171,11 +171,13 @@ Body_Dribble2008::doAction( PlayerAgent * agent,
                             const bool dodge_mode )
 {
     // try to create the action queue.
+// 中文：尝试创建 该 动作 队列.
     // kick -> dash -> dash -> ...
     // the number of dash is specified by M_dash_count
 
     /*--------------------------------------------------------*/
     // do dodge dribble
+// 中文：执行 闪避 带球
     if ( dodge
          && isDodgeSituation( agent, target_point ) )
     {
@@ -185,6 +187,7 @@ Body_Dribble2008::doAction( PlayerAgent * agent,
 
     /*--------------------------------------------------------*/
     // normal dribble
+// 中文：常规 带球
 
     const WorldModel & wm = agent->world();
     const Vector2D my_final_pos= wm.self().inertiaFinalPoint();
@@ -192,6 +195,7 @@ Body_Dribble2008::doAction( PlayerAgent * agent,
     const double target_dist = target_rel.r();
 
     // already reach the target point
+// 中文：已 到达 该 目标 点
     if ( target_dist < M_dist_thr )
     {
         dlog.addText( Logger::DRIBBLE,
@@ -204,6 +208,7 @@ Body_Dribble2008::doAction( PlayerAgent * agent,
 
     /*--------------------------------------------------------*/
     // decide dribble angle & dist
+// 中文：决定 带球 角度 & 距离
 
     if ( doTurn( agent, target_point, dash_power, dash_count, dodge ) )
     {
@@ -223,6 +228,7 @@ Body_Dribble2008::doAction( PlayerAgent * agent,
 
     /*--------------------------------------------------------*/
     // do kick first
+// 中文：执行 踢球 第一个
 
     if ( ( ! dodge_mode || dash_count >= 2 ) &&
          doKickDashesWithBall( agent, target_point, dash_power, dash_count,
@@ -264,6 +270,7 @@ Body_Dribble2008::doTurn( PlayerAgent * agent,
 
     /*--------------------------------------------------------*/
     // already facing to the target
+// 中文：已 面向 到 该 目标
     if ( std::fabs( dir_diff ) < dir_margin_abs )
     {
         return false;
@@ -282,6 +289,7 @@ Body_Dribble2008::doTurn( PlayerAgent * agent,
     }
 
     // just stop the ball
+// 中文：仅 停球 该 球
 
     double kick_power = wm.ball().vel().r() / wm.self().kickRate();
     AngleDeg kick_dir = ( wm.ball().vel().th() - 180.0 ) - wm.self().body();
@@ -306,12 +314,14 @@ Body_Dribble2008::doTurnOnly( PlayerAgent * agent,
 
     //---------------------------------------------------------//
     // check opponent
+// 中文：检查对手
     if ( wm.interceptTable()->opponentReachCycle() <= 1 )
     {
         dlog.addText( Logger::DRIBBLE,
                       __FILE__": doTurnOnly()  exist near opponent" );
         // TODO:
         //   emergent avoidance action
+// 中文：紧急 规避 动作
         return false;
     }
 
@@ -323,6 +333,7 @@ Body_Dribble2008::doTurnOnly( PlayerAgent * agent,
 
     //---------------------------------------------------------//
     // check next ball dist after turn
+// 中文：检查 下一个 球 距离 之后 转身
     Vector2D my_next = wm.self().pos() + wm.self().vel();
     Vector2D ball_next = wm.ball().pos() + wm.ball().vel();
     const double ball_next_dist = my_next.dist( ball_next );
@@ -345,10 +356,12 @@ Body_Dribble2008::doTurnOnly( PlayerAgent * agent,
 
     //---------------------------------------------------------//
     // check required turn step.
+// 中文：检查 所需 转身 步.
     //if ( ! wm.self().canTurn( dir_diff ) )
     if ( dir_diff <= ptype.effectiveTurn( SP.maxMoment(), my_speed ) )
     {
         // it is necessary to turn more than one step.
+// 中文：需要转身超过一步
         dlog.addText( Logger::DRIBBLE,
                       __FILE__": doTurnOnly() cannot turn by 1 step. angle_diff = %.1f",
                       dir_diff );
@@ -369,6 +382,7 @@ Body_Dribble2008::doTurnOnly( PlayerAgent * agent,
 
     //
     // check opponent
+// 中文：检查对手
     //
     const PlayerObject * nearest_opp = wm.getOpponentNearestToBall( 5 );
     if ( nearest_opp )
@@ -389,6 +403,7 @@ Body_Dribble2008::doTurnOnly( PlayerAgent * agent,
 
     //---------------------------------------------------------//
     // turn only
+// 中文：转身 仅
     agent->debugClient().addMessage( "TurnOnly" );
     dlog.addText( Logger::DRIBBLE,
                   __FILE__": doTurnOnly  done. required_moment = %.1f",
@@ -408,8 +423,11 @@ Body_Dribble2008::doCollideWithBall( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     Vector2D required_accel = wm.self().vel(); // target relative pos
+// 中文：目标相对位置
     required_accel -= wm.ball().rpos(); // required vel
+// 中文：所需速度
     required_accel -= wm.ball().vel(); // ball next rpos
+// 中文：球的下一相对位置
 
     double required_power = required_accel.r()/ wm.self().kickRate();
     if ( required_power > ServerParam::i().maxPower() * 1.1 )
@@ -476,9 +494,11 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
                                    const double & /*dir_margin_abs*/ )
 {
     // try to create these action queue
+// 中文：尝试创建 这些 动作 队列
     // kick -> turn -> turn -> ... -> one dash -> normal dribble kick
 
     // assume that ball kickable and require to turn to target.
+// 中文：假设球可踢且需要转身面向目标.
 
     const WorldModel & wm = agent->world();
 
@@ -487,8 +507,10 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
     const AngleDeg target_angle = target_rel.th();
 
     // simulate kick - turn - dash
+// 中文：模拟 踢球 - 转身 - 冲刺
 
     // first step is kick
+// 中文：第一个 步 是 踢球
     double my_speed
         = wm.self().vel().r()
         * wm.self().playerType().playerDecay();
@@ -498,6 +520,7 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
     while ( dir_diff_abs > 0.0 )
     {
         // !!! it is necessary to consider about self inertia moment
+// 中文：!!! 需要考虑自身惯性力矩
 
         double moment_abs = effective_turn( ServerParam::i().maxMoment(),
                                             my_speed,
@@ -523,7 +546,9 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
          && doCollideForTurn( agent, std::fabs( dir_diff ), true ) )
     {
         // several turns are required after kick.
+// 中文：踢球后需要多次转身
         // try to collide with ball.
+// 中文：尝试 到 collide 带有 球.
         dlog.addText( Logger::DRIBBLE,
                       __FILE__": doKickTurnsDash() no opp. collide with ball" );
         return true;
@@ -534,6 +559,7 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
         ( Vector2D( 0.0, 0.0 ),
           wm.self().vel(),
           1 + n_turn, // kick + turns
+// 中文：踢球 + turns
           wm.self().playerType().playerDecay() );
 
     const double control_dist = wm.self().playerType().kickableArea() * 0.7;
@@ -590,10 +616,12 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
         - wm.ball().vel();
 
     // check power overflow
+// 中文：检查 力量 overflow
     const double required_kick_power
         = required_accel.r() / wm.self().kickRate();
 
     // cannot get the required accel using only one kick
+// 中文：不能 获取 该 所需 加速 using 仅 一 踢球
     if ( required_kick_power > ServerParam::i().maxPower()
          || required_first_vel.r() > ServerParam::i().ballSpeedMax() )
     {
@@ -617,10 +645,12 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
         return Body_KickToRelative( control_dist,
                                     keep_global_angle - wm.self().body(),
                                     false // not need to stop
+// 中文：无需停球
                                     ).execute( agent );
     }
 
     // check collision
+// 中文：检查碰撞
     if ( 0 ) // 2008-04-30
     {
         Vector2D tmp_my_pos( 0.0, 0.0 );
@@ -657,6 +687,7 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
                 return Body_KickToRelative( control_dist,
                                             keep_global_angle - wm.self().body(),
                                             false // not need to stop
+// 中文：无需停球
                                             ).execute( agent );
             }
 
@@ -666,6 +697,7 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
     }
 
     // can archieve required vel
+// 中文：可 archieve 所需速度
 
     dlog.addText( Logger::DRIBBLE,
                   __FILE__": doKickTurnsDash() kick -> turn[%d]",
@@ -674,13 +706,16 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
 
     //////////////////////////////////////////////////////////
     // register intention
+// 中文：登记意图
     agent->setIntention
         ( new IntentionDribble2008( target_point,
                                     M_dist_thr,
                                     n_turn,
                                     1, // one dash
+// 中文：一 冲刺
                                     std::fabs( dash_power ),
                                     ( dash_power < 0.0 ), // back_dash
+// 中文：后撤冲刺
                                     wm.time() ) );
     say( agent, target_point, n_turn + 1 );
 #ifdef USE_CHANGE_VIEW
@@ -692,6 +727,7 @@ Body_Dribble2008::doKickTurnsDash( PlayerAgent * agent,
 #endif
 
     // execute first kick
+// 中文：执行首次踢球
     return agent->doKick( required_kick_power,
                           required_accel.th() - wm.self().body() );
 }
@@ -906,6 +942,7 @@ Body_Dribble2008::doKickTurnsDashes( PlayerAgent * agent,
                                         n_dash,
                                         std::fabs( dash_power ),
                                         ( dash_power < 0.0 ), // back_dash
+// 中文：后撤冲刺
                                         wm.time() ) );
         say( agent, target_point, n_dash + n_turn );
 #ifdef USE_CHANGE_VIEW
@@ -933,21 +970,26 @@ Body_Dribble2008::doKickDashes( PlayerAgent * agent,
     static std::vector< Vector2D > self_cache;
 
     // do dribble kick. simulate next action queue.
+// 中文：执行带球踢球，模拟后续动作队列
     // kick -> dash -> dash -> ...
 
     const WorldModel & wm = agent->world();
 
     ////////////////////////////////////////////////////////
     // simulate my pos after one kick & dashes
+// 中文：模拟 my 位置 之后 一 踢球 & dashes
     createSelfCache( agent,
                      target_point, dash_power,
                      0, dash_count, // no turn
+// 中文：不转身
                      self_cache );
 
     // my moved position after 1 kick and n dashes
+// 中文：my moved 位置 之后 1 踢球 与 n dashes
     const Vector2D my_pos = self_cache.back() - wm.self().pos();
     const double my_move_dist = my_pos.r();
     // my move direction
+// 中文：my 移动 方向
     const AngleDeg my_move_dir = my_pos.th();
 
     const AngleDeg accel_angle = ( dash_power > 0.0
@@ -956,6 +998,7 @@ Body_Dribble2008::doKickDashes( PlayerAgent * agent,
 
     ////////////////////////////////////////////////////////
     // estimate required kick param
+// 中文：估计 所需 踢球 param
     dlog.addText( Logger::DRIBBLE,
                   __FILE__": doKickDashes() my move dist = %.3f  dir = %.1f  accel_angle=%.1f",
                   my_move_dist, my_move_dir.degree(),
@@ -963,6 +1006,7 @@ Body_Dribble2008::doKickDashes( PlayerAgent * agent,
 
 
     // decide next ball control point
+// 中文：决定 下一个 球 control 点
 
     AngleDeg keep_global_angle;
     bool exist_close_opp = existCloseOpponent( agent, &keep_global_angle );
@@ -1041,8 +1085,10 @@ Body_Dribble2008::doKickDashes( PlayerAgent * agent,
                   control_dist, keep_global_angle.degree() );
 
     // calculate required kick param
+// 中文：calculate 所需 踢球 param
 
     // relative to current my pos
+// 中文：相对 到 当前 my 位置
     const Vector2D required_ball_pos = my_pos + next_ball_rel;
     const double term
         = ( 1.0 - std::pow( ServerParam::i().ballDecay(), dash_count + 1 ) )
@@ -1057,6 +1103,7 @@ Body_Dribble2008::doKickDashes( PlayerAgent * agent,
 
     ////////////////////////////////////////////////////////
     // never kickable
+// 中文：never 可踢
     if ( required_kick_power > ServerParam::i().maxPower()
          || required_first_vel.r() > ServerParam::i().ballSpeedMax() )
     {
@@ -1067,12 +1114,14 @@ Body_Dribble2008::doKickDashes( PlayerAgent * agent,
         return Body_KickToRelative( wm.self().playerType().kickableArea() * 0.7,
                                     keep_global_angle - wm.self().body(),
                                     false  // not need to stop
+// 中文：无需停球
                                     ).execute( agent );
     }
 
 
     ////////////////////////////////////////////////////////
     // check next collision
+// 中文：检查 下一个 碰撞
 
     const double collide_dist2
         = std::pow( wm.self().playerType().playerSize()
@@ -1081,6 +1130,7 @@ Body_Dribble2008::doKickDashes( PlayerAgent * agent,
                     2 );
     if ( ( wm.ball().rpos()
            + required_first_vel - wm.self().vel() ).r2() // next rel pos
+// 中文：下一个 相对 位置
          < collide_dist2 )
     {
         AngleDeg rotate_global_angle = keep_global_angle;
@@ -1103,6 +1153,7 @@ Body_Dribble2008::doKickDashes( PlayerAgent * agent,
         return Body_KickToRelative( wm.self().playerType().kickableArea() * 0.7,
                                     rotate_rel_angle,
                                     false  // not need to stop
+// 中文：无需停球
                                     ).execute( agent );
     }
 
@@ -1110,13 +1161,16 @@ Body_Dribble2008::doKickDashes( PlayerAgent * agent,
     agent->debugClient().addLine( wm.self().pos(), wm.self().pos() + my_pos );
     //////////////////////////////////////////////////////////
     // register intention
+// 中文：登记意图
     agent->setIntention
         ( new IntentionDribble2008( target_point,
                                     M_dist_thr,
                                     0, // zero turn
+// 中文：零转身
                                     dash_count,
                                     std::fabs( dash_power ),
                                     ( dash_power < 0.0 ), // back_dash
+// 中文：后撤冲刺
                                     wm.time() ) );
     say( agent, target_point, dash_count );
 #ifdef USE_CHANGE_VIEW
@@ -1158,6 +1212,7 @@ Body_Dribble2008::doKickDashes( PlayerAgent * agent,
 #endif
 
     // execute first kick
+// 中文：执行首次踢球
     return agent->doKick( required_kick_power,
                           required_accel.th() - wm.self().body() );
 }
@@ -1181,6 +1236,7 @@ Body_Dribble2008::doKickDashesWithBall( PlayerAgent * agent,
     dribble_info.clear();
 
     // do dribble kick. simulate next action queue.
+// 中文：执行带球踢球，模拟后续动作队列
     // kick -> dash -> dash -> ...
     dlog.addText( Logger::DRIBBLE,
                   __FILE__": doKickDashesWithBall." );
@@ -1190,9 +1246,11 @@ Body_Dribble2008::doKickDashesWithBall( PlayerAgent * agent,
     MSecTimer timer;
 
     // estimate my move positions
+// 中文：估计 my 移动 位置
     createSelfCache( agent,
                      target_point, dash_power,
                      0, // no turn
+// 中文：不转身
                      std::max( 12, dash_count ),
                      my_state );
 
@@ -1229,6 +1287,7 @@ Body_Dribble2008::doKickDashesWithBall( PlayerAgent * agent,
         AngleDeg first_ball_angle = accel_angle - angle_step * ( ANGLE_DIVS/2 );
 
         // angle loop
+// 中文：角度循环
         for ( int angle_loop = 0;
               angle_loop < ANGLE_DIVS;
               ++angle_loop, first_ball_angle += angle_step )
@@ -1321,19 +1380,23 @@ Body_Dribble2008::doKickDashesWithBall( PlayerAgent * agent,
     Vector2D kick_accel = dribble->first_ball_vel_ - wm.ball().vel();
 
     // execute first kick
+// 中文：执行首次踢球
     agent->doKick( kick_accel.r() / wm.self().kickRate(),
                    kick_accel.th() - wm.self().body() );
 
     //
     // register intention
+// 中文：登记意图
     //
     agent->setIntention
         ( new IntentionDribble2008( target_point,
                                     M_dist_thr,
                                     0, // zero turn
+// 中文：零转身
                                     std::min( dribble->dash_count_, dash_count ),
                                     std::fabs( dash_power ),
                                     ( dash_power < 0.0 ), // back_dash
+// 中文：后撤冲刺
                                     wm.time() ) );
     say( agent, target_point, std::min( dribble->dash_count_, dash_count ) );
 #ifdef USE_CHANGE_VIEW
@@ -1372,6 +1435,7 @@ Body_Dribble2008::createSelfCache( PlayerAgent * agent,
     my_vel *= wm.self().playerType().playerDecay();
 
     self_cache.push_back( my_pos ); // first element is next cycle just after kick
+// 中文：第一个 element 是 下一个 cycle 仅 之后 踢球
 
     for ( int i = 0; i < turn_count; ++i )
     {
@@ -1473,6 +1537,7 @@ Body_Dribble2008::simulateKickDashes( const WorldModel & wm,
          )
     {
         // cannot acccelerate to the desired speed
+// 中文：不能 acccelerate 到 该 desired 速度
         return false;
     }
 
@@ -1492,6 +1557,7 @@ Body_Dribble2008::simulateKickDashes( const WorldModel & wm,
     Vector2D last_ball_rel( 0.0, 0.0 );
 
     // future state loop
+// 中文：future 状态 循环
     const std::vector< Vector2D >::const_iterator my_end = self_cache.end();
     for ( std::vector< Vector2D >::const_iterator my_pos = self_cache.begin() + 1;
           my_pos != my_end;
@@ -1500,6 +1566,7 @@ Body_Dribble2008::simulateKickDashes( const WorldModel & wm,
         ball_pos += ball_vel;
 
         // out of pitch
+// 中文：出界
         if ( ! pitch_rect.contains( ball_pos ) ) break;
 
         const Vector2D ball_rel = ( ball_pos - *my_pos ).rotatedVector( - accel_angle );
@@ -1509,6 +1576,7 @@ Body_Dribble2008::simulateKickDashes( const WorldModel & wm,
         const double my_travel = my_pos->dist( wm.self().pos() );
 
         // check collision
+// 中文：检查碰撞
         //double dist_buf = std::min( 0.01 * ball_travel + 0.02 * my_travel,
         //                            0.3 );
         //if ( new_ball_dist < collide_dist - dist_buf + 0.1 ) break;
@@ -1523,6 +1591,7 @@ Body_Dribble2008::simulateKickDashes( const WorldModel & wm,
         if ( new_ball_dist < collide_dist - dist_buf + 0.2 ) break;
 
         // check kickable
+// 中文：检查 可踢
 
         if ( tmp_dash_count == dash_count - 1
              && ball_rel.x > 0.0
@@ -1538,11 +1607,13 @@ Body_Dribble2008::simulateKickDashes( const WorldModel & wm,
         if ( new_ball_dist > kickable_area - 0.2 ) break;
 
         // front x buffer
+// 中文：前 x buffer
         dist_buf = std::min( 0.02 * ball_travel + 0.04 * my_travel,
                              0.2 );
         if ( ball_rel.x > kickable_area - dist_buf - 0.2 ) break;
 
         // side y buffer
+// 中文：侧 y buffer
         //dist_buf = std::min( 0.02 * ball_travel + 0.04 + my_travel,
         //                     0.2 );
         //if ( ball_rel.absY() > kickable_area - dist_buf - 0.25 ) break;
@@ -1551,6 +1622,7 @@ Body_Dribble2008::simulateKickDashes( const WorldModel & wm,
         if ( ball_rel.absY() > kickable_area - dist_buf - 0.15 ) break;
 
         // check opponent kickable possibility
+// 中文：检查对手 可踢 possibility
         if ( existKickableOpponent( wm, ball_pos, &min_opp_dist ) )
         {
             break;
@@ -1602,6 +1674,7 @@ Body_Dribble2008::existKickableOpponent( const WorldModel & wm,
         }
 
         // goalie's catchable check
+// 中文：门将's catchable 检查
         if ( (*it)->goalie() )
         {
             if ( ball_pos.x > ServerParam::i().theirPenaltyAreaLineX()
@@ -1622,6 +1695,7 @@ Body_Dribble2008::existKickableOpponent( const WorldModel & wm,
         }
 
         // normal kickable check
+// 中文：常规 可踢 检查
         double d = (*it)->pos().dist( ball_pos );
         if ( d < kickable_area )
         {
@@ -1773,6 +1847,7 @@ Body_Dribble2008::doDodge( PlayerAgent * agent,
 
     return doAction( agent, new_target, avoid_dash_power,
                      n_dash, false, true ); // no dodge & dodge_mode flag
+// 中文：无 闪避 & dodge_mode 标志
 }
 
 /*-------------------------------------------------------------------*/
@@ -1794,6 +1869,7 @@ Body_Dribble2008::doAvoidKick( PlayerAgent * agent,
         = Vector2D::polar2vector( ball_move_radius, avoid_angle );
 
     // my max turnable moment with current speed
+// 中文：my 最大 turnable 力矩 带有 当前 速度
     const double next_turnable
         = ServerParam::i().maxMoment()
         / ( 1.0
@@ -1801,6 +1877,7 @@ Body_Dribble2008::doAvoidKick( PlayerAgent * agent,
             * (wm.self().vel().r()
                * wm.self().playerType().playerDecay()) );
     // my inernia move vector
+// 中文：my inernia 移动 vector
     const Vector2D my_final_rel_pos
         = wm.self().vel()
         / ( 1.0 - wm.self().playerType().playerDecay() );
@@ -1816,6 +1893,7 @@ Body_Dribble2008::doAvoidKick( PlayerAgent * agent,
     // kick -> dash -> dash -> dash -> ...
     if ( dir_diff_abs < dir_margin_abs
          || dir_diff_abs > 180.0 - dir_margin_abs ) // backward dash
+// 中文：backward 冲刺
     {
         ball_first_speed = 0.7;
     }
@@ -1838,6 +1916,7 @@ Body_Dribble2008::doAvoidKick( PlayerAgent * agent,
     double required_kick_power = required_accel.r() / wm.self().kickRate();
 
     // over max power
+// 中文：超过 最大 力量
     if ( required_kick_power > ServerParam::i().maxPower() )
     {
         dlog.addText( Logger::DRIBBLE,
@@ -1849,6 +1928,7 @@ Body_Dribble2008::doAvoidKick( PlayerAgent * agent,
     }
 
     // check collision
+// 中文：检查碰撞
     if ( ( wm.ball().rpos() + required_first_vel ).dist( wm.self().vel() )
          < wm.self().playerType().playerSize() + ServerParam::i().ballSize() )
     {
@@ -1882,6 +1962,7 @@ Body_Dribble2008::isDodgeSituation( const PlayerAgent * agent,
 
     const AngleDeg target_angle = (target_point - wm.self().pos()).th();
     // check if opponent on target dir
+// 中文：检查 若 对手 在 目标 方向
     const Sector2D sector( wm.self().pos(),
                            0.6,
                            std::min( 4, M_dash_count )
@@ -1971,6 +2052,7 @@ Body_Dribble2008::canKickAfterDash( const PlayerAgent * agent,
     }
 
     // check dash possibility
+// 中文：检查 冲刺 possibility
     {
         AngleDeg accel_angle = ( *dash_power < 0.0
                                  ? wm.self().body() - 180.0
@@ -2054,6 +2136,7 @@ Body_Dribble2008::canKickAfterDash( const PlayerAgent * agent,
                                                    ServerParam::i().tackleExponent() ) );
                 if ( tackle_prob < 1.0
                      && 1.0 - tackle_prob > 0.6 ) // success probability
+// 中文：成功概率
                 {
                     dlog.addText( Logger::DRIBBLE,
                                   __FILE__": canKickAfterDash. exist tackle opp %d(%.1f %.1f)",
@@ -2147,6 +2230,7 @@ Body_Dribble2008::existCloseOpponent( const PlayerAgent * agent,
 
 
     // opp is in dangerous range
+// 中文：opp 是 在 危险 范围
 
     Vector2D my_next = wm.self().pos() + wm.self().vel();
     Vector2D opp_next = opp->pos() + opp->vel();
@@ -2224,6 +2308,7 @@ Body_Dribble2008::getAvoidAngle( const PlayerAgent * agent,
                  || sub_target.absY() > ServerParam::i().pitchHalfWidth() - 1.8 )
             {
                 // out of pitch
+// 中文：出界
                 continue;
             }
 
@@ -2279,6 +2364,7 @@ Body_Dribble2008::getAvoidAngle( const PlayerAgent * agent,
     }
 
     // search divisions
+// 中文：搜索 divisions
 
     const int search_divs = 10;
     const double div_dir = 360.0 / static_cast< double >( search_divs );
@@ -2313,6 +2399,7 @@ Body_Dribble2008::getAvoidAngle( const PlayerAgent * agent,
                           new_target_angle.degree(),
                           sub_target.x, sub_target.y );
             // out of pitch
+// 中文：出界
             continue;
         }
 
@@ -2375,7 +2462,9 @@ Body_Dribble2008::getAvoidAngle( const PlayerAgent * agent,
 
 
     // Best angle is not found.
+// 中文：最佳 角度 是 不 found.
     // go to the least congestion point
+// 中文：前往 到 该 least congestion 点
 
     dlog.addText( Logger::DRIBBLE,
                   __FILE__": getAvoidAngle. search least congestion point." );

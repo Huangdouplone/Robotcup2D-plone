@@ -37,6 +37,7 @@
 namespace rcsc {
 
 //! alias of the default action.
+// 中文：! alias 的 该 默认 动作.
 typedef Bhv_Shoot2008 Bhv_Shoot;
 
 }

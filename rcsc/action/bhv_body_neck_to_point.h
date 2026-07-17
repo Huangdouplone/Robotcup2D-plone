@@ -45,6 +45,7 @@ class Bhv_BodyNeckToPoint
     : public SoccerBehavior {
 private:
     //! face target point
+// 中文：! 面向 目标 点
     const Vector2D M_point;
 public:
     /*!

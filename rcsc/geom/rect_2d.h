@@ -59,6 +59,7 @@ class Rect2D
     : public Region2D {
 private:
     //! top left point
+// 中文：! top 左 点
     Vector2D M_top_left;
 
     //! XY range

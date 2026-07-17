@@ -73,6 +73,7 @@ Line2D::perpendicular_bisector( const Vector2D & p1,
         && std::fabs( p2.y - p1.y ) < EPSILON )
     {
         // input points have same coordiate values.
+// 中文：输入点s have 相同 coordiate 值.
         std::cerr << "(Line2D::perpendicular_bisector)"
                   << " ***ERROR*** input points have same coordinate values "
                   << p1 << p2

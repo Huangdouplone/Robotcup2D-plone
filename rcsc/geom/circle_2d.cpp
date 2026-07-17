@@ -43,6 +43,7 @@
 #include <cmath>
 
 // available only this file
+// 中文：仅本文件可用
 namespace {
 
 /*-------------------------------------------------------------------*/
@@ -78,6 +79,7 @@ QUADRATIC_FOMULA( const double & a,
 {
     double d = SQUARE( b ) - 4.0 * a * c;
     // ignore small noise
+// 中文：忽略微小噪声
     if ( std::fabs( d ) < 1.0e-5 )
     {
         sol1 = -b / (2.0 * a);
@@ -97,6 +99,7 @@ QUADRATIC_FOMULA( const double & a,
 }
 
 } // end of namespace
+// 中文：命名空间结束
 
 
 namespace rcsc {
@@ -157,9 +160,11 @@ Circle2D::intersection( const Line2D & line,
     {
         // include (fabs(l.b()) < EPSILON) case
         // use line & circle formula
+// 中文：使用直线与圆的公式
         //   Ax + By + C = 0
         //   (x - cx)^2 + (y - cy)^2 = r^2
         // make y's quadratic formula using these fomula.
+// 中文：用这些公式构造 y 的二次方程
         double m = line.b() / line.a();
         double d = line.c() / line.a();
 
@@ -211,6 +216,7 @@ Circle2D::intersection( const Ray2D & ray,
          && ! ray.inRightDir( tsol1, 1.0 ) )
     {
         tsol1 = tsol2; // substituted by second solution
+// 中文：由第二种解替代
         --n_sol;
     }
 
@@ -251,6 +257,7 @@ Circle2D::intersection( const Segment2D & segment,
          && ! segment.contains( tsol1 ) )
     {
         tsol1 = tsol2; // substituted by second solution
+// 中文：由第二种解替代
         --n_sol;
     }
 
@@ -294,6 +301,7 @@ Circle2D::intersection( const Circle2D & circle,
     //        << " C2: " << circle.center() << circle.radius()
     //        << std::endl;
     // line that passes through the intersection points
+// 中文：穿过交点的直线
     Line2D line( -2.0 * rel_x,
                  -2.0 * rel_y,
                  circle.center().r2()

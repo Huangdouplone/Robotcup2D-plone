@@ -48,21 +48,27 @@ class Vector2D {
     // : public boost::addable< Vector2D >
     // , public boost::subtractable< Vector2D >
     // , public multipliable2< Vector2D, double >
+// 中文：, public multipliable2< Vector2D, 两倍 >
     // , public dividable2< Vector2D, double >
+// 中文：, public dividable2< Vector2D, 两倍 >
 
 public:
 
     //! constant threshold value for calculation error
+// 中文：! constant 阈值 值 用于 calculation error
     static const double EPSILON;
 
     //! constant error value for XY (= std::numeric_limits< doulble >::max()).
     static const double ERROR_VALUE;
 
     //! invalidated value vector
+// 中文：! invalidated 值 向量
     static const Vector2D INVALIDATED;
 
     double x; //!< X coordinate
+// 中文：!< X 坐标
     double y; //!< Y coordinate
+// 中文：!< Y 坐标
 
     /*!
       \brief default constructor.
@@ -548,6 +554,7 @@ public:
 
     //////////////////////////////////////////////
     // static utility
+// 中文：静态工具
 
     /*!
       \brief get new Vector created by POLAR value.
@@ -607,6 +614,7 @@ public:
 
     //////////////////////////////////////////////
     // stream utility
+// 中文：stream 工具
 
     /*!
       \brief output XY values to ostream.
@@ -635,6 +643,7 @@ public:
 
     //////////////////////////////////////////////
     // functors for comparison
+// 中文：functors 用于 comparison
 
     /*!
       \class XCmp
@@ -787,6 +796,7 @@ public:
 
     //////////////////////////////////////////////
     // functor for region
+// 中文：functor 用于 区域
 
     /*!
       \class IsWithin
@@ -797,6 +807,7 @@ public:
         : public std::unary_function< Vector2D, bool > {
     private:
         const REGION M_region; //!< considered region.
+// 中文：!< considered 区域.
     public:
         //! constructor
         explicit
@@ -804,6 +815,7 @@ public:
             : M_region( region )
           { }
         //! functional operator
+// 中文：! functional 运算符
         result_type operator()( const argument_type & position ) const
           {
               return M_region.contains( position );
@@ -812,10 +824,12 @@ public:
 };
 
 } // end of namespace
+// 中文：命名空间结束
 
 
 ////////////////////////////////////////////////////////
 // comparison operators
+// 中文：comparison 运算符
 /*!
   \brief check vectors are strictly same or not.
   \param lhs left hand side parameter
@@ -849,6 +863,7 @@ operator!=( const rcsc::Vector2D & lhs,
 
 ////////////////////////////////////////////////////////
 // arithmetic operators
+// 中文：arithmetic 运算符
 
 /*!
   \brief operator add(T, T)

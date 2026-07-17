@@ -46,6 +46,7 @@ class TCPSocket
     : public BasicSocket {
 private:
     //! not used
+// 中文：未使用
     TCPSocket();
 
 public:
@@ -91,5 +92,6 @@ public:
 };
 
 } // end namespace
+// 中文：命名空间结束
 
 #endif

@@ -38,6 +38,7 @@
 namespace rcsc {
 
 //! alias of the default action.
+// 中文：! alias 的 该 默认 动作.
 //typedef Body_Intercept2008 Body_Intercept;
 typedef Body_Intercept2009 Body_Intercept;
 

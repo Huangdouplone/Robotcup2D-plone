@@ -56,7 +56,9 @@ public:
         FOUL, // drop_ball & free_kick_[lr]
 
         PLAYER, // move player
+// 中文：move 球员
         DISCARD, // discard player
+// 中文：discard 球员
 
         CARD, // yellow/red card
 
@@ -112,6 +114,7 @@ class MonitorInitCommand
     : public MonitorCommand {
 private:
     //! monitor protocol version
+// 中文：监视器 协议 版本
     int M_version;
 
 public:
@@ -246,6 +249,7 @@ private:
     double M_y; //!< drop point y
 
     MonitorDropBallCommand(); // not used
+// 中文：未使用
 public:
     /*!
       \brief construct with real coordinate
@@ -298,6 +302,7 @@ private:
     SideID M_side; //!< free kick awarded side. NEUTRAL means drop ball.
 
     MonitorFreeKickCommand(); // not used
+// 中文：未使用
 public:
     /*!
       \brief construct with real coordinate
@@ -352,6 +357,7 @@ private:
     double M_angle; //!< player's body angle after move. *degree*
 
     MonitorMovePlayerCommand(); // not used
+// 中文：未使用
 public:
     /*!
       \brief construct with all needed info
@@ -405,6 +411,7 @@ private:
     int M_unum; //!< target player's uniform number
 
     MonitorDiscardPlayerCommand(); // not used
+// 中文：未使用
 public:
     /*!
       \brief construct with all info
@@ -453,6 +460,7 @@ private:
     Card M_card; //!< card type
 
     MonitorCardCommand(); // not used
+// 中文：未使用
 public:
     /*!
       \brief construct with all info
@@ -498,9 +506,11 @@ class MonitorCompressionCommand
     : public MonitorCommand {
 private:
     //! gzip compression level
+// 中文：GZIP compression 级别
     int M_level;
 
     MonitorCompressionCommand(); // not used
+// 中文：未使用
 public:
     /*!
       \brief construct with compression level

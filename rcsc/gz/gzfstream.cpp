@@ -47,13 +47,16 @@ namespace rcsc {
 /////////////////////////////////////////////////////////////////////
 
 //! the implementation of file stream buffer
+// 中文：该 implementation 的 文件 流 缓冲区
 struct gzfilebuf_impl {
 
     //! file open mode flag
+// 中文：文件 打开 模式 flag
     std::ios_base::openmode open_mode_;
 
 #ifdef HAVE_LIBZ
     //! gzip file
+// 中文：GZIP 文件
     gzFile file_;
 #endif
 
@@ -174,6 +177,7 @@ gzfilebuf::open( const char * path,
         {
             // initial end point is same to start point,
             // because no data is read at first.
+// 中文：because 无 数据 是 读取 在 第一个.
             //std::cerr << "gzfilebuf::open. in mode. setg" << std::endl;
             M_remained_size = 0;
             this->setg( M_buf, M_buf, M_buf );
@@ -219,6 +223,7 @@ gzfilebuf::close() throw()
         }
         //std::cerr << "file pointer exist" << std::endl;
         // TODO: checking close status...
+// 中文：TODO: checking 关闭 status...
         gzclose( M_impl->file_ );
         M_impl->file_ = NULL;
         M_impl->open_mode_ = static_cast< std::ios_base::openmode >( 0 );
@@ -276,6 +281,7 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
     mode_str.reserve( 6 );
 
     // set I/O
+// 中文：设置 I/O
     bool testi = static_cast< bool >( mode & std::ios_base::in );
     bool testo = static_cast< bool >( mode & std::ios_base::out );
 
@@ -283,6 +289,7 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
          || ( ! testi && ! testo ) )
     {
         // invalid mode
+// 中文：invalid 模式
         return std::string( "" );
     }
 
@@ -290,6 +297,7 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
     {
         // If input mode, it is not necessary to consider
         // about compression level and strategy.
+// 中文：关于 compression 级别 与 strategy.
         mode_str = "rb";
         return mode_str;
     }
@@ -300,9 +308,11 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
     }
 
     // set compression level
+// 中文：设置 compression 级别
     if ( level == DEFAULT_COMPRESSION )
     {
         // nothing to do
+// 中文：无事可做
     }
     else if ( NO_COMPRESSION <= level
               && level <= BEST_COMPRESSION )
@@ -314,13 +324,16 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
     else
     {
         // invalid compression level
+// 中文：invalid compression 级别
         return std::string( "" );
     }
 
     // set strategy
+// 中文：设置 strategy
     switch ( strategy ) {
     case DEFAULT_STRATEGY:
         // nothing to do
+// 中文：无事可做
         break;
     case FILTERED:
         mode_str += "f";
@@ -387,6 +400,7 @@ gzfilebuf::seekoff( std::streamoff off,
     if ( way & std::ios_base::end )
     {
         //! zlib does not support seeking from 'end'.
+// 中文：ZLIB does 不 support seeking 从 '结束'.
         return -1;
     }
 
@@ -481,6 +495,7 @@ gzfilebuf::seekpos( std::streampos pos,
         //std::cerr << "seekpos in " << pos << std::endl;
         ret = gzseek( M_impl->file_, pos, SEEK_SET );
         // and reset buffer pointer to initial position
+// 中文：与 重置 缓冲区 pointer 到 initial 位置
         M_remained_size = 0;
         this->setg( M_buf, M_buf, M_buf );
     }
@@ -789,3 +804,4 @@ gzofstream::close()
 }
 
 } // end namespace
+// 中文：命名空间结束

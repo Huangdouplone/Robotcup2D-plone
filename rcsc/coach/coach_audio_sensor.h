@@ -57,30 +57,39 @@ class CoachAudioSensor {
 private:
 
     //! typedef of the say message parser container
+// 中文：! typedef 的 该 say 消息 parser container
     typedef std::map< char, boost::shared_ptr< SayMessageParser > > ParserMap;
 
     //! my team name
+// 中文：! my 队伍 名称
     std::string M_team_name;
 
     //! teammate message parsers
+// 中文：! 队友 消息 parsers
     ParserMap M_say_message_parsers;
 
     //! last time that teammate message is heard
+// 中文：! 最后 时间 该 队友 消息 是 heard
     GameTime M_teammate_message_time;
 
     //! last heard message data from teammate players
+// 中文：! 最后 heard 消息 数据 从 队友 球员
     std::list< HearMessage > M_teammate_messages;
 
     //! last time that teammate message is heard
+// 中文：! 最后 时间 该 队友 消息 是 heard
     GameTime M_opponent_message_time;
 
     //! last heard message data from opponent players
+// 中文：! 最后 heard 消息 数据 从 对手 球员
     std::list< HearMessage > M_opponent_messages;
 
     //! last time when freeform message form trainer is heard
+// 中文：! 最后 时间 当 自由格式 消息 form 训练器 是 heard
     GameTime M_trainer_message_time;
 
     //! last received aural message from trainer
+// 中文：! 最后 received aural 消息 从 训练器
     std::string M_trainer_message;
 
 public:

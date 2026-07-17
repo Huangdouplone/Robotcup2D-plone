@@ -133,6 +133,7 @@ VoronoiDiagramOriginal::compute()
 
     //
     // check enough points exist or not
+// 中文：检查是否存在足够多的点
     //
     if ( input_points_size < 3 )
     {
@@ -310,12 +311,14 @@ VoronoiDiagramOriginal::getPointsOnSegments( const double min_length,
 {
     //
     // add points
+// 中文：添加 点
     //
     result->insert( result->end(),
                     M_vertices.begin(), M_vertices.end() );
 
     //
     // add points on segment
+// 中文：在段上添加点
     //
     for ( Segment2DCont::const_iterator it = M_segments.begin(),
               end = M_segments.end();

@@ -61,6 +61,7 @@ const int PlayerParam::DEFAULT_PT_MAX = 3;
 
 //const bool PlayerParam::DEFAULT_ALLOW_MULT_DEFAULT_TYPE = false;
 const bool PlayerParam::DEFAULT_ALLOW_MULT_DEFAULT_TYPE = true; // to keep the compatibility
+// 为保持向后兼容而设为 true
 
 const double PlayerParam::DEFAULT_PLAYER_SPEED_MAX_DELTA_MIN = 0.0;
 const double PlayerParam::DEFAULT_PLAYER_SPEED_MAX_DELTA_MAX = 0.0;
@@ -84,6 +85,7 @@ const double PlayerParam::DEFAULT_EFFORT_MAX_DELTA_FACTOR = -0.002;
 const double PlayerParam::DEFAULT_EFFORT_MIN_DELTA_FACTOR = -0.002;
 
 const int    PlayerParam::DEFAULT_RANDOM_SEED = -1; // negative means generate a new seed
+// 负值表示每次运行生成新的随机种子
 
 const double PlayerParam::DEFAULT_NEW_DASH_POWER_RATE_DELTA_MIN = 0.0;
 const double PlayerParam::DEFAULT_NEW_DASH_POWER_RATE_DELTA_MAX = 0.002;
@@ -103,6 +105,7 @@ const double PlayerParam::DEFAULT_CATCHABLE_AREA_L_STRETCH_MAX = 1.3;
 
 */
 PlayerParam &
+// 单例接口：返回全局唯一的 PlayerParam 实例
 PlayerParam::instance()
 {
     static PlayerParam S_instance;
@@ -113,6 +116,7 @@ PlayerParam::instance()
 /*!
 
 */
+// 构造函数：创建参数映射并初始化各默认参数
 PlayerParam::PlayerParam()
     : M_param_map( new ParamMap( "player_param" ) )
 {
@@ -126,6 +130,7 @@ PlayerParam::PlayerParam()
 /*!
 
 */
+// 析构函数
 PlayerParam::~PlayerParam()
 {
     //std::cerr << "delete PlayerParam" << std::endl;
@@ -136,6 +141,7 @@ PlayerParam::~PlayerParam()
 
 */
 void
+// 为各成员变量设置默认参数值
 PlayerParam::setDefaultParam()
 {
     M_player_types = DEFAULT_PLAYER_TYPES;
@@ -180,6 +186,7 @@ PlayerParam::setDefaultParam()
 
 */
 void
+// 创建参数映射：将参数名绑定到对应成员变量
 PlayerParam::createMap()
 {
     M_param_map->add()
@@ -220,6 +227,7 @@ PlayerParam::createMap()
 
 */
 bool
+// 解析来自服务器的 player_param 消息
 PlayerParam::parse( const char * msg,
                     const double & version )
 {
@@ -227,13 +235,16 @@ PlayerParam::parse( const char * msg,
     if ( version >= 8.0 )
     {
         // read v8 or later protocol
+// 读取 v8 及以后版本的协议
         RCSSParamParser parser( msg );
         return parser.parse( *M_param_map );
     }
     else
     {
         // read v7 protocol
+// 读取 v7 协议
         // read only param value, no param name
+// 仅按位置读取参数值，不含参数名
         return parseV7( msg );
     }
 
@@ -245,6 +256,7 @@ PlayerParam::parse( const char * msg,
 
 */
 bool
+// 按 version 7 协议格式解析消息
 PlayerParam::parseV7( const char * msg )
 {
     /*
@@ -284,6 +296,7 @@ PlayerParam::parseV7( const char * msg )
     std::string tmp;
 
     msg_strm >> tmp // "(player_param"
+// 跳过开头的 "(player_param" 标记
              >> M_player_types
              >> M_subs_max
              >> M_pt_max
@@ -317,6 +330,7 @@ PlayerParam::parseV7( const char * msg )
 
 */
 void
+// 从 monitor 协议结构体载入参数
 PlayerParam::convertFrom( const rcg::player_params_t & from )
 {
     M_player_types = rcg::nstohi( from.player_types );
@@ -365,6 +379,7 @@ PlayerParam::convertFrom( const rcg::player_params_t & from )
 
 */
 void
+// 将当前参数写入 monitor 协议结构体
 PlayerParam::convertTo( rcg::player_params_t & to ) const
 {
     to.player_types = rcg::hitons( M_player_types  );
@@ -413,6 +428,7 @@ PlayerParam::convertTo( rcg::player_params_t & to ) const
 
 */
 std::string
+// 生成 rcss player_param 参数字符串
 PlayerParam::toStr() const
 {
     std::ostringstream os;

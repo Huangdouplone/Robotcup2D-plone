@@ -239,6 +239,7 @@ Body_HoldBall2008::createKeepPoints( const WorldModel & wm,
                         / ( param.ballSpeedMax() * param.ballDecay() ) );
 
     // angle loop
+// 中文：角度循环
     for ( double d = -180.0; d < 180.0; d += dir_step )
     {
         const AngleDeg angle = d;
@@ -246,6 +247,7 @@ Body_HoldBall2008::createKeepPoints( const WorldModel & wm,
         const Vector2D unit_pos = Vector2D::polar2vector( 1.0, angle );
 
         // near side point
+// 中文：近 侧 点
         {
         const Vector2D near_pos = my_next + unit_pos.setLengthVector( near_dist );
         if ( near_pos.absX() < max_pitch_x
@@ -255,10 +257,12 @@ Body_HoldBall2008::createKeepPoints( const WorldModel & wm,
             Vector2D kick_accel = ball_move - wm.ball().vel();
 
             // can kick to the point by 1 step kick
+// 中文：可用一步踢球踢到该点
             if ( kick_accel.r() < param.maxPower() * wm.self().kickRate() )
             {
                 double near_krate = wm.self().playerType().kickRate( near_dist, dir_diff );
                 // can stop the ball by 1 step kick
+// 中文：可用一步踢球停住球
                 if ( ball_move.r() * param.ballDecay() < param.maxPower() * near_krate )
                 {
 #ifdef DEBUG
@@ -303,6 +307,7 @@ Body_HoldBall2008::createKeepPoints( const WorldModel & wm,
         }
 
         // middle point
+// 中文：中 点
         {
         const Vector2D mid_pos = my_next + unit_pos.setLengthVector( mid_dist );
         if ( mid_pos.absX() < max_pitch_x
@@ -313,9 +318,11 @@ Body_HoldBall2008::createKeepPoints( const WorldModel & wm,
             double kick_power = kick_accel.r() / wm.self().kickRate();
 
             // can kick to the point by 1 step kick
+// 中文：可用一步踢球踢到该点
             if ( kick_power < param.maxPower() )
             {
                 // check move noise
+// 中文：检查移动噪声
                 const double move_dist = ball_move.r();
                 const double ball_noise = move_dist * param.ballRand();
                 const double max_kick_rand
@@ -323,11 +330,13 @@ Body_HoldBall2008::createKeepPoints( const WorldModel & wm,
                     * ( kick_power / param.maxPower() )
                     * ( current_pos_rate + current_speed_rate );
                 // move noise is small
+// 中文：移动噪声很小
                 if ( ( my_noise + ball_noise + max_kick_rand ) * 0.95
                      < wm.self().playerType().kickableArea() - mid_dist - 0.1 )
                 {
                     double mid_krate = wm.self().playerType().kickRate( mid_dist, dir_diff );
                     // can stop the ball by 1 step kick
+// 中文：可用一步踢球停住球
                     if ( move_dist * param.ballDecay()
                          < param.maxPower() * mid_krate )
                     {
@@ -388,6 +397,7 @@ Body_HoldBall2008::createKeepPoints( const WorldModel & wm,
         }
 
         // far side point
+// 中文：远 侧 点
         {
         const Vector2D far_pos = my_next + unit_pos.setLengthVector( far_dist );
         if ( far_pos.absX() < max_pitch_x
@@ -398,9 +408,11 @@ Body_HoldBall2008::createKeepPoints( const WorldModel & wm,
             double kick_power = kick_accel.r() / wm.self().kickRate();
 
             // can kick to the point by 1 step kick
+// 中文：可用一步踢球踢到该点
             if ( kick_power < param.maxPower() )
             {
                 // check move noise
+// 中文：检查移动噪声
                 const double move_dist = ball_move.r();
                 const double ball_noise = move_dist * param.ballRand();
                 const double max_kick_rand
@@ -408,11 +420,13 @@ Body_HoldBall2008::createKeepPoints( const WorldModel & wm,
                     * ( kick_power / param.maxPower() )
                     * ( current_pos_rate + current_speed_rate );
                 // move noise is small
+// 中文：移动噪声很小
                 if ( ( my_noise + ball_noise + max_kick_rand ) * 0.95
                      < wm.self().playerType().kickableArea() - far_dist - 0.1 )
                 {
                     double far_krate = wm.self().playerType().kickRate( far_dist, dir_diff );
                     // can stop the ball by 1 step kick
+// 中文：可用一步踢球停住球
                     if ( move_dist * param.ballDecay()
                          < param.maxPower() * far_krate )
                     {
@@ -612,6 +626,7 @@ Body_HoldBall2008::evaluateKeepPoint( const WorldModel & wm,
 
         //
         // check opponent body line
+// 中文：检查对手 身体动作 line
         //
         {
             Line2D opp_line( opp_next, opp_body );
@@ -642,6 +657,7 @@ Body_HoldBall2008::evaluateKeepPoint( const WorldModel & wm,
 
         //
         // check tackle probability
+// 中文：检查 抢断 概率
         //
         {
             double tackle_dist = ( player_2_pos.x > 0.0
@@ -655,6 +671,7 @@ Body_HoldBall2008::evaluateKeepPoint( const WorldModel & wm,
                                                    param.tackleExponent() ) );
                 if ( tackle_prob < 1.0
                      && 1.0 - tackle_prob > 0.7 ) // success probability
+// 中文：成功概率
                 {
 #ifdef DEBUG
                     dlog.addText( Logger::ACTION,
@@ -671,6 +688,7 @@ Body_HoldBall2008::evaluateKeepPoint( const WorldModel & wm,
 
         //
         // check kick or tackle possibility after dash
+// 中文：检查冲刺后踢球或抢断的可能性
         //
         {
             const double max_accel = ( param.maxDashPower()
@@ -684,6 +702,7 @@ Body_HoldBall2008::evaluateKeepPoint( const WorldModel & wm,
                  )
             {
                 // next kickable
+// 中文：下一个 可踢
 #ifdef DEBUG
                 dlog.addText( Logger::ACTION,
                               "____ next kickable %d(%.1f %.1f) opp_body=%.1f max_accel=%.3f",
@@ -768,6 +787,7 @@ Body_HoldBall2008::keepFront( PlayerAgent * agent )
     double kick_power = kick_accel.r() / wm.self().kickRate();
 
     // can kick to the point by 1 step kick
+// 中文：可用一步踢球踢到该点
     if ( kick_power > param.maxPower() )
     {
         dlog.addText( Logger::ACTION,

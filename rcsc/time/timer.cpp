@@ -55,6 +55,7 @@ TimeStamp::setCurrent()
     // };
 
     struct timeval current; // has long tv_sec and long tv_usec
+// 中文：has long tv_sec 与 long tv_usec
 
     if ( ::gettimeofday( &current, NULL ) == -1 )
     {
@@ -123,6 +124,7 @@ TimeStamp::calc_time_diff( const TimeStamp & new_time,
     }
 
     // error check
+// 中文：误差 检查
     if ( usec_diff < 0 )
     {
         std::cerr << "TimeStmap::calc_time_diff usec must be >=0 "

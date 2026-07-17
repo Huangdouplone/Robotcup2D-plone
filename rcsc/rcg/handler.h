@@ -181,6 +181,7 @@ public:
 
     //
     // version 4
+// 中文：版本 4
     //
 
     /*!
@@ -255,6 +256,8 @@ public:
 
 
 } // end of namespace
+// 中文：命名空间结束
 } // end of namespace
+// 中文：命名空间结束
 
 #endif

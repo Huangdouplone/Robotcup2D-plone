@@ -116,6 +116,7 @@ GlobalVisualSensor::parseV7( const char * msg )
    */
 
     // temporal variables
+// 中文：temporal 变量
     double x, y, vx, vy, body, neck;
 
     if ( std::strncmp( msg, "(see_global ", 12 ) )
@@ -135,8 +136,10 @@ GlobalVisualSensor::parseV7( const char * msg )
 
     while ( *msg != ' ' ) ++msg;
     ++msg; // skip TIME
+// 中文：跳过时间
 
     // skip goals
+// 中文：跳过进球
     while ( *msg != ')' ) ++msg;
     ++msg;
     while ( *msg != ')' ) ++msg;
@@ -243,6 +246,7 @@ GlobalVisualSensor::parseV7( const char * msg )
         }
 
         // skip to last of the player name
+// 中文：跳到球员名称末尾
         while ( *msg != '\0' && *msg != ')' ) ++msg;
         ++msg; // skip ')'
 
@@ -280,10 +284,12 @@ GlobalVisualSensor::parseV7( const char * msg )
                 player.setCharged();
             }
             else if ( *msg == 'y' ) // yellow card
+// 中文：yellow 牌
             {
                 player.setCard( YELLOW );
             }
             else if ( *msg == 'r' ) // red card
+// 中文：red 牌
             {
                 player.setCard( RED );
             }
@@ -307,6 +313,7 @@ GlobalVisualSensor::parseV7( const char * msg )
         M_players.push_back( player );
 
         // skip to the last paren of the player info
+// 中文：跳到球员信息最后的括号
         while ( *msg != '\0' && *msg != ')' ) ++msg;
         while ( *msg == ')' ) ++msg;
     }
@@ -361,8 +368,10 @@ GlobalVisualSensor::parseV6( const char * msg )
 
     while ( *msg != ' ' ) ++msg;
     ++msg; // skip TIME
+// 中文：跳过时间
 
     // skip goals
+// 中文：跳过进球
     while ( *msg != ')' ) ++msg;
     ++msg;
     while ( *msg != ')' ) ++msg;
@@ -458,6 +467,7 @@ GlobalVisualSensor::parseV6( const char * msg )
         }
 
         while ( *msg != ')' ) ++msg; // skip to last of the player name
+// 中文：跳到球员名称末尾
         ++msg; // skip ')'
 
         if ( std::sscanf( msg,
@@ -479,6 +489,7 @@ GlobalVisualSensor::parseV6( const char * msg )
 
 
         // skip to the last paren of the player info
+// 中文：跳到球员信息最后的括号
         while ( *msg != '\0' && *msg != ')' ) ++msg;
         while ( *msg == ')' ) ++msg;
     }

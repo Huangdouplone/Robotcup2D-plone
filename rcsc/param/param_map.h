@@ -63,6 +63,7 @@ struct NegateBool {
 
 private:
     // not used
+// 中文：未使用
     NegateBool();
 };
 
@@ -86,6 +87,7 @@ struct BoolSwitch {
 
 private:
     // not used
+// 中文：未使用
     BoolSwitch();
 };
 
@@ -121,6 +123,7 @@ struct NegateSwitch {
 
 private:
     // not used
+// 中文：未使用
     NegateSwitch();
 };
 
@@ -132,13 +135,17 @@ private:
 class ParamEntity {
 private:
     //! long parameter name
+// 中文：long 参数 名称
     std::string M_long_name;
     //! short parameter name
+// 中文：short 参数 名称
     std::string M_short_name;
     //! parameter description
+// 中文：参数 description
     std::string M_description;
 
     //! not used
+// 中文：未使用
     ParamEntity();
 
 protected:
@@ -295,6 +302,7 @@ public:
 
 private:
     //! pointer to parameter variable instance
+// 中文：pointer 到 参数 variable instance
     Type * M_value_ptr;
 
 public:
@@ -388,6 +396,7 @@ private:
     const bool M_negate;
 
     //! pointer to parameter variable instance
+// 中文：pointer 到 参数 variable instance
     bool * M_value_ptr;
 
 public:
@@ -455,6 +464,7 @@ private:
     const bool M_negate;
 
     //! pointer to parameter variable instance
+// 中文：pointer 到 参数 variable instance
     bool * M_value_ptr;
 
 public:
@@ -545,8 +555,10 @@ private:
     class Registrar {
     private:
         //! reference to parameter container
+// 中文：reference 到 参数 container
         ParamMap & M_param_map;
         //! not used
+// 中文：未使用
         Registrar();
     public:
         /*!
@@ -628,18 +640,23 @@ private:
     };
 
     //! parameter registrar
+// 中文：参数 registrar
     Registrar M_registrar;
 
     //! option group name: output before help messages
+// 中文：option group 名称: 输出 before help messages
     std::string M_group_name;
 
     //! parameter container
+// 中文：参数 container
     std::vector< ParamPtr > M_parameters;
 
     //! long name option map
+// 中文：long 名称 option map
     std::map< std::string, ParamPtr > M_long_name_map;
 
     //! short name option map
+// 中文：short 名称 option map
     std::map< std::string, ParamPtr > M_short_name_map;
 
 public:

@@ -47,12 +47,17 @@ class Segment2D {
 private:
 
     static const double EPSILON; //!< threshold value
+// 中文：!< 阈值 值
     static const double CALC_ERROR; //!< calculation error threshold value
+// 中文：!< calculation error 阈值 值
 
     Vector2D M_origin; //!< origin point
+// 中文：!< origin 点
     Vector2D M_terminal; //!< terminal point
+// 中文：!< terminal 点
 
     //! not used
+// 中文：! 不 已使用
     Segment2D();
 
     bool checkIntersectsOnLine( const Vector2D & p ) const;

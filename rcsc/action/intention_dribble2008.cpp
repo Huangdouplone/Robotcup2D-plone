@@ -69,6 +69,7 @@ IntentionDribble2008::finished( const PlayerAgent* agent )
     }
 
     // NOTE: use operator+  operator- has bugs
+// 中文：NOTE: 使用 operator+  operator- has bugs
     if ( M_last_execute_time.cycle() + 1 != agent->world().time().cycle() )
     {
         dlog.addText( Logger::DRIBBLE,
@@ -93,6 +94,7 @@ IntentionDribble2008::finished( const PlayerAgent* agent )
 
     // playmode is checked in PlayerAgent::parse()
     // and intention queue is totally managed at there.
+// 中文：与 意图 队列 是 totally managed 在 there.
 
     dlog.addText( Logger::DRIBBLE,
                   __FILE__": finished(). not finished yet." );
@@ -135,6 +137,7 @@ IntentionDribble2008::execute( PlayerAgent * agent )
 
     /*--------------------------------------------------------*/
     // execute action
+// 中文：执行 动作
     if ( M_turn_step > 0 )
     {
         if ( ! doTurn( agent ) )
@@ -232,6 +235,7 @@ IntentionDribble2008::checkOpponent( const WorldModel & world )
 
     /*--------------------------------------------------------*/
     // exist near opponent goalie in NEXT cycle
+// 中文：exist 近 对手 门将 在 下一个 cycle
     if ( ball_next.x > ServerParam::i().theirPenaltyAreaLineX()
          && ball_next.absY() < ServerParam::i().penaltyAreaHalfWidth() )
     {
@@ -259,6 +263,7 @@ IntentionDribble2008::checkOpponent( const WorldModel & world )
 
     /*--------------------------------------------------------*/
     // exist very close opponent in CURRENT cycle
+// 中文：exist 非常 近 对手 在 当前 cycle
     if (  nearest_opp->distFromBall() < ServerParam::i().defaultKickableArea() + 0.2 )
     {
         dlog.addText( Logger::DRIBBLE,
@@ -269,12 +274,14 @@ IntentionDribble2008::checkOpponent( const WorldModel & world )
 
     /*--------------------------------------------------------*/
     // exist near opponent in NEXT cycle
+// 中文：exist 近 对手 在 下一个 cycle
     const double opp2ball_dist_next = nearest_opp->pos().dist( ball_next );
     if ( opp2ball_dist_next < ( ServerParam::i().defaultPlayerSpeedMax()
                                 + ServerParam::i().defaultKickableArea() + 0.3 ) )
     {
         const Vector2D opp_next = nearest_opp->pos() + nearest_opp->vel();
         // oppopnent angle is known
+// 中文：oppopnent 角度 是 known
         if ( nearest_opp->bodyCount() == 0
              || nearest_opp->vel().r() > 0.2 )
         {
@@ -285,6 +292,7 @@ IntentionDribble2008::checkOpponent( const WorldModel & world )
             if ( opp_line.dist( ball_next ) > 1.2 )
             {
                 // never reach
+// 中文：never 到达
                 dlog.addText( Logger::DRIBBLE,
                               __FILE__": existOpponent(). opp never reach." );
             }
@@ -300,6 +308,7 @@ IntentionDribble2008::checkOpponent( const WorldModel & world )
                           __FILE__": existOpponent(). opp angle is known. opp may not be reached." );
         }
         // opponent angle is not known
+// 中文：对手 角度 是 不 known
         else
         {
             if ( opp_next.dist( ball_next ) < 1.2 + 1.2 ) //0.6 + 1.2 )
@@ -426,6 +435,7 @@ IntentionDribble2008::doDash( PlayerAgent * agent )
     }
 
     // this dash is the last of queue
+// 中文：此 冲刺 是 该 最后 的 队列
     // but at next cycle, ball is NOT kickable
     if ( M_dash_step <= 0 )
     {
@@ -442,6 +452,7 @@ IntentionDribble2008::doDash( PlayerAgent * agent )
     if ( M_dash_step > 0 )
     {
         // remain dash step. but next dash cause over run.
+// 中文：remain 冲刺 步. but 下一个 冲刺 cause 超过 run.
         AngleDeg ball_next_angle = ( ball_next - my_next ).th();
         if ( ( accel_angle - ball_next_angle ).abs() > 90.0
              && ball_next_dist > wm.self().playerType().kickableArea() - 0.2 )

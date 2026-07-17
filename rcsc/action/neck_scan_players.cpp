@@ -57,6 +57,7 @@
 namespace rcsc {
 
 //! invalid angle value
+// 中文：! 无效 角度 值
 const double Neck_ScanPlayers::INVALID_ANGLE = -360.0;
 
 
@@ -277,6 +278,7 @@ Neck_ScanPlayers::calculate_score( const WorldModel & wm,
         double base_val = std::pow( pos_count, 2 );
         double rate = std::exp( - std::pow( (*p)->distFromSelf(), 2 )
                                 / ( 2.0 * std::pow( 20.0, 2 ) ) ); // Magic Number
+// 中文：魔法 数
         score += base_val * rate;
 
         double buf = std::min( ( angle - left_angle ).abs(),
@@ -300,6 +302,7 @@ Neck_ScanPlayers::calculate_score( const WorldModel & wm,
 
     // The bigger view buffer, the bigger rate
     // range: [1.0:2.0]
+// 中文：范围: [1.0:2.0]
     // double rate = 2.0 - std::exp( - std::pow( view_buffer, 2 )
     //                               / ( 2.0 * std::pow( 180.0, 2 ) ) ); // Magic Number
     double rate = 1.0 + view_buffer / 90.0;

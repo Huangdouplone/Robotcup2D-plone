@@ -45,6 +45,7 @@ class Bhv_BeforeKickOff
     : public SoccerBehavior {
 private:
     //! target position for move command
+// 中文：! 目标 位置 为了 移动 指令
     Vector2D M_move_point;
 public:
     /*!

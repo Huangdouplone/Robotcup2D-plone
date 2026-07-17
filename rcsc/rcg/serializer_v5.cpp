@@ -84,6 +84,7 @@ SerializerV5::serialize( std::ostream & os,
     os << "(show " << show.time_;
 
     // ball
+// 中文：球
 
     os << " ((b)"
        << ' ' << show.ball_.x_ << ' ' << show.ball_.y_;
@@ -98,6 +99,7 @@ SerializerV5::serialize( std::ostream & os,
     os << ')';
 
     // players
+// 中文：球员
 
     for ( int i = 0; i < MAX_PLAYER*2; ++i )
     {
@@ -193,4 +195,6 @@ rcss::RegHolder v5 = Serializer::creators().autoReg( &create_v5, REC_VERSION_5 )
 }
 
 } // end of namespace
+// 中文：命名空间结束
 } // end of namespace
+// 中文：命名空间结束

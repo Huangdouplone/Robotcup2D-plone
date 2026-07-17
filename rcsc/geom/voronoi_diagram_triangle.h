@@ -55,11 +55,15 @@ private:
     Rect2D * M_bounding_rect;
 
     //! input points
+// 中文：! 输入点s
     std::vector< Vector2D > M_input_points;
 
     Vector2DCont M_vertices; //!< vertices of voronoi regions
+// 中文：!< voronoi 区域的顶点
     Segment2DCont M_segments; //!< edges of voronoi regions
+// 中文：!< voronoi 区域的边
     Ray2DCont M_rays; //!< edges in outside of convex hull
+// 中文：!< 凸包外部的边
 
 public:
     /*!

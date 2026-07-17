@@ -84,6 +84,7 @@ Neck_ScanField::execute( PlayerAgent * agent )
 
     //
     // for wide mode
+// 中文：为了 宽 模式
     //
     double angle = calcAngleForWidePitchEdge( agent );
 
@@ -103,6 +104,7 @@ Neck_ScanField::execute( PlayerAgent * agent )
 
     //
     // try to maximize player accuracy
+// 中文：尝试 到 maximize 球员 accuracy
     //
     angle = Neck_ScanPlayers::get_best_angle( agent );
 
@@ -122,6 +124,7 @@ Neck_ScanField::execute( PlayerAgent * agent )
 
     //
     // try to look the lowest accuracy area
+// 中文：尝试 到 看向 该 lowest accuracy 区域
     //
     const bool consider_pitch = ( wm.gameMode().type() == GameMode::PlayOn
                                   || ( wm.gameMode().type() != GameMode::IndFreeKick_
@@ -186,6 +189,7 @@ Neck_ScanField::calcAngleDefault( const PlayerAgent * agent,
         = SP.keepawayMode()
         ? Rect2D( Vector2D( 10000.0, 10000.0 ),
                   Size2D( 0.1, 0.1 ) ) // dummy rect
+// 中文：占位 rect
         : Rect2D( Vector2D( SP.pitchHalfLength() - 3.0, -15.0 ),
                   Size2D( 10.0, 30.0 ) );
 
@@ -230,6 +234,7 @@ Neck_ScanField::calcAngleDefault( const PlayerAgent * agent,
     std::deque< int > dir_counts( size_of_view_width );
 
     // generate first visible cone score list
+// 中文：generate 第一个 visible cone score list
     {
 
         const std::deque< int >::iterator end = dir_counts.end();

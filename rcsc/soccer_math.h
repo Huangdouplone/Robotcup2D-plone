@@ -37,10 +37,12 @@
 namespace rcsc {
 
 //! epsilon value
+// 中文：探索率 值
 const double SERVER_EPS = 1.0e-10;
 
 ///////////////////////////////////////////////////////////////////////
 // kick command related
+// 中文：踢 command related
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -71,6 +73,7 @@ kick_rate( const double & dist,
 
 ///////////////////////////////////////////////////////////////////////
 // dash command related
+// 中文：冲刺 command related
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -97,6 +100,7 @@ dir_rate( const double & dir,
 
 ///////////////////////////////////////////////////////////////////////
 // turn command related
+// 中文：转身 command related
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -118,6 +122,7 @@ effective_turn( const double & turn_moment,
 
 ///////////////////////////////////////////////////////////////////////
 // dash command related
+// 中文：冲刺 command related
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -138,7 +143,9 @@ final_speed( const double & dash_power,
              const double & decay )
 {
     // if player continue to run using the same dash power
+// 中文：若 球员 continue 到 运行 using 该 same 冲刺 power
     // archieved speed at n step later is sum of infinite geometric series
+// 中文：archieved 速度 在 n 步 later 是 sum 的 infinite geometric series
 
     // !! NOTE !!
     // You must compare this value to the PlayerType::playerSpeedMax()
@@ -171,10 +178,12 @@ can_over_speed_max( const double & dash_power,
 {
     return ( std::fabs( dash_power ) * dprate * effort // max accel
              > speed_max * ( 1.0 - decay ) ); // is over speed decay
+// 中文：是 over 速度 decay
 }
 
 ///////////////////////////////////////////////////////////////////////
 // predictor method for inertia movement
+// 中文：predictor 方法 用于 inertia movement
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -444,5 +453,6 @@ unquantize_error( const double & see_dist,
                   const double & qstep );
 
 } // end namespace
+// 中文：命名空间结束
 
 #endif

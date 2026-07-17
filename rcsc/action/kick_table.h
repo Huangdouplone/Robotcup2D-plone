@@ -53,8 +53,11 @@ class KickTable {
 public:
 
     static const double NEAR_SIDE_RATE; //!< kickable margin rate for the near side sub-target
+// 中文：!< 可踢 margin 比率 为了 该 近 侧 sub-目标
     static const double MID_RATE; //!< kickable margin rate for the middle distance sub-target
+// 中文：!< 可踢 margin 比率 为了 该 中 距离 sub-目标
     static const double FAR_SIDE_RATE; //!< kickable margin rate for the far side sub-target
+// 中文：!< 可踢 margin 比率 为了 该 远 侧 sub-目标
 
     enum {
         MAX_DEPTH = 2,
@@ -69,6 +72,7 @@ public:
 
     enum {
         DEST_DIR_DIVS = 72, // step: 5 degree
+// 中文：步: 5 degree
     };
 
     enum {
@@ -98,10 +102,15 @@ public:
     */
     struct State {
         int index_; //!< index of this point
+// 中文：!< index 的 此 点
         double dist_; //!< distance from self
+// 中文：!< 距离 从 自身
         Vector2D pos_; //!< position relative to player's body
+// 中文：!< 位置 相对 到 球员's 身体动作
         double kick_rate_; //!< kick rate
+// 中文：!< 踢球 比率
         int flag_; //!< status bit flag
+// 中文：!< 状态 bit 标志
 
         /*!
           \brief construct an illegal state object
@@ -139,9 +148,13 @@ public:
      */
     struct Path {
         int origin_; //!< index of origin state
+// 中文：!< index 的 origin 状态
         int dest_; //!< index of destination state
+// 中文：!< index 的 destination 状态
         double max_speed_; //!< reachable ball max speed
+// 中文：!< 可达 球 最大 速度
         double power_; //!< kick power to generate max_speed_
+// 中文：!< 踢球 力量 到 generate max_speed_
 
         /*!
           \brief construct a kick path object
@@ -164,10 +177,15 @@ public:
      */
     struct Sequence {
         int flag_; //!< safety level flags. usually the combination of State flags
+// 中文：!< 安全 level flags. usually 该 combination 的 状态 flags
         std::vector< Vector2D > pos_list_; //!< ball positions
+// 中文：!< 球 位置
         double speed_; //!< released ball speed
+// 中文：!< released 球 速度
         double power_; //!< estimated last kick power
+// 中文：!< estimated 最后 踢球 力量
         double score_; //!< evaluated score of this sequence
+// 中文：!< evaluated score 的 此 sequence
 
         /*!
           \brief constuct an illegal sequence object
@@ -255,16 +273,21 @@ private:
     //
 
     //! default player size
+// 中文：! 默认 球员 尺寸
     double M_player_size;
     //! default kickable margin
+// 中文：! 默认 可踢 margin
     double M_kickable_margin;
     //! default ball size
+// 中文：! 默认 球 尺寸
     double M_ball_size;
 
     //! static state list
+// 中文：! 静态 状态 list
     std::vector< State > M_state_list;
 
     //! static heuristic table
+// 中文：! 静态 heuristic table
     std::vector< Path > M_tables[DEST_DIR_DIVS];
 
     //
@@ -272,12 +295,15 @@ private:
     //
 
     //! current state cache
+// 中文：! 当前 状态 cache
     State M_current_state;
 
     //! future state cache
+// 中文：! future 状态 cache
     std::vector< State > M_state_cache[MAX_DEPTH];
 
     //! result kick sequences
+// 中文：! 结果 踢球 sequences
     std::vector< Sequence > M_candidates;
 
     /*!
@@ -286,6 +312,7 @@ private:
     KickTable();
 
     // not used
+// 中文：未使用
     KickTable( const KickTable & );
     const KickTable & operator=( const KickTable & );
 

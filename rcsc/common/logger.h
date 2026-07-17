@@ -29,6 +29,7 @@
 
 /////////////////////////////////////////////////////////////////////
 
+// 【中文】本文件定义日志输出管理器 Logger 的头文件。
 #ifndef RCSC_PLAYER_LOGGER_H
 #define RCSC_PLAYER_LOGGER_H
 
@@ -51,9 +52,11 @@ class GameTime;
   \class Logger
   \brief log output manager
 */
+// 【中文】Logger —— 日志输出管理器，提供点/线/弧/圆/三角/矩形/扇形/文本等多种图元的日志绘制接口。
 class Logger {
 public:
 
+// 【中文】日志级别常量（按位标志，LEVEL_00~LEVEL_32 共 33 级，LEVEL_ANY 表示全部）。
     static const boost::int32_t LEVEL_00 = 0x00000000; //!< log level definition variable
     static const boost::int32_t LEVEL_01 = 0x00000001; //!< log level definition variable
     static const boost::int32_t LEVEL_02 = 0x00000002; //!< log level definition variable
@@ -118,6 +121,8 @@ public:
     Message := <x:Real> <y:Real>[ (c <Color>)] <Str>
     **************************************************/
 
+// 【中文】日志消息行格式：<时间> <级别> <类型> <内容>。类型字符：M=消息, p=点, l=线, a=弧, c=圆, C=填充圆, t=三角, T=填充三角, r=矩形, R=填充矩形, s=扇形, m=文本。
+// 【中文】语义化日志级别别名（SYSTEM/SENSOR/WORLD/ACTION/.../ACTION_CHAIN）。
     static const boost::int32_t SYSTEM    = LEVEL_01; //!< log level definition alias
     static const boost::int32_t SENSOR    = LEVEL_02; //!< log level definition alias
     static const boost::int32_t WORLD     = LEVEL_03; //!< log level definition alias
@@ -143,23 +148,28 @@ public:
 private:
 
     //! const pointer to GameTime instance
+// 中文：指向 GameTime 实例的常量指针。
     const GameTime * M_time;
 
     //! output file stream
+// 中文：输出文件流。
     FILE* M_fout;
 
     //! log level flag
+// 中文：日志级别标志（按位）。
     boost::int32_t M_flags;
 
 public:
     /*!
       \brief allocate message buffer memory
      */
+// 【中文】构造函数：分配消息缓冲区内存。
     Logger();
 
     /*!
       \brief if file is opened, flush buffer and close file.
      */
+// 【中文】析构函数：若文件已打开，刷新缓冲区并关闭文件。
     ~Logger();
 
     /*!
@@ -168,6 +178,7 @@ public:
       \param level log level
       \param on if true, set flag for the level
      */
+// 【中文】设置/清除某个日志级别标志。
     void setLogFlag( const GameTime * time,
                      const boost::int32_t level,
                      const bool on = true );
@@ -177,6 +188,7 @@ public:
       \param level checked log level
       \return true if the level is enabled or not
      */
+// 【中文】检查某级别是否启用。
     bool isEnabled( const boost::int32_t level ) const
       {
           return ( M_flags & level );
@@ -186,12 +198,14 @@ public:
       \brief open file to record
       \param filepath file path string
      */
+// 【中文】打开用于记录的日志文件。
     void open( const std::string & filepath );
 
     /*!
       \brief check if file is opened
       \return true if file is opened
      */
+// 【中文】检查日志文件是否已打开。
     bool isOpen()
       {
           return ( M_fout != NULL );
@@ -200,11 +214,13 @@ public:
     /*!
       \brief flush stored message
     */
+// 【中文】将缓冲的消息刷新到文件。
     void flush();
 
     /*!
       \brief clear buffer without flush
     */
+// 【中文】清空缓冲区（不刷新）。
     void clear();
 
     /*!
@@ -212,6 +228,7 @@ public:
       \param level debug flag level
       \param msg message
      */
+// 【中文】向缓冲区添加自由文本消息（标签 'T'）。
     void addText( const boost::int32_t level,
                   const char * msg,
                   ... );
@@ -223,6 +240,7 @@ public:
       \param y point coordinate y
       \param color color name string
      */
+// 【中文】addPoint —— 向缓冲区添加点信息（标签 'p'）。（含多个重载：坐标版 / 对象版 / 含 RGB 颜色版）
     void addPoint( const boost::int32_t level,
                    const double & x,
                    const double & y,
@@ -279,6 +297,7 @@ public:
       \param y2 line end point coordinate y
       \param color color name string
      */
+// 【中文】addLine —— 向缓冲区添加线段信息（标签 'l'）。（含多个重载：坐标版 / 对象版 / 含 RGB 颜色版）
     void addLine( const boost::int32_t level,
                   const double & x1,
                   const double & y1,
@@ -346,6 +365,7 @@ public:
       \param span_angle span of the arc. direction is clockwise from start_angle
       \param color color name string
      */
+// 【中文】addArc —— 向缓冲区添加弧线信息（标签 'a'）。（含多个重载：坐标版 / 对象版 / 含 RGB 颜色版）
     void addArc( const boost::int32_t level,
                  const double & x,
                  const double & y,
@@ -423,6 +443,7 @@ public:
       \param color color name string
       \param fill switch to select a circle is filled or not.
      */
+// 【中文】addCircle —— 向缓冲区添加圆信息（标签 'c'/'C'）。（含多个重载：坐标版 / 对象版 / 含 RGB 颜色版）
     void addCircle( const boost::int32_t level,
                     const double & x,
                     const double & y,
@@ -531,6 +552,7 @@ public:
       \param color color name string
       \param fill switch to select a circle is filled or not.
      */
+// 【中文】addTriangle —— 向缓冲区添加三角信息（标签 't'/'T'）。（含多个重载：坐标版 / 对象版 / 含 RGB 颜色版）
     void addTriangle( const boost::int32_t level,
                       const double & x1,
                       const double & y1,
@@ -667,6 +689,7 @@ public:
       \param color color name string
       \param fill switch to select a circle is filled or not.
      */
+// 【中文】addRect —— 向缓冲区添加矩形信息（标签 'r'/'R'）。（含多个重载：坐标版 / 对象版 / 含 RGB 颜色版）
     void addRect( const boost::int32_t level,
                   const double & left,
                   const double & top,
@@ -747,6 +770,7 @@ public:
       \param color color name string
       \param fill switch to select a sector is filled or not
      */
+// 【中文】addSector —— 向缓冲区添加扇形信息（标签 's'）。（含多个重载：坐标版 / 对象版 / 含 RGB 颜色版）
     void addSector( const boost::int32_t level,
                     const double & x,
                     const double & y,
@@ -871,6 +895,7 @@ public:
       \param msg painted text
       \param color color name string
      */
+// 【中文】addMessage —— 向缓冲区添加文本消息（标签 'm'）。（含多个重载：坐标版 / 对象版 / 含 RGB 颜色版）
     void addMessage( const boost::int32_t level,
                      const double & x,
                      const double & y,

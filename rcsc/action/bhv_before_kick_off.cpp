@@ -80,11 +80,13 @@ Bhv_BeforeKickOff::execute( PlayerAgent * agent )
     }
 
     // check center circle
+// 中文：检查 中心 circle
     SideID kickoff_side = NEUTRAL;
 
     if ( wm.gameMode().type() == GameMode::AfterGoal_ )
     {
         // after our goal
+// 中文：之后 我方 球门
         if ( wm.gameMode().side() != wm.ourSide() )
         {
             kickoff_side = wm.ourSide();
@@ -99,6 +101,7 @@ Bhv_BeforeKickOff::execute( PlayerAgent * agent )
     else // before_kick_off
     {
         // check half_time count
+// 中文：检查 half_time 计数
         if ( ServerParam::i().halfTime() > 0 )
         {
             int time_flag = ( ( ( wm.time().cycle() + 1 )
@@ -121,6 +124,7 @@ Bhv_BeforeKickOff::execute( PlayerAgent * agent )
     }
 
     // move
+// 中文：移动
     double target_dist = wm.self().pos().dist( M_move_point );
     if ( target_dist > 1.0 )
     {
@@ -130,6 +134,7 @@ Bhv_BeforeKickOff::execute( PlayerAgent * agent )
     }
 
     // field scan
+// 中文：field 扫描
     return Bhv_ScanField().execute( agent );
 }
 

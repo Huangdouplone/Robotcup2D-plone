@@ -43,12 +43,15 @@ namespace rcsc {
 class GameTime {
 private:
     //! server normal counting cycle
+// 中文：服务器 常规 counting 周期
     long M_cycle;
     //! server stopped cycle
+// 中文：服务器 stopped 周期
     long M_stopped;
 
 public:
     //! default constructor
+// 中文：默认 constructor
     GameTime()
         : M_cycle( 0 )
         , M_stopped( 0 )
@@ -149,6 +152,7 @@ public:
 };
 
 } // end namespace
+// 中文：命名空间结束
 
 /*-------------------------------------------------------------------*/
 /*!

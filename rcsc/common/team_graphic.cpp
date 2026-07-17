@@ -52,6 +52,7 @@ namespace {
 */
 static
 bool
+// 从输入流读取一段被引号包裹的 xpm 字符串
 read_xpm_string( std::istream & is,
                  std::string & buf )
 {
@@ -90,6 +91,7 @@ read_xpm_string( std::istream & is,
 */
 static
 bool
+// 读取并校验 xpm 头部信息（宽/高/颜色数/每像素字符数）
 read_xpm_header( std::istream & is,
                  std::vector< std::string > & xpm_strings,
                  int * width,
@@ -150,6 +152,7 @@ read_xpm_header( std::istream & is,
 */
 static
 bool
+// 读取 xpm 颜色数据行
 read_xpm_colors( std::istream & is,
                  const int n_color,
                  std::vector< std::string > & xpm_strings )
@@ -179,6 +182,7 @@ read_xpm_colors( std::istream & is,
 */
 static
 bool
+// 读取 xpm 像素主体数据行
 read_xpm_body( std::istream & is,
                const size_t width,
                const size_t height,
@@ -209,6 +213,7 @@ read_xpm_body( std::istream & is,
 */
 static
 bool
+// 依次读取 xpm 头部、颜色与主体数据
 read_xpm( std::istream & is,
           std::vector< std::string > & xpm_strings )
 {
@@ -248,6 +253,7 @@ const int TeamGraphic::MAX_COLOR = 256;
 /*!
 
 */
+// XpmTile 构造函数：初始化宽、高与每像素字符数
 TeamGraphic::XpmTile::XpmTile( const int width,
                                const int height,
                                const int cpp )
@@ -263,6 +269,7 @@ TeamGraphic::XpmTile::XpmTile( const int width,
 
 */
 std::ostream &
+// 输出单个 XpmTile 的 xpm 数据
 TeamGraphic::XpmTile::print( std::ostream & os ) const
 {
     os << '"' << width()
@@ -299,6 +306,7 @@ TeamGraphic::XpmTile::print( std::ostream & os ) const
 /*!
 
 */
+// 构造函数：用非法值初始化成员变量
 TeamGraphic::TeamGraphic()
     : M_width( 0 )
     , M_height( 0 )
@@ -312,6 +320,7 @@ TeamGraphic::TeamGraphic()
 
 */
 void
+// 清除所有图形数据
 TeamGraphic::clear()
 {
     M_width = 0;
@@ -327,6 +336,7 @@ TeamGraphic::clear()
 
 */
 bool
+// 从原始 xpm 数据字符串数组创建分块瓦片
 TeamGraphic::createXpmTiles( const char * const * xpm_data )
 {
     if ( ! xpm_data ) return false;
@@ -366,8 +376,10 @@ TeamGraphic::createXpmTiles( const char * const * xpm_data )
     }
 
     ++xpm_data; // skip header line
+// 跳过头部行
 
     // check color data size
+// 检查颜色数据长度
     for ( int i = 0; i < xpm_n_color; ++i )
     {
         if ( ! xpm_data[i] )
@@ -380,6 +392,7 @@ TeamGraphic::createXpmTiles( const char * const * xpm_data )
 
     //
     // check pixel data size
+// 检查像素数据长度
     //
     for ( int i = xpm_n_color; i < xpm_height + xpm_n_color; ++i )
     {
@@ -393,6 +406,7 @@ TeamGraphic::createXpmTiles( const char * const * xpm_data )
 
     //
     // clear old data
+// 清除旧数据
     //
     M_width = xpm_width;
     M_height = xpm_height;
@@ -402,6 +416,7 @@ TeamGraphic::createXpmTiles( const char * const * xpm_data )
 
     //
     // register color strings
+// 登记颜色字符串
     //
     for ( int i = 0; i < xpm_n_color; ++i, ++xpm_data )
     {
@@ -411,6 +426,7 @@ TeamGraphic::createXpmTiles( const char * const * xpm_data )
 
     //
     // create xpm tiles
+// 创建 xpm 瓦片
     //
     const int tile_width = TILE_SIZE * xpm_cpp;
 
@@ -457,6 +473,7 @@ TeamGraphic::createXpmTiles( const char * const * xpm_data )
 
     //
     // set shared color data strings
+// 设置共享颜色数据字符串
     //
     const Map::iterator tile_end = M_tiles.end();
     const std::vector< boost::shared_ptr< std::string > >::iterator color_end = M_colors.end();
@@ -491,6 +508,7 @@ TeamGraphic::createXpmTiles( const char * const * xpm_data )
 
 */
 bool
+// 解析服务器 team_graphic 消息并添加对应瓦片
 TeamGraphic::parse( const char * server_msg )
 {
     int n_read = 0;
@@ -520,6 +538,7 @@ TeamGraphic::parse( const char * server_msg )
 
     //
     // header
+// 头部
     //
     n_read = 0;
     int xpm_width = 0, xpm_height = 0, xpm_n_color = 0, xpm_cpp = 0;
@@ -548,6 +567,7 @@ TeamGraphic::parse( const char * server_msg )
 
     //
     // colors
+// 颜色数据
     //
     for ( int i = 0; i < xpm_n_color; ++i )
     {
@@ -573,6 +593,7 @@ TeamGraphic::parse( const char * server_msg )
 
     //
     // pixels
+// 像素数据
     //
     for ( int i = 0; i < xpm_height; ++i )
     {
@@ -592,6 +613,7 @@ TeamGraphic::parse( const char * server_msg )
     }
 
     // insert new tile
+// 插入新瓦片
     M_tiles.insert( std::pair< Index, Ptr >( index, tile ) );
 
     if ( M_width < ( x + 1 ) * TILE_SIZE )
@@ -612,6 +634,7 @@ TeamGraphic::parse( const char * server_msg )
 
 */
 bool
+// 从文件读取 xpm 数据并创建瓦片
 TeamGraphic::readXpmFile( const char * file_path )
 {
     std::ifstream fin( file_path );
@@ -624,6 +647,7 @@ TeamGraphic::readXpmFile( const char * file_path )
 
     //
     // read file stream and store to string vector
+// 读取文件流并存入字符串向量
     //
     std::vector< std::string > xpm_strings;
     if ( ! read_xpm( fin, xpm_strings ) )
@@ -635,6 +659,7 @@ TeamGraphic::readXpmFile( const char * file_path )
 
     //
     // create the char array
+// 创建字符数组
     //
     const size_t array_size = xpm_strings.size();
     char ** xpm;
@@ -647,6 +672,7 @@ TeamGraphic::readXpmFile( const char * file_path )
 
     //
     // create xpm tiles
+// 创建 xpm 瓦片
     //
     bool result = true;
     if ( ! createXpmTiles( xpm ) )
@@ -656,6 +682,7 @@ TeamGraphic::readXpmFile( const char * file_path )
 
     //
     // release the char array
+// 释放字符数组
     //
     for ( size_t i = 0; i < array_size; ++i )
     {
@@ -671,6 +698,7 @@ TeamGraphic::readXpmFile( const char * file_path )
 
 */
 bool
+// 校验所有 xpm 瓦片是否已收集完整
 TeamGraphic::isValid() const
 {
     if ( colors().empty()
@@ -707,6 +735,7 @@ TeamGraphic::isValid() const
 
 */
 boost::shared_ptr< std::string >
+// 在颜色池中查找指定颜色字符串
 TeamGraphic::findColor( const std::string & str )
 {
     const std::vector< boost::shared_ptr< std::string > >::iterator color_end = M_colors.end();
@@ -728,6 +757,7 @@ TeamGraphic::findColor( const std::string & str )
 
 */
 std::ostream &
+// 输出所有分块 xpm 数据
 TeamGraphic::print( std::ostream & os ) const
 {
     const Map::const_iterator end = tiles().end();

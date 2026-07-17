@@ -37,6 +37,7 @@
 namespace rcsc {
 
 //! alias of the clear action
+// 中文：! alias 的 该 解围 动作
 typedef Body_AdvanceBall2009 Body_AdvanceBall;
 
 }

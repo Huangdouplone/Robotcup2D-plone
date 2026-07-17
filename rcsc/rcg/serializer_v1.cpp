@@ -58,6 +58,7 @@ std::ostream &
 SerializerV1::serializeHeader( std::ostream & os )
 {
     // nothing to do
+// 中文：无事可做
     return os;
 }
 
@@ -70,6 +71,7 @@ SerializerV1::serialize( std::ostream & os,
                          const server_params_t & )
 {
     // nothing to do
+// 中文：无事可做
     return os;
 }
 
@@ -82,6 +84,7 @@ SerializerV1::serializeParam( std::ostream & os,
                               const std::string & )
 {
     // nothing to do
+// 中文：无事可做
     return os;
 }
 
@@ -94,6 +97,7 @@ SerializerV1::serialize( std::ostream & os,
                          const player_params_t & )
 {
     // nothing to do
+// 中文：无事可做
     return os;
 }
 
@@ -106,6 +110,7 @@ SerializerV1::serialize( std::ostream & os,
                          const player_type_t & )
 {
     // nothing to do
+// 中文：无事可做
     return os;
 }
 
@@ -339,4 +344,6 @@ rcss::RegHolder v1 = Serializer::creators().autoReg( &create_v1, REC_OLD_VERSION
 }
 
 } // end of namespace
+// 中文：命名空间结束
 } // end of namespace
+// 中文：命名空间结束

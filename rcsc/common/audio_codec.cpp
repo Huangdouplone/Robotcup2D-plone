@@ -57,6 +57,7 @@ const double AudioCodec::SPEED_STEP_L1 = 0.1;
 
 
 //[-0-9a-zA-Z ().+*/?<>_]
+// 中文：字符集 CHAR_SET 所允许的字符范围（正则式）
 const std::string AudioCodec::CHAR_SET =
 "0123456789"
 "abcdefghijklmnopqrstuvwxyz"
@@ -70,9 +71,11 @@ const int AudioCodec::CHAR_SIZE = static_cast< int >( CHAR_SET.length() );
 /*!
 
 */
+// 中文：构造函数：创建 整数与字符 的双向映射表
 AudioCodec::AudioCodec()
 {
     // create int <-> char map
+// 中文：创建 整数与字符 的双向映射表
 
     for ( int i = 0; i < CHAR_SIZE; ++i )
     {
@@ -87,6 +90,7 @@ AudioCodec::AudioCodec()
 */
 const
 AudioCodec &
+// 中文：单例接口：返回全局唯一实例
 AudioCodec::i()
 {
     static AudioCodec s_instance;
@@ -99,6 +103,7 @@ AudioCodec::i()
 
 */
 bool
+// 中文：将 64 位整数按指定长度编码为字符串
 AudioCodec::encodeInt64ToStr( const boost::int64_t & ival,
                               const int len,
                               std::string & to ) const
@@ -152,6 +157,7 @@ AudioCodec::encodeInt64ToStr( const boost::int64_t & ival,
 
 */
 bool
+// 中文：将字符串解码为 64 位整数
 AudioCodec::decodeStrToInt64( const std::string & from,
                               boost::int64_t * to ) const
 {
@@ -198,6 +204,7 @@ AudioCodec::decodeStrToInt64( const std::string & from,
 
 */
 char
+// 中文：将百分比数值[0,1]编码为单个字符
 AudioCodec::encodePercentageToChar( const double & value ) const
 {
     if ( value < -0.000001 || 1.000001 < value )
@@ -237,6 +244,7 @@ AudioCodec::encodePercentageToChar( const double & value ) const
 
 */
 double
+// 中文：将单个字符解码为百分比数值[0,1]
 AudioCodec::decodeCharToPercentage( const char ch ) const
 {
     CharToIntCont::const_iterator it = charToIntMap().find( ch );
@@ -258,11 +266,13 @@ AudioCodec::decodeCharToPercentage( const char ch ) const
 
 */
 boost::int32_t
+// 中文：将位置编码为 18 位整数（x 占 9 位，y 占 9 位）
 AudioCodec::posToBit18( const Vector2D & pos ) const
 {
     boost::int32_t rval = 0;
 
     // pos.x value -> 9 bits (=[0,511])
+// 中文：位置 x 编码为 9 位，范围 [0,511]
     {
         double x = min_max( -52.0, pos.x, 52.0 );
         x += 52.0;
@@ -271,8 +281,10 @@ AudioCodec::posToBit18( const Vector2D & pos ) const
     }
 
     rval <<= 9; // 9 bits shift for next info
+// 中文：左移 9 位，为下一段信息腾出位置
 
     // pos.y value -> 9 bits (=[0,511])
+// 中文：位置 y 编码为 9 位，范围 [0,511]
     {
         double y = min_max( -34.0, pos.y, 34.0 );
         y += 34.0;
@@ -288,16 +300,19 @@ AudioCodec::posToBit18( const Vector2D & pos ) const
 
 */
 void
+// 中文：将 18 位整数解码为位置
 AudioCodec::bit18ToPos( const boost::int32_t & val,
                         Vector2D * pos ) const
 {
     // pos.x
+// 中文：位置 x 分量
     {
         boost::int32_t ix = ( val >> 9 ) & MASK_9;
         pos->x = ix * ( 104.0 / 511.0 ) - 52.0;
     }
 
     // pos.y
+// 中文：位置 y 分量
     {
         boost::int32_t iy = val & MASK_9;
         pos->y = iy * ( 68.0 / 511.0 ) - 34.0;
@@ -310,11 +325,14 @@ AudioCodec::bit18ToPos( const boost::int32_t & val,
 
 */
 boost::int32_t
+// 中文：将位置编码为 19 位整数
 AudioCodec::posToBit19( const Vector2D & pos ) const
 {
     boost::int32_t rval = 0;
 
     // pos.x value -> 10 bits (=[0,1023])
+// 中文：位置 x 分量
+// 中文：位置 x 编码为 10 位，范围 [0,1023]
     {
         double x = min_max( -52.5, pos.x, 52.5 );
         x += 52.5;
@@ -323,8 +341,10 @@ AudioCodec::posToBit19( const Vector2D & pos ) const
     }
 
     rval <<= 9; // 9 bits shift for next info
+// 中文：左移 9 位，为下一段信息腾出位置
 
     // pos.y value -> 9 bits (=[0,511])
+// 中文：位置 y 编码为 9 位，范围 [0,511]
     {
         double y = min_max( -34.0, pos.y, 34.0 );
         y += 34.0;
@@ -340,6 +360,7 @@ AudioCodec::posToBit19( const Vector2D & pos ) const
 
 */
 void
+// 中文：将 19 位整数解码为位置
 AudioCodec::bit19ToPos( const boost::int32_t & val,
                         Vector2D * pos ) const
 {
@@ -350,6 +371,7 @@ AudioCodec::bit19ToPos( const boost::int32_t & val,
     }
 
     // pos.y
+// 中文：位置 y 分量
     {
         boost::int32_t iy = val & MASK_9;
         pos->y = iy * ( 68.0 / 511.0 ) - 34.0;
@@ -361,6 +383,7 @@ AudioCodec::bit19ToPos( const boost::int32_t & val,
 
 */
 boost::int32_t
+// 中文：将位置与速度编码为 31 位整数
 AudioCodec::posVelToBit31( const Vector2D & pos,
                            const Vector2D & vel ) const
 {
@@ -369,8 +392,10 @@ AudioCodec::posVelToBit31( const Vector2D & pos,
     boost::int32_t rval = posToBit19( pos );
 
     rval <<= 6; // 6 bits shift for next info
+// 中文：左移 6 位，为下一段信息腾出位置
 
     // vel.x value -> 6 bits (=[0,63])
+// 中文：速度 x 编码为 6 位，范围 [0,63]
     {
         //double vx = min_max( -2.7, vel.x, 2.7 );
         //vx += 2.7;
@@ -382,8 +407,10 @@ AudioCodec::posVelToBit31( const Vector2D & pos,
     }
 
     rval <<= 6; // 6 bits shift for next info
+// 中文：左移 6 位，为下一段信息腾出位置
 
     // vel.y value -> 6 bits (=[0,63])
+// 中文：速度 y 编码为 6 位，范围 [0,63]
     {
         //double vy = min_max( -2.7, vel.y, 2.7 );
         //vy += 2.7;
@@ -402,6 +429,7 @@ AudioCodec::posVelToBit31( const Vector2D & pos,
 
 */
 void
+// 中文：将 31 位整数解码为位置与速度
 AudioCodec::bit31ToPosVel( const boost::int32_t & val,
                            Vector2D * pos,
                            Vector2D * vel ) const
@@ -411,12 +439,14 @@ AudioCodec::bit31ToPosVel( const boost::int32_t & val,
     bit19ToPos( val >> 12, pos );
 
     // vel.x
+// 中文：速度 x 分量
     {
         boost::int32_t ivx = ( val >> 6 ) & MASK_6;
         vel->x = ivx * ( ( max_speed*2.0 ) / 63.0 ) - max_speed;
     }
 
     // vel.y
+// 中文：速度 y 分量
     {
         boost::int32_t ivy = val & MASK_6;
         vel->y = ivy * ( ( max_speed*2.0 ) / 63.0 ) - max_speed;
@@ -428,6 +458,7 @@ AudioCodec::bit31ToPosVel( const boost::int32_t & val,
 
 */
 bool
+// 中文：将位置与速度编码为 5 字符字符串
 AudioCodec::encodePosVelToStr5( const Vector2D & pos,
                                 const Vector2D & vel,
                                 std::string & to ) const
@@ -445,6 +476,7 @@ AudioCodec::encodePosVelToStr5( const Vector2D & pos,
 
 */
 bool
+// 中文：将 5 字符字符串解码为位置与速度
 AudioCodec::decodeStr5ToPosVel( const std::string & from,
                                 Vector2D * pos,
                                 Vector2D * vel ) const
@@ -472,6 +504,7 @@ AudioCodec::decodeStr5ToPosVel( const std::string & from,
 
 */
 bool
+// 中文：将位置编码为 3 字符字符串
 AudioCodec::encodePosToStr3( const Vector2D & pos,
                              std::string & to ) const
 {
@@ -486,6 +519,7 @@ AudioCodec::encodePosToStr3( const Vector2D & pos,
 
 */
 bool
+// 中文：将 3 字符字符串解码为位置
 AudioCodec::decodeStr3ToPos( const std::string & from,
                              Vector2D * pos ) const
 {
@@ -514,6 +548,7 @@ AudioCodec::decodeStr3ToPos( const std::string & from,
 
 */
 bool
+// 中文：将球衣号码与位置编码为 4 字符字符串
 AudioCodec::encodeUnumPosToStr4( const int unum,
                                  const Vector2D & pos,
                                  std::string & to ) const
@@ -536,6 +571,7 @@ AudioCodec::encodeUnumPosToStr4( const int unum,
 
 */
 bool
+// 中文：将 4 字符字符串解码为球衣号码与位置
 AudioCodec::decodeStr4ToUnumPos( const std::string & from,
                                  int * unum,
                                  Vector2D * pos ) const
@@ -572,14 +608,17 @@ AudioCodec::decodeStr4ToUnumPos( const std::string & from,
 
 */
 std::string
+// 中文：将单个坐标值(x 或 y)编码为 2 字符
 AudioCodec::encodeCoordToStr2( const double & xy,
                                const double & norm_factor ) const
 {
     // normalize value
+// 中文：对数值做归一化
     double tmp = min_max( -norm_factor, xy , norm_factor );
     tmp += norm_factor;
 
     // round
+// 中文：四舍五入取整
     tmp /= COORD_STEP_L2;
 
     int ival = static_cast< int >( rint( tmp ) );
@@ -624,6 +663,7 @@ AudioCodec::encodeCoordToStr2( const double & xy,
 
 */
 double
+// 中文：将 2 字符解码为坐标值
 AudioCodec::decodeStr2ToCoord( const char ch1,
                                const char ch2,
                                const double & norm_factor ) const
@@ -664,6 +704,7 @@ AudioCodec::decodeStr2ToCoord( const char ch1,
 
  */
 std::string
+// 中文：将位置编码为 4 字符字符串（步长 0.1）
 AudioCodec::encodePosToStr4( const Vector2D & pos ) const
 {
     std::string pos_str;
@@ -688,6 +729,7 @@ AudioCodec::encodePosToStr4( const Vector2D & pos ) const
 
  */
 Vector2D
+// 中文：将 4 字符字符串解码为位置
 AudioCodec::decodeStr4ToPos( const std::string & msg ) const
 {
     if ( msg.length() < 4 )
@@ -726,13 +768,16 @@ AudioCodec::decodeStr4ToPos( const std::string & msg ) const
 
 */
 char
+// 中文：将速度值编码为单个字符
 AudioCodec::encodeSpeedToChar( const double & val ) const
 {
     // normalize value
+// 中文：对数值做归一化
     double tmp = min_max( -SPEED_NORM_FACTOR, val , SPEED_NORM_FACTOR );
     tmp += SPEED_NORM_FACTOR;
 
     // round
+// 中文：四舍五入取整
     tmp /= SPEED_STEP_L1;
 
     int ival = static_cast< int >( rint( tmp ) );
@@ -758,6 +803,7 @@ AudioCodec::encodeSpeedToChar( const double & val ) const
 
 */
 double
+// 中文：将单个字符解码为速度值
 AudioCodec::decodeCharToSpeed( const char ch ) const
 {
     CharToIntCont::const_iterator it = charToIntMap().find( ch );
@@ -781,6 +827,7 @@ AudioCodec::decodeCharToSpeed( const char ch ) const
 
 */
 char
+// 中文：将十进制球衣号码转换为十六进制字符
 AudioCodec::unum2hex( const int unum )
 {
     switch ( unum ) {
@@ -807,6 +854,7 @@ AudioCodec::unum2hex( const int unum )
 
 */
 int
+// 中文：将十六进制字符转换为十进制球衣号码
 AudioCodec::hex2unum( const char hex )
 {
     switch ( hex ) {

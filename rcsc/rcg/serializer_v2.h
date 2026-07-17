@@ -231,6 +231,8 @@ public:
 };
 
 } // end of namespace rcg
+// 中文：命名空间 rcg 结束
 } // end of namespace rcsc
+// 中文：命名空间 rcsc 结束
 
 #endif

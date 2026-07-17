@@ -175,6 +175,7 @@ Triangulation::compute()
 
     //
     // check enough points exist or not
+// 中文：检查是否存在足够多的点
     //
     if ( points_size < 3 )
     {
@@ -183,12 +184,14 @@ Triangulation::compute()
 
     //
     // make input data
+// 中文：生成输入数据
     //
     struct triangulateio in;
     std::memset( &in, 0, sizeof( in ) );
 
     //
     // set point list
+// 中文：设置点列表
     //
     in.numberofpoints = points_size;
     in.pointlist = static_cast< REAL * >( std::malloc( in.numberofpoints * 2 * sizeof( REAL ) ) );
@@ -201,6 +204,7 @@ Triangulation::compute()
 
     //
     // set attribute
+// 中文：设置属性
     //
     in.numberofpointattributes = 0;
     in.pointattributelist = static_cast< REAL * >( 0 );
@@ -208,12 +212,14 @@ Triangulation::compute()
 
     //
     // set marker
+// 中文：设置标记
     //
     in.pointmarkerlist = static_cast< int * >( 0 );
 
 
     //
     // set input segments (constraints)
+// 中文：设置 输入 线段 (constraints)
     //
     in.numberofsegments = constraints_size;
     if ( constraints_size > 0 )
@@ -236,6 +242,7 @@ Triangulation::compute()
 
     //
     // set input holes, regions
+// 中文：设置 输入 孔洞, 区域
     //
     in.numberofholes = 0;
     in.numberofregions = 0;
@@ -244,6 +251,7 @@ Triangulation::compute()
 
     //
     // initialize output buffers
+// 中文：初始化输出缓冲区
     //
     struct triangulateio out;
     std::memset( &out, 0, sizeof( out ) );
@@ -251,16 +259,26 @@ Triangulation::compute()
 
     //
     // create triangulation
+// 中文：创建 triangulation
     //
     // z: start index from zero
+// 中文：z: 起始 索引 从 零
     // B: no boundary marker output
+// 中文：B: 无 边界标记 输出
     // N: no node outpu
+// 中文：N: 无 节点 outpu
     // P: no constraints output
+// 中文：P: 无 constraints 输出
     // Q: don't print debug information
+// 中文：Q: don't 打印 调试 信息
     // p: PSLG(Planar Straight Line Graph) mode, generate constrained Delaunay triangulation
+// 中文：p: PSLG(平面 Straight 直线 图) 模式, 生成 约束 Delaunay triangulation
     // c: creates segments on the convec hull
+// 中文：c: 创建 线段 在 该 凸 包
     // E: no triangle output
+// 中文：E: 无 三角形 输出
     // e: edges output
+// 中文：e: 边 输出
     char opt[32];
     std::strcpy( opt, "zBNPQ" );
     if ( constraints_size > 0 ) std::strcat( opt, "pc" );
@@ -272,6 +290,7 @@ Triangulation::compute()
 
     //
     // set result triangles
+// 中文：设置 结果 三角形
     //
     if ( M_use_triangles )
     {
@@ -300,6 +319,7 @@ Triangulation::compute()
 
     //
     // set result edges
+// 中文：设置 结果边s
     //
     if ( M_use_edges )
     {
@@ -316,6 +336,7 @@ Triangulation::compute()
 
     //
     // finalize
+// 中文：收尾处理
     //
     std::free( in.pointlist );
     if ( constraints_size > 0 )

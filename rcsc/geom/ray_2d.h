@@ -44,8 +44,10 @@ namespace rcsc {
 class Ray2D {
 private:
     //! ray's origin point
+// 中文：! 射线's origin 点
     Vector2D M_origin;
     //! ray's direction.
+// 中文：! 射线's direction.
     AngleDeg M_direction;
 
 public:

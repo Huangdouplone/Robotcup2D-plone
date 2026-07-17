@@ -44,6 +44,7 @@ class Body_TurnToBall
     : public BodyAction {
 private:
     //! agent's body will face the ball after this cycles
+// 中文：! agent's 身体动作 will 面向 该 球 之后 此 cycles
     const int M_cycle;
 public:
     /*!

@@ -1,8 +1,10 @@
 // -*-c++-*-
+// 中文：Emacs/编辑器 C++ 模式标记。
 
 /*!
   \file server_param.cpp
   \brief server parametor Source File
+// 中文：ServerParam 实现源文件。
 */
 
 /*
@@ -113,6 +115,7 @@ const double ServerParam::DEFAULT_KICKABLE_MARGIN = 0.7;
 const double ServerParam::DEFAULT_CONTROL_RADIUS = 2.0;
 //const double ServerParam::DEFAULT_CONTROL_RADIUS_WIDTH
 // = DEFAULT_CONTROL_RADIUS - DEFAULT_PLAYER_SIZE;
+// 中文：对应 DEFAULT_CONTROL_RADIUS - DEFAULT_PLAYER_SIZE 的计算。
 
 const double ServerParam::DEFAULT_MAX_POWER = 100.0;
 const double ServerParam::DEFAULT_MIN_POWER = -100.0;
@@ -133,6 +136,7 @@ const double ServerParam::DEFAULT_WIND_RAND = 0.0;
 
 //const double ServerParam::DEFAULT_KICKABLE_AREA
 // = KICKABLE_MARGIN + PLAYER_SIZE + BALL_SIZE;
+// 中文：对应 KICKABLE_MARGIN + PLAYER_SIZE + BALL_SIZE 的计算。
 
 const double ServerParam::DEFAULT_CATCH_AREA_L = 2.0;
 const double ServerParam::DEFAULT_CATCH_AREA_W = 1.0;
@@ -147,6 +151,7 @@ const bool   ServerParam::DEFAULT_USE_WIND_RANDOM = false;
 
 const int    ServerParam::DEFAULT_COACH_SAY_COUNT_MAX = 128;
 // defined as DEF_SAY_COACH_CNT_MAX
+// 中文：定义为 DEF_SAY_COACH_CNT_MAX。
 const int    ServerParam::DEFAULT_COACH_SAY_MSG_SIZE = 128;
 
 const int    ServerParam::DEFAULT_CLANG_WIN_SIZE = 300;
@@ -164,6 +169,7 @@ const int    ServerParam::DEFAULT_RECV_STEP = 10;
 const int    ServerParam::DEFAULT_SENSE_BODY_STEP = 100;
 //const int    ServerParam::DEFAULT_LCM_STEP
 // = lcm(sim_st, lcm(send_st, lcm(recv_st, lcm(sb_step, sv_st))))) of sync_offset;
+// 中文：sync_offset 取各步长的最小公倍数（lcm）。
 
 const int    ServerParam::DEFAULT_PLAYER_SAY_MSG_SIZE = 10;
 const int    ServerParam::DEFAULT_PLAYER_HEAR_MAX = 1;
@@ -277,6 +283,7 @@ const std::string ServerParam::DEFAULT_TEAM_R_START = "";
 
 const bool   ServerParam::DEFAULT_KEEPAWAY_MODE = false;
 // these value are defined in rcssserver/param.h
+// 中文：这些数值定义于 rcssserver/param.h。
 const double ServerParam::DEFAULT_KEEPAWAY_LENGTH = 20.0;
 const double ServerParam::DEFAULT_KEEPAWAY_WIDTH = 20.0;
 
@@ -316,9 +323,13 @@ const int ServerParam::DEFAULT_SYNCH_SEE_OFFSET = 30;
 
 const int ServerParam::EXTRA_HALF_TIME = 100;
 
+// 中文：默认值为 148600.0。
 const double ServerParam::STAMINA_CAPACITY = -1.0; //148600.0;
+// 中文：默认值为 180.0。
 const double ServerParam::MAX_DASH_ANGLE = 0.0; //180.0;
+// 中文：默认值为 -180.0。
 const double ServerParam::MIN_DASH_ANGLE = 0.0; //-180.0;
+// 中文：默认值为 90.0。
 const double ServerParam::DASH_ANGLE_STEP = 180.0; // 90.0
 const double ServerParam::SIDE_DASH_RATE = 0.25;
 const double ServerParam::BACK_DASH_RATE = 0.5;
@@ -326,6 +337,7 @@ const double ServerParam::MAX_DASH_POWER = 100.0;
 const double ServerParam::MIN_DASH_POWER = -100.0;
 
 // 14.0.0
+// 中文：对应版本 14.0.0。
 const double ServerParam::TACKLE_RAND_FACTOR = 2.0;
 const double ServerParam::FOUL_DETECT_PROBABILITY = 0.5;
 const double ServerParam::FOUL_EXPONENT = 10.0;
@@ -463,6 +475,7 @@ ServerParam::setDefaultParam()
     M_send_step = DEFAULT_SEND_STEP;
     M_recv_step = DEFAULT_RECV_STEP;
     M_sense_body_step = DEFAULT_SENSE_BODY_STEP;
+// 中文：取各步长的最小公倍数（lcm）。
     M_lcm_step = 300; //lcm(simulator_step, send_step, recv_step, sense_body_step, send_vi_step);
 
     M_player_say_msg_size = DEFAULT_PLAYER_SAY_MSG_SIZE;
@@ -513,6 +526,7 @@ ServerParam::setDefaultParam()
     M_point_to_duration = DEFAULT_POINT_TO_DURATION;
 
     // not defined in server_param_t
+// 中文：未定义于 server_param_t 结构。
     M_player_port = DEFAULT_PLAYER_PORT;
     M_trainer_port = DEFAULT_TRAINER_PORT;
     M_online_coach_port = DEFAULT_ONLINE_COACH_PORT;
@@ -603,10 +617,14 @@ ServerParam::setDefaultParam()
     M_module_dir = DEFAULT_MODULE_DIR;
 
     // 11.0.0
+// 中文：对应版本 11.0.0。
     M_ball_stuck_area = DEFAULT_BALL_STUCK_AREA;
     // M_coach_msg_file = "";
+// 中文：教练消息文件默认为空字符串。
 
     // 12.0.0
+// 中文：对应版本 12.0.0。
+// 中文：对应版本 12。
     M_max_tackle_power = DEFAULT_MAX_TACKLE_POWER;
     M_max_back_tackle_power = DEFAULT_MAX_BACK_TACKLE_POWER;
     M_player_speed_max_min = DEFAULT_PLAYER_SPEED_MAX_MIN;
@@ -616,9 +634,11 @@ ServerParam::setDefaultParam()
     M_max_monitors = -1;
 
     // 12.1.3
+// 中文：对应版本 12.1.3。
     M_extra_half_time = EXTRA_HALF_TIME;
 
     // 13.0.0
+// 中文：对应版本 13.0.0。
     M_stamina_capacity = STAMINA_CAPACITY;
     M_max_dash_angle = MAX_DASH_ANGLE;
     M_min_dash_angle = MIN_DASH_ANGLE;
@@ -629,6 +649,7 @@ ServerParam::setDefaultParam()
     M_min_dash_power = MIN_DASH_POWER;
 
     // 14.0.0
+// 中文：对应版本 14.0.0。
     M_tackle_rand_factor = TACKLE_RAND_FACTOR;
     M_foul_detect_probability = FOUL_DETECT_PROBABILITY;
     M_foul_exponent = FOUL_EXPONENT;
@@ -652,7 +673,9 @@ ServerParam::setAdditionalParam()
     M_control_radius_width = M_control_radius - M_player_size;
 
     // real speed max
+// 中文：真实最大速度。
     double accel_max = maxDashPower() * defaultDashPowerRate() * defaultEffortMax();
+// 中文：几何级数求和。
     M_real_speed_max = accel_max / ( 1.0 - defaultPlayerDecay() );  // sum inf geom series
     if ( M_real_speed_max > defaultPlayerSpeedMax() )
     {
@@ -682,6 +705,7 @@ ServerParam::createMap()
         ( "stamina_inc_max", "", &M_stamina_inc_max )
 
         ( "recover_init", "", &M_recover_init ) // not necessary
+// 中文：非必需。
         ( "recover_dec_thr", "", &M_recover_dec_thr )
         ( "recover_min", "", &M_recover_min )
         ( "recover_dec", "", &M_recover_dec )
@@ -809,6 +833,7 @@ ServerParam::createMap()
         ( "point_to_duration", "", &M_point_to_duration )
 
         // not defined in server_params_t
+// 中文：未定义于 server_params_t 结构。
         ( "port", "", &M_player_port )
         ( "coach_port", "", &M_trainer_port )
         ( "olcoach_port", "", &M_online_coach_port )
@@ -823,6 +848,7 @@ ServerParam::createMap()
         ( "send_comms", "", &M_send_comms )
 
         // logging params are not used in normal client
+// 中文：日志参数在正常客户端中不使用。
         ( "text_logging", "", &M_text_logging )
         ( "game_logging", "", &M_game_logging )
         ( "game_log_version", "", &M_game_log_version )
@@ -877,6 +903,7 @@ ServerParam::createMap()
         ( "keepaway_width", "", &M_keepaway_width )
 
         // logging params are not used in normal client
+// 中文：日志参数在正常客户端中不使用。
         ( "keepaway_logging", "", &M_keepaway_logging )
         ( "keepaway_log_dir", "", &M_keepaway_log_dir )
         ( "keepaway_log_fixed_name", "", &M_keepaway_log_fixed_name )
@@ -913,8 +940,10 @@ ServerParam::createMap()
         ( "synch_see_offset", "", &M_synch_see_offset )
         ( "max_monitors", "", &M_max_monitors )
         // 12.1.3
+// 中文：对应版本 12.1.3。
         ( "extra_half_time", "",  &M_extra_half_time )
         // 13.0.0
+// 中文：对应版本 13.0.0。
         ( "stamina_capacity", "", &M_stamina_capacity )
         ( "max_dash_angle", "", &M_max_dash_angle )
         ( "min_dash_angle", "", &M_min_dash_angle )
@@ -924,6 +953,7 @@ ServerParam::createMap()
         ( "max_dash_power", "", &M_max_dash_power )
         ( "min_dash_power", "", &M_min_dash_power )
         // 14.0.0
+// 中文：对应版本 14.0.0。
         ( "tackle_rand_factor", "", &M_tackle_rand_factor )
         ( "foul_detect_probability", "", &M_foul_detect_probability )
         ( "foul_exponent", "", &M_foul_exponent )
@@ -931,6 +961,7 @@ ServerParam::createMap()
         ( "random_seed", "", &M_random_seed )
         ( "golden_goal", "", &M_golden_goal )
         // test
+// 中文：测试用参数。
         ( "min_catch_probability", "", &M_min_catch_probability )
         ( "reliable_catch_area_l", "", &M_reliable_catch_area_l )
         ;
@@ -949,13 +980,16 @@ ServerParam::parse( const char * msg,
     if ( version >= 8.0 )
     {
         // read v8 protocol
+// 中文：读取 v8 协议。
         RCSSParamParser parser( msg );
         result = parser.parse( *M_param_map );
     }
     else
     {
         // read v7 protocol
+// 中文：读取 v7 协议。
         // read only param value, no param name
+// 中文：仅读取参数值，不含参数名。
         result = parseV7( msg );
     }
 
@@ -969,10 +1003,12 @@ ServerParam::parse( const char * msg,
 
 */
 bool
+// 中文：v7 协议解析；函数内块注释给出 server_param 消息的字段顺序。
 ServerParam::parseV7( const char * msg )
 {
     /*************
      // used in sserver ver.7.xx
+// 中文：用于 rcssserver 7.xx 版本。
      (server_param <gwidth> <inertia_moment> <psize> <pdecay> <prand> <pweight>
       <pspeed_max> <paccel_max> <stamina_max> <stamina_inc> <recover_init>
       <recover_dthr> <recover_min> <recover_dec> <effort_init> <effort_dthr>
@@ -997,6 +1033,7 @@ ServerParam::parseV7( const char * msg )
     std::istringstream msg_strm( msg );
     std::string tmp;
 
+// 中文：服务器参数消息以 "(server_param" 开头。
     msg_strm >> tmp // "(server_param"
              >> M_goal_width
              >> M_inertia_moment
@@ -1164,6 +1201,7 @@ ServerParam::parseV7( const char * msg )
 
 */
 void
+// 中文：v8 协议格式（含示例），将 monitor 协议结构转换为内部参数。
 ServerParam::convertFrom( const rcg::server_params_t & from )
 {
     double tmp = 0.0;
@@ -1299,10 +1337,12 @@ ServerParam::convertFrom( const rcg::server_params_t & from )
     M_keepaway_width = rcg::nltohd( from.ka_width );
 
     // 11.0.0
+// 中文：对应版本 11.0.0。
     tmp = rcg::nltohd( from.ball_stuck_area );
     if ( std::fabs( tmp ) < 1000.0 ) M_ball_stuck_area = tmp;
 
     // 12.0.0
+// 中文：对应版本 12.0.0。
     tmp = rcg::nltohd( from.max_tackle_power );
     if ( 0.0 < tmp && std::fabs( tmp ) < 200.0 ) M_max_tackle_power = tmp;
     tmp = rcg::nltohd( from.max_back_tackle_power );
@@ -1473,8 +1513,10 @@ ServerParam::convertTo( rcg::server_params_t & to ) const
     to.ka_width = rcg::hdtonl( M_keepaway_width );
 
     // 11.0.0
+// 中文：对应版本 11.0.0。
     to.ball_stuck_area = rcg::hdtonl( M_ball_stuck_area );
     // 12.0.0
+// 中文：对应版本 12.0.0。
     to.max_tackle_power = rcg::hdtonl( M_max_tackle_power );
     to.max_back_tackle_power = rcg::hdtonl( M_max_back_tackle_power );
 

@@ -38,6 +38,7 @@
 namespace rcsc {
 
 //! epsilon value
+// 中文：探索率 值
 static const double EPS = 1.0e-10;
 
 /*-------------------------------------------------------------------*/
@@ -299,14 +300,18 @@ calc_length_geom_series( const double & first_term,
          || r <= EPS )
     {
         // cannot take the zero first term
+// 中文：cannot take 该 零 第一个 term
         // cannot take the negative sum
+// 中文：cannot take 该 negative sum
         // cannot take the negative ratio
+// 中文：cannot take 该 negative ratio
         return -1.0;
     }
 
     if ( sum <= EPS )
     {
         // already there
+// 中文：已 there
         return 0.0;
     }
 
@@ -324,5 +329,6 @@ calc_length_geom_series( const double & first_term,
 }
 
 } // end namespace
+// 中文：命名空间结束
 
 #endif

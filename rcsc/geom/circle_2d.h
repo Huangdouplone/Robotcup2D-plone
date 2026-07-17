@@ -52,9 +52,11 @@ class Circle2D
 private:
 
     //! center point
+// 中文：! center 点
     Vector2D M_center;
 
     //! radius of this circle
+// 中文：! radius 的 此 圆
     double M_radius;
 
     static const double EPSILON;
@@ -194,6 +196,7 @@ public:
                       Vector2D * sol2 ) const;
 
     // static utility
+// 中文：静态工具
 
     /*!
       \brief get the circle through three points (circumcircle of the triangle).

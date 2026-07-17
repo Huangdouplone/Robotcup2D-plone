@@ -54,6 +54,7 @@ struct AngleSortPredicate {
                      const Vector2D & rhs ) const
       {
           // check if "base_ - lhs - rhs" is clockwise order or not.
+// 中文：检查 if "base_ - lhs - rhs" 是 时针 order 或 不.
 
           double area = Triangle2D::double_signed_area( base_, lhs, rhs );
 
@@ -134,6 +135,7 @@ ConvexHull::clearResults()
 
  */
 // void
+// 中文：空
 // ConvexHull::compute()
 // {
 //     //computeDirectMethod();
@@ -204,9 +206,11 @@ ConvexHull::computeDirectMethod()
                 if ( std::fabs( outer_prod ) < 1.0e-6 )
                 {
                     // point is on the line
+// 中文：点在直线上
                     if ( ( r - p ).r2() < rel.r2() )
                     {
                         // point is on the segment
+// 中文：点在线段上
                         valid = false;
                         break;
                     }
@@ -216,6 +220,7 @@ ConvexHull::computeDirectMethod()
                      || ( outer_prod < 0.0 && last_value > 0.0 ) )
                 {
                     // point exists in the opposite side
+// 中文：点在相反一侧
                     valid = false;
                     break;
                 }
@@ -241,6 +246,7 @@ ConvexHull::computeDirectMethod()
     }
 
     // sort vertices by counter clockwise order
+// 中文：按逆时针顺序排序顶点
 
     if ( ! M_vertices.empty() )
     {
@@ -280,6 +286,7 @@ ConvexHull::computeWrappingMethod()
 #endif
 
     std::set< size_t > vertices; // temporal set for checking already used vertices.
+// 中文：用于检查已用顶点的临时集合
 
     M_vertices.push_back( M_input_points[min_index] );
 
@@ -428,6 +435,7 @@ ConvexHull::computeGrahamScan()
 
  */
 // void
+// 中文：空
 // ConvexHull::computeIncrementalMethod()
 // {
 // }
@@ -437,6 +445,7 @@ ConvexHull::computeGrahamScan()
 
  */
 // void
+// 中文：空
 // ConvexHull::computeDivideAndConquer()
 // {
 // }
@@ -446,6 +455,7 @@ ConvexHull::computeGrahamScan()
 
  */
 // void
+// 中文：空
 // ConvexHull::computeQuickMethod()
 // {
 // }
@@ -455,6 +465,7 @@ ConvexHull::computeGrahamScan()
 
  */
 // void
+// 中文：空
 // ConvexHull::computeInnerPointsElimination()
 // {
 // }

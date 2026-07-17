@@ -112,6 +112,7 @@ BasicSocket::open( const SocketType type )
 {
 #ifdef HAVE_SOCKET
     // create socket
+// 中文：创建 套接字
 
     switch( type ) {
     case BasicSocket::STREAM_TYPE:
@@ -139,6 +140,7 @@ BasicSocket::open( const SocketType type )
     }
 
     ::fcntl( fd(), F_SETFD, FD_CLOEXEC ); // close on exec
+// 中文：关闭 在 exec
     return true;
 }
 
@@ -159,6 +161,7 @@ BasicSocket::bind( const int port )
                  0,
                  sizeof( AddrImpl::AddrType ) );
     my_addr.sin_family = AF_INET; // internet connection
+// 中文：internet 连接
     my_addr.sin_addr.s_addr = htonl( INADDR_ANY );
     my_addr.sin_port = htons( port );
 
@@ -402,3 +405,4 @@ BasicSocket::receiveDatagramPacket( char * buf,
 }
 
 } // end namespace
+// 中文：命名空间结束

@@ -50,8 +50,10 @@ class RBFNetwork {
 public:
 
     //! typedef of the input value container
+// 中文：类型定义 的 该 输入 值 container
     typedef std::vector< double > input_vector;
     //! typedef of the output value container
+// 中文：类型定义 的 该 输出 值 container
     typedef std::vector< double > output_vector;
 
     /*!
@@ -69,6 +71,7 @@ public:
 
     private:
         // not used
+// 中文：未使用
         Unit();
 
     public:
@@ -145,6 +148,7 @@ private:
     std::vector< Unit > M_units; //!< all units
 
     // not used
+// 中文：未使用
     RBFNetwork();
 
 public:

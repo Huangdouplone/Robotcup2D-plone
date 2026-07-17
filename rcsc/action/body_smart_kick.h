@@ -46,15 +46,20 @@ class Body_SmartKick
     : public BodyAction {
 private:
     //! target point where the ball should move to
+// 中文：! 目标 点 where 该 球 应 移动 到
     const Vector2D M_target_point;
     //! desired ball first speed
+// 中文：! desired 球 第一个 速度
     const double M_first_speed;
     //! threshold value for the ball first speed
+// 中文：! 阈值 值 为了 该 球 第一个 速度
     const double M_first_speed_thr;
     //! maximum number of kick steps
+// 中文：! maximum 数 的 踢球 步
     const int M_max_step;
 
     //! result kick sequence holder
+// 中文：! 结果 踢球 sequence holder
     KickTable::Sequence M_sequence;
 
 public:

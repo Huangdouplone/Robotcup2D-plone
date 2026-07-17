@@ -54,6 +54,7 @@ namespace rcsc {
 
 namespace {
 const double adjustable_dist = 1.0; // Magic Number
+// 中文：魔法 数
 const double ILLEGAL_POWER = -65535.0;
 }
 
@@ -91,6 +92,7 @@ Body_GoToPoint2010::execute( PlayerAgent * agent )
 
     //
     // already there
+// 中文：已到达
     //
     double target_dist = target_rel.r();
     if ( target_dist < M_dist_thr )
@@ -101,6 +103,7 @@ Body_GoToPoint2010::execute( PlayerAgent * agent )
                       target_dist, M_dist_thr );
 #endif
         agent->doTurn( 0.0 ); // dumy action
+// 中文：占位动作
         return false;
     }
 
@@ -111,6 +114,7 @@ Body_GoToPoint2010::execute( PlayerAgent * agent )
 
     //
     // omnidir dash
+// 中文：omnidir 冲刺
     //
 #ifdef USE_ADJUST_DASH
     if ( doAdjustDash( agent ) )
@@ -121,6 +125,7 @@ Body_GoToPoint2010::execute( PlayerAgent * agent )
 
     //
     // turn
+// 中文：转身
     //
     if ( doTurn( agent ) )
     {
@@ -129,6 +134,7 @@ Body_GoToPoint2010::execute( PlayerAgent * agent )
 
     //
     // dash
+// 中文：冲刺
     //
     if ( doDash( agent ) )
     {
@@ -136,6 +142,7 @@ Body_GoToPoint2010::execute( PlayerAgent * agent )
     }
 
     agent->doTurn( 0.0 ); // dummy action
+// 中文：占位动作
     return false;
 }
 
@@ -286,6 +293,7 @@ Body_GoToPoint2010::doAdjustDash( PlayerAgent * agent )
     {
         if ( std::fabs( dir ) < 0.5 ) continue;
         if ( std::fabs( dir ) > 100.0 ) continue; // Magic Number
+// 中文：魔法 数
 
         const AngleDeg dash_angle = SP.discretizeDashAngle( SP.normalizeDashAngle( dir ) );
 
@@ -308,6 +316,7 @@ Body_GoToPoint2010::doAdjustDash( PlayerAgent * agent )
 #endif
         //
         // check if player can adjust y diff with few dashes.
+// 中文：检查 若 球员 可 调整 y diff 带有 few dashes.
         //
 
         const int max_cycle = std::min( 3, M_cycle );
@@ -457,6 +466,7 @@ Body_GoToPoint2010::doTurn( PlayerAgent * agent )
 
     // if target is very near && turn_angle is big && agent has enough stamina,
     // it is useful to reverse accel angle.
+// 中文：反转加速角度是有用的
     if ( turn_moment.abs() > max_turn
          && turn_moment.abs() > 90.0
          && target_dist < 2.0
@@ -499,6 +509,7 @@ Body_GoToPoint2010::doTurn( PlayerAgent * agent )
 
     //
     // it is not necessary to perform turn action.
+// 中文：无需执行转身动作
     //
     if ( turn_moment.abs() < turn_thr )
     {
@@ -507,6 +518,7 @@ Body_GoToPoint2010::doTurn( PlayerAgent * agent )
 
     //
     // register turn command
+// 中文：登记转身指令
     //
 #ifdef DEBUG_PRINT
     dlog.addText( Logger::ACTION,
@@ -537,6 +549,7 @@ Body_GoToPoint2010::doDash( PlayerAgent * agent )
     target_rel.rotate( -accel_angle ); // required_dash_dist == target_rel.x
 
     // consider inertia travel
+// 中文：考虑惯性行进
     double first_speed
         = calc_first_term_geom_series( target_rel.x,
                                        wm.self().playerType().playerDecay(),

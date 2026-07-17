@@ -60,6 +60,7 @@ ParserV2::parse( std::istream & is,
                  Handler & handler ) const
 {
     // streampos must be the first point!!!
+// 中文：流位置必须是第一个点！！！
     is.seekg( 0 );
 
     if ( ! is.good() )
@@ -68,6 +69,7 @@ ParserV2::parse( std::istream & is,
     }
 
     // skip header
+// 中文：跳过头部
     char header[4];
     is.read( header, 4 ); // read 'U', 'L', 'G', <version>
 
@@ -78,9 +80,11 @@ ParserV2::parse( std::istream & is,
     }
 
     // main loop
+// 中文：主循环
     while ( is.good() )
     {
         // read data
+// 中文：读取数据
         if ( ! parseData( is, handler ) )
         {
             return false;
@@ -104,6 +108,7 @@ ParserV2::parseData( std::istream & is,
                      Handler & handler ) const
 {
     // chedk data mode.
+// 中文：检查数据模式
     dispinfo_t info;
     is.read( reinterpret_cast< char * >( &info.mode ), sizeof( Int16 ) );
 
@@ -117,6 +122,7 @@ ParserV2::parseData( std::istream & is,
     }
 
     // read each data block
+// 中文：读取每个数据块
     switch ( ntohs( info.mode ) ) {
     case NO_INFO:
         return true;
@@ -209,4 +215,6 @@ rcss::RegHolder v2 = Parser::creators().autoReg( &create_v2, REC_VERSION_2 );
 }
 
 } // end of namespace
+// 中文：命名空间结束
 } // end of namespace
+// 中文：命名空间结束

@@ -40,6 +40,7 @@
 
 #ifndef M_PI
 //! PI value macro
+// 中文：! PI 值 macro
 #define M_PI 3.14159265358979323846
 #endif
 
@@ -61,6 +62,7 @@ AngleDeg::isWithin( const AngleDeg & left,
                     const AngleDeg & right ) const
 {
     // left to right arc angle is less than 180 degree.
+// 中文：从左到右的弧角小于180度
     if ( left.isLeftEqualOf( right ) )
     {
         if ( left.isLeftEqualOf( *this ) && this->isLeftEqualOf( right ) )
@@ -69,11 +71,14 @@ AngleDeg::isWithin( const AngleDeg & left,
         }
     }
     // arc angle is more than 180 degree.
+// 中文：弧角大于180度
     else
     {
         // check out reverse side
+// 中文：检查相反一侧
         //if ( *this <= right || left <= *this )
         // == !(right < *this && *this < left)
+// 中文：等价于 !(右 < *this && *this < 左)
         if ( this->isLeftEqualOf( right ) || left.isLeftEqualOf( *this ) )
         {
             return true;
@@ -193,3 +198,4 @@ AngleDeg::bisect( const AngleDeg & left,
 }
 
 } // end of namespace
+// 中文：命名空间结束

@@ -92,6 +92,8 @@ private:
 };
 
 } // end of namespace
+// 中文：命名空间结束
 } // end of namespace
+// 中文：命名空间结束
 
 #endif

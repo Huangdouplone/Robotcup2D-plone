@@ -170,6 +170,8 @@ Int16
 nltons( const Int32 & val );
 
 } // end namespace
+// 中文：命名空间结束
 } // end namespace
+// 中文：命名空间结束
 
 #endif

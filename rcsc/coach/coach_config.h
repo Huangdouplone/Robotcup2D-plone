@@ -46,25 +46,31 @@ class CoachConfig {
 private:
 
     // basic setting
+// 中文：基础设置
 
     std::string M_team_name; //!< our team name string
     std::string M_coach_name; //!< coach name string
     double      M_version; //!< client version
 
     //! if true coach should send its name by init command
+// 中文：! 若 true 教练 should 发送 its 名称 用 初始化 指令
     bool M_use_coach_name;
 
     //! select timeout interval
     int M_interval_msec;
     //! max server message wait time by second
+// 中文：! max 服务器 消息 wait 时间 用 second
     int M_server_wait_seconds;
 
     //! server host name
+// 中文：! 服务器 host 名称
     std::string M_rcssserver_host;
     //! server port number
+// 中文：! 服务器 port 号码
     int M_rcssserver_port;
 
     //! zlib compression level for the compression command
+// 中文：! zlib 压缩 级别 用于 该 压缩 指令
     int M_compression;
 
     //! if true, coach should send (eye on) command
@@ -82,28 +88,34 @@ private:
     bool M_use_freeform;
 
     //! use hetero player
+// 中文：! use hetero 球员
     bool M_use_hetero;
 
     //! if true, coach may send the team logo by team_graphic command.
     bool M_use_team_graphic;
 
     //! path to the team graphic xpm file
+// 中文：! path 到 该 队伍 图形 xpm file
     std::string M_team_graphic_file;
 
     //! maximum number of team_graphic command per cycle
+// 中文：! maximum 号码 的 队伍图形 指令 per cycle
     int M_max_team_graphic_per_cycle;
 
     //
     // debug
+// 中文：调试
     //
 
     bool M_debug; //!< if false, log file or debug client are never opened
 
     //! log written directory. this is common for all type log
+// 中文：! 日志 written directory. 此 是 common 用于 所有 类型 日志
     std::string M_log_dir;
 
     //
     // debug client settings
+// 中文：调试 客户端 设置
     //
 
     bool M_debug_server_connect; //!< if true, client connects to the debug server.
@@ -114,6 +126,7 @@ private:
 
     //
     // offline client settings
+// 中文：离线客户端设置
     //
 
     bool M_offline_logging; //!< if true, client write all sensory info to the file.
@@ -123,12 +136,15 @@ private:
 
     //
     // debug logging
+// 中文：调试日志
     //
 
     //! the extension string of debug log file
+// 中文：! 该 extension 字符串 的 调试 日志 file
     std::string M_debug_log_ext;
 
     // debug outut switches
+// 中文：调试 outut switches
     bool M_debug_system; //!< debug level flag
     bool M_debug_sensor; //!< debug level flag
     bool M_debug_world; //!< debug level flag
@@ -177,6 +193,7 @@ private:
 public:
 
     // basic settings
+// 中文：基础设置s
 
     /*!
       \brief get the team name string
@@ -288,6 +305,7 @@ public:
 
     //
     // debug
+// 中文：调试
     //
 
     /*!
@@ -305,6 +323,7 @@ public:
 
     //
     // debug server settings
+// 中文：调试 服务器 设置
     //
 
     /*!
@@ -333,6 +352,7 @@ public:
 
     //
     // offline client settings
+// 中文：离线客户端设置
     //
 
     /*!
@@ -355,6 +375,7 @@ public:
 
     //
     // debug logging
+// 中文：调试日志
     //
 
     /*!

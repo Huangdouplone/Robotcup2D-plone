@@ -63,34 +63,45 @@ private:
     bool M_on;
 
     //! flag to check connection.
+// 中文：! 标志 到 检查 连接.
     bool M_connected;
 
     //! connection to a debug server
+// 中文：! 连接 到 一个 调试 服务器
     boost::shared_ptr< UDPSocket > M_socket;
 
     //! output file stream
     std::ofstream M_server_log;
 
     //! flag to check write mode
+// 中文：! 标志 到 检查 write 模式
     bool M_write_mode;
 
     //! main buffer to output all
+// 中文：! main buffer 到 output 所有
     std::string M_main_buffer;
 
     //! target number shown in display
+// 中文：! target 号码 shown 在 display
     int M_target_unum;
     //! target point shown in display
+// 中文：! target point shown 在 display
     Vector2D M_target_point;
     //! message shown in display
+// 中文：! 消息 shown 在 display
     std::string M_message;
 
     //! lines drawin in display
+// 中文：! lines drawin 在 display
     std::vector< Segment2D > M_lines;
     //! triangles drawin in display
+// 中文：! triangles drawin 在 display
     std::vector< Triangle2D > M_triangles;
     //! rectanbles drawin in display
+// 中文：! rectanbles drawin 在 display
     std::vector< Rect2D > M_rectangles;
     //! circles drawin in display
+// 中文：! circles drawin 在 display
     std::vector< Circle2D > M_circles;
 
 public:

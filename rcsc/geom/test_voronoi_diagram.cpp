@@ -99,6 +99,7 @@ VoronoiDiagramTest::testVoronoi()
 
     //
     // input points
+// 中文：输入 points
     //
 
     //                               //
@@ -187,6 +188,7 @@ VoronoiDiagramTest::testVoronoi()
 
     //
     // check points
+// 中文：检查 points
     //
     int n_points = 0;
     for ( VoronoiDiagram::Vector2DCont::const_iterator p = v.vertices().begin(),
@@ -204,6 +206,7 @@ VoronoiDiagramTest::testVoronoi()
 
     //
     // check segments
+// 中文：检查 segments
     //
     int n_segments = 0;
     for ( VoronoiDiagram::Segment2DCont::const_iterator s = v.segments().begin(),
@@ -224,6 +227,7 @@ VoronoiDiagramTest::testVoronoi()
 
     //
     // check rays
+// 中文：检查 rays
     //
     int n_rays = 0;
     for ( VoronoiDiagram::Ray2DCont::const_iterator r = v.rays().begin(),
@@ -260,13 +264,16 @@ int
 main( int, char ** )
 {
     // create the event manager and test controller
+// 中文：创建 该 event manager 与 test controller
     CPPUNIT_NS::TestResult controller;
 
     // add a listner that collects test results
+// 中文：添加 一个 listner 该 collects test results
     CPPUNIT_NS::TestResultCollector result;
     controller.addListener( &result );
 
     // add a listener that prints dots as test run.
+// 中文：添加 一个 监听器 该 prints dots 作为 test 运行.
     CPPUNIT_NS::BriefTestProgressListener progress;
     controller.addListener( &progress );
 
@@ -274,11 +281,13 @@ main( int, char ** )
     //controller.addListener( &textprog );
 
     // add the top suite to the test runner.
+// 中文：添加 该 上 suite 到 该 test runner.
     CPPUNIT_NS::TestRunner runner;
     runner.addTest( CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest() );
     runner.run( controller );
 
     // output results in a compiler compatible format
+// 中文：输出 results 在 一个 compiler compatible 格式
     CPPUNIT_NS::CompilerOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     //CPPUNIT_NS::TextOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     //CPPUNIT_NS::XmlOutputter outputter( &result, CPPUNIT_NS::stdCOut() );

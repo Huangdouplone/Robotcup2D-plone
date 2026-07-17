@@ -1,8 +1,10 @@
 // -*-c++-*-
+// 中文：Emacs/编辑器 C++ 模式标记。
 
 /*!
   \file server_param.h
   \brief server parametor Header File
+// 中文：ServerParam 头文件。
 */
 
 /*
@@ -50,16 +52,19 @@ class ParamMap;
 /*!
   \class ServerParam
   \brief server parameter set
+// 中文：服务器参数集合。
  */
 class ServerParam {
 private:
 
     //! parameter map implementation
+//! 中文：参数映射的实现（ParamMap）。
     boost::scoped_ptr< ParamMap > M_param_map;
 
 public:
     //////////////////////////////////////////////////////
     // FIXED field parameters: defined in rcssserver/param.h
+// 中文：固定场地参数（定义于 rcssserver/param.h）。
     static const int    DEFAULT_MAX_PLAYER;
     static const double DEFAULT_PITCH_LENGTH;
     static const double DEFAULT_PITCH_WIDTH;
@@ -76,13 +81,17 @@ public:
     //static const double DEFAULT_KICK_OFF_CLEAR_DISTANCE;
     static const double DEFAULT_GOAL_POST_RADIUS;
 
+// 中文：默认值为 10000.0。
     static const double DEFAULT_WIND_WEIGHT; // = 10000.0
 
     //////////////////////////////////////////////////////
     // Parameters receivable from rcsserver-7+
+// 中文：rcsserver-7+ 起可由服务器接收的参数。
 
     // defined in server_param_t
+// 中文：定义于 server_param_t 结构。
     static const double DEFAULT_GOAL_WIDTH;
+// 中文：在 rcssserver/param.h 中定义为 IMPARAM 5.0。
     static const double DEFAULT_INERTIA_MOMENT; // defined as IMPARAM 5.0 in rcssserver/param.h
 
     static const double DEFAULT_PLAYER_SIZE;
@@ -157,7 +166,9 @@ public:
     static const bool   DEFAULT_WIND_NONE;
     static const bool   DEFAULT_USE_WIND_RANDOM;
 
+// 中文：在 rcssserver/param.h 中定义为 DEF_SAY_COACH_CNT_MAX。
     static const int    DEFAULT_COACH_SAY_COUNT_MAX; // defined as DEF_SAY_COACH_CNT_MAX in rcssserver/param.h
+// 中文：在 rcssserver/param.h 中定义为 DEF_SAY_COACH_MSG_SIZE。
     static const int    DEFAULT_COACH_SAY_MSG_SIZE; // defined as DEF_SAY_COACH_MSG_SIZE in rcssserver/param.h
 
     static const int    DEFAULT_CLANG_WIN_SIZE;
@@ -169,9 +180,13 @@ public:
     static const int    DEFAULT_CLANG_MESS_PER_CYCLE;
 
     static const int    DEFAULT_HALF_TIME;
+// 中文：在 rcssserver/param.h 中定义为 SIMULATOR_STEP_INTERVAL_MSEC。
     static const int    DEFAULT_SIMULATOR_STEP; // defined as SIMULATOR_STEP_INTERVAL_MSEC in rcssserver/param.h
+// 中文：在 rcssserver/param.h 中定义为 UDP_SEND_STEP_INTERVAL_MSEC。
     static const int    DEFAULT_SEND_STEP; // defined as UDP_SEND_STEP_INTERVAL_MSEC in rcssserver/param.h
+// 中文：在 rcssserver/param.h 中定义为 UDP_RECV_STEP_INTERVAL_MSEC。
     static const int    DEFAULT_RECV_STEP; // defined as UDP_RECV_STEP_INTERVAL_MSEC in rcssserver/param.h
+// 中文：在 rcssserver/param.h 中定义为 SENSE_BODY_INTERVAL_MSEC。
     static const int    DEFAULT_SENSE_BODY_STEP; // defined as SENSE_BODY_INTERVAL_MSEC in rcssserver/param.h
     //static const int    DEFAULT_LCM_STEP
 
@@ -190,8 +205,11 @@ public:
 
     static const double DEFAULT_AUDIO_CUT_DIST;
 
+// 中文：在 rcssserver/param.h 中定义为 DIST_QSTEP。
     static const double DEFAULT_DIST_QUANTIZE_STEP; // defined as DIST_QSTEP in rcssserver/param.h
+// 中文：在 rcssserver/param.h 中定义为 LAND_QSTEP。
     static const double DEFAULT_LANDMARK_DIST_QUANTIZE_STEP; // defined as LAND_QSTEP in rcssserver/param.h
+// 中文：在 rcssserver/param.h 中定义为 DIR_QSTEP。
     static const double DEFAULT_DIR_QUANTIZE_STEP; // defined as DIR_QSTEP in rcssserver/param.h
     //static const double DEFAULT_DIST_QUANTIZE_STEP_L;
     //static const double DEFAULT_DIST_QUANTIZE_STEP_R;
@@ -214,6 +232,7 @@ public:
     static const bool   DEFAULT_FULLSTATE_L;
     static const bool   DEFAULT_FULLSTATE_R;
 
+// 中文：在 rcssserver/param.h 中定义为 DROP_TIME。
     static const int    DEFAULT_DROP_BALL_TIME; // defined as DROP_TIME in rcssserver/param.h
 
     static const bool   DEFAULT_SYNC_MODE;
@@ -225,14 +244,17 @@ public:
 
 
     // not defined in server_param_t
+// 中文：未定义于 server_param_t 结构。
     static const int    DEFAULT_PLAYER_PORT;
     static const int    DEFAULT_TRAINER_PORT;
     static const int    DEFAULT_ONLINE_COACH_PORT;
 
     static const bool   DEFAULT_VERBOSE_MODE;
 
+// 中文：在 rcssserver/param.h 中定义为 SEND_VISUALINFO_INTERVAL_MSEC。
     static const int    DEFAULT_COACH_SEND_VI_STEP; // defined as SEND_VISUALINFO_INTERVAL_MSEC in rcssserver/param.h
 
+// 中文：rcsserver-9+ 之后已弃用。
     static const std::string DEFAULT_REPLAY_FILE; // unused after rcsserver-9+
     static const std::string DEFAULT_LANDMARK_FILE;
 
@@ -316,14 +338,17 @@ public:
 
     static const double DEFAULT_BALL_STUCK_AREA;
     // 12
+// 中文：对应版本 12。
     static const double DEFAULT_MAX_TACKLE_POWER;
     static const double DEFAULT_MAX_BACK_TACKLE_POWER;
     static const double DEFAULT_PLAYER_SPEED_MAX_MIN;
     static const double DEFAULT_EXTRA_STAMINA;
     static const int DEFAULT_SYNCH_SEE_OFFSET;
     // 12.1.3
+// 中文：对应版本 12.1.3。
     static const int EXTRA_HALF_TIME;
     // 13.0.0
+// 中文：对应版本 13.0.0。
     static const double	STAMINA_CAPACITY;
     static const double MAX_DASH_ANGLE;
     static const double MIN_DASH_ANGLE;
@@ -333,6 +358,7 @@ public:
     static const double MAX_DASH_POWER;
     static const double MIN_DASH_POWER;
     // 14.0.0
+// 中文：对应版本 14.0.0。
     static const double TACKLE_RAND_FACTOR;
     static const double FOUL_DETECT_PROBABILITY;
     static const double FOUL_EXPONENT;
@@ -342,8 +368,10 @@ private:
     //////////////////////////////////////////////////////
     //////////////////////////////////////////////////////
     // configurable variables
+// 中文：可配置变量。
 
     // defined in server_param_t
+// 中文：定义于 server_param_t 结构。
     double M_goal_width;
     double M_inertia_moment;
 
@@ -432,6 +460,7 @@ private:
 
     int M_half_time;
     int M_simulator_step;
+// 中文：球员的常规视觉信息步长。
     int M_send_step; // player's normal visual info step
     int M_recv_step;
     int M_sense_body_step;
@@ -479,27 +508,34 @@ private:
 
     //--------------------------------------------------------
     // version 8
+// 中文：对应版本 8。
 
     bool M_synch_mode;
     int M_synch_offset;
     int M_synch_micro_sleep;
 
+// 中文：若距 pointto 指令完成的周期差在此步长内，球员无法指向其他点。
     int M_point_to_ban; // if cycle diff from pointto command done is within this step, player cannot point other point
+// 中文：pointto 动作至少在此步长内生效。
     int M_point_to_duration; // pointto action has effect at least in this step
 
 
     // not defined in server_param_t
+// 中文：未定义于 server_param_t 结构。
     int M_player_port;
     int M_trainer_port;
     int M_online_coach_port;
 
     bool M_verbose_mode;
 
+// 中文：教练的视觉信息步长。
     int M_coach_send_vi_step; // coach's visual info step
 
+// 中文：rcsserver-9+ 之后已弃用。
     std::string M_replay_file; // unused after rcsserver-9+
     std::string M_landmark_file;
 
+// 中文：是否向监视器发送消息信息的标志。
     bool M_send_comms; // flag for whether the message info is sent to monitor
 
     bool M_text_logging;
@@ -514,28 +550,38 @@ private:
     bool M_use_text_log_dated;
     bool M_use_game_log_dated;
     std::string M_log_date_format;
+// 中文：是否将周期时间信息写入文本日志的标志。
     bool M_log_times; // flag for whether the cycle time infomation is written to text log
+// 中文：是否将 MSG_MODE 数据写入比赛日志（仅版本 1 与 2）的标志。
     bool M_record_message; // flag for whether the MSG_MODE data is written to game log(only version 1 & 2)
+// 中文：zlib 压缩级别。
     int M_text_log_compression; // zlib compression level
     int M_game_log_compression;
 
+// 中文：是否将带字符串的性能分析信息写入文本日志的标志。
     bool M_use_profile; // flag for whether the profile infomation with string is written to text log
 
     double M_tackle_dist;
     double M_tackle_back_dist;
     double M_tackle_width;
     double M_tackle_exponent;
+// 中文：抢断完成后，球员在此周期被冻结。
     int M_tackle_cycles; // player is freezed this cycle, after tackle done
     double M_tackle_power_rate;
 
+// 中文：教练在此周期内只能发送一条自由格式建议。
     int M_freeform_wait_period; // coach can only send one freeform advice per this period
+// 中文：教练可在此周期内发送自由格式建议。
     int M_freeform_send_period; // coach can send the freeform advice during this period
 
     bool M_free_kick_faults;
     bool M_back_passes;
 
+// 中文：裁判是否检查球门球失误的标志。
     bool M_proper_goal_kicks; // flag for whether referee check the goal kick fault
+// 中文：球门球时裁判判定球停止的标准。
     double M_stopped_ball_vel; // referee's judgement criterion for ball stopping when goal kicks
+// 中文：球门球失误的上限。
     int M_max_goal_kicks; // limit of goal kick fault
 
     int M_clang_del_win;
@@ -543,55 +589,87 @@ private:
 
     //--------------------------------------------------------
     // version 9
+// 中文：对应版本 9。
 
     // rcssserver-9.0.2
+// 中文：对应 rcssserver-9.0.2。
+// 中文：自动模式开关。
     bool M_auto_mode;    // auto mode on/off
+// 中文：自动模式下，服务器在自动开球前等待此周期。
     int M_kick_off_wait; // when auto_mode, server wait this cycle before automatic kick off
+// 中文：自动模式下，服务器为队伍连接等待此周期。
     int M_connect_wait;  // when auto_mode, server wait this cycle for team connecting
+// 中文：自动模式下，服务器在上下半场后等待此周期。
     int M_game_over_wait; // when auto_mode, server wait this cycle after 2 half
+// 中文：自动模式下，服务器调用此命令行启动左队。
     std::string M_team_l_start; // when auto_mode, server invoke this command line to start left team
     std::string M_team_r_start;
 
     // rcssserver-9.1.0
+// 中文：对应 rcssserver-9.1.0。
     // keepaway params
+// 中文：Keepaway 模式参数。
     bool M_keepaway_mode; // kaway ; // keepaway mode on/off
+// 中文：Keepaway 区域长度。
     double M_keepaway_length; // keepaway region length
+// 中文：Keepaway 区域宽度。
     double M_keepaway_width;  // keepaway region width
 
+// 中文：Keepaway 日志开关。
     bool M_keepaway_logging; // keepaway logging on/off
     std::string M_keepaway_log_dir;
     std::string M_keepaway_log_fixed_name;
     bool M_keepaway_log_fixed;
     bool M_keepaway_log_dated;
 
+// 中文：新一局开始前等待的秒数。
     int M_keepaway_start; // seconds waited before new episode
 
     // rcssserver-9.3.0
+// 中文：对应 rcssserver-9.3.0。
     // penalty shootouts params
+// 中文：常规半场数（默认 2）。
+// 中文：点球大战参数。
     int M_nr_normal_halfs;     // nr of normal halfs: default 2)
+// 中文：加时半场数（-1 表示无限）。
     int M_nr_extra_halfs;      // nr of extra halfs: -1 is infinite)
+// 中文：加时后的点球大战。
     bool M_penalty_shoot_outs; // penalty shoot outs after extra halfs
 
+// 中文：点球设置前等待的周期数。
     int M_pen_before_setup_wait; // cycles waited before penalty setup
+// 中文：点球设置等待的周期数。
     int M_pen_setup_wait;        // cycles waited to setup penalty
+// 中文：主罚点球等待的周期数。
     int M_pen_ready_wait;        // cycles waited to take penalty
+// 中文：点球结束等待的周期数。
     int M_pen_taken_wait;        // cycles waited to finish penalty
+// 中文：点球罚球次数。
     int M_pen_nr_kicks;          // number of penalty kicks
+// 中文：额外点球的最大次数。
     int M_pen_max_extra_kicks;   // max. nr of extra penalty kicks
+// 中文：摆球点距球门的距离。
     double M_pen_dist_x;         // distance from goal to place ball
+// 中文：平局时随机决定胜者？
     bool M_pen_random_winner;    // random winner when draw?
+// 中文：进攻方能否多次踢球？
     bool M_pen_allow_mult_kicks; // can attacker kick mult. times
+// 中文：守门员距球门的最大距离。
     double M_pen_max_goalie_dist_x; // max distance from goal for goalie
 
     // rcssserver-9.4.0
+// 中文：对应 rcssserver-9.4.0。
+// 中文：当球员站位错误时教练移动球员。
     bool M_pen_coach_moves_players; // coach moves players when positioned wrongly
     std::string M_module_dir;
 
     // rcssserver-11.0.0
+// 中文：对应 rcssserver-11.0.0。
     double M_ball_stuck_area;
     std::string M_coach_msg_file;
 
     // rcssserver-12.0.0
+// 中文：对应 rcssserver-12.0.0。
     double M_max_tackle_power;
     double M_max_back_tackle_power;
     double M_player_speed_max_min;
@@ -599,9 +677,11 @@ private:
     int M_synch_see_offset;
 
     // 12.1.3
+// 中文：对应版本 12.1.3。
     int M_extra_half_time;
 
     // 13.0.0
+// 中文：对应版本 13.0.0。
     double M_stamina_capacity;
     double M_max_dash_angle;
     double M_min_dash_angle;
@@ -612,6 +692,7 @@ private:
     double M_min_dash_power;
 
     // 14.0.0
+// 中文：对应版本 14.0.0。
     double M_tackle_rand_factor;
     double M_foul_detect_probability;
     double M_foul_exponent;
@@ -621,15 +702,20 @@ private:
     bool M_golden_goal;
 
     // 999
+// 中文：保留编号 999 的参数。
     int M_max_monitors;
 
     // test
+// 中文：测试用参数。
     double M_min_catch_probability;
     double M_reliable_catch_area_l;
 
     //--------------------------------------------------------
     // additional params
+// 中文：真实可接球长度（对角线长度）。
+// 中文：附加参数。
     double M_catchable_area; //!< real catchable length (diagonal line length)
+// 中文：球员默认的真实最大速度。
     double M_real_speed_max; //!< default player's real max speed
 
 private:
@@ -723,82 +809,99 @@ public:
 
 
     // static parameters
+// 中文：静态参数。
 
+// 中文：获取最大球员。
     int maxPlayer() const
       {
           return DEFAULT_MAX_PLAYER;
       }
     const
+// 中文：获取球场长度。
     double & pitchLength() const
       {
           return DEFAULT_PITCH_LENGTH;
       }
     const
+// 中文：获取球场宽度。
     double & pitchWidth() const
       {
           return DEFAULT_PITCH_WIDTH;
       }
     const
+// 中文：获取球场余量。
     double & pitchMargin() const
       {
           return DEFAULT_PITCH_MARGIN;
       }
     const
+// 中文：获取中心圆半径。
     double & centerCircleR() const
       {
           return DEFAULT_CENTER_CIRCLE_R;
       }
     const
+// 中文：获取点球区域长度。
     double & penaltyAreaLength() const
       {
           return DEFAULT_PENALTY_AREA_LENGTH;
       }
     const
+// 中文：获取点球区域宽度。
     double & penaltyAreaWidth() const
       {
           return DEFAULT_PENALTY_AREA_WIDTH;
       }
     const
+// 中文：获取球门区域长度。
     double & goalAreaLength() const
       {
           return DEFAULT_GOAL_AREA_LENGTH;
       }
     const
+// 中文：获取球门区域宽度。
     double & goalAreaWidth() const
       {
           return DEFAULT_GOAL_AREA_WIDTH;
       }
     const
+// 中文：获取球门深度。
     double & goalDepth() const
       {
           return DEFAULT_GOAL_DEPTH;
       }
     const
+// 中文：获取点球圆半径。
     double & penaltyCircleR() const
       {
           return DEFAULT_PENALTY_CIRCLE_R;
       }
     const
+// 中文：获取点球点距离。
     double & penaltySpotDist() const
       {
           return DEFAULT_PENALTY_SPOT_DIST;
       }
     const
+// 中文：获取角球弧半径。
     double & cornerArcR() const
       {
           return DEFAULT_CORNER_ARC_R;
       }
     const
+// 中文：获取开球清场距离。
     double & kickOffClearDistance() const
       {
           return DEFAULT_CENTER_CIRCLE_R;
       }
     const
+// 中文：获取风重量。
     double & windWeight() const
       {
           return DEFAULT_WIND_WEIGHT;
       }
     const
+// 中文：获取球门柱半径。
     double & goalPostRadius() const
       {
           return DEFAULT_GOAL_POST_RADIUS;
@@ -806,552 +909,673 @@ public:
 
 
     // configurable parameters
+// 中文：可配置参数。
 
     const
+// 中文：获取球门宽度。
     double & goalWidth() const
       {
           return M_goal_width;
       }
     // hetero param
+// 中文：异构球员参数。
     const
+// 中文：获取默认惯性力矩。
     double & defaultInertiaMoment() const
       {
           return M_inertia_moment;
       }
     // hetero param
+// 中文：异构球员参数。
     const
+// 中文：获取默认球员尺寸。
     double & defaultPlayerSize() const
       {
           return M_player_size;
       }
     // hetero param
+// 中文：异构球员参数。
     const
+// 中文：获取默认球员衰减。
     double & defaultPlayerDecay() const
       {
           return M_player_decay;
       }
     const
+// 中文：获取球员随机。
     double & playerRand() const
       {
           return M_player_rand;
       }
     const
+// 中文：获取球员重量。
     double & playerWeight() const
       {
           return M_player_weight;
       }
     // hetero param
+// 中文：异构球员参数。
     const
+// 中文：获取默认球员速度最大。
     double & defaultPlayerSpeedMax() const
       {
           return M_player_speed_max;
       }
     const
+// 中文：获取球员加速度最大。
     double & playerAccelMax() const
       {
           return M_player_accel_max;
       }
 
     const
+// 中文：获取体力最大。
     double & staminaMax() const
       {
           return M_stamina_max;
       }
     // hetero param
+// 中文：异构球员参数。
     const
+// 中文：获取默认体力增量最大。
     double & defaultStaminaIncMax() const
       {
           return M_stamina_inc_max;
       }
     const
+// 中文：获取恢复初始。
     double & recoverInit() const
       {
           return M_recover_init;
       }
     const
+// 中文：获取恢复递减阈值。
     double & recoverDecThr() const
       {
           return M_recover_dec_thr;
       }
     const
+// 中文：获取恢复最小。
     double & recoverMin() const
       {
           return M_recover_min;
       }
     const
+// 中文：获取恢复递减。
     double & recoverDec() const
       {
           return M_recover_dec;
       }
 
     const
+// 中文：获取体力消耗初始。
     double & effortInit() const
       {
           return M_effort_init;
       }
     const
+// 中文：获取体力消耗递减阈值。
     double & effortDecThr() const
       {
           return M_effort_dec_thr;
       }
     // hetero param
+// 中文：异构球员参数。
     const
+// 中文：获取默认体力消耗最大。
     double & defaultEffortMax() const
       {
           return M_effort_init;
       }
     // hetero param
+// 中文：异构球员参数。
     const
+// 中文：获取默认体力消耗最小。
     double & defaultEffortMin() const
       {
           return M_effort_min;
       }
     const
+// 中文：获取体力消耗递减。
     double & effortDec() const
       {
           return M_effort_dec;
       }
     const
+// 中文：获取体力消耗增量阈值。
     double & effortIncThr() const
       {
           return M_effort_inc_thr;
       }
     const
+// 中文：获取体力消耗增量。
     double & effortInc() const
       {
           return M_effort_inc;
       }
 
     // hetero param
+// 中文：异构球员参数。
     const
+// 中文：获取默认踢球随机。
     double & defaultKickRand() const
       {
           return M_kick_rand;
       }
+// 中文：获取队伍执行器噪声。
     bool teamActuatorNoise() const
       {
           return M_team_actuator_noise;
       }
     const
+// 中文：获取球员随机因子左侧。
     double & playerRandFactorLeft() const
       {
           return M_player_rand_factor_l;
       }
     const
+// 中文：获取球员随机因子右侧。
     double & playerRandFactorRight() const
       {
           return M_player_rand_factor_r;
       }
     const
+// 中文：获取踢球随机因子左侧。
     double & kickRandFactorLeft() const
       {
           return M_kick_rand_factor_l;
       }
     const
+// 中文：获取踢球随机因子右侧。
     double & kickRandFactorRight() const
       {
           return M_kick_rand_factor_r;
       }
 
     const
+// 中文：获取球尺寸。
     double & ballSize() const
       {
           return M_ball_size;
       }
     const
+// 中文：获取球衰减。
     double & ballDecay() const
       {
           return M_ball_decay;
       }
     const
+// 中文：获取球随机。
     double & ballRand() const
       {
           return M_ball_rand;
       }
     const
+// 中文：获取球重量。
     double & ballWeight() const
       {
           return M_ball_weight;
       }
     const
+// 中文：获取球速度最大。
     double & ballSpeedMax() const
       {
           return M_ball_speed_max;
       }
     const
+// 中文：获取球加速度最大。
     double & ballAccelMax() const
       {
           return M_ball_accel_max;
       }
 
     // hetero param
+// 中文：异构球员参数。
     const
+// 中文：获取默认冲刺力量比率。
     double & defaultDashPowerRate() const
       {
           return M_dash_power_rate;
       }
     const
+// 中文：获取踢球力量比率。
     double & kickPowerRate() const
       {
           return M_kick_power_rate;
       }
     // hetero param
+// 中文：异构球员参数。
     const
+// 中文：获取默认可踢余量。
     double & defaultKickableMargin() const
       {
           return M_kickable_margin;
       }
     const
+// 中文：获取控制半径。
     double & controlRadius() const
       {
           return M_control_radius;
       }
     const
+// 中文：获取控制半径宽度。
     double & controlRadiusWidth() const
       {
           return M_control_radius_width;
       }
 
     const
+// 中文：获取最大力量。
     double & maxPower() const
       {
           return M_max_power;
       }
     const
+// 中文：获取最小力量。
     double & minPower() const
       {
           return M_min_power;
       }
     const
+// 中文：获取最大力矩。
     double & maxMoment() const
       {
           return M_max_moment;
       }
     const
+// 中文：获取最小力矩。
     double & minMoment() const
       {
           return M_min_moment;
       }
     const
+// 中文：获取最大颈部力矩。
     double & maxNeckMoment() const
       {
           return M_max_neck_moment;
       }
     const
+// 中文：获取最小颈部力矩。
     double & minNeckMoment() const
       {
           return M_min_neck_moment;
       }
     const
+// 中文：获取最大颈部角度。
     double & maxNeckAngle() const
       {
           return M_max_neck_angle;
       }
     const
+// 中文：获取最小颈部角度。
     double & minNeckAngle() const
       {
           return M_min_neck_angle;
       }
 
     const
+// 中文：获取可视角度。
     double & visibleAngle() const
       {
           return M_visible_angle;
       }
     const
+// 中文：获取可视距离。
     double & visibleDistance() const
       {
           return M_visible_distance;
       }
 
     const
+// 中文：获取风目录。
     double & windDir() const
       {
           return M_wind_dir;
       }
     const
+// 中文：获取风力。
     double & windForce() const
       {
           return M_wind_force;
       }
     const
+// 中文：获取风角度。
     double & windAngle() const
       {
           return M_wind_angle;
       }
     const
+// 中文：获取风随机。
     double & windRand() const
       {
           return M_wind_rand;
       }
 
     const
+// 中文：获取默认可踢区域。
     double & defaultKickableArea() const
       {
           return M_kickable_area;
       }
 
     const
+// 中文：获取接球区域长度。
     double & catchAreaLength() const
       {
           return M_catch_area_l;
       }
     const
+// 中文：获取接球区域宽度。
     double & catchAreaWidth() const
       {
           return M_catch_area_w;
       }
     const
+// 中文：获取接球概率。
     double & catchProbability() const
       {
           return M_catch_probability;
       }
+// 中文：获取守门员最大移动次数。
     int goalieMaxMoves() const
       {
           return M_goalie_max_moves;
       }
 
     const
+// 中文：获取角球踢球余量。
     double & cornerKickMargin() const
       {
           return M_corner_kick_margin;
       }
     const
+// 中文：获取越位生效区域尺寸。
     double & offsideActiveAreaSize() const
       {
           return M_offside_active_area_size;
       }
 
+// 中文：获取风无。
     bool windNone() const
       {
           return M_wind_none;
       }
+// 中文：获取是否风随机。
     bool useWindRandom() const
       {
           return M_use_wind_random;
       }
 
+// 中文：获取教练指令计数最大。
     int coachSayCountMax() const
       {
           return M_coach_say_count_max;
       }
+// 中文：获取教练指令消息尺寸。
     int coachSayMsgSize() const
       {
           return M_coach_say_msg_size;
       }
 
+// 中文：获取教练语言窗口尺寸。
     int clangWinSize() const
       {
           return M_clang_win_size;
       }
+// 中文：获取教练语言定义窗口。
     int clangDefineWin() const
       {
           return M_clang_define_win;
       }
+// 中文：获取教练语言元信息窗口。
     int clangMetaWin() const
       {
           return M_clang_meta_win;
       }
+// 中文：获取教练语言建议窗口。
     int clangAdviceWin() const
       {
           return M_clang_advice_win;
       }
+// 中文：获取教练语言信息窗口。
     int clangInfoWin() const
       {
           return M_clang_info_win;
       }
+// 中文：获取教练语言消息延迟。
     int clangMessDelay() const
       {
           return M_clang_mess_delay;
       }
+// 中文：获取教练语言消息每周期。
     int clangMessPerCycle() const
       {
           return M_clang_mess_per_cycle;
       }
 
+// 中文：获取半场时间。
     int halfTime() const
       {
           return M_half_time;
       }
+// 中文：获取模拟器步长。
     int simulatorStep() const
       {
           return M_simulator_step;
       }
+// 中文：获取发送步长。
     int sendStep() const
       {
           return M_send_step;
       }
 
+// 中文：获取接收步长。
     int recvStep() const
       {
           return M_recv_step;
       }
+// 中文：获取感知身体步长。
     int senseBodyStep() const
       {
           return M_sense_body_step;
       }
+// 中文：获取LCM步长。
     int lcmStep() const
       {
           return M_lcm_step;
       }
 
+// 中文：获取球员指令消息尺寸。
     int playerSayMsgSize() const
       {
           return M_player_say_msg_size;
       }
+// 中文：获取球员听觉最大。
     int playerHearMax() const
       {
           return M_player_hear_max;
       }
+// 中文：获取球员听觉增量。
     int playerHearInc() const
       {
           return M_player_hear_inc;
       }
+// 中文：获取球员听觉衰减。
     int playerHearDecay() const
       {
           return M_player_hear_decay;
       }
 
+// 中文：获取接球禁止周期。
     int catchBanCycle() const
       {
           return M_catch_ban_cycle;
       }
 
+// 中文：获取慢速降低因子。
     int slowDownFactor() const
       {
           return M_slow_down_factor;
       }
 
+// 中文：获取是否越位。
     bool useOffside() const
       {
           return M_use_offside;
       }
+// 中文：获取开球越位。
     bool kickoffOffside() const
       {
           return M_kickoff_offside;
       }
     const
+// 中文：获取越位踢球余量。
     double & offsideKickMargin() const
       {
           return M_offside_kick_margin;
       }
 
     const
+// 中文：获取音频截断距离。
     double & audioCutDist() const
       {
           return M_audio_cut_dist;
       }
 
     const
+// 中文：获取距离量化步长。
     double & distQuantizeStep() const
       {
           return M_dist_quantize_step;
       }
     const
+// 中文：获取标志物距离量化步长。
     double & landmarkDistQuantizeStep() const
       {
           return M_landmark_dist_quantize_step;
       }
     const
+// 中文：获取目录量化步长。
     double & dirQuantizeStep() const
       {
           return M_dir_quantize_step;
       }
     const
+// 中文：获取距离量化步长左侧。
     double & distQuantizeSteqLeft() const
       {
           return M_dist_quantize_step_l;
       }
     const
+// 中文：获取距离量化步长右侧。
     double & distQuantizeStepRight() const
       {
           return M_dist_quantize_step_r;
       }
     const
+// 中文：获取标志物距离量化步长左侧。
     double & landmarkDistQuantizeStepLeft() const
       {
           return M_landmark_dist_quantize_step_l;
       }
     const
+// 中文：获取标志物距离量化步长右侧。
     double & landmarkDistQuantizeStepRight() const
       {
           return M_landmark_dist_quantize_step_r;
       }
     const
+// 中文：获取目录量化步长左侧。
     double & dirQuantizeStepLeft() const
       {
           return M_dir_quantize_step_l;
       }
     const
+// 中文：获取目录量化步长右侧。
     double & dirQuantizeStepRight() const
       {
           return M_dir_quantize_step_r;
       }
 
+// 中文：获取教练模式。
     bool coachMode() const
       {
           return M_coach_mode;
       }
+// 中文：获取教练带裁判模式。
     bool coachWithRefereeMode() const
       {
           return M_coach_with_referee_mode;
       }
+// 中文：获取是否旧版教练听觉。
     bool useOldCoachHear() const
       {
           return M_use_old_coach_hear;
       }
 
     const
+// 中文：获取慢速顶部左侧。
     double & slownessOnTopForLeft() const
       {
           return M_slowness_on_top_for_left_team;
       }
     const
+// 中文：获取慢速顶部右侧。
     double & slownessOnTopForRight() const
       {
           return M_slowness_on_top_for_right_team;
       }
 
+// 中文：获取起始球门左侧。
     int startGoalLeft() const
       {
           return M_start_goal_l;
       }
+// 中文：获取起始球门右侧。
     int stargGoalRight() const
       {
           return M_start_goal_r;
       }
 
+// 中文：获取全状态左侧。
     bool fullstateLeft() const
       {
           return M_fullstate_l;
       }
+// 中文：获取全状态右侧。
     bool fullstateRight() const
       {
           return M_fullstate_r;
       }
 
+// 中文：获取掉落球时间。
     int dropBallTime() const
       {
           return M_drop_ball_time;
       }
 
+// 中文：获取同步模式。
     bool synchMode() const
       {
           return M_synch_mode;
       }
+// 中文：获取同步偏移。
     int synchOffset() const
       {
           return M_synch_offset;
       }
+// 中文：获取同步微休眠。
     int synchMicroSleep() const
       {
           return M_synch_micro_sleep;
       }
 
+// 中文：获取指向禁止。
     int pointToBan() const
       {
           return M_point_to_ban;
       }
+// 中文：获取指向时长。
     int pointToDuration() const
       {
           return M_point_to_duration;
@@ -1359,360 +1583,439 @@ public:
 
 
     // not defined in server_param_t
+// 中文：未定义于 server_param_t 结构。
 
+// 中文：获取球员端口。
     int playerPort() const
       {
           return M_player_port;
       }
+// 中文：获取训练器端口。
     int trainerPort() const
       {
           return M_trainer_port;
       }
+// 中文：获取在线教练端口。
     int onlineCoachPort() const
       {
           return M_online_coach_port;
       }
 
+// 中文：获取详细模式。
     bool verboseMode() const
       {
           return M_verbose_mode;
       }
 
+// 中文：获取教练发送可视信息步长。
     int coachSendVIStep() const
       {
           return M_coach_send_vi_step;
       }
 
     const
+// 中文：获取回放文件。
     std::string & replayFile() const
       {
           return M_replay_file;
       }
     const
+// 中文：获取标志物文件。
     std::string & landmarkFile() const
       {
           return M_landmark_file;
       }
 
+// 中文：获取发送通信。
     bool sendComms() const
       {
           return M_send_comms;
       }
 
+// 中文：获取文本日志。
     bool textLogging() const
       {
           return  M_text_logging;
       }
+// 中文：获取比赛日志。
     bool gameLogging() const
       {
           return M_game_logging;
       }
+// 中文：获取比赛日志版本。
     int gameLogVersion() const
       {
           return M_game_log_version;
       }
     const
+// 中文：获取文本日志目录。
     std::string & textLogDir() const
       {
           return M_text_log_dir;
       }
     const
+// 中文：获取比赛日志目录。
     std::string & gameLogDir() const
       {
           return M_game_log_dir;
       }
     const
+// 中文：获取文本日志固定名称。
     std::string & textLogFixedName() const
       {
           return M_text_log_fixed_name;
       }
     const
+// 中文：获取比赛日志固定名称。
     std::string & gameLogFixedName() const
       {
           return M_game_log_fixed_name;
       }
+// 中文：获取文本日志固定。
     bool textLogFixed() const
       {
           return M_use_text_log_fixed;
       }
+// 中文：获取比赛日志固定。
     bool gameLogFixed() const
       {
           return M_use_game_log_fixed;
       }
+// 中文：获取文本日志带日期。
     bool textLogDated() const
       {
           return M_use_text_log_dated;
       }
+// 中文：获取比赛日志带日期。
     bool gameLogDated() const
       {
           return M_use_game_log_dated;
       }
     const
+// 中文：获取日志日期格式。
     std::string & logDateFormat() const
       {
           return M_log_date_format;
       }
+// 中文：获取日志次数。
     bool logTimes() const
       {
           return M_log_times;
       }
+// 中文：获取记录消息。
     bool recordMessage() const
       {
           return M_record_message;
       }
+// 中文：获取文本日志压缩。
     int textLogCompression() const
       {
           return M_text_log_compression;
       }
+// 中文：获取比赛日志压缩。
     int gameLogCompression() const
       {
           return M_game_log_compression;
       }
 
+// 中文：获取是否性能分析。
     bool useProfile() const
       {
           return M_use_profile;
       }
 
     const
+// 中文：获取抢断距离。
     double & tackleDist() const
       {
           return M_tackle_dist;
       }
     const
+// 中文：获取抢断后方距离。
     double & tackleBackDist() const
       {
           return M_tackle_back_dist;
       }
     const
+// 中文：获取抢断宽度。
     double & tackleWidth() const
       {
           return M_tackle_width;
       }
     const
+// 中文：获取抢断指数。
     double & tackleExponent() const
       {
           return M_tackle_exponent;
       }
+// 中文：获取抢断周期。
     int tackleCycles() const
       {
           return M_tackle_cycles;
       }
     const
+// 中文：获取抢断力量比率。
     double & tacklePowerRate() const
       {
           return M_tackle_power_rate;
       }
 
+// 中文：获取自由格式等待周期。
     int freeformWaitPeriod() const
       {
           return M_freeform_wait_period;
       }
+// 中文：获取自由格式发送周期。
     int freeformSendPeriod() const
       {
           return M_freeform_send_period;
       }
 
+// 中文：获取自由踢球失误。
     bool freeKickFaults() const
       {
           return M_free_kick_faults;
       }
+// 中文：获取后方传球。
     bool backPasses() const
       {
           return M_back_passes;
       }
 
+// 中文：获取规范球门踢球次数。
     bool properGoalKicks() const
       {
           return M_proper_goal_kicks;
       }
     const
+// 中文：获取停止球速度。
     double & stoppedBallVel() const
       {
           return M_stopped_ball_vel;
       }
+// 中文：获取最大球门踢球次数。
     int maxGoalKicks() const
       {
           return M_max_goal_kicks;
       }
 
+// 中文：获取自动模式。
     bool autoMode() const
       {
           return M_auto_mode;
       }
+// 中文：获取开球等待。
     int kickOffWait() const
       {
           return M_kick_off_wait;
       }
+// 中文：获取连接等待。
     int connectWait() const
       {
           return M_connect_wait;
       }
+// 中文：获取比赛结束等待。
     int gameOverWait() const
       {
           return M_game_over_wait;
       }
     const
+// 中文：获取队伍左侧起始指令。
     std::string & teamLeftStartCommand() const
       {
           return M_team_l_start;
       }
     const
+// 中文：获取队伍右侧起始指令。
     std::string & teamRightStartCommand() const
       {
           return M_team_r_start;
       }
 
+// 中文：获取保持区域模式。
     bool keepawayMode() const
       {
           return M_keepaway_mode;
       }
     const
+// 中文：获取保持区域长度。
     double & keepawayLength() const
       {
           return M_keepaway_length;
       }
     const
+// 中文：获取保持区域宽度。
     double & keepawayWidth() const
       {
           return M_keepaway_width;
       }
 
+// 中文：获取保持区域日志。
     bool keepawayLogging() const
       {
           return M_keepaway_logging;
       }
     const
+// 中文：获取保持区域日志目录。
     std::string & keepawayLogDir() const
       {
           return M_keepaway_log_dir;
       }
     const
+// 中文：获取保持区域日志固定名称。
     std::string & keepawayLogFixedName() const
       {
           return M_keepaway_log_fixed_name;
       }
+// 中文：获取保持区域日志固定。
     bool keepawayLogFixed() const
       {
           return M_keepaway_log_fixed;
       }
+// 中文：获取保持区域日志带日期。
     bool keepawayLogDated() const
       {
           return M_keepaway_log_dated;
       }
 
+// 中文：获取保持区域起始。
     int keepawayStart() const
       {
           return M_keepaway_start;
       }
 
+// 中文：获取数量常规半场数。
     int nrNormalHalfs() const
       {
           return M_nr_normal_halfs;
       }
+// 中文：获取数量额外半场数。
     int nrExtraHalfs() const
       {
           return M_nr_extra_halfs;
       }
+// 中文：获取点球射门出局。
     bool penaltyShootOuts() const
       {
           return  M_penalty_shoot_outs;
       }
 
+// 中文：获取点球前设置等待。
     int penBeforeSetupWait() const
       {
           return M_pen_before_setup_wait;
       }
+// 中文：获取点球设置等待。
     int penSetupWait() const
       {
           return M_pen_setup_wait;
       }
+// 中文：获取点球准备等待。
     int penReadyWait() const
       {
           return M_pen_ready_wait;
       }
+// 中文：获取点球执行等待。
     int penTakenWait() const
       {
           return M_pen_taken_wait;
       }
+// 中文：获取点球数量踢球次数。
     int penNrKicks() const
       {
           return M_pen_nr_kicks;
       }
+// 中文：获取点球最大额外踢球次数。
     int penMaxExtraKicks() const
       {
           return M_pen_max_extra_kicks;
       }
     const
+// 中文：获取点球距离X坐标。
     double & penDistX() const
       {
           return M_pen_dist_x;
       }
+// 中文：获取点球随机胜者。
     bool penRandomWinner() const
       {
           return M_pen_random_winner;
       }
+// 中文：获取点球允许多重踢球次数。
     bool penAllowMultKicks() const
       {
           return M_pen_allow_mult_kicks;
       }
     const
+// 中文：获取点球最大守门员距离X坐标。
     double & penMaxGoalieDistX() const
       {
           return M_pen_max_goalie_dist_x;
       }
+// 中文：获取点球教练移动次数球员。
     bool penCoachMovesPlayers() const
       {
           return M_pen_coach_moves_players;
       }
 
     const
+// 中文：获取模块目录。
     std::string & moduleDir() const
       {
           return M_module_dir;
       }
 
     // 11.0.0
+// 中文：对应版本 11.0.0。
 
     const
+// 中文：获取球卡住区域。
     double & ballStuckArea() const
       {
           return M_ball_stuck_area;
       }
     const
+// 中文：获取教练消息文件。
     std::string & coachMsgFile() const
       {
           return M_coach_msg_file;
       }
 
     // 12.0.0
+// 中文：对应版本 12.0.0。
 
     const
+// 中文：获取最大抢断力量。
     double & maxTacklePower() const
       {
           return M_max_tackle_power;
       }
     const
+// 中文：获取最大后方抢断力量。
     double & maxBackTacklePower() const
       {
           return M_max_back_tackle_power;
       }
     const
+// 中文：获取球员速度最大最小。
     double & playerSpeedMaxMin() const
       {
           return M_player_speed_max_min;
       }
     const
+// 中文：获取默认额外体力。
     double & defaultExtraStamina() const
       {
           return M_extra_stamina;
       }
 
+// 中文：获取同步视觉偏移。
     int synchSeeOffset() const
       {
           return M_synch_see_offset;
       }
 
+// 中文：获取最大监视器。
     int maxMonitors() const
       {
           return M_max_monitors;
@@ -1720,79 +2023,97 @@ public:
 
 
     // v12.1.3
+// 中文：对应版本 12.1.3。
+// 中文：获取额外半场时间。
     int extraHalfTime() const
       {
           return M_extra_half_time;
       }
 
     // v13
+// 中文：对应版本 13。
     const
+// 中文：获取体力容量。
     double & staminaCapacity() const
       {
           return M_stamina_capacity;
       }
     const
+// 中文：获取最大冲刺角度。
     double & maxDashAngle() const
       {
           return M_max_dash_angle;
       }
     const
+// 中文：获取最小冲刺角度。
     double & minDashAngle() const
       {
           return M_min_dash_angle;
       }
     const
+// 中文：获取冲刺角度步长。
     double & dashAngleStep() const
       {
           return M_dash_angle_step;
       }
     const
+// 中文：获取侧向冲刺比率。
     double & sideDashRate() const
       {
           return M_side_dash_rate;
       }
     const
+// 中文：获取后方冲刺比率。
     double & backDashRate() const
       {
           return M_back_dash_rate;
       }
     const
+// 中文：获取最大冲刺力量。
     double & maxDashPower() const
       {
           return M_max_dash_power;
       }
     const
+// 中文：获取最小冲刺力量。
     double & minDashPower() const
       {
           return M_min_dash_power;
       }
 
     // v14
+// 中文：对应版本 14。
     const
+// 中文：获取抢断随机因子。
     double & tackleRandFactor() const
       {
           return M_tackle_rand_factor;
       }
     const
+// 中文：获取犯规检测概率。
     double & foulDetectProbability() const
       {
           return M_foul_detect_probability;
       }
     const
+// 中文：获取犯规指数。
     double & foulExponent() const
       {
           return M_foul_exponent;
       }
+// 中文：获取犯规周期。
     int foulCycles() const
       {
           return M_foul_cycles;
       }
 
+// 中文：获取随机种子。
     int randomSeed() const
       {
           return M_random_seed;
       }
 
+// 中文：获取黄金球门。
     bool goldenGoal() const
       {
           return M_golden_goal;
@@ -1800,6 +2121,7 @@ public:
 
 
     // automatically defined values
+// 中文：自动推导的值。
 
     // double halfTimeScaler() const
     //   {
@@ -1809,72 +2131,86 @@ public:
     //                : 1.0e-10 );
     //   }
 
+// 中文：获取实际半场时间。
     int actualHalfTime() const
       {
           return M_half_time * 10;
       }
 
+// 中文：获取实际额外半场时间。
     int actualExtraHalfTime() const
       {
           return M_extra_half_time * 10;
       }
 
+// 中文：获取球场半场长度。
     double pitchHalfLength() const
       {
           return pitchLength() * 0.5;
       }
 
+// 中文：获取球场半场宽度。
     double pitchHalfWidth() const
       {
           return pitchWidth() * 0.5;
       }
 
+// 中文：获取点球区域半场宽度。
     double penaltyAreaHalfWidth() const
       {
           return penaltyAreaWidth() * 0.5;
       }
 
+// 中文：获取球门区域半场宽度。
     double goalAreaHalfWidth() const
       {
           return goalAreaWidth() * 0.5;
       }
 
+// 中文：获取球门半场宽度。
     double goalHalfWidth() const
       {
           return goalWidth() * 0.5;
       }
 
+// 中文：获取我方队伍球门线X坐标。
     double ourTeamGoalLineX() const
       {
           return - pitchHalfLength();
       }
 
+// 中文：获取对方队伍球门线X坐标。
     double theirTeamGoalLineX() const
       {
           return + pitchHalfLength();
       }
 
+// 中文：获取我方队伍球门位置。
     Vector2D ourTeamGoalPos() const
       {
           return Vector2D( - pitchHalfLength(), 0.0 );
       }
 
+// 中文：获取对方队伍球门位置。
     Vector2D theirTeamGoalPos() const
       {
           return Vector2D( + pitchHalfLength(), 0.0 );
       }
 
+// 中文：获取我方点球区域线X坐标。
     double ourPenaltyAreaLineX() const
       {
           return -pitchHalfLength() + penaltyAreaLength();
       }
 
+// 中文：获取对方点球区域线X坐标。
     double theirPenaltyAreaLineX() const
       {
           return pitchHalfLength() - penaltyAreaLength();
       }
 
 
+// 中文：获取我方点球区域。
     Rect2D ourPenaltyArea() const
       {
           return Rect2D::from_corners( -pitchHalfLength(),
@@ -1883,6 +2219,7 @@ public:
                                        +penaltyAreaHalfWidth() );
       }
 
+// 中文：获取对方点球区域。
     Rect2D theirPenaltyArea() const
       {
           return Rect2D::from_corners( pitchHalfLength() - penaltyAreaLength(),
@@ -1891,6 +2228,7 @@ public:
                                        +penaltyAreaHalfWidth() );
       }
 
+// 中文：获取我方球门区域。
     Rect2D ourGoalArea() const
       {
           return Rect2D::from_corners( -pitchHalfLength(),
@@ -1899,6 +2237,7 @@ public:
                                        +goalAreaHalfWidth() );
       }
 
+// 中文：获取对方球门区域。
     Rect2D theirGoalArea() const
       {
           return Rect2D::from_corners( +pitchHalfLength() - goalAreaLength(),
@@ -1908,37 +2247,45 @@ public:
       }
 
     const
+// 中文：获取默认实际速度最大。
     double & defaultRealSpeedMax() const
       {
           return M_real_speed_max;
       }
 
+// 中文：获取恢复递减阈值值。
     double recoverDecThrValue() const
       {
           return recoverDecThr() * staminaMax();
       }
 
+// 中文：获取体力消耗递减阈值值。
     double effortDecThrValue() const
       {
           return effortDecThr() * staminaMax();
       }
 
+// 中文：获取体力消耗增量阈值值。
     double effortIncThrValue() const
       {
           return effortIncThr() * staminaMax();
       }
 
     // additional params
+// 中文：附加参数。
     const
+// 中文：获取可接球区域。
     double & catchableArea() const
       {
           return M_catchable_area;
       }
 
     // utility
+// 中文：工具方法。
 
     /*!
       \brief normalize power range
+// 中文：归一化命令力量范围。
       \param power command argument power
       \return normalized power
      */
@@ -1952,6 +2299,7 @@ public:
 
     /*!
       \brief normalize dash power
+// 中文：归一化冲刺力量。
       \param power dash power value
       \return normalized dash power value
      */
@@ -1965,6 +2313,7 @@ public:
 
     /*!
       \brief normalize dash direction
+// 中文：归一化冲刺方向。
       \param dir dash direction
       \return normalized dash direction
      */
@@ -1978,11 +2327,13 @@ public:
 
     /*!
       \brief discretize dash direction
+// 中文：离散化冲刺方向。
       \param dir dash direction
       \return discretized dash direction
      */
     double discretizeDashAngle( const double & dir ) const
       {
+// 中文：服务器精度阈值（SERVER_EPS）。
           return ( dashAngleStep() < 1.0e-10 // SERVER_EPS
                    ? dir
                    : dashAngleStep() * rint( dir / dashAngleStep() ) );
@@ -1990,6 +2341,7 @@ public:
 
     /*!
       \brief calculate effectiveness for the dash direction.
+// 中文：计算冲刺方向的有效性。
       \param dir dash direction
       \return dash power effectiveness for dir
      */
@@ -1997,6 +2349,7 @@ public:
 
     /*!
       \brief normalize turn moment range
+// 中文：归一化转身力矩范围。
       \param moment command argument moment
       \return normalized moment
      */
@@ -2009,6 +2362,7 @@ public:
       }
     /*!
       \brief normalize neck moment
+// 中文：归一化颈部力矩。
       \param moment command argument moment
       \return normalized moment
      */
@@ -2021,6 +2375,7 @@ public:
       }
     /*!
       \brief normalize neck angle range
+// 中文：归一化颈部角度范围。
       \param neck_angle neck angle
       \return normalized neck angle
      */
@@ -2035,6 +2390,7 @@ public:
 
     /*!
       \brief calculate ball moves step for the input first speed & move distance
+// 中文：根据初速度与移动距离计算球的移动步数。
       \param first_ball_speed ball first speed. have to be a positive value.
       \param ball_move_dist total bal move distance. have to be a positive value.
       \return numerically calculated result(by ceiled integer)
@@ -2050,6 +2406,7 @@ public:
 
     /*!
       \brief calculate the first ball speed for the input move distance & steps
+// 中文：根据移动距离与步数计算球的初速度。
       \param ball_move_dist total ball move distance, have to be a positive value.
       \param total_step desired ball move steps. have to be greater than 1.
       \return numerically calculated result. the value may be greater than ballSpeedMax()

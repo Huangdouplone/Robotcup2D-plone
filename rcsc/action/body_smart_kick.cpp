@@ -120,10 +120,12 @@ Body_SmartKick::execute( PlayerAgent * agent )
 
     //
     // TODO: force mode
+// 中文：TODO: 力 模式
     //
 
 
     // failed to search the kick sequence
+// 中文：失败 到 搜索 该 踢球 sequence
 
     agent->debugClient().addMessage( "SmartKick.Hold" );
     dlog.addText( rcsc::Logger::KICK,

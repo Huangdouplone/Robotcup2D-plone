@@ -112,6 +112,7 @@ Segment2D::intersection( const Segment2D & other,
 #if 0
     // Following algorithm seems faster ther above.
     // In fact, the following algorithm slower...
+// 中文：在 fact, 该 following algorithm slower...
 
     Vector2D ab = terminal() - origin();
     Vector2D dc = other.origin() - other.terminal();
@@ -122,7 +123,9 @@ Segment2D::intersection( const Segment2D & other,
     if ( std::fabs( det ) < 1.0e-9 )
     {
         // area size is 0.
+// 中文：area 尺寸 是 0.
         // segments has same slope.
+// 中文：线段 has 相同 slope.
         std::cerr << "Segment2D::intersection()"
                   << " ***ERROR*** parallel segments"
                   << std::endl;
@@ -286,9 +289,11 @@ Segment2D::nearestPoint( const Vector2D & p ) const
 
     //
     // A: p1 - p0
+// 中文：一个: p1 - p0
     // B: p - p0
     //
     // check if 0 <= |B|cos(theta) <= |A|
+// 中文：检查 if 0 <= |B|cos(theta) <= |一个|
     //       -> 0 <= |A||B|cos(theta) <= |A|^2
     //       -> 0 <= A.B <= |A|^2  // A.B = |A||B|cos(theta)
     //
@@ -323,9 +328,12 @@ Segment2D::dist( const Vector2D & p ) const
 
     //
     // A: p1 - p0
+// 中文：一个: p1 - p0
     // A: p - p0
+// 中文：一个: p - p0
     //
     // check if 0 <= |B|cos(theta) <= |A|
+// 中文：检查 if 0 <= |B|cos(theta) <= |一个|
     //       -> 0 <= |A||b|cos(theta) <= |A|^2
     //       -> 0 <= A.B <= |A|^2  // A.B = |A||B|cos(theta)
     //

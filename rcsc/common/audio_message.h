@@ -28,6 +28,7 @@
  */
 
 /////////////////////////////////////////////////////////////////////
+// 【中文说明】本文件定义与"听到消息(audio message)"相关的数据结构。核心为 HearMessage，表示本队球员通过语音信道听到的信息（发送者号码、方向、原始字符串）。
 
 #ifndef RCSC_PLAYER_AUDIO_MESSAGE_H
 #define RCSC_PLAYER_AUDIO_MESSAGE_H
@@ -45,15 +46,20 @@ namespace rcsc {
   \struct HearMessage
   \brief player message instance
  */
+// 【中文】HearMessage —— 球员听到的消息实例。
 struct HearMessage {
 
     int unum_; //!< sender's uniform number
+// 中文：发送者的球衣号码
     double dir_; //!< sender's direction
+// 中文：发送者的方向（相对角度）
     std::string str_; //!< raw message string
+// 中文：原始消息字符串
 
     /*
       \brief set default values and reserve string buffer
      */
+// 中文：构造函数，设置默认值并预留字符串缓冲区
     HearMessage()
         : unum_( Unum_Unknown )
         , dir_( 0.0 )
@@ -64,6 +70,7 @@ struct HearMessage {
 };
 
 // TODO:
+// 中文：待实现 FreeformMessage 与 CLangMessage 的解析
 //   FreeformMessage
 //   CLangMessage
 

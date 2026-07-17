@@ -38,6 +38,7 @@
 namespace rcsc {
 
 //! alias of the clear action
+// 中文：! alias 的 该 解围 动作
 //typedef Body_GoToPoint2009 Body_GoToPoint;
 typedef Body_GoToPoint2010 Body_GoToPoint;
 

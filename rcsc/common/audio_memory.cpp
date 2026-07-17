@@ -44,6 +44,7 @@ namespace rcsc {
 /*!
 
 */
+// 中文：构造函数：用非法时间初始化各类信息的记录时刻
 AudioMemory::AudioMemory()
     : M_time( -1, 0 ),
       M_ball_time( -1, 0 ),
@@ -70,6 +71,7 @@ AudioMemory::AudioMemory()
 
 */
 void
+// 中文：记录听到的球信息（位置与速度）
 AudioMemory::setBall( const int sender,
                       const Vector2D & pos,
                       const Vector2D & vel,
@@ -98,6 +100,7 @@ AudioMemory::setBall( const int sender,
 
 */
 void
+// 中文：记录听到的传球信息（接球者号码与接球点）
 AudioMemory::setPass( const int sender,
                       const int receiver,
                       const Vector2D & pos,
@@ -125,6 +128,7 @@ AudioMemory::setPass( const int sender,
 
 */
 void
+// 中文：记录听到的拦截信息（自动区分我方与对方）
 AudioMemory::setIntercept( const int sender,
                            const int interceptor,
                            const int cycle,
@@ -144,6 +148,7 @@ AudioMemory::setIntercept( const int sender,
         }
 
         // -1 because the heard value was estimated in the previous cycle
+// 中文：减 1 是因为听到的值是在上一周期估算得到的
         M_our_intercept.push_back( OurIntercept( sender,
                                                  interceptor,
                                                  std::max( 0, cycle - 1 ) ) );
@@ -163,6 +168,7 @@ AudioMemory::setIntercept( const int sender,
         }
 
         // -1 because the heard value was estimated in the previous cycle
+// 中文：减 1 是因为听到的值是在上一周期估算得到的
         M_opp_intercept.push_back( OppIntercept( sender,
                                                  interceptor - MAX_PLAYER,
                                                  std::max( 0, cycle - 1 ) ) );
@@ -177,6 +183,7 @@ AudioMemory::setIntercept( const int sender,
 
 */
 void
+// 中文：记录听到的对方门将信息（位置与身体朝向）
 AudioMemory::setOpponentGoalie( const int sender,
                                 const Vector2D & pos,
                                 const AngleDeg & body,
@@ -204,6 +211,7 @@ AudioMemory::setOpponentGoalie( const int sender,
 
 */
 void
+// 中文：记录听到的队友位置信息（不含朝向）
 AudioMemory::setPlayer( const int sender,
                         const int unum,
                         const Vector2D & pos,
@@ -236,6 +244,7 @@ AudioMemory::setPlayer( const int sender,
 
 */
 void
+// 中文：记录听到的队友位置、朝向与体力信息
 AudioMemory::setPlayer( const int sender,
                         const int unum,
                         const Vector2D & pos,
@@ -271,6 +280,7 @@ AudioMemory::setPlayer( const int sender,
 
 */
 void
+// 中文：记录听到的越位线 x 坐标
 AudioMemory::setOffsideLine( const int sender,
                              const double & offside_line_x,
                              const GameTime & current )
@@ -295,6 +305,7 @@ AudioMemory::setOffsideLine( const int sender,
 
 */
 void
+// 中文：记录听到的防守线 x 坐标
 AudioMemory::setDefenseLine( const int sender,
                              const double & defense_line_x,
                              const GameTime & current )
@@ -319,6 +330,7 @@ AudioMemory::setDefenseLine( const int sender,
 
 */
 void
+// 中文：记录听到的等待请求
 AudioMemory::setWaitRequest( const int sender,
                              const GameTime & current )
 {
@@ -342,6 +354,7 @@ AudioMemory::setWaitRequest( const int sender,
 
 */
 void
+// 中文：记录听到的传球请求（目标点）
 AudioMemory::setPassRequest( const int sender,
                              const Vector2D & request_pos,
                              const GameTime & current )
@@ -366,6 +379,7 @@ AudioMemory::setPassRequest( const int sender,
 
 */
 void
+// 中文：记录听到的跑位请求（跑动者与目标点）
 AudioMemory::setRunRequest( const int sender,
                             const int runner,
                             const Vector2D & request_pos,
@@ -392,6 +406,7 @@ AudioMemory::setRunRequest( const int sender,
 
 */
 void
+// 中文：记录听到的体力比例信息
 AudioMemory::setStamina( const int sender,
                          const double & rate,
                          const GameTime & current )
@@ -416,6 +431,7 @@ AudioMemory::setStamina( const int sender,
 
 */
 void
+// 中文：记录听到的恢复值比例信息
 AudioMemory::setRecovery( const int sender,
                           const double & rate,
                           const GameTime & current )
@@ -440,6 +456,7 @@ AudioMemory::setRecovery( const int sender,
 
 */
 void
+// 中文：记录听到的带球目标点及队列长度
 AudioMemory::setDribbleTarget( const int sender,
                                const Vector2D & pos,
                                const int queue_count,
@@ -468,6 +485,7 @@ AudioMemory::setDribbleTarget( const int sender,
 
 */
 void
+// 中文：记录听到的自由消息文本
 AudioMemory::setFreeMessage( const int sender,
                              const std::string & msg,
                              const GameTime & current )
@@ -496,10 +514,12 @@ AudioMemory::setFreeMessage( const int sender,
 
 */
 std::ostream &
+// 中文：调试输出：将所有已听到的信息以文本形式打印
 AudioMemory::printDebug( std::ostream & os ) const
 {
     //
     // TODO: reimplemented using virtual method.
+// 中文：TODO：改用虚函数方式重新实现
     //
 
     if ( time() == ballTime() )

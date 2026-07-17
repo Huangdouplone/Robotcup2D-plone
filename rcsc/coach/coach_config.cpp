@@ -66,6 +66,7 @@ void
 CoachConfig::setDefaultParam()
 {
     // basic setting
+// 中文：基础设置
     M_team_name = "HELIOS_base";
     M_version = 14;
 
@@ -97,6 +98,7 @@ CoachConfig::setDefaultParam()
 
     //
     // debug
+// 中文：调试
     //
 
     M_debug = false;
@@ -104,6 +106,7 @@ CoachConfig::setDefaultParam()
 
     //
     // debug server
+// 中文：调试 服务器
     //
     M_debug_server_connect = false;
     M_debug_server_logging = false;
@@ -112,6 +115,7 @@ CoachConfig::setDefaultParam()
 
     //
     // offline client
+// 中文：离线 客户端
     //
     M_offline_logging = false;
     M_offline_log_ext = ".ocl";
@@ -120,6 +124,7 @@ CoachConfig::setDefaultParam()
 
     //
     // debug logging
+// 中文：调试日志
     //
 
     M_debug_log_ext = ".log";

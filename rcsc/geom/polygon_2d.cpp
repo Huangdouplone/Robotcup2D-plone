@@ -174,6 +174,7 @@ Polygon2D::contains( const Vector2D & p,
 
     //
     // make virtual half line
+// 中文：生成 virtual half 直线
     //
     Segment2D line( p, Vector2D( p.x + ((r.maxX() - r.minX()
                                          + r.maxY() - r.minY())
@@ -182,6 +183,7 @@ Polygon2D::contains( const Vector2D & p,
 
     //
     // check intersection with all segments
+// 中文：检查 交点 带有 所有 线段
     //
     bool inside = false;
     double min_line_x = r.maxX() + 1.0;
@@ -246,8 +248,10 @@ Polygon2D::contains( const Vector2D & p,
                     continue;
                 }
                 else // bottom point on the line
+// 中文：bottom 点 在 该 直线
                 {
                     // no operation, don't skip
+// 中文：无 操作, don't skip
                 }
             }
 
@@ -446,6 +450,7 @@ scissorWithLine( const Predicate & in_region,
             else
             {
                 // noting to do
+// 中文：noting 到 do
             }
         }
     }

@@ -73,6 +73,7 @@ Body_StopBall::execute( PlayerAgent * agent )
                       __FILE__": (execute) invalid ball velocity. kick to self" );
         agent->debugClient().addMessage( "StopBall:InvalidBallVel" );
         // keep current relative position
+// 中文：保持 当前 相对 位置
         Vector2D required_accel = wm.self().vel() - wm.ball().rpos();
         double kick_power = required_accel.r() / wm.self().kickRate();
         kick_power *= 0.5;
@@ -135,8 +136,10 @@ Body_StopBall::calcAccel( PlayerAgent * agent,
 
     Vector2D required_accel = wm.self().vel();
     required_accel += target_rel; // target relative to current
+// 中文：目标 相对 到 当前
     required_accel -= wm.ball().rpos(); // required vel = pos diff
     required_accel -= wm.ball().vel();  // required accel
+// 中文：所需 加速
 
     *accel_radius = required_accel.r();
 
@@ -146,6 +149,7 @@ Body_StopBall::calcAccel( PlayerAgent * agent,
     }
 
     // check max accel with player's kick rate
+// 中文：检查 最大 加速 带有 球员's 踢球 比率
 
     const double max_accel
         = ServerParam::i().maxPower()
@@ -159,6 +163,7 @@ Body_StopBall::calcAccel( PlayerAgent * agent,
 
     ////////////////////////////////////////////////////////////////////
     // keep the ball as much as possible near the best point
+// 中文：保持 该 球 作为 much 作为 可能 近 该 最佳 点
 
     //Vector2D my_next = world.self().vel();
     //Vector2D ball_next = world.ball().rpos() + world.ball().vel();
@@ -177,6 +182,7 @@ Body_StopBall::calcAccel( PlayerAgent * agent,
     if ( *accel_radius < 0.0 ) // == next_ball_dist < keep_dist
     {
         // next ball dist will be closer than keep dist.
+// 中文：下一个 球 距离 will 为 closer 于 保持 距离.
         //  --> kick angle must be reversed.
         *accel_radius *= -1.0;
         *accel_radius = std::min( *accel_radius, max_accel );

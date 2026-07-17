@@ -148,4 +148,6 @@ Holder::addDisp4( const std::string & msg )
 }
 
 } // end namespace
+// 中文：命名空间结束
 } // end namespace
+// 中文：命名空间结束

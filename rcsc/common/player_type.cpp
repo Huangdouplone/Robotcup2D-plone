@@ -1,4 +1,5 @@
 // -*-c++-*-
+// 【中文】本文件为 PlayerType / PlayerTypeSet 类的实现源文件。
 
 /*!
   \file player_type.cpp
@@ -55,6 +56,7 @@ namespace rcsc {
 /*!
 
 */
+// 【中文】默认构造函数：先设默认参数，再计算附加参数。
 PlayerType::PlayerType()
     : M_id( Hetero_Default )
 {
@@ -66,6 +68,7 @@ PlayerType::PlayerType()
 /*!
 
 */
+// 【中文】由服务器消息构造：按版本解析 v8/v7 协议。
 PlayerType::PlayerType( const char * server_msg,
                         const double & version )
     : M_id( Hetero_Unknown )
@@ -88,6 +91,7 @@ PlayerType::PlayerType( const char * server_msg,
 /*!
 
 */
+// 【中文】由 monitor 协议数据构造：转换各字段。
 PlayerType::PlayerType( const rcg::player_type_t & from )
     : M_id( Hetero_Unknown )
 {
@@ -118,6 +122,7 @@ PlayerType::PlayerType( const rcg::player_type_t & from )
 
 */
 void
+// 【中文】将内部参数写回 monitor 协议结构体。
 PlayerType::convertTo( rcg::player_type_t & to ) const
 {
     to.id = rcg::hitons( M_id );
@@ -143,6 +148,7 @@ PlayerType::convertTo( rcg::player_type_t & to ) const
 
 */
 std::string
+// 【中文】将参数格式化为 player_type 消息字符串。
 PlayerType::toStr() const
 {
     std::ostringstream os;
@@ -173,6 +179,7 @@ PlayerType::toStr() const
 
 */
 void
+// 【中文】用 ServerParam 默认值初始化各成员。
 PlayerType::setDefault()
 {
     const ServerParam & SP = ServerParam::instance();
@@ -198,9 +205,11 @@ PlayerType::setDefault()
 
 */
 void
+// 【中文】解析 v8 协议：按参数名读取各字段。
 PlayerType::parseV8( const char * msg )
 {
     // read v8 protocol
+// 中文：读取 v8 协议。
     /*
       "(player_type (id 0) (player_speed_max 1.2) (stamina_inc_max 45)
       (player_decay 0.4) (inertia_moment 5)
@@ -319,10 +328,13 @@ PlayerType::parseV8( const char * msg )
 
 */
 void
+// 【中文】解析 v7 协议：按固定顺序读取参数值。
 PlayerType::parseV7( const char * msg )
 {
     // read v7 protocol
+// 中文：读取 v7 协议。
     // read param value only, no param name
+// 中文：仅读取参数值，不含参数名。
     /*
       from rcssserver/src/hetroplayer.C
       std::ostream& toStr(std::ostream& o,
@@ -348,6 +360,7 @@ PlayerType::parseV7( const char * msg )
     std::string tmp;
 
     msg_strm >> tmp // skip "(player_type"
+// 中文：跳过 "(player_type" 标记。
              >> M_id
              >> M_player_speed_max
              >> M_stamina_inc_max
@@ -367,6 +380,7 @@ PlayerType::parseV7( const char * msg )
 
 */
 void
+// 【中文】计算并缓存附加参数（可踢区、接球距离、可达最大速度、冲刺距离表等）。
 PlayerType::initAdditionalParams()
 {
     const ServerParam & SP = ServerParam::i();
@@ -389,6 +403,7 @@ PlayerType::initAdditionalParams()
     double accel = SP.maxDashPower() * dashPowerRate() * effortMax();
 
     // see also soccer_math.h
+// 中文：另见 soccer_math.h。
     M_real_speed_max = accel / ( 1.0 - playerDecay() ); // sum inf geom series
     if ( M_real_speed_max > playerSpeedMax() )
     {
@@ -449,6 +464,7 @@ PlayerType::initAdditionalParams()
 
 */
 double
+// 【中文】获取可靠接球距离（接球概率小于 1 时返回 0）。
 PlayerType::reliableCatchableDist() const
 {
     if ( ServerParam::i().catchProbability() < 1.0 )
@@ -466,6 +482,7 @@ PlayerType::reliableCatchableDist() const
 
 */
 double
+// 【中文】获取接球概率不小于 prob 的可靠接球距离。
 PlayerType::reliableCatchableDist( const double prob ) const
 {
     if ( prob > 1.0 )
@@ -505,6 +522,7 @@ PlayerType::reliableCatchableDist( const double prob ) const
 
 */
 double
+// 【中文】获取给定球员-球距离下的接球成功概率。
 PlayerType::getCatchProbability( const double dist ) const
 {
     const ServerParam & SP = ServerParam::i();
@@ -542,6 +560,7 @@ PlayerType::getCatchProbability( const double dist ) const
 
 */
 int
+// 【中文】估算在保留 recovery 的前提下，保持指定冲刺功率的最大周期数。
 PlayerType::getMaxDashCyclesSavingRecovery( const double & dash_power,
                                             const double & current_stamina,
                                             const double & current_recovery ) const
@@ -553,6 +572,7 @@ PlayerType::getMaxDashCyclesSavingRecovery( const double & dash_power,
     double used_stamina = ( dash_power > 0.0 ? dash_power : dash_power * -2.0 );
 
     available_stamina -= used_stamina; // buffer for last one dash
+// 中文：为最后一次冲刺预留缓冲。
     if ( available_stamina < 0.0 )
     {
         return 0;
@@ -618,6 +638,7 @@ PlayerType::consumedStaminaAfterNrDash( const int n_dash ) const
 
 */
 int
+// 【中文】估算从静止到达最大速度所需的冲刺周期数。
 PlayerType::cyclesToReachMaxSpeed( const double & dash_power ) const
 {
     double accel = std::fabs( dash_power ) * dashPowerRate() * effortMax();
@@ -637,6 +658,7 @@ PlayerType::cyclesToReachMaxSpeed( const double & dash_power ) const
 
 */
 int
+// 【中文】估算到达指定距离所需的冲刺周期数。
 PlayerType::cyclesToReachDistance( const double & dash_dist ) const
 {
     if ( dash_dist <= 0.001 )
@@ -654,6 +676,7 @@ PlayerType::cyclesToReachDistance( const double & dash_dist ) const
         return ( static_cast< int >
                  ( std::distance( M_dash_distance_table.begin(), it ) )
                  + 1 ); // is it necessary?
+// 中文：这一步是否必要？
     }
 
     double rest_dist = dash_dist - M_dash_distance_table.back();
@@ -669,11 +692,14 @@ PlayerType::cyclesToReachDistance( const double & dash_dist ) const
 
 */
 double
+// 【中文】计算保持最大速度所需的冲刺功率（受 maxDashPower 限制）。
 PlayerType::getDashPowerToKeepMaxSpeed( const double & effort ) const
 {
     // required accel in 1 step to keep max speed
+// 中文：保持最大速度单步所需的加速度。
     double required_power = playerSpeedMax() * ( 1.0 - playerDecay() );
     // required dash power to keep max speed
+// 中文：保持最大速度所需的冲刺功率。
     required_power /= ( effort * dashPowerRate() );
 
     return std::min( required_power, ServerParam::i().maxDashPower() );
@@ -684,6 +710,7 @@ PlayerType::getDashPowerToKeepMaxSpeed( const double & effort ) const
 
 */
 double
+// 【中文】根据球距与角度差计算踢球速率。
 PlayerType::kickRate( const double & ball_dist,
                       const double & dir_diff ) const
 {
@@ -701,6 +728,7 @@ PlayerType::kickRate( const double & ball_dist,
 
 */
 double
+// 【中文】dashRate（带方向版）：乘以方向系数。
 PlayerType::dashRate( const double & effort,
                       const double & rel_dir ) const
 {
@@ -712,6 +740,7 @@ PlayerType::dashRate( const double & effort,
 
 */
 bool
+// 【中文】normalizeAccel（角度版）：将加速度大小归一化到不超过最大速度。
 PlayerType::normalizeAccel( const Vector2D & velocity,
                             const AngleDeg & accel_angle,
                             double * accel_mag ) const
@@ -726,7 +755,9 @@ PlayerType::normalizeAccel( const Vector2D & velocity,
     {
         Vector2D rel_vel = velocity.rotatedVector( -accel_angle );
         // sqr(rel_vel.y) + sqr(max_dash_x) == sqr(max_speed);
+// 中文：几何关系：rel_vel.y² + max_dash_x² = 最大速度²。
         // accel_mag = dash_x - rel_vel.x;
+// 中文：加速度大小 = dash_x − rel_vel.x。
         double max_dash_x = std::sqrt( playerSpeedMax2()
                                        - rel_vel.y * rel_vel.y );
         *accel_mag = max_dash_x - rel_vel.x;
@@ -740,6 +771,7 @@ PlayerType::normalizeAccel( const Vector2D & velocity,
 
 */
 bool
+// 【中文】normalizeAccel（向量版）：将加速度向量归一化到不超过最大速度。
 PlayerType::normalizeAccel( const Vector2D & velocity,
                             Vector2D * accel ) const
 {
@@ -751,7 +783,9 @@ PlayerType::normalizeAccel( const Vector2D & velocity,
     {
         Vector2D rel_vel = velocity.rotatedVector( -accel->th() );
         // sqr(rel_vel.y) + sqr(max_dash_x) == sqr(max_speed);
+// 中文：几何关系：rel_vel.y² + max_dash_x² = 最大速度²。
         // accel_mag = dash_x - rel_vel.x;
+// 中文：加速度大小 = dash_x − rel_vel.x。
         double max_dash_x = std::sqrt( playerSpeedMax2()
                                        - rel_vel.y * rel_vel.y );
         accel->setLength( max_dash_x - rel_vel.x );
@@ -765,6 +799,7 @@ PlayerType::normalizeAccel( const Vector2D & velocity,
 
 */
 std::ostream &
+// 【中文】将参数输出到流。
 PlayerType::print( std::ostream & os ) const
 {
     os << "player_type id : " << id()
@@ -792,6 +827,7 @@ PlayerType::print( std::ostream & os ) const
 
 */
 PlayerTypeSet &
+// 【中文】单例接口：返回静态实例。
 PlayerTypeSet::instance()
 {
     static PlayerTypeSet S_instance;
@@ -802,6 +838,7 @@ PlayerTypeSet::instance()
 /*!
 
 */
+// 【中文】构造函数：重置默认类型。
 PlayerTypeSet::PlayerTypeSet()
 {
     resetDefaultType();
@@ -811,6 +848,7 @@ PlayerTypeSet::PlayerTypeSet()
 /*!
 
 */
+// 【中文】析构函数（无特殊操作）。
 PlayerTypeSet::~PlayerTypeSet()
 {
 
@@ -821,6 +859,7 @@ PlayerTypeSet::~PlayerTypeSet()
 
 */
 void
+// 【中文】创建默认类型并插入集合，同时设为占位类型。
 PlayerTypeSet::resetDefaultType()
 {
     PlayerType default_type;
@@ -831,8 +870,10 @@ PlayerTypeSet::resetDefaultType()
 /*-------------------------------------------------------------------*/
 /*!
   return pointer to param
+// 中文：返回参数指针。
 */
 void
+// 【中文】插入新球员类型；集满后自动创建占位类型。
 PlayerTypeSet::insert( const PlayerType & param )
 {
     if ( static_cast< int >( M_player_type_map.size() )
@@ -843,6 +884,7 @@ PlayerTypeSet::insert( const PlayerType & param )
     }
 
     // insert new type
+// 中文：插入新类型。
     M_player_type_map.insert( std::make_pair( param.id(), param ) );
 
 
@@ -858,6 +900,7 @@ PlayerTypeSet::insert( const PlayerType & param )
 
 */
 void
+// 【中文】用集合中速度最快（或到达最大速度周期最少）的类型生成占位类型。
 PlayerTypeSet::createDummyType()
 {
     for ( PlayerTypeMap::iterator it = M_player_type_map.begin();
@@ -879,9 +922,11 @@ PlayerTypeSet::createDummyType()
 /*-------------------------------------------------------------------*/
 /*!
   return pointer to param
+// 中文：返回参数指针。
 */
 const
 PlayerType *
+// 【中文】按 ID 获取球员类型；未知 ID 返回占位类型。
 PlayerTypeSet::get( const int id ) const
 {
     if ( id == Hetero_Unknown )
@@ -906,6 +951,7 @@ PlayerTypeSet::get( const int id ) const
 
 */
 std::ostream &
+// 【中文】输出所有球员类型参数。
 PlayerTypeSet::print( std::ostream & os ) const
 {
     os << "All Player Types: n";

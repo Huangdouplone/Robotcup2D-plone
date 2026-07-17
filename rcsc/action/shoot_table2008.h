@@ -57,11 +57,17 @@ public:
      */
     struct Shot {
         Vector2D point_; //!< target point on the goal line
+// 中文：!< 目标 点 在 该 球门 line
         Vector2D vel_; //!< first ball velocity
+// 中文：!< 首个球速
         double speed_; //!< first ball speed
+// 中文：!< 第一个 球 速度
         AngleDeg angle_; //!< shoot angle
+// 中文：!< 射门 角度
         bool goalie_never_reach_; //!< true if goalie never reach the ball
+// 中文：!< true 若 门将 never 到达 该 球
         int score_; //!< evaluated value of this shoot
+// 中文：!< evaluated 值 的 此 射门
 
         /*!
           \brief constructor
@@ -82,6 +88,7 @@ public:
     };
 
     //! type of the Shot container
+// 中文：! 类型 的 该 Shot container
     typedef std::vector< Shot > ShotCont;
 
     /*!
@@ -107,12 +114,15 @@ public:
 private:
 
     //! search count
+// 中文：! 搜索 计数
     int M_total_count;
 
     //! cached calculated shoot pathes
+// 中文：! cached calculated 射门 pathes
     ShotCont M_shots;
 
     // not used
+// 中文：未使用
     ShootTable2008( const ShootTable2008 & );
     const ShootTable2008 & operator=( const ShootTable2008 & );
 public:

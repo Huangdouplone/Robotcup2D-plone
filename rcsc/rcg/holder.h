@@ -195,6 +195,7 @@ public:
 
     //
     // Monitor version 3
+// 中文：监视器版本 3
     //
 
     /*!
@@ -207,6 +208,7 @@ public:
 
     //
     // Monitor version 4
+// 中文：监视器版本 4
     //
 
     /*!
@@ -218,6 +220,7 @@ public:
 
     //
     // RCG version 4 & 5
+// 中文：RCG 版本 4 和 5
     //
 
     /*!
@@ -292,6 +295,8 @@ public:
 };
 
 } // end namespace
+// 中文：命名空间结束
 } // end namespace
+// 中文：命名空间结束
 
 #endif

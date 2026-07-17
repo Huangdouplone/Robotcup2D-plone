@@ -63,24 +63,30 @@ namespace rcsc {
 struct TrainerAgent::Impl {
 
     //! reference to the agent instance
+// 中文：reference 到 该 智能体 instance
     TrainerAgent & agent_;
 
     //! flag to check if (think) message was received or not.
     bool think_received_;
 
     //! flag to check if server cycle is stopped or not.
+// 中文：flag 到 检查 若 服务器 周期 是 stopped 或 不.
     bool server_cycle_stopped_;
 
     //! last action decision game time
+// 中文：最后 动作 decision game 时间
     GameTime last_decision_time_;
 
     //! current game time
+// 中文：当前 game 时间
     GameTime current_time_;
 
     //! referee info
+// 中文：referee 信息
     GameMode game_mode_;
 
     //! visual sensor data
+// 中文：visual sensor 数据
     GlobalVisualSensor visual_;
 
     /*!
@@ -243,6 +249,7 @@ TrainerAgent::Impl::updateCurrentTime( const long & new_time,
         }
     }
     // normal case
+// 中文：常规 case
     else
     {
         current_time_.assign( new_time, 0 );
@@ -261,6 +268,7 @@ TrainerAgent::Impl::updateServerStatus()
 
     // if current mode is stopped mode,
     // stopped flag is cleared.
+// 中文：stopped flag 是 cleared.
     if ( server_cycle_stopped_ )
     {
         server_cycle_stopped_ = false;
@@ -329,6 +337,7 @@ TrainerAgent::initImpl( CmdLineParser & cmd_parser )
     M_config.createParamMap( trainer_param_map );
 
     // analyze command line for system options.
+// 中文：analyze command 行 用于 system options.
     cmd_parser.parse( system_param_map );
     if ( help )
     {
@@ -339,6 +348,7 @@ TrainerAgent::initImpl( CmdLineParser & cmd_parser )
     }
 
     // analyze config file for trainer config options
+// 中文：analyze 配置 文件 用于 训练器 配置 options
     if ( ! trainer_config_file.empty() )
     {
         ConfFileParser conf_parser( trainer_config_file.c_str() );
@@ -346,6 +356,7 @@ TrainerAgent::initImpl( CmdLineParser & cmd_parser )
     }
 
     // analyze command line for trainer options.
+// 中文：analyze command 行 用于 训练器 options.
     cmd_parser.parse( trainer_param_map );
 
     if ( config().version() < 1.0
@@ -380,6 +391,7 @@ TrainerAgent::handleStart()
     }
 
     // just create a connection. init command is automaticcaly sent
+// 中文：仅 创建 一个 连接. 初始化 command 是 automaticcaly sent
     // by BasicClient's run() method.
     if ( ! M_client->connectTo( config().host().c_str(),
                                 config().port(),
@@ -409,6 +421,7 @@ TrainerAgent::handleMessage()
     }
 
     // start parse process
+// 中文：起始 解析 处理
 
     while ( M_client->recvMessage() > 0 )
     {
@@ -570,6 +583,7 @@ TrainerAgent::Impl::analyzeInit( const char * msg )
     }
 
     // set compression level
+// 中文：设置 compression 级别
     if ( 0 < agent_.config().compression()
          && agent_.config().compression() <= 9 )
     {
@@ -625,6 +639,7 @@ TrainerAgent::Impl::analyzeSeeGlobal( const char * msg )
                    current_time_ );
 
     // update world model
+// 中文：更新 世界 model
     if ( visual_.time() == current_time_
          && agent_.world().time() != current_time_ )
     {
@@ -666,6 +681,7 @@ TrainerAgent::Impl::analyzeHear( const char * msg )
     }
 
     // check sender name
+// 中文：检查 sender 名称
     if ( ! std::strcmp( sender, "referee" ) )
     {
         analyzeHearReferee( msg );
@@ -673,6 +689,7 @@ TrainerAgent::Impl::analyzeHear( const char * msg )
     else
     {
         // player message
+// 中文：球员 消息
     }
 }
 
@@ -862,6 +879,7 @@ TrainerAgent::Impl::analyzeServerParam( const char * msg )
     PlayerTypeSet::instance().resetDefaultType();
 
     // update alarm interval
+// 中文：更新 alarm 间隔
     if ( ! ServerParam::i().synchMode()
          && ServerParam::i().slowDownFactor() > 1 )
     {
@@ -1024,6 +1042,7 @@ TrainerAgent::Impl::sendInitCommand()
     }
 
     // make command string
+// 中文：生成 command 字符串
     TrainerInitCommand com( agent_.config().version() );
     if ( ! agent_.sendCommand( com ) )
     {
@@ -1043,6 +1062,7 @@ void
 TrainerAgent::Impl::sendByeCommand()
 {
     // trainer has no bye type command
+// 中文：训练器 has 无 bye 类型 command
     agent_.M_client->setServerAlive( false );
 }
 

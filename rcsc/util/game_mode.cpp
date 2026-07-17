@@ -164,6 +164,7 @@ MapHolder::MapHolder()
 }
 
 } // end of no name namespace
+// 中文：结束 的 无 名称 namespace
 
 namespace rcsc {
 
@@ -211,15 +212,21 @@ GameMode::update( const std::string & mode_str,
     //   PlayOn -> GoalieCatch_ -> FreeKick_
     // therefore, if old playmode is GoalieCatch_
     // we should not "immediately" change playmode to know what this is goalie kick phase.
+// 中文：we should 不 "immediately" change 比赛模式 到 know what 此 是 门将 踢 phase.
     if ( M_type == GoalieCatch_ // last playmode is goalie_catch
+// 中文：最后 比赛模式 是 goalie_catch
          && mode_pair.first == FreeKick_ // new playmode is freekick
+// 中文：新 比赛模式 是 freekick
          && M_side == mode_pair.second // same side
          && M_time == current )   // and alse, same cycle
     {
         // do nothing
+// 中文：执行 无
         // keep goalie catch mode
+// 中文：keep 门将 catch 模式
     }
     else // current playmode is NOT goalie catch
+// 中文：当前 比赛模式 是 不 门将 catch
     {
         M_type = mode_pair.first;
         M_side = mode_pair.second;
@@ -501,6 +508,7 @@ GameMode::print( std::ostream & os ) const
         os << " goal_kick";
         break;
     case AfterGoal_:  // Left | Right
+// 中文：左 | 右
         os << "goal_?";
         break;
         //Drop_Ball,   // Left | Right

@@ -86,6 +86,7 @@ ConfFileParser::parse( ParamMap & param_map )
              || ! line_buf.compare( first_pos, 2, "//" ) )
         {
             // comment or empty line
+// 中文：comment 或 empty 行
             continue;
         }
 
@@ -98,6 +99,7 @@ ConfFileParser::parse( ParamMap & param_map )
                  || n_read == 0 )
             {
                 // illegal namespace format
+// 中文：illegal namespace 格式
                 //std:: cerr << "***WARNING*** ConfFileParser "
                 //           << " Illegal namespace format ["
                 //           << line_buf << "]" << std::endl;
@@ -107,6 +109,7 @@ ConfFileParser::parse( ParamMap & param_map )
             if ( M_namespace != ns )
             {
                 // namespace does not match.
+// 中文：namespace does 不 match.
                 continue;
             }
 
@@ -114,6 +117,7 @@ ConfFileParser::parse( ParamMap & param_map )
         }
 
         // search delimiter charecters
+// 中文：搜索 delimiter charecters
         std::string::size_type delim_pos = line_buf.find_first_of( M_delimiters );
         if ( delim_pos != std::string::npos )
         {
@@ -121,6 +125,7 @@ ConfFileParser::parse( ParamMap & param_map )
         }
 
         // get name and value string
+// 中文：获取 名称 与 值 字符串
         std::istringstream istrm( line_buf );
         std::string name_str, value_str;
         istrm >> name_str >> value_str;
@@ -131,6 +136,7 @@ ConfFileParser::parse( ParamMap & param_map )
         }
 
         // get parameter entry from map
+// 中文：获取 参数 entry 从 map
         ParamPtr param_ptr = param_map.findLongName( name_str );
 
         if ( ! param_ptr )
@@ -139,6 +145,7 @@ ConfFileParser::parse( ParamMap & param_map )
         }
 
         // analyze value string
+// 中文：analyze 值 字符串
         if ( param_ptr->analyze( value_str ) )
         {
             ++n_params;

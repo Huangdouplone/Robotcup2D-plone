@@ -51,6 +51,7 @@ ParserV1::parse( std::istream & is,
                  Handler & handler ) const
 {
     // streampos must be the first point!!!
+// 中文：流位置必须是第一个点！！！
     is.seekg( 0 );
 
     if ( ! is.good() )
@@ -59,8 +60,10 @@ ParserV1::parse( std::istream & is,
     }
 
     // register log version
+// 中文：登记日志版本
     // Because rcg v1 does not contain version information,
     // REC_OLD_VERSION is set without reading.
+// 中文：REC_OLD_VERSION 在未读取时即被设置
     if ( ! handler.handleLogVersion( REC_OLD_VERSION ) )
     {
         return false;
@@ -81,6 +84,7 @@ ParserV1::parse( std::istream & is,
         }
 
         // check cycle order and so on.
+// 中文：检查周期顺序等
         if ( ! handler.handleDispInfo( info ) )
         {
             return false;
@@ -114,4 +118,6 @@ rcss::RegHolder v1 = Parser::creators().autoReg( &create_v1, REC_OLD_VERSION );
 }
 
 } // end of namespace
+// 中文：命名空间结束
 } // end of namespace
+// 中文：命名空间结束

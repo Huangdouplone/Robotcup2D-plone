@@ -104,6 +104,7 @@ CmdLineParser::parse( ParamMap & param_map )
     while ( it != M_args.end() )
     {
         // get parameter name stiring & parameter string
+// 中文：获取 参数 名称 stiring & 参数 字符串
         std::string name_str;
         bool is_long_name = false;
 
@@ -153,6 +154,7 @@ CmdLineParser::parse( ParamMap & param_map )
         }
 
         // No value argument
+// 中文：无 值 argument
         std::list< std::string >::iterator value_it = it;
         ++value_it;
         if ( value_it == M_args.end() )
@@ -164,6 +166,7 @@ CmdLineParser::parse( ParamMap & param_map )
         }
 
         // analyze value string
+// 中文：analyze 值 字符串
         if ( ! param_ptr->analyze( *value_it ) )
         {
             std::cerr << "***ERROR*** CmdLineParser. Invalid value. name=["

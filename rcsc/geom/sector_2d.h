@@ -45,6 +45,7 @@ class Sector2D
     : public Region2D {
 private:
     //! center point
+// 中文：! center 点
     Vector2D M_center;
 
     //! smaller radius
@@ -53,11 +54,14 @@ private:
     double M_max_radius;
 
     //! start angle. (turn clockwise)
+// 中文：! 起始 角. (turn 时针)
     AngleDeg M_angle_left_start;
     //! end angle. (turn clockwise)
+// 中文：! 结束 角. (turn 时针)
     AngleDeg M_angle_right_end;
 
     //! not used
+// 中文：! 不 已使用
     Sector2D();
 public:
 

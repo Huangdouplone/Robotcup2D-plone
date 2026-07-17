@@ -113,6 +113,7 @@ public:
 };
 
 //! RegHolder type
+// 中文：RegHolder 类型
 typedef std::auto_ptr< RegHolderImpl > RegHolder;
 
 
@@ -157,9 +158,11 @@ public:
 private:
     template< class OF2 >
     AutoReger( const AutoReger< OF2 > & ); // not used
+// 中文：未使用
 
     template< class OF2 >
     AutoReger & operator=( const AutoReger< OF2 > & ); // not used
+// 中文：未使用
 
 private:
     Factory & M_fact; //!< reference to the factory

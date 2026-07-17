@@ -133,6 +133,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
     if ( M_team_name.empty() )
     {
         // no team name
+// 中文：无队名
         return;
     }
 
@@ -143,6 +144,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
     int n_read = 0;
 
     // complete message
+// 中文：完整消息
     if ( std::sscanf( msg, " ( hear %ld ( %7s %31s %d %n ",
                       &cycle, player, teamname, &unum, &n_read ) != 4
          || player[0] != 'p'
@@ -159,6 +161,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
     if ( unum < 1 || 11 < unum )
     {
         // unsupported uniform number range
+// 中文：不支持的队服号码范围
         std::cerr << current
                   << " ***ERROR*** CoachAudioSensor::parsePlayerMessage."
                   << " Illegal player number = " << unum
@@ -221,6 +224,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
     else
     {
         // opponent audio
+// 中文：对手音频
     }
 }
 
@@ -266,6 +270,7 @@ CoachAudioSensor::parseTrainerMessage( const char * msg,
     M_trainer_message.assign( msg );
 
     // remove quotation or parenthesis
+// 中文：移除引号或括号
     std::string::size_type pos = M_trainer_message.rfind( end_char );
     if ( pos == std::string::npos )
     {

@@ -58,8 +58,10 @@ public:
     };
 
     //! typedef of the input array type that uses fixed size
+// 中文：类型定义 的 该 输入 array 类型 该 uses fixed 尺寸
     typedef boost::array< double, INPUT > input_vector;
     //! typedef of the output array type that uses fixed size
+// 中文：类型定义 的 该 输出 array 类型 该 uses fixed 尺寸
     typedef boost::array< double, OUTPUT > output_vector;
 
     /*!

@@ -104,6 +104,7 @@ Segment2DTest::testLength()
 {
     //
     // check length of segment
+// 中文：检查 长度 的 segment
     //
     const Segment2D s1( Vector2D( 0.0, 0.0 ),
                         Vector2D( 3.0, 4.0 ) );
@@ -354,6 +355,7 @@ Segment2DTest::testExistIntersectionExceptTerminalPoint()
 
 
     // 2 segments on a line
+// 中文：2 segments 在 一个 行
     const rcsc::Segment2D s1_2( rcsc::Vector2D( 6.0,  8.0 ),
                                 rcsc::Vector2D( 9.0, 12.0 ) );
 
@@ -407,6 +409,7 @@ void
 Segment2DTest::testExistIntersectionAtTerminalPoints()
 {
     // existIntersection at terminal points
+// 中文：existIntersection 在 终止 points
     const rcsc::Segment2D t1( rcsc::Vector2D( -200.0, -100.0 ),
                               rcsc::Vector2D(    0.0, +100.0 ) );
 
@@ -439,6 +442,7 @@ void
 Segment2DTest::testIntersectsAtTerminalPoints()
 {
     // intersects at terminal points
+// 中文：intersects 在 终止 points
     const rcsc::Segment2D t1( rcsc::Vector2D(  200, 100 ),
                               rcsc::Vector2D( 2000, 100 ) );
 
@@ -505,6 +509,7 @@ void
 Segment2DTest::testIntersectWithPointSegment()
 {
     // intersect with point segment 1
+// 中文：intersect 带有 point segment 1
     {
         const rcsc::Segment2D t1( rcsc::Vector2D( 0,    0 ),
                                   rcsc::Vector2D( 0, +500 ) );
@@ -520,6 +525,7 @@ Segment2DTest::testIntersectWithPointSegment()
     }
 
     // intersect with point segment 2
+// 中文：intersect 带有 point segment 2
     {
         const rcsc::Segment2D t1( rcsc::Vector2D( +500, +500 ),
                                   rcsc::Vector2D( +500, +500 ) );
@@ -536,6 +542,7 @@ Segment2DTest::testIntersectWithPointSegment()
     }
 
     // intersect with point segment 3
+// 中文：intersect 带有 point segment 3
     {
         const rcsc::Segment2D t1( rcsc::Vector2D( +500, +500 ),
                                   rcsc::Vector2D( +500, +500 ) );
@@ -555,6 +562,7 @@ Segment2DTest::testIntersectWithPointSegment()
     }
 
     // intersect with point segment 4
+// 中文：intersect 带有 point segment 4
     {
         const rcsc::Segment2D t1( rcsc::Vector2D( +500, +500 ),
                                   rcsc::Vector2D( +500, +500 ) );
@@ -571,6 +579,7 @@ Segment2DTest::testIntersectWithPointSegment()
     }
 
     // intersect with point segment 5
+// 中文：intersect 带有 point segment 5
     {
         const rcsc::Segment2D t1( rcsc::Vector2D( +500, +500 ),
                                   rcsc::Vector2D( +500, +500 ) );
@@ -643,6 +652,7 @@ Segment2DTest::testDistanceFromPoint()
 {
     //
     // check distance of segment and point
+// 中文：检查 distance 的 segment 与 point
     //
     const rcsc::Segment2D seg1( rcsc::Vector2D( -100.0, 0.0 ),
                                 rcsc::Vector2D(    0.0, 0.0 ) );
@@ -726,6 +736,7 @@ Segment2DTest::testDistanceFromSegment()
 {
     //
     // distance segment and segment
+// 中文：distance segment 与 segment
     //
     const rcsc::Segment2D seg1( rcsc::Vector2D( +100.0, 100.0 ),
                                 rcsc::Vector2D( -100.0, 100.0 ) );
@@ -919,13 +930,16 @@ int
 main( int, char ** )
 {
     // create the event manager and test controller
+// 中文：创建 该 event manager 与 test controller
     CPPUNIT_NS::TestResult controller;
 
     // add a listner that collects test results
+// 中文：添加 一个 listner 该 collects test results
     CPPUNIT_NS::TestResultCollector result;
     controller.addListener( &result );
 
     // add a listener that prints dots as test run.
+// 中文：添加 一个 监听器 该 prints dots 作为 test 运行.
     CPPUNIT_NS::BriefTestProgressListener progress;
     controller.addListener( &progress );
 
@@ -933,11 +947,13 @@ main( int, char ** )
     //controller.addListener( &textprog );
 
     // add the top suite to the test runner.
+// 中文：添加 该 上 suite 到 该 test runner.
     CPPUNIT_NS::TestRunner runner;
     runner.addTest( CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest() );
     runner.run( controller );
 
     // output results in a compiler compatible format
+// 中文：输出 results 在 一个 compiler compatible 格式
     CPPUNIT_NS::CompilerOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     //CPPUNIT_NS::TextOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     //CPPUNIT_NS::XmlOutputter outputter( &result, CPPUNIT_NS::stdCOut() );

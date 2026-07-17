@@ -81,6 +81,7 @@ DelaunayTriangulation::Triangle::Triangle( const int id,
 
     //std::cout << "Triangle() setTriangle for edges" << std::endl;
     // set this pointer to edges
+// 中文：将本指针设置到边上
     for ( std::size_t i = 0; i < 3; ++i )
     {
         M_edges[i]->setTriangle( this );
@@ -98,6 +99,7 @@ DelaunayTriangulation::Triangle::Triangle( const int id,
     */
 
     // set vertices
+// 中文：设置顶点
     M_vertices[0] = M_edges[0]->vertex( 0 );
     M_vertices[1] = M_edges[0]->vertex( 1 );
     //std::cout << "Triangle() M_vertices[0] " << M_vertices[0]
@@ -115,6 +117,7 @@ DelaunayTriangulation::Triangle::Triangle( const int id,
     //          << std::endl;
 
     // set circumcircle data
+// 中文：设置外接圆数据
     M_circumcenter = Triangle2D::circumcenter( M_vertices[0]->pos(),
                                                M_vertices[1]->pos(),
                                                M_vertices[2]->pos() );
@@ -222,6 +225,7 @@ DelaunayTriangulation::addVertex( const double & x,
         if ( std::pow( it->pos().x - x, 2 ) + std::pow( it->pos().y - y,2) < 1.0e-6 )
         {
             // detect same coordinate vertex
+// 中文：检测同坐标顶点
             return -1;
         }
     }
@@ -261,11 +265,13 @@ DelaunayTriangulation::createInitialTriangle( const Rect2D & region )
     //std::cout << "createInitialTriangle(region) start" << std::endl;
 
     // reset all result data
+// 中文：重置所有结果数据
     clearResults();
 
     //std::cout << "createInitialTriangle(region) cleared" << std::endl;
 
     // create double size rectanble
+// 中文：创建两倍大小的矩形
     //Vector2D top_left = region.topLeft();
 
     double max_size = std::max( region.size().length() + 1.0,
@@ -351,6 +357,7 @@ DelaunayTriangulation::removeInitialVertices()
     std::vector< EdgePtr > removed_edges;
 
     // search removed edges that has initial vertex
+// 中文：搜索含有初始顶点的已移除边
     const EdgeCont::iterator map_end = M_edges.end();
     for ( EdgeCont::iterator it = M_edges.begin();
           it != map_end;
@@ -368,6 +375,7 @@ DelaunayTriangulation::removeInitialVertices()
     }
 
     // remove edges and triangles
+// 中文：移除边与三角形
     const std::vector< EdgePtr >::iterator edge_end = removed_edges.end();
     for ( std::vector< EdgePtr >::iterator it = removed_edges.begin();
           it != edge_end;
@@ -473,6 +481,7 @@ DelaunayTriangulation::compute()
         //std::cout << "compute() ********** vertex loop " << loop
         //          << vit->pos() << std::endl;
         // find triangle that contains 'vertex'
+// 中文：查找包含 'vertex' 的三角形
         TrianglePtr tri = static_cast< TrianglePtr >( 0 );
         ContainedType type = findTriangleContains( vit->pos(), &tri );
 
@@ -491,6 +500,7 @@ DelaunayTriangulation::compute()
 
         ////////////////////////////////////////////////////
         // new vertex is contained by old triangle
+// 中文：新顶点被旧三角形包含
         if ( type == CONTAINED )
         {
             if ( ! updateContainedVertex( &(*vit), tri ) )
@@ -505,6 +515,7 @@ DelaunayTriangulation::compute()
         else
         {
             // type == ONLINE
+// 中文：类型 == 在线
             if ( ! updateOnlineVertex( &(*vit), tri ) )
             {
                 std::cerr << __FILE__ << ':' << __LINE__
@@ -587,9 +598,11 @@ DelaunayTriangulation::updateContainedVertex( const Vertex * new_vertex,
               << std::endl;
 #endif
     // split 'tri' to 3 pieces
+// 中文：将 'tri' 拆分为 3 块
     // --> create new 3 triangle in 'tri'
 
     // create new edge
+// 中文：创建新边
     EdgePtr new_edges[3];
     for ( std::size_t i = 0; i < 3; ++i )
     {
@@ -602,9 +615,11 @@ DelaunayTriangulation::updateContainedVertex( const Vertex * new_vertex,
     }
 
     // create child triangles
+// 中文：创建子三角形
     //std::cout << "updateContainedVertex() create child triangle start" << std::endl;
 
     EdgePtr old_edges[3]; // edges of 'tri'
+// 中文：边 的 '三角形'
     TrianglePtr new_tri[3];
 
     for ( std::size_t i = 0; i < 3; ++i )
@@ -637,11 +652,13 @@ DelaunayTriangulation::updateContainedVertex( const Vertex * new_vertex,
     //std::cout << "updateContainedVertex() create child triangle end " << std::endl;
 
     // remove old triangle
+// 中文：移除 旧三角形
     removeTriangle( tri );
 
     //std::cout << "updateContainedVertex() removed old triangle " << std::endl;
 
     // legalize new triangles
+// 中文：合法化新三角形
     for ( std::size_t i = 0; i < 3; ++i )
     {
         if ( ! legalizeEdge( new_tri[i],
@@ -670,6 +687,7 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
 #endif
 
     // find edge that vertex is on-line
+// 中文：查找 边 该 顶点 是 在-直线
     int online_count = 0;
     EdgePtr online_edge = static_cast< EdgePtr >( 0 );
     for ( std::size_t i = 0; i < 3; ++i )
@@ -677,6 +695,7 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
         Vector2D rel0( tri->edge( i )->vertex( 0 )->pos() - new_vertex->pos() );
         Vector2D rel1( tri->edge( i )->vertex( 1 )->pos() - new_vertex->pos() );
         // check area value of sub triangle
+// 中文：检查 area 值 的 sub 三角形
         if ( std::fabs( rel0.outerProduct( rel1 ) ) <= EPSILON )
         {
             online_edge = tri->edge( i );
@@ -719,7 +738,9 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
     ////////////////////////////////////////////////////////////////
 
     // create child edge of 'online_edge'
+// 中文：创建 子 边 的 'online_edge'
     EdgePtr new_edge[2]; // edges that is shared by 'tri' and 'adjacent_tri'
+// 中文：边 该 是 shared 用 '三角形' 与 'adjacent_tri'
     for ( std::size_t i = 0; i < 2; ++i )
     {
         new_edge[i] = createEdge( new_vertex, online_edge->vertex( i ) );
@@ -731,6 +752,7 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
     EdgePtr old_edge_in_tri[2];
 
     // create new child triangles in 'tri'
+// 中文：创建 新子三角形 在 '三角形'
     {
 #ifdef DEBUG
         std::cout << __FILE__ << ':' << __LINE__
@@ -738,6 +760,7 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
                   << std::endl;
 #endif
         // get vertex that is not on the online_edge.
+// 中文：get 顶点 该 是 不 在 该 online_edge.
         const Vertex * tri_vertex = tri->getVertexExclude( online_edge );
 
         if ( ! tri_vertex )
@@ -752,13 +775,16 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
         EdgePtr new_edge_in_tri = createEdge( new_vertex, tri_vertex );
 
         // create new child triangles in tri
+// 中文：在三角形内创建新子三角形
         for ( std::size_t i = 0; i < 2; ++i )
         {
             old_edge_in_tri[i] = tri->getEdgeInclude( new_edge[i]->vertex( 1 ),
                                                       tri_vertex );
             // remove old triangle from old edge
+// 中文：从旧边移除旧三角形
             old_edge_in_tri[i]->removeTriangle( tri );
             // first argument edge must be old existing edge
+// 中文：第一个参数边必须是已存在的旧边
             new_tri_in_tri[i] = createTriangle( old_edge_in_tri[i],
                                                 new_edge[i],
                                                 new_edge_in_tri );
@@ -785,6 +811,7 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
     ////////////////////////////////////////////////////////////////
 
     // get adjacent triangle that shares online_edge
+// 中文：get adjacent 三角形 该 shares online_edge
     Triangle * adjacent = ( online_edge->triangle( 0 ) == tri
                             ? online_edge->triangle( 1 )
                             : online_edge->triangle( 0 ) );
@@ -805,6 +832,7 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
     EdgePtr old_edge_in_adjacent[2];
 
     // create new child triangles in 'adjacent'
+// 中文：创建 新子三角形 在 'adjacent'
     if ( exist_adjacent )
     {
 #ifdef DEBUG
@@ -826,14 +854,17 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
         EdgePtr new_edge_in_adjacent = createEdge( new_vertex, adjacent_vertex );
 
         // create new child triangles in tri
+// 中文：在三角形内创建新子三角形
         for ( std::size_t i = 0; i < 2; ++i )
         {
             old_edge_in_adjacent[i]
                 = adjacent->getEdgeInclude( new_edge[i]->vertex( 1 ),
                                             adjacent_vertex );
             // remove old triangle from old edge
+// 中文：从旧边移除旧三角形
             old_edge_in_adjacent[i]->removeTriangle( adjacent );
             // first argument edge must be old existing edge
+// 中文：第一个参数边必须是已存在的旧边
             new_tri_in_adjacent[i] = createTriangle( old_edge_in_adjacent[i],
                                                      new_edge[i],
                                                      new_edge_in_adjacent );
@@ -860,6 +891,7 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
     ////////////////////////////////////////////////////////////////
 
     // remove old triangles & edge from memory map
+// 中文：移除 旧三角形s & 边 从 memory map
     removeTriangle( tri );
     if ( exist_adjacent )
     {
@@ -870,6 +902,7 @@ DelaunayTriangulation::updateOnlineVertex( const Vertex * new_vertex,
     ////////////////////////////////////////////////////////////////
 
     // legalize new triangles
+// 中文：合法化新三角形
     //std::cout << "updateOnlineVertex() legalize normal start " << std::endl;
     for ( std::size_t i = 0; i < 2; ++i )
     {
@@ -924,6 +957,7 @@ DelaunayTriangulation::legalizeEdge( TrianglePtr new_tri,
     if ( ! adjacent )
     {
         // no adjacent triangle
+// 中文：无 adjacent 三角形
 #ifdef DEBUG2
         std::cout << "legalizeEdge() no adjacent\n"
                   << "   added triangle id " << new_tri->id()
@@ -938,6 +972,7 @@ DelaunayTriangulation::legalizeEdge( TrianglePtr new_tri,
     if ( ! adjacent->contains( new_vertex->pos() ) )
     {
         // legal triangle
+// 中文：legal 三角形
 #ifdef DEBUG2
         std::cout << "legalizeEdge() this is a legal triangle\n"
                   << "   added triangle id " << new_tri->id()
@@ -951,7 +986,9 @@ DelaunayTriangulation::legalizeEdge( TrianglePtr new_tri,
 
     ////////////////////////////////////////////////////////////////
     // detect illegal triangle
+// 中文：检测 illegal 三角形
     // shared_edge must be flipped.
+// 中文：shared_edge 必须 为 flipped.
 
     //std::cout << "legalizeEdge() flip adjacent tri = "
     //          << adjacent->id()
@@ -960,6 +997,7 @@ DelaunayTriangulation::legalizeEdge( TrianglePtr new_tri,
     const Vertex * adjacent_vertex = adjacent->getVertexExclude( shared_edge );
 
     // find no changed edges from two triangles
+// 中文：查找 无 changed 边 从 two 三角形
     EdgePtr edge_in_new_tri[2];
     EdgePtr edge_in_adjacent[2];
     {
@@ -970,6 +1008,7 @@ DelaunayTriangulation::legalizeEdge( TrianglePtr new_tri,
             {
                 edge_in_new_tri[idx] = new_tri->edge( i );
                 // remove triangle reference
+// 中文：移除三角形引用
                 edge_in_new_tri[idx]->removeTriangle( new_tri );
                 ++idx;
             }
@@ -982,12 +1021,14 @@ DelaunayTriangulation::legalizeEdge( TrianglePtr new_tri,
             {
                 edge_in_adjacent[idx] = adjacent->edge( i );
                 // remove triangle reference
+// 中文：移除三角形引用
                 edge_in_adjacent[idx]->removeTriangle( adjacent );
                 ++idx;
             }
         }
 
         // adjast edge index. paired edge must have same vertex.
+// 中文：adjast 边 索引. paired 边 必须 have 相同 顶点.
         if ( edge_in_adjacent[1]->hasVertex( edge_in_new_tri[0]->vertex( 0 ) )
              || edge_in_adjacent[1]->hasVertex( edge_in_new_tri[0]->vertex( 1 ) ) )
         {
@@ -997,10 +1038,12 @@ DelaunayTriangulation::legalizeEdge( TrianglePtr new_tri,
 
     ////////////////////////////////////////////////////////////////
     // create new edge for flip
+// 中文：创建 新边 用于 flip
 
     EdgePtr new_edge = createEdge( new_vertex, adjacent_vertex );
 
     // create new triangle
+// 中文：创建 新三角形
     TrianglePtr flipped_tri[2];
     for ( std::size_t i = 0; i < 2; ++i )
     {
@@ -1025,6 +1068,7 @@ DelaunayTriangulation::legalizeEdge( TrianglePtr new_tri,
 
 
     // remove old triangles and old shared edge
+// 中文：移除 旧三角形s 与 旧 shared 边
     removeTriangle( new_tri );
     removeTriangle( adjacent );
     removeEdge( shared_edge );
@@ -1032,6 +1076,7 @@ DelaunayTriangulation::legalizeEdge( TrianglePtr new_tri,
     for ( std::size_t i = 0; i < 2; ++i )
     {
         // new shared edge is one of old adjacent edge.
+// 中文：新 shared 边 是 one 的 旧 adjacent 边.
         if ( ! legalizeEdge( flipped_tri[i],
                              new_vertex,
                              edge_in_adjacent[i] ) )
@@ -1065,6 +1110,7 @@ DelaunayTriangulation::findTriangleContains( const Vector2D & pos,
              > tri->circumradius() )
         {
             // out of circumcircle
+// 中文：out 的 外接圆
             continue;
         }
 
@@ -1091,6 +1137,7 @@ DelaunayTriangulation::findTriangleContains( const Vector2D & pos,
                  || rel0.y * rel1.y > EPSILON )
             {
                 // not online
+// 中文：类型不匹配在线状态
                 continue;
             }
             //std::cout << "findTriangleContains() found online on 0-1 " << std::endl;
@@ -1104,6 +1151,7 @@ DelaunayTriangulation::findTriangleContains( const Vector2D & pos,
                  || rel1.y * rel2.y > EPSILON )
             {
                 // not online
+// 中文：类型不匹配在线状态
                 continue;
             }
             //std::cout << "findTriangleContains() found online on 1-2 " << std::endl;
@@ -1117,6 +1165,7 @@ DelaunayTriangulation::findTriangleContains( const Vector2D & pos,
                  || rel2.y * rel0.y > EPSILON )
             {
                 // not online
+// 中文：类型不匹配在线状态
                 continue;
             }
             //std::cout << "findTriangleContains() found online on 2-0 " << std::endl;

@@ -362,6 +362,7 @@ SerializerV3::parseParam( const std::string & msg,
 
         pos = end_pos;
         // search end paren or double quatation
+// 中文：搜索结束括号或双引号
         end_pos = msg.find_first_of( ")\"", end_pos );
         if ( end_pos == std::string::npos )
         {
@@ -372,6 +373,7 @@ SerializerV3::parseParam( const std::string & msg,
         }
 
         // quated value is found
+// 中文：quated 值 是 found
         if ( msg[end_pos] == '\"' )
         {
             pos = end_pos;
@@ -385,10 +387,12 @@ SerializerV3::parseParam( const std::string & msg,
                 return false;
             }
             end_pos += 1; // skip double quatation
+// 中文：跳过 双 引号
         }
         else
         {
             pos += 1; // skip white space
+// 中文：跳过 white space
         }
 
         const std::string value_str( msg, pos, end_pos - pos );
@@ -716,4 +720,6 @@ rcss::RegHolder v3 = Serializer::creators().autoReg( &create_v3, REC_VERSION_3 )
 }
 
 } // end of namespace
+// 中文：命名空间结束
 } // end of namespace
+// 中文：命名空间结束

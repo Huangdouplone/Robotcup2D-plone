@@ -96,6 +96,7 @@ protected:
 
     /////////////////////////////////////////////////////////////
     // implementations
+// 中文：实现
 
     /*!
       \brief write header
@@ -230,6 +231,7 @@ protected:
 public:
     /////////////////////////////////////////////////////////////
     // utility
+// 中文：工具
 
     /*!
       \brief convert pos_t to BallT
@@ -446,6 +448,7 @@ public:
 
     /////////////////////////////////////////////////////////////
     // interfaces
+// 中文：接口
 
     /*!
       \brief write header
@@ -624,6 +627,8 @@ public:
 };
 
 } // end of namespace rcg
+// 中文：命名空间 rcg 结束
 } // end of namespace rcsc
+// 中文：命名空间 rcsc 结束
 
 #endif

@@ -67,11 +67,17 @@ public:
      */
     struct PassRoute {
         PassType type_; //!< pass type id
+// 中文：!< 传球 类型 id
         const PlayerObject * receiver_; //!< pointer to the receiver player
+// 中文：!< pointer 到 该 接球者 球员
         Vector2D receive_point_; //!< estimated receive point
+// 中文：!< estimated receive 点
         double first_speed_; //!< ball first speed
+// 中文：!< 球 第一个 速度
         bool one_step_kick_; //!< true if ball reaches first speed only by one kick.
+// 中文：!< true 若 球 reaches 第一个 速度 仅 用 一 踢球.
         double score_; //!< evaluated value of this pass
+// 中文：!< evaluated 值 的 此 传球
 
         /*!
           \brief construct with all member variables
@@ -118,6 +124,7 @@ public:
 private:
 
     //! cached calculated pass data
+// 中文：! cached calculated 传球 data
     static std::vector< PassRoute > S_cached_pass_route;
 
 

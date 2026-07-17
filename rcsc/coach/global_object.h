@@ -438,5 +438,6 @@ public:
 };
 
 } // namespace rcsc
+// 中文：命名空间 rcsc
 
 #endif

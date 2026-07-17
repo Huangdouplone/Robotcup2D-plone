@@ -51,15 +51,19 @@ class CmdLineParser
 private:
 
     //! copy of command line arguments without program name
+// 中文：copy 的 command 行 arguments without program 名称
     std::list< std::string > M_args;
 
     //! container of the parsed positional options
+// 中文：container 的 该 parsed positional options
     std::vector< std::string > M_positional_options;
 
     //! container of the parsed option names
+// 中文：container 的 该 parsed option names
     std::vector< std::string > M_parsed_option_names;
 
     //! not used
+// 中文：未使用
     CmdLineParser();
 public:
 

@@ -513,6 +513,7 @@ class CoachChangePlayerTypesCommand
     : public CoachCommand {
 private:
     //! the set of player number & type id
+// 中文：! 该 设置 的 球员 号码 & 类型 id
     std::vector< std::pair< int, int > > M_types;
 
 public:
@@ -583,6 +584,7 @@ class CoachSayCommand
     : public CoachCommand {
 private:
     //! clang message string. ***const reference***
+// 中文：! clang语言 消息 字符串. ***const reference***
     const std::string & M_clang_msg;
 public:
     /*!

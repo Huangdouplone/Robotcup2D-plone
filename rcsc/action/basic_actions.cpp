@@ -94,6 +94,7 @@ Body_TurnToPoint::execute( PlayerAgent * agent )
     }
 
     // relative angle from my predicted pos & body angle to point
+// 中文：从我预测位置与身体角度到目标点的相对角度
     Vector2D my_point = self.inertiaPoint( M_cycle );
     AngleDeg target_rel_angle
         = ( M_point - my_point ).th() - self.body();
@@ -101,6 +102,7 @@ Body_TurnToPoint::execute( PlayerAgent * agent )
 
     // not consider about max effective turn (inertia moment)
     // try to face to point greedy
+// 中文：尝试 到 面向 到 点 greedy
 
     agent->doTurn( target_rel_angle );
 
@@ -169,6 +171,7 @@ Body_TackleToPoint::execute( PlayerAgent * agent )
         else if ( sp.maxBackTacklePower() > 0.0 )
         {
             // backward case
+// 中文：backward 情况
             dlog.addText( Logger::ACTION,
                           __FILE__": Body_TackleToPoint. backword tackle. target=(%.1f %.1f) angle_diff=%.2f",
                           M_point.x, M_point.y,
@@ -202,7 +205,9 @@ Body_TackleToPoint::execute( PlayerAgent * agent )
                   vel.x, vel.y );
 
     if ( ( vel.th() - target_angle ).abs() > 90.0 // never accelerate to the target direction
+// 中文：never accelerate 到 该 目标 方向
          || vel.r() < M_min_speed ) // too small speed
+// 中文：也 小 速度
     {
         dlog.addText( Logger::ACTION,
                       __FILE__": Body_TackleToPoint. failed. min_speed=%.2f reached_speed=%.2f",
@@ -307,6 +312,7 @@ Neck_TurnToBall::execute( PlayerAgent * agent )
 
     //
     // never look the ball
+// 中文：never 看向 该 球
     //
     if ( ball_rel_angle_next.abs()
          > ServerParam::i().maxNeckAngle() + next_view_width * 0.5 )
@@ -342,6 +348,7 @@ Neck_TurnToBall::execute( PlayerAgent * agent )
     //
     // if possible,
     // face to the angle that contans the largest number of players.
+// 中文：面向 到 该 角度 该 contans 该 largest 数 的 球员.
     //
     if ( wm.opponentsFromSelf().size() >= 11
          && ( wm.ball().pos().x > 0.0
@@ -388,6 +395,7 @@ Neck_TurnToBall::execute( PlayerAgent * agent )
 
     //
     // find the lowest accuracy angle
+// 中文：查找 该 lowest accuracy 角度
     //
 
     AngleDeg left_rel_angle = ball_rel_angle_next - angle_buf;
@@ -485,6 +493,7 @@ Bhv_BodyNeckToPoint::execute( PlayerAgent * agent )
     }
 
     // relative angle from my predicted pos & body angle to point
+// 中文：从我预测位置与身体角度到目标点的相对角度
     Vector2D mynext
         = agent->world().self().pos()
         + agent->world().self().vel();
@@ -494,6 +503,7 @@ Bhv_BodyNeckToPoint::execute( PlayerAgent * agent )
         - agent->world().self().body();
 
     // body & neck is already face to point.
+// 中文：身体动作 & 颈部 是 已 面向 到 点.
     //if ( (agent->world().self().neck() - target_rel_angle).abs() < 1.0
     //     && target_rel_angle.abs() < 1.0 )
     //{
@@ -501,12 +511,14 @@ Bhv_BodyNeckToPoint::execute( PlayerAgent * agent )
     //}
 
     // calc the max turn angle with current my speed.
+// 中文：计算 该 最大 转身 角度 带有 当前 my 速度.
     double max_turn
         = effective_turn( ServerParam::i().maxMoment(),
                           agent->world().self().vel().r(),
                           agent->world().self().playerType().inertiaMoment());
 
     // can face only turn
+// 中文：可 面向 仅 转身
     if ( target_rel_angle.abs() < max_turn )
     {
         Body_TurnToPoint( M_point ).execute( agent );
@@ -514,7 +526,9 @@ Bhv_BodyNeckToPoint::execute( PlayerAgent * agent )
         return true;
     }
     // cannot face only turn
+// 中文：无法仅通过转身面向
     // turn_neck is required.
+// 中文：需要转颈部
     agent->doTurn( target_rel_angle );
 
     if ( target_rel_angle.degree() > 0.0 )
@@ -583,6 +597,7 @@ Bhv_NeckBodyToPoint::execute( PlayerAgent * agent )
     const double angle_buf = bound( 0.0, M_angle_buf, 180.0 );
 
     // relative angle from my predicted pos & body angle to point
+// 中文：从我预测位置与身体角度到目标点的相对角度
     Vector2D my_next = wm.self().pos() + wm.self().vel();
 
     AngleDeg target_rel_angle = ( M_point - my_next ).th() - wm.self().body();
@@ -591,11 +606,13 @@ Bhv_NeckBodyToPoint::execute( PlayerAgent * agent )
     //{
     //    dlog.addText( Logger::ACTION,
     //                  "%s:%d: alerady facing"
+// 中文："%s:%d: alerady 面向"
     //                  ,__FILE__, __LINE__ );
     //    return false;
     //}
 
     // can face to point only by turn_neck.
+// 中文：可 面向 到 点 仅 用 turn_neck.
     if ( ServerParam::i().minNeckAngle() + angle_buf < target_rel_angle.degree()
          && target_rel_angle.degree() < ServerParam::i().maxNeckAngle() - angle_buf )
     {
@@ -605,11 +622,13 @@ Bhv_NeckBodyToPoint::execute( PlayerAgent * agent )
     }
 
     // max turn angle with current my speed
+// 中文：最大 转身 角度 带有 当前 my 速度
     double max_turn
         = wm.self().playerType().effectiveTurn( ServerParam::i().maxMoment(),
                                                 wm.self().vel().r() );
 
     // can face only by turn
+// 中文：可 面向 仅 用 转身
     if ( target_rel_angle.abs() < max_turn )
     {
         dlog.addText( Logger::ACTION,
@@ -620,7 +639,9 @@ Bhv_NeckBodyToPoint::execute( PlayerAgent * agent )
     }
 
     // cannot face only turn
+// 中文：无法仅通过转身面向
     // turn_neck is required.
+// 中文：需要转颈部
     agent->doTurn( target_rel_angle );
 
     if ( target_rel_angle.degree() > 0.0 )
@@ -635,6 +656,7 @@ Bhv_NeckBodyToPoint::execute( PlayerAgent * agent )
     dlog.addText( Logger::ACTION,
                   __FILE__": Bhv_NeckBodyToPoin: turn & turn_neck" );
     // moment is justified automatically.
+// 中文：力矩 是 justified automatically.
     agent->setNeckAction( new Neck_TurnToRelative( target_rel_angle ) );
     return true;
 }

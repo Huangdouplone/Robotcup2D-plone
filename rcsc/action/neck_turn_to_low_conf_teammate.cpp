@@ -100,6 +100,7 @@ Neck_TurnToLowConfTeammate::execute( PlayerAgent * agent )
             if ( ( angle - next_self_body ).abs() < next_neck_half_range - 5.0 )
             {
                 // can face
+// 中文：可 面向
                 candidate_unum = (*it)->unum();
                 candidate_point = pos;
                 pos_count = (*it)->posCount();
@@ -123,6 +124,7 @@ Neck_TurnToLowConfTeammate::execute( PlayerAgent * agent )
 
     //
     // search the best angle
+// 中文：搜索 该 最佳 角度
     //
 
     AngleDeg player_angle = ( candidate_point - next_self_pos ).th();
@@ -146,6 +148,7 @@ Neck_TurnToLowConfTeammate::execute( PlayerAgent * agent )
                   right_max_angle.degree() );
 
     // count players in view cone
+// 中文：计数 球员 在 视野 cone
 
     const double angle_range = ( right_max_angle - left_max_angle ).abs();
     const double neck_step = angle_range / 10.0;
@@ -175,6 +178,7 @@ Neck_TurnToLowConfTeammate::execute( PlayerAgent * agent )
                 //if ( (*p)->isGhost() ) continue;
                 Vector2D pos = (*p)->pos() + (*p)->vel();
                 if ( pos.dist( next_self_pos ) > 35.0 ) continue; // XXX magic number XXX
+// 中文：XXX 魔法 数 XXX
 
                 AngleDeg angle = ( pos - next_self_pos ).th();
                 if ( angle.isRightOf( left )
@@ -288,7 +292,9 @@ Neck_TurnToLowConfTeammate::execute( PlayerAgent * agent )
 
     AngleDeg neck_moment = best_angle;
     neck_moment -= next_self_body; // relative to body
+// 中文：相对 到 身体动作
     neck_moment -= wm.self().neck(); // relative to face
+// 中文：相对 到 面向
     neck_moment = ServerParam::i().normalizeNeckMoment( neck_moment.degree() );
 
     agent->debugClient().addMessage( "LookOur%d", candidate_unum );

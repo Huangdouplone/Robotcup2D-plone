@@ -551,6 +551,7 @@ ParamMap::printHelp( std::ostream & os,
             }
 
             // format description message
+// 中文：格式 description 消息
 #if 1
             std::vector< std::string > tokens;
             boost::algorithm::split( tokens,

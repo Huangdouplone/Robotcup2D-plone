@@ -48,6 +48,7 @@ namespace rcsc {
 class GlobalVisualSensor {
 private:
     //! last updated time
+// 中文：! 最后 updated 时间
     GameTime M_time;
 
     std::string M_team_name_left; //!< analyzed left team name string

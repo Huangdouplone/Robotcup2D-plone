@@ -49,12 +49,15 @@
 namespace rcsc {
 
 // accessible only from this file
+// 中文：accessible 仅 从 此 file
 namespace {
 
 //! max send buffer size for debug client
+// 中文：! max 发送 buffer 尺寸 用于 调试 客户端
 #define G_BUFFER_SIZE 8192*4
 
 //! global variable
+// 中文：! 全局 变量
 static char g_buffer[G_BUFFER_SIZE];
 
 
@@ -303,6 +306,7 @@ CoachDebugClient::toStr( const GlobalWorldModel & world )
 
 
     // coach identifier
+// 中文：教练 identifier
     if ( world.ourSide() == LEFT )
     {
         ostr << " (s l c)";
@@ -313,6 +317,7 @@ CoachDebugClient::toStr( const GlobalWorldModel & world )
     }
 
     // say message
+// 中文：say 消息
     // if ( ! effector.getSayMessage().empty() )
     // {
     //     ostr << " (say \"";
@@ -326,6 +331,7 @@ CoachDebugClient::toStr( const GlobalWorldModel & world )
     // }
 
     // heard information
+// 中文：heard 信息
     // if ( world.audioMemory().time() == world.time() )
     // {
     //     ostr << " (hear ";
@@ -334,6 +340,7 @@ CoachDebugClient::toStr( const GlobalWorldModel & world )
     // }
 
     // target number
+// 中文：target 号码
     if ( M_target_unum != Unum_Unknown )
     {
         ostr << " (target-teammate " << M_target_unum << ")";
@@ -348,6 +355,7 @@ CoachDebugClient::toStr( const GlobalWorldModel & world )
     }
 
     // message
+// 中文：消息
     if ( ! M_message.empty() )
     {
         ostr << " (message \"" << M_message << "\")";

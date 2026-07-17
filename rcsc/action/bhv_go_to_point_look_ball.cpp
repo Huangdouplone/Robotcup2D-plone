@@ -57,6 +57,7 @@ Bhv_GoToPointLookBall::execute( PlayerAgent * agent )
     const Vector2D my_final_pos = wm.self().inertiaFinalPoint();
 
     // already there
+// 中文：已到达
     if ( my_final_pos.isValid()
          && my_final_pos.dist2( M_target_point ) < square( M_dist_thr ) )
     {
@@ -76,13 +77,16 @@ Bhv_GoToPointLookBall::execute( PlayerAgent * agent )
     const Vector2D ball_next = wm.ball().pos() + wm.ball().vel();
 
     // check angle difference between target and ball
+// 中文：检查 角度 difference 之间 目标 与 球
     // if defference angle is out of my view cone width
+// 中文：若 defference 角度 是 out 的 my 视野 cone 宽度
     //   -> back dash is required
     const AngleDeg ball_target_angle_diff
         = ( M_target_point - my_next ).th()  - ( ball_next - my_next ).th();
 
     /*--------------------------------------------------------*/
     // normal move
+// 中文：常规 移动
     if ( ball_target_angle_diff.abs()
          < ServerParam::i().maxNeckAngle() - 5.0 )
     {
@@ -100,6 +104,7 @@ Bhv_GoToPointLookBall::execute( PlayerAgent * agent )
 
     /*--------------------------------------------------------*/
     // back dash
+// 中文：后撤冲刺
     {
         const AngleDeg target_reverse_angle
             = ( my_next - M_target_point ).th();
@@ -117,16 +122,20 @@ Bhv_GoToPointLookBall::execute( PlayerAgent * agent )
                                     ( M_target_point - my_next ).r() ) ) );
 
         // turn
+// 中文：转身
         if ( dir_diff_abs > dir_margin )
         {
             // reverse target based on my pos
+// 中文：反向 目标 based 在 my 位置
             Body_TurnToAngle( target_reverse_angle ).execute( agent );
             agent->setNeckAction( new Neck_TurnToBall() );
         }
         // dash
+// 中文：冲刺
         else
         {
             // back dash
+// 中文：后撤冲刺
             double dash_power
                 = wm.self().getSafetyDashPower( wm.self().goalie()
                                                 ? -M_dash_power

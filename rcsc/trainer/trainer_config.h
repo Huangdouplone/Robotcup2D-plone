@@ -51,14 +51,18 @@ private:
     double      M_version; //!< client version
 
     //! max server message wait time by second
+// 中文：max 服务器 消息 wait 时间 用 秒
     int M_server_wait_seconds;
 
     //! server host name
+// 中文：服务器 主机 名称
     std::string M_rcssserver_host;
     //! server port number
+// 中文：服务器 端口 号码
     int         M_rcssserver_port;
 
     //! zlib compression level for the compression command
+// 中文：ZLIB compression 级别 用于 该 compression command
     int M_compression;
 
     //! if true trainer will send (eye on) command

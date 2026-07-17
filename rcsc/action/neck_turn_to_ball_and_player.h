@@ -47,7 +47,9 @@ class Neck_TurnToBallAndPlayer
 private:
 
     const AbstractPlayerObject * M_target_player; //!< target player pointer
+// 中文：!< 目标球员指针
     const int M_count_thr; //!< count threshold value
+// 中文：!< 计数阈值
 
 public:
     /*!

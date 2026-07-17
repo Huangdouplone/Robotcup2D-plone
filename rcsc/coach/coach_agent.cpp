@@ -67,27 +67,34 @@ namespace rcsc {
 struct CoachAgent::Impl {
 
     //! reference to the agent instance
+// 中文：! reference 到 该 agent instance
     CoachAgent & agent_;
 
     //! flag to check if (think) message was received or not.
     bool think_received_;
 
     //! flag to check if server cycle is stopped or not.
+// 中文：! 标志 到 检查 若 服务器 cycle 是 停止 或 不.
     bool server_cycle_stopped_;
 
     //! last action decision game time
+// 中文：! 最后 动作 decision game 时间
     GameTime last_decision_time_;
 
     //! current game time
+// 中文：! 当前 game 时间
     GameTime current_time_;
 
     //! referee info
+// 中文：! 裁判 info
     GameMode game_mode_;
 
     //! visual sensor data
+// 中文：! 视觉 传感器 数据
     GlobalVisualSensor visual_;
 
     //! audio sensor
+// 中文：! 音频 传感器
     CoachAudioSensor audio_;
 
     /*!
@@ -321,6 +328,7 @@ CoachAgent::Impl::updateCurrentTime( const long & new_time,
         }
     }
     // normal case
+// 中文：常规情况
     else
     {
         if ( current_time_.cycle() != new_time )
@@ -345,6 +353,7 @@ CoachAgent::Impl::updateServerStatus()
 
     // if current mode is stopped mode,
     // stopped flag is cleared.
+// 中文：停止标志已清除
     if ( server_cycle_stopped_ )
     {
         server_cycle_stopped_ = false;
@@ -423,6 +432,7 @@ CoachAgent::initImpl( CmdLineParser & cmd_parser )
     M_config.createParamMap( coach_param_map );
 
     // analyze command line for system options
+// 中文：分析系统选项的命令行
     cmd_parser.parse( system_param_map );
     if ( help )
     {
@@ -433,6 +443,7 @@ CoachAgent::initImpl( CmdLineParser & cmd_parser )
     }
 
     // analyze config file for coach config options
+// 中文：分析教练配置文件的配置选项
     if ( ! coach_config_file.empty() )
     {
         ConfFileParser conf_parser( coach_config_file.c_str() );
@@ -440,6 +451,7 @@ CoachAgent::initImpl( CmdLineParser & cmd_parser )
     }
 
     // analyze command line for coach options
+// 中文：分析教练选项的命令行
     cmd_parser.parse( coach_param_map );
 
     if ( config().version() < 1.0
@@ -482,6 +494,7 @@ CoachAgent::handleStart()
     }
 
     // just create a connection. init command is automaticaly sent
+// 中文：仅建立连接，init 指令自动发送
     // by BasicClient's run() method.
     if ( ! M_client->connectTo( config().host().c_str(),
                                 config().port(),
@@ -544,6 +557,7 @@ CoachAgent::handleMessage()
     GameTime start_time = M_impl->current_time_;
 
     // receive and analyze message
+// 中文：接收并分析消息
     while ( M_client->recvMessage() > 0 )
     {
         ++counter;
@@ -991,14 +1005,17 @@ CoachAgent::Impl::analyzeInit( const char * msg )
     }
 
     // inititalize member variables
+// 中文：初始化成员变量
     SideID side_id = ( side == 'l'
                        ? LEFT
                        : RIGHT );
     agent_.M_worldmodel.init( side_id, c.version() );
 
     // send specific settings
+// 中文：发送特定设置
     // if we intend to advise to the team,
     // set visual sensory
+// 中文：设置视觉传感器
     if ( c.useEye() )
     {
         agent_.doEye( true );
@@ -1012,12 +1029,14 @@ CoachAgent::Impl::analyzeInit( const char * msg )
 
     //
     // initialize debug resources
+// 中文：初始化调试资源
     //
 
     initDebug();
 
     //
     // send client setting commands
+// 中文：发送客户端设置指令
     //
 
     sendSettingCommands();
@@ -1062,11 +1081,13 @@ CoachAgent::Impl::analyzeSeeGlobal( const char * msg )
     }
 
     // analyze message
+// 中文：分析消息
     visual_.parse( msg,
                    agent_.config().version(),
                    current_time_ );
 
     // update world model
+// 中文：更新世界模型
     if ( visual_.time() == current_time_ )
     {
         agent_.M_worldmodel.updateAfterSeeGlobal( visual_,
@@ -1102,6 +1123,7 @@ CoachAgent::Impl::analyzeHear( const char * msg )
     }
 
     // check sender name
+// 中文：检查发送者名称
     if ( ! std::strcmp( sender, "referee" ) )
     {
         analyzeHearReferee( msg );
@@ -1240,11 +1262,13 @@ CoachAgent::Impl::analyzeChangePlayerType( const char * msg )
                       &unum, &type ) == 2 )
     {
         // do nothing
+// 中文：不做任何事
     }
     else if ( std::sscanf( msg, " ( change_player_type %d %d ) ",
                            &unum, &type ) == 2 )
     {
         // teammate
+// 中文：队友
         agent_.M_worldmodel.setPlayerType( agent_.world().ourSide(),
                                            unum,
                                            type );
@@ -1253,6 +1277,7 @@ CoachAgent::Impl::analyzeChangePlayerType( const char * msg )
                            &unum ) == 1 )
     {
         // opponent
+// 中文：对手
         agent_.M_worldmodel.setPlayerType( agent_.world().theirSide(),
                                            unum,
                                            Hetero_Unknown );
@@ -1341,6 +1366,7 @@ CoachAgent::Impl::analyzeOK( const char * msg )
                          std::strlen( "(ok say)" ) ) )
     {
         // nothing to do
+// 中文：无事可做
     }
     else if ( ! std::strncmp( msg, "(ok team_graphic ",
                               std::strlen( "(ok team_graphic " ) ) )
@@ -1548,6 +1574,7 @@ CoachAgent::Impl::sendInitCommand()
     }
 
     // make command string
+// 中文：构造指令字符串
     bool success = true;
     if ( agent_.config().useCoachName()
          && ! agent_.config().coachName().empty() )
@@ -1583,6 +1610,7 @@ CoachAgent::Impl::sendSettingCommands()
     std::ostringstream ostr;
 
     // set compression level
+// 中文：设置压缩级别
     if ( 0 < agent_.config().compression()
          && agent_.config().compression() <= 9 )
     {
@@ -1610,7 +1638,9 @@ CoachAgent::Impl::printDebug()
          || agent_.config().debugServerLogging() )
     {
         // compose worldmodel & some additional debug messages
+// 中文：组合世界模型与一些附加调试消息
         // send to debug server or write to disk
+// 中文：发送到调试服务器或写入磁盘
         agent_.M_debug_client.writeAll( agent_.world() );
     }
     else
@@ -1749,6 +1779,7 @@ CoachAgent::doSayFreeform( const std::string & msg )
          || static_cast< int >( msg.length() ) > ServerParam::i().coachSayMsgSize() )
     {
         // over the message size limitation
+// 中文：超过消息大小限制
         std::cerr << config().teamName()
                   << " coach: "
                   << world().time()
@@ -1763,6 +1794,7 @@ CoachAgent::doSayFreeform( const std::string & msg )
         if ( world().gameMode().type() == GameMode::PlayOn )
         {
             // coach cannot send freeform while playon
+// 中文：比赛中教练不能发送自由格式消息
             std::cerr << config().teamName()
                       << " coach: "
                       << world().time()
@@ -1772,6 +1804,7 @@ CoachAgent::doSayFreeform( const std::string & msg )
         }
 
         // raw message string is sent.
+// 中文：发送原始消息字符串
         // (say <message>)
 
         M_worldmodel.incFreeformSendCount();
@@ -1781,6 +1814,7 @@ CoachAgent::doSayFreeform( const std::string & msg )
     }
 
     // check if coach is allowd to send the freeform message or not.
+// 中文：检查教练是否允许发送自由格式消息
     if ( ! world().canSendFreeform() )
     {
         std::cerr << config().teamName()
@@ -1792,6 +1826,7 @@ CoachAgent::doSayFreeform( const std::string & msg )
     }
 
     // send clang format message
+// 中文：发送 clang 格式消息
     // (say (freeform "<message>"))
 
     M_worldmodel.incFreeformSendCount();
@@ -1831,6 +1866,7 @@ CoachAgent::doTeamGraphic( const int x,
     ++send_count;
 
     if ( send_count > config().maxTeamGraphicPerCycle() ) // XXX Magic Number
+// 中文：XXX 魔法数
     {
         return false;
     }

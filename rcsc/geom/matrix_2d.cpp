@@ -49,6 +49,7 @@ Matrix2D::inverted() const
     {
         // never invertible
         return Matrix2D(); // default matrix
+// 中文：default 矩阵
     }
 
     double dinv = 1.0 / determinant;
@@ -66,6 +67,7 @@ Matrix2D &
 Matrix2D::rotate( const AngleDeg & angle )
 {
     // rotate matrix
+// 中文：rotate 矩阵
     // R = ( cona, -sina, 0 )
     //     ( sina,  cosa, 0 )
     //     (    0,     0, 1 )

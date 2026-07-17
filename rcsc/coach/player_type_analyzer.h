@@ -83,10 +83,13 @@ private:
     std::vector< int > M_opponent_type_used_count;
 
     //! not used
+// 中文：! 不 used
     PlayerTypeAnalyzer();
     //! not used
+// 中文：! 不 used
     PlayerTypeAnalyzer( const PlayerTypeAnalyzer & );
     //! not used
+// 中文：! 不 used
     PlayerTypeAnalyzer & operator=( const PlayerTypeAnalyzer & );
 public:
     /*!

@@ -56,7 +56,9 @@ private:
     double M_21; //!< element (2,1): the horizontal shearing factor.
     double M_22; //!< element (2,2): the vertical scaling factor.
     double M_dx; //!< dx: the horizontal translation factor.
+// 中文：!< dx: 该 horizontal translation factor.
     double M_dy; //!< dy: the vertical translation factor.
+// 中文：!< dy: 该 vertical translation factor.
 
 public:
 
@@ -264,6 +266,7 @@ public:
                           const double & dy )
       {
           // translation matrix
+// 中文：translation 矩阵
           // T = ( 1, 0, dx )
           //     ( 0, 1, dy )
           //     ( 0, 0,  1 )

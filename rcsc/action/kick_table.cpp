@@ -194,14 +194,17 @@ KickTable::calc_max_velocity( const AngleDeg & target_angle,
         if ( vel1.r2() > ball_speed_max2 )
         {
             // next inertia ball point is within reachable circle.
+// 中文：下一惯性球点位于可达圆内
             if ( next_reachable_circle.contains( Vector2D( 0.0, 0.0 ) ) )
             {
                 // can adjust angle at least
+// 中文：至少能调整角度
                 vel1.setLength( ServerParam::i().ballSpeedMax() );
             }
             else
             {
                 // failed
+// 中文：失败
                 vel1.assign( 0.0, 0.0 );
             }
         }
@@ -210,7 +213,9 @@ KickTable::calc_max_velocity( const AngleDeg & target_angle,
 
     //
     // num == 2
+// 中文：数量 == 2
     //   ball reachable circle does not contain the current ball pos.
+// 中文：球 可达圆 does 不 contain 该 当前 球 位置.
 
     double length1 = vel1.r2();
     double length2 = vel2.r2();
@@ -226,6 +231,7 @@ KickTable::calc_max_velocity( const AngleDeg & target_angle,
         if ( length2 > ball_speed_max2 )
         {
             // failed
+// 中文：失败
             vel1.assign( 0.0, 0.0 );
         }
         else
@@ -271,6 +277,7 @@ bool
 KickTable::createTables()
 {
     const PlayerType player_type; // default type
+// 中文：默认 类型
 
     if ( std::fabs( M_player_size - player_type.playerSize() ) < rcsc::EPS
          && std::fabs( M_kickable_margin - player_type.kickableMargin() ) < rcsc::EPS
@@ -388,6 +395,7 @@ KickTable::read( const std::string & file_path )
 
     //
     // read state size
+// 中文：read 状态 尺寸
     //
     int state_size = 0;
 
@@ -408,6 +416,7 @@ KickTable::read( const std::string & file_path )
 
     //
     // read state list
+// 中文：read 状态 list
     //
     for ( int i = 0; i < state_size; ++i )
     {
@@ -440,6 +449,7 @@ KickTable::read( const std::string & file_path )
     {
         //
         // read path size
+// 中文：read path 尺寸
         //
         int path_size = 0;
 
@@ -517,11 +527,13 @@ KickTable::write( const std::string & file_path )
 
     //
     // write state size
+// 中文：write 状态 尺寸
     //
     fout << M_state_list.size() << '\n';
 
     //
     // write state list
+// 中文：write 状态 list
     //
     for ( std::vector< State >::const_iterator s = M_state_list.begin();
           s != M_state_list.end();
@@ -681,6 +693,7 @@ KickTable::updateState( const WorldModel & world )
 
     //
     // update current state
+// 中文：更新 当前 状态
     //
 #ifdef DEBUG_PROFILE
     MSecTimer timer;
@@ -726,6 +739,7 @@ KickTable::createStateCache( const WorldModel & world )
 
     //
     // current state
+// 中文：当前 状态
     //
     {
         Vector2D rpos = world.ball().rpos();
@@ -755,6 +769,7 @@ KickTable::createStateCache( const WorldModel & world )
 
     //
     // create future state
+// 中文：创建 future 状态
     //
 
     Vector2D self_pos = world.self().pos();
@@ -868,6 +883,7 @@ KickTable::checkCollisionAfterRelease( const WorldModel & world,
     Vector2D self_vel = world.self().vel();
 
     // check the release kick from current state
+// 中文：检查 该 release 踢球 从 当前 状态
 
     self_pos += self_vel;
     self_vel *= self_type.playerDecay();
@@ -898,6 +914,7 @@ KickTable::checkCollisionAfterRelease( const WorldModel & world,
     }
 
     // check the release kick from future state
+// 中文：检查 该 release 踢球 从 future 状态
 
     for ( int i = 0; i < MAX_DEPTH; ++ i )
     {
@@ -997,6 +1014,7 @@ KickTable::checkInterfereAt( const WorldModel & world,
                                       : (*o)->playerTypePtr()->kickableArea() );
         //
         // check kick possibility
+// 中文：检查 踢球 possibility
         //
 
         if ( ! (*o)->isGhost()
@@ -1026,6 +1044,7 @@ KickTable::checkInterfereAt( const WorldModel & world,
 
         //
         // check tackle possibility
+// 中文：检查 抢断 possibility
         //
         {
             double tackle_dist = ( player_2_pos.x > 0.0
@@ -1039,6 +1058,7 @@ KickTable::checkInterfereAt( const WorldModel & world,
                                                    ServerParam::i().tackleExponent() ) );
                 if ( tackle_prob < 1.0
                      && 1.0 - tackle_prob > 0.7 ) // success probability
+// 中文：成功概率
                 {
                     flag |= TACKLABLE;
 #ifdef DEBUG
@@ -1054,6 +1074,7 @@ KickTable::checkInterfereAt( const WorldModel & world,
         }
 
         // check kick or tackle possibility after dash
+// 中文：检查冲刺后踢球或抢断的可能性
 
         const PlayerType * player_type = (*o)->playerTypePtr();
         const double max_accel = ( ServerParam::i().maxDashPower()
@@ -1238,6 +1259,7 @@ KickTable::checkInterfereAfterRelease( const WorldModel & world,
                                                        ServerParam::i().tackleExponent() ) );
                     if ( tackle_prob < 1.0
                          && 1.0 - tackle_prob > 0.8 ) // success probability
+// 中文：成功概率
                     {
                         state.flag_ |= MAYBE_RELEASE_INTERFERE;
 #ifdef DEBUG
@@ -2010,9 +2032,11 @@ KickTable::simulate( const WorldModel & world,
 
     // TODO:
     // 4 steps simulation
+// 中文：4 步 simulation
 
     // TODO:
     // dynamic evaluator
+// 中文：动态 evaluator
     evaluate( target_speed, speed_thr );
 
     if ( M_candidates.empty() )

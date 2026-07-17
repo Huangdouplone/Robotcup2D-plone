@@ -114,6 +114,7 @@ public:
 class MSecTimer {
 private:
     //! started time
+// 中文：started 时间
     TimeStamp M_start_time;
 
 public:
@@ -169,6 +170,7 @@ public:
 
 private:
     //! started time
+// 中文：started 时间
     TimeStamp M_start_time;
 
 public:

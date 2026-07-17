@@ -1,4 +1,5 @@
 // -*-c++-*-
+// 【中文】本文件为异构球员参数（PlayerType / PlayerTypeSet）的头文件。
 
 /*!
   \file player_type.h
@@ -47,53 +48,81 @@ namespace rcsc {
   \class PlayerType
   \brief heterogeneous player parametor class
  */
+// 【中文】PlayerType —— 异构球员（heterogeneous player）参数类，封装速度、体力、踢球等球员能力参数。
 class PlayerType {
 private:
     int M_id; //!< player type id
+// 中文：球员类型 ID。
     double M_player_speed_max; //!< maximum speed
+// 中文：最大速度。
     double M_stamina_inc_max; //!< stamina inc max
+// 中文：体力增量最大值。
     double M_player_decay; //!< player decay
+// 中文：球员速度衰减系数。
     double M_inertia_moment; //!< inertia moment
+// 中文：惯性力矩。
     double M_dash_power_rate; //!< dash power rate
+// 中文：冲刺功率系数。
     double M_player_size; //!< player radius
+// 中文：球员半径（体型大小）。
     double M_kickable_margin; //!< kickable area margin
+// 中文：可踢区外扩边距。
     double M_kick_rand; //!< kick random
+// 中文：踢球随机误差。
     double M_extra_stamina; //!< extra stamina value
+// 中文：额外体力值。
     double M_effort_max; //!< maximum(initial) effort
+// 中文：最大（初始）effort 值。
     double M_effort_min; //!< minimum effort
+// 中文：最小 effort 值。
     // v14
+// 中文：v14 协议新增的参数。
     double M_kick_power_rate; //!< kick power rate
+// 中文：踢球功率系数。
     double M_foul_detect_probability; //!< foul detect probability
+// 中文：犯规检测概率。
     double M_catchable_area_l_stretch; //!< catch area length stretch factor
+// 中文：接球区长度拉伸系数。
 
     //
     // additional parameters
+// 中文：以下为附加参数。
     //
 
     double M_kickable_area; //!< cached kickable area
+// 中文：缓存的可踢球半径。
     double M_reliable_catchable_dist; //!< cached reliable catchable dist
+// 中文：缓存的可靠接球距离。
     double M_max_catchable_dist; //!< cached maximum catchable dist
+// 中文：缓存的最大接球距离。
 
     // if player's dprate & effort is not enough,
     // player never reach player_speed_max
+// 中文：若球员的冲刺功率系数与 effort 不足，则永远无法达到 player_speed_max。
     double M_real_speed_max;
 
     double M_player_speed_max2; // squared value
+// 中文：最大速度的平方值。
     double M_real_speed_max2;   // squared value
+// 中文：实际可达最大速度的平方值。
 
     //! dash cycles to reach max speed
+// 中文：达到最大速度所需的冲刺周期数。
     int M_cycles_to_reach_max_speed;
 
     //! distance table by continuous dashes from the velocity 0.
+// 中文：从静止开始连续冲刺得到的距离表。
     std::vector< double > M_dash_distance_table;
 
     // stamina cconsumption table by continuous dashes
+// 中文：连续冲刺的体力消耗表（已注释）。
     //std::vector< double > M_stamina_table;
 
 public:
     /*!
       \brief default constructor. create default type parameter using ServerParam
      */
+// 【中文】默认构造函数：使用 ServerParam 创建默认球员类型参数。
     PlayerType();
 
     /*!
@@ -101,6 +130,7 @@ public:
       \param server_msg raw message from rcssserver
       \param version client version that determins message protocol
     */
+// 【中文】由 rcssserver 发来的消息构造（按协议版本解析）。
     PlayerType( const char * server_msg,
                 const double & version );
 
@@ -109,18 +139,21 @@ public:
       \param from monitor protocol data
      */
     explicit
+// 【中文】由 monitor 协议数据构造。
     PlayerType( const rcg::player_type_t & from );
 
     /*!
       \brief conver to the monitor protocol format
       \param to reference to the data variable.
      */
+// 【中文】转换为 monitor 协议格式数据。
     void convertTo( rcg::player_type_t & to ) const;
 
     /*!
       \brief convert to the rcss parameter message
       \return parameter message string
      */
+// 【中文】转换为 rcss 参数消息字符串。
     std::string toStr() const;
 
 private:
@@ -128,23 +161,27 @@ private:
     /*!
       \brief set default values by ServerParam.
      */
+// 【中文】由 ServerParam 设置默认参数值。
     void setDefault();
 
     /*!
       \brief analyze version 8 protocol server message
       \param msg raw message string from rcssserver
      */
+// 【中文】解析 v8 协议服务器消息。
     void parseV8( const char * msg );
 
     /*!
       \brief analyze version 7 protocol server message
       \param msg raw message string from rcssserver
      */
+// 【中文】解析 v7 协议服务器消息。
     void parseV7( const char * msg );
 
     /*!
       \brief set additional parameters
      */
+// 【中文】计算并缓存附加参数（如实际可达最大速度、冲刺距离表等）。
     void initAdditionalParams();
 
 public:
@@ -153,6 +190,7 @@ public:
       \brief get the player_type parameter
       \return player_type parameter
      */
+// 【中文】获取球员类型 ID。
     int id() const
       {
           return M_id;
@@ -163,6 +201,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取最大速度。
     double & playerSpeedMax() const
       {
           return M_player_speed_max;
@@ -173,6 +212,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取体力增量最大值。
     double & staminaIncMax() const
       {
           return M_stamina_inc_max;
@@ -183,6 +223,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取球员速度衰减系数。
     double & playerDecay() const
       {
           return M_player_decay;
@@ -193,6 +234,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取惯性力矩。
     double & inertiaMoment() const
       {
           return M_inertia_moment;
@@ -203,6 +245,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取冲刺功率系数。
     double & dashPowerRate() const
       {
           return M_dash_power_rate;
@@ -213,6 +256,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取球员半径（体型大小）。
     double & playerSize() const
       {
           return M_player_size;
@@ -223,6 +267,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取可踢区外扩边距。
     double & kickableMargin() const
       {
           return M_kickable_margin;
@@ -233,6 +278,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取踢球随机误差。
     double & kickRand() const
       {
           return M_kick_rand;
@@ -243,6 +289,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取额外体力值。
     double & extraStamina() const
       {
           return M_extra_stamina;
@@ -253,6 +300,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取最大（初始）effort 值。
     double & effortMax() const
       {
           return M_effort_max;
@@ -263,6 +311,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取最小 effort 值。
     double & effortMin() const
       {
           return M_effort_min;
@@ -273,6 +322,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取踢球功率系数。
     double & kickPowerRate() const
       {
           return M_kick_power_rate;
@@ -283,6 +333,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取犯规检测概率。
     double & foulDetectProbability() const
       {
           return M_foul_detect_probability;
@@ -293,6 +344,7 @@ public:
       \return player_type parameter
      */
     const
+// 【中文】获取接球区长度拉伸系数。
     double & catchAreaLengthStretch() const
       {
           return M_catchable_area_l_stretch;
@@ -300,12 +352,14 @@ public:
 
     ////////////////////////////////////////////////
     // additional parameters
+// 中文：以下为附加参数（缓存值）。
 
     /*!
       \brief get the maximum kickable radius
       \return maximum kickable radius
      */
     const
+// 【中文】获取缓存的可踢球半径。
     double & kickableArea() const
       {
           return M_kickable_area;
@@ -315,6 +369,7 @@ public:
       \brief get reliable catchable distance
       \return threshold distance not to fail
      */
+// 【中文】获取可靠接球距离（不失误的阈值距离）。
     double reliableCatchableDist() const;
 
     /*!
@@ -323,6 +378,7 @@ public:
       \return threshold distance that catch probability is greater equal to prob.
       if catch_probalibity server parameter is not 1, this method returns 0.0
      */
+// 【中文】获取接球概率不小于 prob 的可靠接球距离。
     double reliableCatchableDist( const double prob ) const;
 
     /*!
@@ -330,6 +386,7 @@ public:
       \param dist distance of player and ball
       \return probability of successful catching
      */
+// 【中文】获取在给定球员-球距离下的接球成功概率。
     double getCatchProbability( const double dist ) const;
 
     /*!
@@ -337,6 +394,7 @@ public:
       \return maximum catchable distance
      */
     const
+// 【中文】获取缓存的最大接球距离。
     double & maxCatchableDist() const
       {
           return M_max_catchable_dist;
@@ -347,6 +405,7 @@ public:
       \return reachable speed max
      */
     const
+// 【中文】获取实际可达的最大速度。
     double & realSpeedMax() const
       {
           return M_real_speed_max;
@@ -357,6 +416,7 @@ public:
       \return squared player speed max
      */
     const
+// 【中文】获取最大速度的平方值。
     double & playerSpeedMax2() const
       {
           return M_player_speed_max2;
@@ -367,6 +427,7 @@ public:
       \return squared real speed max
      */
     const
+// 【中文】获取实际可达最大速度的平方值。
     double & realSpeedMax2() const
       {
           return M_real_speed_max2;
@@ -377,6 +438,7 @@ public:
       \return const reference to the distance table container
      */
     const
+// 【中文】获取连续冲刺距离表（常引用）。
     std::vector< double > & dashDistanceTable() const
       {
           return M_dash_distance_table;
@@ -390,6 +452,7 @@ public:
       \param current_recovery current agent's recovery
       \return max cycles to keep same dash power
     */
+// 【中文】估算在保持指定冲刺功率下、能维持的最大周期数。
     int getMaxDashCyclesSavingRecovery( const double & dash_power,
                                         const double & current_stamina,
                                         const double & current_recovery ) const;
@@ -417,6 +480,7 @@ public:
       \param dash_power used dash power
       \return estimated cycles to reach.
     */
+// 【中文】估算从静止到达最大速度所需的周期数。
     int cyclesToReachMaxSpeed( const double & dash_power ) const;
 
     /*!
@@ -425,6 +489,7 @@ public:
 
       returned value is calculated by initAdditionalParams()
     */
+// 【中文】返回由 initAdditionalParams 计算的到达最大速度周期数。
     int cyclesToReachMaxSpeed() const
       {
           return M_cycles_to_reach_max_speed;
@@ -435,6 +500,7 @@ public:
       \param dash_dist distance to reach
       \return estimated cycles to reach
     */
+// 【中文】估算从静止到达指定距离所需的周期数。
     int cyclesToReachDistance( const double & dash_dist ) const;
     ////////////////////////////////////////////////
     /*!
@@ -443,6 +509,7 @@ public:
       \param effort current effort value
       \return true if player has the potential to go over the max speed
      */
+// 【中文】判断该球员是否有潜力超过 player_speed_max。
     bool canOverSpeedMax( const double & dash_power,
                           const double & effort ) const
       {
@@ -455,12 +522,14 @@ public:
       \param effort current agent's effort
       \return conserved dash power
     */
+// 【中文】估算为保持最大速度所需的冲刺功率。
     double getDashPowerToKeepMaxSpeed( const double & effort ) const;
 
     /*!
       \brief estimate dash power to keep max speed with max effort value
       \return conserved dash power
     */
+// 【中文】以最大 effort 估算保持最大速度所需的冲刺功率。
     double getDashPowerToKeepMaxSpeed() const
       {
           return getDashPowerToKeepMaxSpeed( effortMax() );
@@ -472,6 +541,7 @@ public:
       \param effort current effort value
       \return estimated dash power, but not normalized
      */
+// 【中文】估算为保持指定速度所需的冲刺功率（未归一化）。
     double getDashPowerToKeepSpeed( const double & speed,
                                     const double & effort ) const
       {
@@ -483,6 +553,7 @@ public:
       \brief estimate one cycle stamina comsumption to keep mas speed
       \return get the comsumed stamina value
      */
+// 【中文】获取保持最大速度时单周期消耗的体力。
     double getOneStepStaminaComsumption() const
       {
           return getDashPowerToKeepMaxSpeed( effortMax() ) - staminaIncMax();
@@ -496,6 +567,7 @@ public:
       \param dir_diff ball angle difference from agent body angle
       \return kick rate value
     */
+// 【中文】根据球距与角度差计算踢球速率。
     double kickRate( const double & ball_dist,
                      const double & dir_diff ) const;
 
@@ -504,6 +576,7 @@ public:
       \param effort current effort value
       \return dash power rate multiplied by effort
      */
+// 【中文】计算冲刺速率（effort × 冲刺功率系数）。
     double dashRate( const double & effort ) const
       {
           return effort * dashPowerRate();
@@ -515,6 +588,7 @@ public:
       \param rel_dir dash direction
       \return dash power rate multiplied by effort
      */
+// 【中文】计算带方向的冲刺速率。
     double dashRate( const double & effort,
                      const double & rel_dir ) const;
 
@@ -524,6 +598,7 @@ public:
       \param speed current speed
       \return estimated result turn angle
      */
+// 【中文】计算有效转身角度。
     double effectiveTurn( const double & command_moment,
                           const double & speed ) const
       {
@@ -536,6 +611,7 @@ public:
       \param effort current effort
       \return maximal speed value with the specified params
      */
+// 【中文】计算在指定冲刺功率与 effort 下的最终可达速度。
     double finalSpeed( const double & dash_power,
                        const double & effort ) const
       {
@@ -550,6 +626,7 @@ public:
       \param n_step cycles to be estimated
       \return total travel vector
      */
+// 【中文】计算惯性运动若干周期后的位移向量。
     Vector2D inertiaTravel( const Vector2D & initial_vel,
                             const int n_step ) const
       {
@@ -563,6 +640,7 @@ public:
       \param n_step cycles to be estimated
       \return the reached point
      */
+// 【中文】计算惯性运动若干周期后到达的点。
     Vector2D inertiaPoint( const Vector2D & initial_pos,
                            const Vector2D & initial_vel,
                            const int n_step ) const
@@ -578,6 +656,7 @@ public:
       \param initial_vel initial velocity vector
       \return total travel vector when plyer stops
      */
+// 【中文】计算球员停止时的总位移向量。
     Vector2D inertiaFinalTravel( const Vector2D & initial_vel ) const
       {
           return inertia_final_travel( initial_vel, playerDecay() );
@@ -589,6 +668,7 @@ public:
       \param initial_vel initial velocity vector
       \return the reached point when player stops
      */
+// 【中文】计算球员停止时到达的点。
     Vector2D inertiaFinalPoint( const Vector2D & initial_pos,
                                 const Vector2D & initial_vel ) const
       {
@@ -603,6 +683,7 @@ public:
       \param accel_mag pointer to accel magnitude variable
       \return true if normalized, false otherwise.
     */
+// 【中文】normalizeAccel（角度版）：归一化新冲刺的加速度范围（给定加速度角度）。
     bool normalizeAccel( const Vector2D & velocity,
                          const AngleDeg & accel_angle,
                          double * accel_mag ) const;
@@ -613,6 +694,7 @@ public:
       \param accel new accel
       \return true if normalized, false otherwise
     */
+// 【中文】normalizeAccel（向量版）：归一化新冲刺的加速度向量。
     bool normalizeAccel( const Vector2D & velocity,
                          Vector2D * accel ) const;
 
@@ -621,6 +703,7 @@ public:
       \param os reference to the output stream
       \return reference to the output stream
      */
+// 【中文】PlayerType::print：将参数输出到流。
     std::ostream & print( std::ostream & os ) const;
 };
 
@@ -633,26 +716,32 @@ public:
   \class PlayerTypeSet
   \brief PlayerType parameter holder
 */
+// 【中文】PlayerTypeSet —— 球员参数集合（单例），持有所有异构球员类型参数。
 class PlayerTypeSet {
 public:
     //! typedef of the player type contaier. key: id, value: player type
+// 中文：球员类型容器类型定义（key: id，value: 球员类型）。
     typedef std::map< int, PlayerType > PlayerTypeMap;
 private:
     //! map for hetero player id and parameter
+// 中文：异构球员 ID 与参数的映射表。
     PlayerTypeMap M_player_type_map;
 
     //! dummy player type parameter
+// 中文：占位（dummy）球员类型参数。
     PlayerType M_dummy_type;
 
     /*!
       \brief create dummy type. private access for singleton.
      */
+// 【中文】私有构造函数（供单例使用），创建占位类型。
     PlayerTypeSet();
 
 public:
     /*!
       \brief destcut members
      */
+// 【中文】析构函数：释放成员。
     ~PlayerTypeSet();
 
     /*!
@@ -660,6 +749,7 @@ public:
       \return reference to the player type set instance
      */
     static
+// 【中文】单例接口：获取 PlayerTypeSet 实例。
     PlayerTypeSet & instance();
 
     /*!
@@ -668,6 +758,7 @@ public:
      */
     inline
     static const
+// 【中文】单例接口（内联）：获取实例的 const 引用。
     PlayerTypeSet & i()
       {
           return instance();
@@ -676,12 +767,14 @@ public:
     /*!
       \brief regenerate default player type parameter using server param
      */
+// 【中文】使用 server param 重新生成默认球员类型参数。
     void resetDefaultType();
 
     /*!
       \brief add new player type parameter
       \param param const reference to the new parameter object
      */
+// 【中文】插入新的球员类型参数。
     void insert( const PlayerType & param );
 
 private:
@@ -691,6 +784,7 @@ private:
 
       Generated player type parameter will be the fastest type
      */
+// 【中文】用现有参数中最有效的参数生成占位类型（最快类型）。
     void createDummyType();
 
 public:
@@ -700,6 +794,7 @@ public:
       \return const reference to the player type map object
      */
     const
+// 【中文】获取球员类型映射表（常引用）。
     PlayerTypeMap & playerTypeMap() const
       {
           return M_player_type_map;
@@ -711,6 +806,7 @@ public:
       \return const pointer to the player type parameter object
      */
     const
+// 【中文】按 ID 获取对应球员类型参数的常指针。
     PlayerType * get( const int id ) const;
 
     /*!
@@ -718,6 +814,7 @@ public:
       \param os reference to the output stream
       \return reference to the output stream
      */
+// 【中文】PlayerTypeSet::print：将参数集合输出到流。
     std::ostream & print( std::ostream & os ) const;
 };
 

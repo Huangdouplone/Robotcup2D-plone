@@ -102,6 +102,7 @@ unquantize_error( const double & see_dist,
 }
 
 } // end namespace
+// 中文：命名空间结束
 
 /*
   ABOUT DIR ERROR
@@ -136,12 +137,14 @@ unquantize_error( const double & see_dist,
   double *dMax,   double x1, double x2 )
   {
   // change output a little bit to circumvent boundaries
+// 中文：change 输出 一个 little bit 到 circumvent boundaries
   // q = quantize(e^(quantize(ln(V),x1)),x2) with quantize(V,Q) = rint(V/Q)*Q
   // e^(quantize(ln(V),x1)_min = invQuantize( q, x2 )
   // quantize(ln(V),x1) = ln ( invQuantize( q, x2 ) )
   // ln(V) = invQuantize( ln ( invQuantize( q, x2 ) ), x1 )
   // V_min = e^( invQuantize( ln ( invQuantize( q, x2 ) ), x1 ) )
   // apply inverse quantize twice to get correct value
+// 中文：apply inverse quantize twice 到 获取 correct 值
 
   dOutput -= SERVER_EPS;
   *dMin = exp(invQuantizeMin( log( invQuantizeMin(dOutput,x2) ), x1 ));

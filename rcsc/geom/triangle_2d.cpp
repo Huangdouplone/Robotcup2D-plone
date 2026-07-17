@@ -258,18 +258,26 @@ Triangle2D::circumcenter( const Vector2D & a,
     }
 
     // Following algorithm seems faster than above method.
+// 中文：Following algorithm seems faster 于 above 方法.
     // However, result is as:
+// 中文：However, 结果 是 as:
     //   above method     10000000times 730 [ms]
     //   following method 10000000times 934 [ms]
+// 中文：following 方法 10000000times 934 [ms]
     // So, I choose above method.
+// 中文：So, I choose above 方法.
 
     ////////////////////////////////////////////////////////////////
     // Q : curcumcenter
     // M : center of AB
+// 中文：M : center 的 AB
     // N : center of AC
+// 中文：N : center 的 AC
     // s, t : parameter
     // <,> : inner product operator
+// 中文：<,> : inner product 运算符
     // S : area of triangle
+// 中文：S : area 的 三角形
     // a = |BC|, b = |CA|, c = |AB|
 
     // AQ = s*AB + t*AC
@@ -296,6 +304,7 @@ Triangle2D::circumcenter( const Vector2D & a,
     if( std::fabs( tmp ) < 1.0e-10 )
     {
         // The area of parallelogram is 0.
+// 中文：该 area 的 parallelogram 是 0.
         std::cerr << "Triangle2D::circumcenter()"
                   << " ***ERROR*** at least, two vertex points have same coordiante.\n"
                   << a << '\n'

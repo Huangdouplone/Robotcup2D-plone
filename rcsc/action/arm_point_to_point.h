@@ -45,6 +45,7 @@ class Arm_PointToPoint
     : public ArmAction {
 private:
     //! body facing target point
+// 中文：! 身体动作 面向 目标 点
     const Vector2D M_point;
 public:
     /*!

@@ -36,6 +36,7 @@
 
 #include <algorithm>
 #include <numeric> // inner_product
+// 中文：内积
 #include <iostream>
 #include <cmath>
 
@@ -157,25 +158,33 @@ public:
     typedef double value_type; //!< typedef of the value type
 
     //! typedef of the input array type that uses template parameter.
+// 中文：类型定义 的 该 输入 array 类型 该 uses template 参数.
     typedef boost::array< value_type, INPUT > input_array;
     //! typedef of the output array type that uses template parameter.
+// 中文：类型定义 的 该 输出 array 类型 该 uses template 参数.
     typedef boost::array< value_type, OUTPUT > output_array;
 
 private:
 
     //! learning parameter
+// 中文：学习 参数
     const value_type M_eta;
     //! learning parameter
+// 中文：学习 参数
     const value_type M_alpha;
 
     //! connection between input and hidden layer. bias weight is included.
+// 中文：连接 之间 输入 与 隐藏 layer. 偏置 权重 是 included.
     boost::array< value_type, INPUT + 1 > M_weight_i_to_h[HIDDEN];
     //! delta weight between input and hidden layer. bias weight is included.
+// 中文：delta 权重 之间 输入 与 隐藏 layer. 偏置 权重 是 included.
     boost::array< value_type, INPUT + 1 > M_delta_weight_i_to_h[HIDDEN];
 
     //! connection between hidden and output layer. bias weight is included.
+// 中文：连接 之间 隐藏 与 输出 layer. 偏置 权重 是 included.
     boost::array< value_type, HIDDEN + 1 > M_weight_h_to_o[OUTPUT];
     //! delta weight between hidden and output layer. bias weight is included.
+// 中文：delta 权重 之间 隐藏 与 输出 layer. 偏置 权重 是 included.
     boost::array< value_type, HIDDEN + 1 > M_delta_weight_h_to_o[OUTPUT];
 
     /*!
@@ -276,6 +285,7 @@ public:
                     output_array & output ) const
       {
           // Input to Hidden
+// 中文：输入到隐藏层
           FuncH func_h;
           for ( std::size_t i = 0; i < HIDDEN; ++i )
           {
@@ -284,10 +294,12 @@ public:
                                                    M_weight_i_to_h[i].begin(),
                                                    static_cast< value_type >( 0 ) );
               // add bias
+// 中文：添加偏置
               sum += M_weight_i_to_h[i].back();
               M_hidden_layer[i] = func_h( sum );
           }
           // Hidden to Output
+// 中文：隐藏层到输出层
           FuncO func_o;
           for ( std::size_t i = 0; i < OUTPUT; ++i )
           {
@@ -296,6 +308,7 @@ public:
                                                    M_weight_h_to_o[i].begin(),
                                                    static_cast< value_type >( 0 ) );
               // bias is already added
+// 中文：偏置已添加
               output[i] = func_o( sum );
           }
       }
@@ -312,9 +325,11 @@ public:
           propagate( input, output );
 
           // error value mulitiplied by differential
+// 中文：误差值乘以微分
           output_array output_back;
 
           // caluculate output error back
+// 中文：反向计算输出误差
           FuncO func_o;
           for ( std::size_t i = 0; i < OUTPUT; ++i )
           {
@@ -323,6 +338,7 @@ public:
           }
 
           // caluculate hidden layer error back
+// 中文：计算 隐藏 layer 误差 反向
           boost::array< value_type, HIDDEN > hidden_back;
           FuncH func_h;
           for ( std::size_t i = 0; i < HIDDEN; ++i )
@@ -336,6 +352,7 @@ public:
           }
 
           // update weights hidden to out
+// 中文：更新权重 隐藏 到 out
           for ( std::size_t i = 0; i < OUTPUT; ++i )
           {
               for ( std::size_t j = 0; j < HIDDEN + 1; ++j )
@@ -350,6 +367,7 @@ public:
           }
 
           // update weights input to hidden
+// 中文：更新权重 输入 到 隐藏
           for ( std::size_t i = 0; i < HIDDEN; ++i )
           {
               for ( std::size_t j = 0; j < INPUT; ++j )
@@ -363,6 +381,7 @@ public:
               }
           }
           // update input layer bias
+// 中文：更新 输入 layer 偏置
           for ( std::size_t i = 0; i < HIDDEN; ++i )
           {
               M_delta_weight_i_to_h[i][INPUT]
@@ -374,6 +393,7 @@ public:
           }
 
           // calcluate error after training
+// 中文：calcluate 误差 after 训练
           value_type total_error = 0;
           propagate( input, output );
           for ( std::size_t i = 0; i < OUTPUT; ++i )
@@ -387,6 +407,7 @@ public:
 
     ///////////////////////////////////////////////////
     // stream I/O
+// 中文：流 I/O
 
     /*!
       \brief read network structure from input stream.

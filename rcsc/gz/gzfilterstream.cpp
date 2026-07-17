@@ -157,10 +157,12 @@ gzfilterstreambuf::setLevel( const int level )
     {
         //std::cerr << "set compression level = " << level << std::endl;
         // make sure there is room for the deflate to flush
+// 中文：生成 sure there 是 room 用于 该 压缩 到 刷新
         this->sync();
         deflateParams( M_impl->comp_stream_,
                        level, Z_DEFAULT_STRATEGY );
         // write data flushed by deflateParams
+// 中文：写入 数据 flushed 用 deflateParams
         this->sync();
         M_level = level;
         ret = true;
@@ -178,6 +180,7 @@ bool
 gzfilterstreambuf::writeData( int flush_type )
 {
     // size of data to write
+// 中文：尺寸 的 数据 到 写入
     int size = ( pptr() - pbase() ) * sizeof( char_type );
     if ( size == 0 )
     {
@@ -249,7 +252,9 @@ gzfilterstreambuf::writeData( int flush_type )
         }
         while ( M_impl->comp_stream_->avail_in != 0 );
         // we want to keep writing until all the data has been
+// 中文：we want 到 keep writing until 所有 该 数据 has been
         // consumed by the compression stream
+// 中文：consumed 用 该 compression 流
 
         deflateReset( M_impl->comp_stream_ );
     }
@@ -260,6 +265,7 @@ gzfilterstreambuf::writeData( int flush_type )
     if ( flush_type != NO_FLUSH ) // == Z_NO_FLUSH
     {
         // flush the underlying stream if a flush has been used
+// 中文：刷新 该 underlying 流 若 一个 刷新 has been 已使用
         M_output_stream->flush();
     }
 
@@ -289,23 +295,29 @@ gzfilterstreambuf::readData( char * dest,
     }
 
     // get number of characters available in input buffer
+// 中文：获取 号码 的 characters available 在 输入 缓冲区
     int readable_bytes = M_strmbuf.in_avail();
 
     if ( readable_bytes < 0 )
     {
         // no more readable data
+// 中文：无 more readable 数据
         M_input_stream->setstate( std::istream::eofbit );
     }
     else if ( readable_bytes == 0 )
     {
         // read new data from stream
+// 中文：读取 新 数据 从 流
         ret = M_input_stream->read( dest, 1 ).gcount();
         // set new size
+// 中文：设置 新 尺寸
         readable_bytes = M_strmbuf.in_avail();
         if ( readable_bytes > dest_size - 1 )
         {
             // readable size is larger than buffer size.
+// 中文：readable 尺寸 是 larger 于 缓冲区 尺寸.
             // adjust readable data size.
+// 中文：调整 readable 数据 尺寸.
             readable_bytes = dest_size - 1;
         }
         ret += M_input_stream->read( dest + 1, readable_bytes ).gcount();
@@ -316,7 +328,9 @@ gzfilterstreambuf::readData( char * dest,
         if ( readable_bytes > dest_size )
         {
             // readable size is larger than buffer size.
+// 中文：readable 尺寸 是 larger 于 缓冲区 尺寸.
             // adjust readable data size.
+// 中文：调整 readable 数据 尺寸.
             readable_bytes = dest_size;
         }
         ret = M_input_stream->read( dest, readable_bytes ).gcount();
@@ -335,6 +349,7 @@ gzfilterstreambuf::overflow( int_type c )
 {
     // if the buffer was not already allocated nor set by user,
     // do it just now
+// 中文：执行 it 仅 当前
     if ( pptr() == NULL )
     {
         M_output_buf = new char_type[ M_buf_size ];
@@ -348,6 +363,7 @@ gzfilterstreambuf::overflow( int_type c )
     }
 
     // reset putting buffer pointer
+// 中文：重置 putting 缓冲区 pointer
     this->setp( M_output_buf, M_output_buf + M_buf_size );
 
     if ( c != traits_type::eof() )
@@ -368,12 +384,14 @@ gzfilterstreambuf::sync()
     if ( pptr() != NULL )
     {
         // just flush the put area
+// 中文：仅 刷新 该 put area
         if ( ! writeData( SYNC_FLUSH ) ) // == Z_SYNC_FLUSH
         {
             return -1;
         }
 
         // reset putting buffer pointer
+// 中文：重置 putting 缓冲区 pointer
         this->setp( M_output_buf, M_output_buf + M_buf_size );
     }
 
@@ -394,6 +412,7 @@ gzfilterstreambuf::underflow()
 
     // if the buffer was not already allocated nor set by user,
     // do it just now
+// 中文：执行 it 仅 当前
     if ( gptr() == NULL )
     {
         M_input_buf = new char_type[ M_buf_size ];
@@ -498,8 +517,11 @@ gzfilterstreambuf::underflow()
 #endif
     // if (readn == 0 && remained_ != 0)
     // error - there is not enough bytes for completing
+// 中文：误差 - there 是 不 enough bytes 用于 completing
     // the last character before the end of the stream
+// 中文：该 最后 character before 该 结束 的 该 流
     // - this can mean error on the remote end
+// 中文：- 此 can mean 误差 在 该 remote 结束
     if ( readn == 0 )
     {
         return traits_type::eof();
@@ -601,3 +623,4 @@ gzofilterstream::gzofilterstream( std::ostream & dest,
 }
 
 } // end namespace
+// 中文：命名空间结束

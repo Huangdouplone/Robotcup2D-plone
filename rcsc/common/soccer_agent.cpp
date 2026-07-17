@@ -33,6 +33,7 @@
 #include <config.h>
 #endif
 
+// 【中文】本文件实现抽象足球智能体 SoccerAgent 的构造、析构与初始化逻辑。
 #include "soccer_agent.h"
 
 #include "basic_client.h"
@@ -49,6 +50,7 @@ namespace rcsc {
 /*!
 
 */
+// 【中文】构造函数：将 M_client 初始化为 NULL。
 SoccerAgent::SoccerAgent()
     : M_client( static_cast< BasicClient * >( 0 ) )
 {
@@ -59,6 +61,7 @@ SoccerAgent::SoccerAgent()
 /*!
 
 */
+// 【中文】析构函数。
 SoccerAgent::~SoccerAgent()
 {
     //std::cerr << "delete SoccerAgent" << std::endl;
@@ -69,12 +72,14 @@ SoccerAgent::~SoccerAgent()
 
 */
 bool
+// 【中文】初始化：打印版权信息、保存 client 指针，并调用 initImpl() 完成子类初始化。
 SoccerAgent::init( BasicClient * client,
                    const int argc,
                    const char * const * argv )
 {
    /*
       Do NOT remove the following copyright notice!
+// 中文：切勿删除以下版权声明！
      */
     std::cout << copyright() << std::flush;
 

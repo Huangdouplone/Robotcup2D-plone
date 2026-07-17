@@ -50,13 +50,17 @@ class Reader
 private:
 
     //! reference to the repository instance.
+// 中文：reference 到 该 repository instance.
     Holder & M_holder;
 
     //! default constructor must not be used.
+// 中文：default constructor 必须 不 为 used.
     Reader();
     //! copy constructor must not be used.
+// 中文：copy constructor 必须 不 为 used.
     Reader( const Reader & );
     //! substitution operator must not be used.
+// 中文：substitution operator 必须 不 为 used.
     Reader & operator=( const Reader & );
 
 public:
@@ -208,6 +212,7 @@ public:
 
     //
     // version 4
+// 中文：版本 4
     //
 
     /*!
@@ -302,6 +307,8 @@ public:
 };
 
 } // end of namespace
+// 中文：命名空间结束
 } // end of namespace
+// 中文：命名空间结束
 
 #endif

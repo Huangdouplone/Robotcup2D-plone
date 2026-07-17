@@ -77,6 +77,7 @@ public:
       - Z_FILTERED
       - Z_HUFFMAN_ONLY
       - Z_RLE  // run-length
+// 中文：运行-长度
 
       For more details, see deflateInit2 in zlib.h.
     */
@@ -90,22 +91,28 @@ public:
 private:
 
     //! Pimpl ideom. the instance of a file buffer.
+// 中文：Pimpl ideom. 该 instance 的 一个 文件 缓冲区.
     boost::scoped_ptr< gzfilebuf_impl > M_impl;
 
     //! buffer size (default: 8192)
     std::size_t M_buf_size;
     //! pointer to the stream buffer. This is used as array.
+// 中文：pointer 到 该 流 缓冲区. 此 是 已使用 作为 array.
     char_type * M_buf;
 
     //! used in underflow
+// 中文：已使用 在 underflow
     int M_remained_size;
     //! used in underflow
+// 中文：已使用 在 underflow
     char_type M_remained_char;
 
 
     //! not used
+// 中文：未使用
     gzfilebuf( const gzfilebuf & );
     //! not used
+// 中文：未使用
     gzfilebuf & operator=( const gzfilebuf & );
 
 public:
@@ -251,6 +258,7 @@ protected:
     std::streambuf::int_type overflow( std::streambuf::int_type c );
 
     // Not need to override because super class works sufficiently.
+// 中文：不 need 到 override because super class works sufficiently.
     //virtual
     //int_type uflow();
 
@@ -262,10 +270,12 @@ protected:
     std::streambuf::int_type underflow();
 
     // Not need to override because super class works sufficiently.
+// 中文：不 need 到 override because super class works sufficiently.
     //virtual
     //std::streamsize xsgetn( char_type* s, std::streamsize n );
 
     // Not need to override because super class works sufficiently.
+// 中文：不 need 到 override because super class works sufficiently.
     //virtual
     //std::streamsize xsputn( char_type * s, std::streamsize n );
 
@@ -303,6 +313,7 @@ class gzifstream
     : public std::istream {
 private:
     //! underlying stream buffer.
+// 中文：underlying 流 缓冲区.
     gzfilebuf M_file_buf;
 public:
     /*!
@@ -370,6 +381,7 @@ class gzofstream
     : public std::ostream {
 private:
     //! underlying stream buffer.
+// 中文：underlying 流 缓冲区.
     gzfilebuf M_file_buf;
 
 public:
@@ -438,5 +450,6 @@ public:
 };
 
 } // end namespace
+// 中文：命名空间结束
 
 #endif // include guard

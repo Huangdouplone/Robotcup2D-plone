@@ -45,8 +45,10 @@ class Body_TurnToPoint
     : public BodyAction {
 private:
     //! body facing target point
+// 中文：! 身体动作 面向 目标 点
     const Vector2D M_point;
     //! agent's body will face the target point after this cycles
+// 中文：! agent's 身体动作 will 面向 该 目标 点 之后 此 cycles
     const int M_cycle;
 public:
     /*!

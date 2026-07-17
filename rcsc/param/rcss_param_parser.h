@@ -56,6 +56,7 @@ private:
     StrPairVec M_str_pairs;
 
     //! not used
+// 中文：未使用
     RCSSParamParser();
 public:
     /*!

@@ -43,12 +43,16 @@ namespace rcg {
 
 
 //! type of the 16bits integer value
+// 中文：类型 的 该 16bits integer 值
 typedef boost::int16_t Int16;
 //! type of the unsigned 16bits integer value
+// 中文：类型 的 该 unsigned 16bits integer 值
 typedef boost::uint16_t UInt16;
 //! type of the 32bits integer value
+// 中文：类型 的 该 32bits integer 值
 typedef boost::int32_t Int32;
 //! type of the unsigned 32bits integer value
+// 中文：类型 的 该 unsigned 32bits integer 值
 typedef boost::int32_t UInt32;
 
 /*!
@@ -107,7 +111,9 @@ enum PlayerStatus {
     BACK_PASS       = 0x00004000,
     FREE_KICK_FAULT = 0x00008000,
     POST_COLLIDE    = 0x00010000, // player collided with goal posts
+// 中文：球员 collided 带有 goal posts
     FOUL_CHARGED     = 0x00020000, // player is frozen by intentional tackle foul
+// 中文：球员 是 frozen 用 intentional 抢断 foul
     YELLOW_CARD     = 0x00040000,
     RED_CARD        = 0x00080000,
 };
@@ -115,7 +121,9 @@ enum PlayerStatus {
 
 /*-------------------------------------------------------------------*/
 // monitor protocol version 1
+// 中文：监视器 协议 版本 1
 // game log format versin 1 & version 2
+// 中文：比赛 log format versin 1 & 版本 2
 
 const double SHOWINFO_SCALE = 16.0; //!< scaling factor
 const float SHOWINFO_SCALEF = 16.0f; //!< scaling factor
@@ -225,13 +233,18 @@ struct dispinfo_t {
 
 /*-------------------------------------------------------------------*/
 // monitor protocol version 2
+// 中文：监视器 协议 版本 2
 // game log format version 3
+// 中文：比赛 log format 版本 3
 
 //! scaling variable
+// 中文：缩放 变量
 const double SHOWINFO_SCALE2 = 65536.0;
 //! scaling variable
+// 中文：缩放 变量
 const float SHOWINFO_SCALE2F = 65536.0f;
 //! version number
+// 中文：版本 号码
 const int REC_VERSION_3 = 3;
 
 /*!
@@ -549,6 +562,7 @@ struct dispinfo_t2 {
 
 //
 // Data structures for the text based monitor protocl
+// 中文：数据 structures 用于 该 text based 监视器 协议
 //
 
 /*!
@@ -947,15 +961,20 @@ struct DispInfoT {
 
 
 //! recorded value of rcg v4
+// 中文：recorded 值 的 rcg v4
 const int REC_VERSION_4 = 4;
 
 //! recorded value of rcg v5
+// 中文：recorded 值 的 rcg v5
 const int REC_VERSION_5 = 5;
 
 //! default rcg version
+// 中文：default rcg 版本
 const int DEFAULT_LOG_VERSION = REC_VERSION_5;
 
 } // end namespace
+// 中文：命名空间结束
 } // end namespace
+// 中文：命名空间结束
 
 #endif

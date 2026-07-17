@@ -51,6 +51,7 @@ class Body_HoldBall2008
 public:
 
     //! default score value
+// 中文：! 默认 score 值
     static const double DEFAULT_SCORE;
 
     /*!
@@ -59,7 +60,9 @@ public:
      */
     struct KeepPoint {
         Vector2D pos_; //!< global position
+// 中文：!< 全局 位置
         double kick_rate_; //!< kick rate at the position
+// 中文：!< 踢球 比率 在 该 位置
         double score_; //!< evaluated score
 
         /*!
@@ -101,6 +104,7 @@ private:
     //! if true, agent will try to face to the target point
     const bool M_do_turn;
     //! face target point
+// 中文：! 面向 目标 点
     const Vector2D M_turn_target_point;
     //! next kick target point (if exist)
     const Vector2D M_kick_target_point;

@@ -64,9 +64,11 @@ private:
 protected:
 
     //! configuration parameter set
+// 中文：配置 参数 设置
     TrainerConfig M_config;
 
     //! internal memory of field status
+// 中文：internal 记忆 的 球场 status
     GlobalWorldModel M_worldmodel;
 
 public:

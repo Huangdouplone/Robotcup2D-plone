@@ -35,9 +35,11 @@
 namespace rcsc {
 
 //! max player number in one team
+// 中文：max 球员 号码 在 一 队伍
 const int MAX_PLAYER = 11;
 
 //! uniform number that represents the unknown player
+// 中文：uniform 号码 该 represents 该 unknown 球员
 const int Unum_Unknown = -1;
 
 /*!
@@ -97,8 +99,10 @@ enum LineID {
 };
 
 //! Id of the unknown player type
+// 中文：标识 的 该 unknown 球员 类型
 const int Hetero_Unknown = -1;
 //! Id of the default player type
+// 中文：标识 的 该 默认 球员 类型
 const int Hetero_Default = 0;
 
 /*!
@@ -161,6 +165,7 @@ enum PlayMode {
 };
 
 //! playmode string table defined in rcssserver.
+// 中文：比赛模式 字符串 table defined 在 rcssserver.
 #define PLAYMODE_STRINGS {"",\
 			"before_kick_off",\
 			"time_over",\
@@ -219,10 +224,12 @@ enum PlayMode {
 }
 
 // available characters in player's say or coach's freeform message
+// 中文：available characters 在 球员's say 或 教练's freeform 消息
 // [-0-9a-zA-Z ().+*/?<>_]
 // 74 characters
 
 //! character set that player can say.
+// 中文：character 设置 该 球员 can say.
 #define SAY_CHARACTERS \
 "0123456789"\
 "abcdefghijklmnopqrstuvwxyz"\
@@ -244,6 +251,7 @@ enum BallStatus {
 } ;
 
 //! ball status string table for trainer.
+// 中文：球 status 字符串 table 用于 训练器.
 #define BALL_STATUS_STRINGS { "",\
     "in_field",\
     "goal_l",\
@@ -262,5 +270,6 @@ enum Card {
 };
 
 } // end of namespace
+// 中文：命名空间结束
 
 #endif

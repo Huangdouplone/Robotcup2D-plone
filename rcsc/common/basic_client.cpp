@@ -54,6 +54,7 @@ namespace rcsc {
 /*!
 
 */
+// 中文：构造函数：初始化模式/存活标志/超时/压缩级别，并清零与预留缓冲区
 BasicClient::BasicClient()
     : M_client_mode( ONLINE ),
       M_server_alive( false ),
@@ -69,6 +70,7 @@ BasicClient::BasicClient()
 /*!
 
 */
+// 中文：析构函数：刷新并关闭离线输出日志
 BasicClient::~BasicClient()
 {
     //std::cerr << "delete BasicClient" << std::endl;
@@ -84,6 +86,7 @@ BasicClient::~BasicClient()
 
 */
 void
+// 中文：主循环入口：按当前模式分派到在线或离线循环
 BasicClient::run( SoccerAgent * agent )
 {
     assert( agent );
@@ -93,6 +96,7 @@ BasicClient::run( SoccerAgent * agent )
         runOnline( agent );
     }
     else // if ( clientMode() == OFFLINE )
+// 中文：否则（客户端处于离线模式）
     {
         runOffline( agent );
     }
@@ -105,6 +109,7 @@ BasicClient::run( SoccerAgent * agent )
 
 */
 void
+// 中文：在线主循环：用 select() 等待消息到达或超时
 BasicClient::runOnline( SoccerAgent * agent )
 {
     if ( ! agent->handleStart()
@@ -115,6 +120,7 @@ BasicClient::runOnline( SoccerAgent * agent )
     }
 
     // set interval timeout
+// 中文：设置 select() 的超时间隔
     struct timeval interval;
 
     fd_set read_fds;
@@ -145,6 +151,7 @@ BasicClient::runOnline( SoccerAgent * agent )
         else if ( ret == 0 )
         {
             // no meesage. timeout.
+// 中文：本次无消息到达，视为超时
             waited_msec += M_interval_msec;
             ++timeout_count;
             agent->handleTimeout( timeout_count,
@@ -153,6 +160,7 @@ BasicClient::runOnline( SoccerAgent * agent )
         else
         {
             // received message, reset wait time
+// 中文：收到消息，重置等待计时与计数
             waited_msec = 0;
             timeout_count = 0;
             agent->handleMessage();
@@ -165,6 +173,7 @@ BasicClient::runOnline( SoccerAgent * agent )
 
 */
 void
+// 中文：离线主循环：逐行读取回放日志并交给智能体处理
 BasicClient::runOffline( SoccerAgent * agent )
 {
     if ( ! agent->handleStartOffline() )
@@ -184,6 +193,7 @@ BasicClient::runOffline( SoccerAgent * agent )
 
 */
 void
+// 中文：设置 select() 的超时间隔（毫秒），含合法性检查
 BasicClient::setIntervalMSec( const long & interval_msec )
 {
     if ( interval_msec <= 0 )
@@ -210,6 +220,7 @@ BasicClient::setIntervalMSec( const long & interval_msec )
 
 */
 void
+// 中文：设置服务器存活标志
 BasicClient::setServerAlive( const bool alive )
 {
     M_server_alive = alive;
@@ -220,6 +231,7 @@ BasicClient::setServerAlive( const bool alive )
 
 */
 int
+// 中文：设置 gzip 压缩级别，返回旧级别
 BasicClient::setCompressionLevel( const int level )
 {
 #ifdef HAVE_LIBZ
@@ -258,6 +270,7 @@ BasicClient::setCompressionLevel( const int level )
 
 */
 bool
+// 中文：打开离线日志文件（在线模式用于写，离线模式用于读）
 BasicClient::openOfflineLog( const std::string & filepath )
 {
     if ( clientMode() == ONLINE )
@@ -292,6 +305,7 @@ BasicClient::openOfflineLog( const std::string & filepath )
 
 */
 void
+// 中文：向离线日志写入 "(think)" 标记
 BasicClient::printOfflineThink()
 {
     if ( M_offline_out.is_open() )
@@ -305,6 +319,7 @@ BasicClient::printOfflineThink()
 
 */
 bool
+// 中文：连接到指定服务器（仅在线模式生效）
 BasicClient::connectTo( const char * hostname,
                         const int port,
                         const long & interval_msec )
@@ -338,6 +353,7 @@ BasicClient::connectTo( const char * hostname,
 
 */
 int
+// 中文：向服务器发送消息（支持 gzip 压缩）
 BasicClient::sendMessage( const char * msg )
 {
     if ( clientMode() != ONLINE )
@@ -370,7 +386,9 @@ BasicClient::sendMessage( const char * msg )
 
     //std::cerr << "send [" << msg << "0]" << endl;
     // if the length of message is the result of only strlen,
+// 中文：若只按 strlen 的长度发送，
     // server will reply "(warning message_not_null_terminated)"
+// 中文：服务器会回复 "(warning message_not_null_terminated)"
     return M_socket->send( msg, std::strlen( msg ) + 1 );
 }
 
@@ -379,10 +397,12 @@ BasicClient::sendMessage( const char * msg )
 
 */
 int
+// 中文：从服务器或离线日志接收消息
 BasicClient::recvMessage()
 {
     //
     // offline mode
+// 中文：离线模式处理分支
     //
 
     if ( clientMode() == OFFLINE )
@@ -400,6 +420,7 @@ BasicClient::recvMessage()
 
     //
     // online mode
+// 中文：在线模式处理分支
     //
 
     if ( ! M_socket )

@@ -47,6 +47,7 @@ class Neck_TurnToPoint
     : public NeckAction {
 private:
     //! facing target point container
+// 中文：! 面向 目标 点 container
     const std::vector< Vector2D > M_points;
 public:
     /*!
