@@ -178,6 +178,15 @@ private:
                                          int self_unum,
                                          TacticalRole & role );
 
+    // ! Check whether team needs defensive retreat: penalty arc area has < 3 teammates
+    // 中文：! 检测是否需要防守回收: 禁区弧顶区域我方人数 < 3 人
+    static bool needDefensiveRetreat( const rcsc::WorldModel & wm );
+
+    // ! Defensive retreat modifier: downgrade attacking roles when center is exposed
+    // 中文：! 防守回收修正: 中路暴露时降级进攻角色
+    static void applyDefensiveRetreat( int self_unum,
+                                        TacticalRole & role );
+
     // --- Man-marking assignment ---
     // 中文：─── 盯人分配 ───
 

@@ -209,7 +209,7 @@ RoleCenterBack::doMove( PlayerAgent * agent )
          && self_min <= wm.interceptTable()->teammateReachCycle() )
     {
         const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
-        const Vector2D our_goal( -52.5, 0.0 );
+        const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
         // Our penalty area: x < -36.5, |y| < 16.5
         // 中文：我方大禁区: x < -36.5, |y| < 16.5
         const bool in_our_box = ( intercept_est.x < -36.5
@@ -256,7 +256,7 @@ RoleCenterBack::doMove( PlayerAgent * agent )
         const bool threat_to_goal = ( intercept_est.x < 0.0 );
         // Or interception point within 35m of goal is also a threat
         // 中文：或者拦截点离球门小于35m也是威胁
-        const bool near_goal = ( intercept_est.dist( Vector2D( -52.5, 0 ) ) < 35.0 );
+        const bool near_goal = ( intercept_est.dist( ServerParam::i().ourTeamGoalPos() ) < 35.0 );
 
         if ( threat_to_goal || near_goal )
         {
@@ -337,7 +337,7 @@ RoleCenterBack::doMove( PlayerAgent * agent )
         // 中文：若是无主球 → 直接奔向球
         if ( wm.existKickableOpponent() )
         {
-            const Vector2D our_goal( -52.5, 0.0 );
+            const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
             Vector2D ball_to_goal = our_goal - ball_pos;
             double bg_dist = ball_to_goal.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;
@@ -370,7 +370,7 @@ RoleCenterBack::doMove( PlayerAgent * agent )
             const AbstractPlayerObject * opp = wm.interceptTable()->fastestOpponent();
             if ( opp && opp->pos().isValid() )
             {
-                const Vector2D our_goal( -52.5, 0.0 );
+                const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
                 Vector2D opp_to_goal = our_goal - opp->pos();
                 double dist = opp_to_goal.r();
                 if ( dist < 0.1 ) dist = 0.1;
@@ -418,7 +418,7 @@ RoleCenterBack::doMove( PlayerAgent * agent )
 
         if ( mark_opp && mark_opp->posCount() <= 5 )
         {
-            const Vector2D goal( -52.5, 0.0 );
+            const Vector2D goal = ServerParam::i().ourTeamGoalPos();
             const Vector2D opp_pos = mark_opp->pos();
 
             // Dynamic man-marking distance: closer ball -> tighter marking
@@ -552,6 +552,58 @@ RoleCenterBack::doMove( PlayerAgent * agent )
     else
     {
         target_point = home_pos + offset + coord_offset;
+    }
+
+    // CB retreat protection: when ball is near our penalty area, CB must not push past it
+    // 中文：CB 回撤保护: 当球在我方禁区附近时，CB 不能越过禁区线前压
+    {
+        const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
+        const double ball_dist_to_goal = ball_pos.dist( our_goal );
+        if ( ball_dist_to_goal < 2.0 * ServerParam::i().penaltyAreaLength() )
+        {
+            // Ball near our goal: cap target_x at penalty area line
+            // 中文：球在球门附近: 将 target_x 限制在大禁区线
+            const double max_x = ServerParam::i().ourPenaltyAreaLineX() - 1.0;
+            if ( target_point.x > max_x )
+            {
+                target_point.x = max_x;
+                dlog.addText( Logger::TEAM,
+                              __FILE__": (doMove) CB retreat: cap x=%.1f",
+                              target_point.x );
+            }
+        }
+    }
+
+    // Dynamic CB spacing: adjust lateral distance based on opponent width
+    // 中文：动态 CB 间距: 根据对手进攻宽度调整横向距离
+    // Target spacing: goalWidth × 1.5 (~10.7m), narrower than current 12.2m
+    // 中文：目标间距: goalWidth × 1.5 (~10.7m)，比当前 12.2m 更紧凑
+    {
+        const double target_spacing = ServerParam::i().goalWidth() * 1.5;
+        const int other_cb = ( self_unum == 2 ) ? 3 : 2;
+
+        for ( auto & mate : wm.teammates() )
+        {
+            if ( mate.unum() == other_cb && mate.posCount() <= 3 )
+            {
+                double actual_dy = std::fabs( target_point.y - mate.pos().y );
+                if ( actual_dy > target_spacing + 3.0 )
+                {
+                    // Too wide — pull toward center
+                    // 中文：间距过大 — 向中路收缩
+                    double pull = ( actual_dy - target_spacing ) * 0.3;
+                    if ( target_point.y > mate.pos().y )
+                        target_point.y -= pull;
+                    else
+                        target_point.y += pull;
+
+                    dlog.addText( Logger::TEAM,
+                                  __FILE__": (doMove) CB spacing: dy=%.1f target=%.1f",
+                                  actual_dy, target_spacing );
+                }
+                break;
+            }
+        }
     }
 
     /*--------------------------------------------------------*/

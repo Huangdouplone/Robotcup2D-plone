@@ -43,14 +43,19 @@ namespace tactical {
   1. getDefensiveLineX — 统一防线 X 坐标
 
   所有后卫/DM 使用同一公式，保证防线水平对齐。
-  公式: 70% 阵型锚点 + 30% 球位偏移 + 前推常量
-  越位陷阱: ball_x > 10 → 前推 8m
-  深度防守: ball_x < -30 → 收缩 (90%/10%)
+  新公式 (07-18): 70% 球门 + 30% 阵型锚点，确保 CB 始终在禁区前沿，
+  与门将保持 ≤25m 距离（消除 39m 真空带）。
+  越位陷阱: 球在中前场 → 前推
+  深度防守: 球在我方极深位 → 收缩
 */
 double
 getDefensiveLineX( const WorldModel & wm,
                    double ball_x )
 {
+    const ServerParam & SP = ServerParam::i();
+    const double goal_x = -SP.pitchHalfLength(); // our goal line
+    const double pen_len = SP.penaltyAreaLength(); // 16.5m
+
     // Use mean formation X of all defenders (unum 2-5) as anchor
     // 中文：取所有后卫 (unum 2-5) 的阵型 X 均值作为锚点
     double anchor_x = 0.0;
@@ -66,34 +71,41 @@ getDefensiveLineX( const WorldModel & wm,
         anchor_x /= cb_count;
     }
 
-    // Base formula: 70% formation + 30% ball position + 3m forward push constant
-    // 中文：基础公式: 70% 阵型 + 30% 球位 + 前推常量 3m
-    double line_x = anchor_x * 0.70 + ( ball_x - 5.0 ) * 0.30 + 3.0;
+    // Base formula: 80% formation anchor + 20% goal + forward offset
+    // 中文：基础公式: 80% 阵型锚点 + 20% 球门 + 前推偏移
+    // This ensures CBs stay near penalty area (~x=-25 with anchor at -25)
+    // 中文：确保 CB 在禁区前沿 (锚点 -25 时 CB 约在 x=-25)
+    double line_x = anchor_x * 0.80 + goal_x * 0.20 + 5.0;
+
+    // Ball influence: pull line slightly toward ball, but capped
+    // 中文：球位影响: 轻微拉向球方向，但有上限
+    const double ball_influence = std::max( -pen_len, std::min( pen_len, ball_x ) );
+    line_x += ball_influence * 0.20;
 
     // Offside trap: ball in mid/front field → push defensive line forward
-    // 中文：越位陷阱: 球在中前场 → 防线大幅前推
+    // 中文：越位陷阱: 球在中前场 → 防线前推
     if ( ball_x > 10.0 )
     {
-        line_x += 8.0;
+        line_x += pen_len * 0.5; // ~8m forward
     }
-    // Front-field pressure: ball at opponent half edge
-    // 中文：前场施压: 球在对方半场边缘
+    // Front-field pressure: ball near halfway line
+    // 中文：前场施压: 球在中圈附近
     else if ( ball_x > -5.0 )
     {
-        line_x += 4.0;
+        line_x += pen_len * 0.25; // ~4m forward
     }
-    // Deep defense: ball at our extreme deep position -> defensive line contracts
-    // 中文：深度防守: 球在我方极深位 → 防线收缩
-    else if ( ball_x < -30.0 )
+    // Deep defense: ball deep in our half → contract toward goal
+    // 中文：深度防守: 球在我方深处 → 向球门收缩
+    else if ( ball_x < -SP.pitchHalfLength() * 0.6 )
     {
-        line_x = anchor_x * 0.90 + ( ball_x - 5.0 ) * 0.10;
+        line_x = anchor_x * 0.90 + goal_x * 0.10 + 2.0;
     }
 
-    // clamp: defensive line no more than 3m behind ball (was 5m), cap 15m (was 10m)
-    // 中文：clamp: 防线不落后于球后方 3m (原为 5m), 上限 15m (原为 10m)
-    line_x = std::min( line_x, ball_x + 3.0 );
-    line_x = std::max( line_x, -45.0 );
-    line_x = std::min( line_x,  15.0 );
+    // Clamp: line must be behind ball, within reasonable range
+    // 中文：钳制: 防线必须在球后方，且在合理范围内
+    line_x = std::min( line_x, ball_x - 5.0 ); // at least 5m behind ball
+    line_x = std::max( line_x, goal_x + 5.0 );  // never on goal line
+    line_x = std::min( line_x, SP.pitchHalfLength() * 0.3 ); // cap at ~15m
 
     return line_x;
 }

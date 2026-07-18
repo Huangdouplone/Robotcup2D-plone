@@ -150,7 +150,7 @@ computeGKReflex( const rcsc::WorldModel & wm )
 {
     const rcsc::ServerParam & SP = rcsc::ServerParam::i();
     const rcsc::Vector2D ball_pos = wm.ball().pos();
-    const rcsc::Vector2D our_goal( -SP.pitchHalfLength(), 0.0 );
+    const rcsc::Vector2D our_goal = SP.ourTeamGoalPos();
 
     GKReflex r;
     r.level = 0.0;
@@ -170,21 +170,29 @@ computeGKReflex( const rcsc::WorldModel & wm )
         r.level = std::max( r.level, prox );
     }
 
-    // (2) ball enters our half -> increase own speed + extend defense to the penalty area
-    // 中文：(2) 球进入我方半场 -> 提升自身速度 + 扩大防守到大禁区
-    if ( ball_pos.x < 0.0 )
+    // (2) ball within 2x penalty area length of our goal -> increase speed + extend defense
+    // 中文：(2) 球距球门在 2 倍禁区长度内 → 提升速度 + 扩大防守到大禁区
+    if ( dist_goal_to_ball < 2.0 * SP.penaltyAreaLength() )
     {
         r.level = std::max( r.level, 0.4 );
-        // Ball in our half -> enter defensive state (expand positioning to penalty area)
-        // 中文：球在我方半场 -> 进入防守态 (扩大站位到大禁区)
+        // Ball near our goal -> enter defensive state (expand positioning to penalty area)
+        // 中文：球在我方球门附近 -> 进入防守态 (扩大站位到大禁区)
         r.defending = true;
     }
 
-    // (2b) ball within 30m of goal -> enter defensive state even if not in our half
-    // 中文：(2b) 球距球门 30m 内 -> 即使不在我方半场也进入防守态
-    if ( dist_goal_to_ball < 30.0 )
+    // (2a) ball in our half -> always extend to big box (fixes GK stuck in small box)
+    // 中文：(2a) 球在我方半场 → 始终扩到大禁区 (修复门将 99% 时间困在小禁区)
+    if ( dist_goal_to_ball < SP.pitchHalfLength() )
     {
         r.level = std::max( r.level, 0.3 );
+        r.defending = true;
+    }
+
+    // (2b) ball within penalty area of goal -> heightened alert
+    // 中文：(2b) 球距球门在 1 倍禁区长度内 -> 更高警觉
+    if ( dist_goal_to_ball < SP.penaltyAreaLength() )
+    {
+        r.level = std::max( r.level, 0.5 );
         r.defending = true;
     }
 
@@ -215,24 +223,53 @@ computeGKReflex( const rcsc::WorldModel & wm )
 
     // (5) fast shot flying toward goal -> near-max reaction
     // 中文：(5) 快速射门飞向球门 -> 接近最大反应
-    if ( wm.ball().vel().r() > 1.5
-         && ball_pos.x < -30.0
-         && ball_pos.absY() < big_half_y )
     {
-        r.level = std::max( r.level, 0.9 );
+        const Vector2D ball_vel = wm.ball().vel();
+        const Vector2D ball_to_goal_dir = our_goal - ball_pos;
+        const double dist_bg = ball_to_goal_dir.r();
+        const double cos_angle = ( ball_vel.r() > 0.1 && dist_bg > 0.1 )
+            ? ball_vel.innerProduct( ball_to_goal_dir ) / ( ball_vel.r() * dist_bg )
+            : 0.0;
+        if ( ball_vel.r() > 1.5
+             && cos_angle > 0.3
+             && dist_bg < 2.0 * SP.penaltyAreaLength() )
+        {
+            r.level = std::max( r.level, 0.9 );
+        }
     }
 
     // Ensure level has at least 0.2 base reaction (avoid no reaction when ball far)
     // 中文：确保 level 至少有 0.2 的基础反应 (避免球远时完全无反应)
     r.level = std::max( 0.2, std::min( 1.0, r.level ) );
 
-    // Dash power: linearly rises from 0.70*max to max as reaction intensifies.
-    // 中文：冲刺功率: 由 0.70*max 线性升至 max, 随反应增强.
+    // Dash power: linearly rises from 0.50*max to max as reaction intensifies.
+    // 中文：冲刺功率: 由 0.50*max 线性升至 max, 随反应增强.
     // Key point: never call StaminaManager, i.e. independent of the normal stamina strategy.
     // 中文：关键点: 完全不调用 StaminaManager, 即"独立于常规体力策略".
     const double max_p = SP.maxDashPower();
-    const double min_p = max_p * 0.70;
+    const double min_p = max_p * 0.50;
+    // Lowered from 0.70 to 0.50: saves stamina when ball is far away
+    // 中文：从 0.70 降到 0.50: 球远时节省体力
     r.dashPower = min_p + ( max_p - min_p ) * r.level;
+
+    // Emergency burst: close-range shot heading toward goal -> 100% power (dive save)
+    // 中文：紧急爆发: 近距离射门飞向球门 → 100% 功率 (扑救)
+    {
+        const Vector2D ball_vel = wm.ball().vel();
+        const Vector2D ball_to_goal_dir = our_goal - ball_pos;
+        const double dist_bg = ball_to_goal_dir.r();
+        const double cos_angle = ( ball_vel.r() > 0.1 && dist_bg > 0.1 )
+            ? ball_vel.innerProduct( ball_to_goal_dir ) / ( ball_vel.r() * dist_bg )
+            : 0.0;
+        if ( ball_vel.r() > 1.2
+             && cos_angle > 0.4
+             && dist_bg < 1.5 * SP.penaltyAreaLength() )
+        {
+            r.dashPower = max_p;
+            r.level = 1.0;
+            r.defending = true;
+        }
+    }
 
     return r;
 }
@@ -266,7 +303,7 @@ RoleGoalie::execute( PlayerAgent * agent )
     // 中文：可接球
     if ( agent->world().time().cycle()
          > agent->world().self().catchTime().cycle() + ServerParam::i().catchBanCycle()
-         && agent->world().ball().distFromSelf() < ServerParam::i().catchableArea() - 0.05
+         && agent->world().ball().distFromSelf() < ServerParam::i().catchableArea() * 0.95
          && our_penalty.contains( agent->world().ball().pos() ) )
     {
         dlog.addText( Logger::ROLE,
@@ -400,9 +437,9 @@ RoleGoalie::doKick( PlayerAgent * agent )
                       best_mate, best_mate_score );
         agent->debugClient().addMessage( "GK_ShortPass#%d", best_mate );
         Body_KickOneStep( best_mate_pos,
-                          1.0
-                          // moderate speed for safe short pass
-                          // 中文：用于安全短传的适中速度
+                          std::max( 1.2, wm.self().kickRate() * 0.7 )
+                          // dynamic speed based on kick rate (was fixed 1.0)
+                          // 中文：基于踢球率的动态速度（原固定 1.0）
                           ).execute( agent );
         agent->setNeckAction( new Neck_ScanField() );
         return;
@@ -455,7 +492,7 @@ RoleGoalie::doMove( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
     const Vector2D ball_pos = wm.ball().pos();
     const Vector2D self_pos = wm.self().pos();
-    const Vector2D our_goal( -ServerParam::i().pitchHalfLength(), 0.0 );
+    const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
     const ServerParam & SP = ServerParam::i();
 
     // Field and big/small penalty-area rectangles (per LEARNING_GUIDE.md and ServerParam)
@@ -470,6 +507,76 @@ RoleGoalie::doMove( PlayerAgent * agent )
     const int opp_min  = wm.interceptTable()->opponentReachCycle();
 
     // ============================================================
+    // State 0: shot save — detect fast shots heading toward goal (DIVE SAVE)
+    // 中文：State 0: 射门扑救 — 检测快速射门并飞身扑救
+    // ============================================================
+    {
+        const Vector2D ball_vel = wm.ball().vel();
+        const Vector2D ball_to_goal = our_goal - ball_pos;
+        const double dist_ball_goal = ball_to_goal.r();
+        const double ball_speed = ball_vel.r();
+        const double cos_angle = ( ball_speed > 0.1 && dist_ball_goal > 0.1 )
+            ? ball_vel.innerProduct( ball_to_goal ) / ( ball_speed * dist_ball_goal )
+            : 0.0;
+        // Detect shots: ball heading toward goal within 2x penalty area length
+        // 中文：检测射门: 球飞向球门且在 2 倍禁区长度内
+        const double save_dist_threshold = 2.5 * SP.penaltyAreaLength();
+
+        if ( ball_speed > 1.0
+             && cos_angle > 0.3
+             && dist_ball_goal < save_dist_threshold )
+        {
+            // Predict where ball will cross the goal-line plane or GK intercept line
+            // 中文：预测球越过门线或门将拦截线的位置
+            const double speed_toward_goal = ball_speed * cos_angle;
+            const double t_est = dist_ball_goal / std::max( speed_toward_goal, 0.5 );
+            Vector2D predicted = wm.ball().inertiaPoint( std::min( static_cast<int>( t_est ), 20 ) );
+
+            // Save point: between current GK position and goal, stepping forward to meet ball
+            // 中文：扑救点: 在当前门将位置和球门之间，主动前迎
+            const double goal_y_max = SP.goalWidth() * 0.5 * 1.3;
+            // Wider Y coverage: 1.3x goal half-width (was 1.0x)
+            // 中文：更宽的 Y 覆盖: 1.3 倍球门半宽 (原 1.0 倍)
+            double save_y = std::max( -goal_y_max, std::min( goal_y_max, predicted.y ) );
+
+            // Step forward from goal line to meet the ball (1.5m, was 0.5m)
+            // 中文：从门线前迎 1.5m (原 0.5m)
+            Vector2D save_point = our_goal;
+            save_point.y = save_y;
+            Vector2D goal_to_ball_dir = ( ball_pos - our_goal );
+            double gtb_r = goal_to_ball_dir.r();
+            if ( gtb_r > 0.1 )
+            {
+                // Meet ball 1.5m in front of goal line (dive forward)
+                // 中文：在门线前方 1.5m 迎球 (飞身扑救)
+                save_point += ( goal_to_ball_dir / gtb_r ) * 1.5;
+            }
+
+            // Allow saves slightly beyond big penalty area (expanded 3m)
+            // 中文：允许在大禁区外扩 3m 范围内扑救
+            const double save_x_min = SP.ourPenaltyAreaLineX() - 3.0;
+            const double save_y_max = SP.penaltyAreaHalfWidth() + 3.0;
+            const bool save_reachable = ( save_point.x > save_x_min
+                                          && std::fabs( save_point.y ) < save_y_max
+                                          && field.contains( save_point ) );
+
+            if ( save_reachable )
+            {
+                dlog.addText( Logger::ROLE,
+                              __FILE__": (doMove) DIVE_SAVE: pred=(%.1f,%.1f) save=(%.1f,%.1f) t=%d",
+                              predicted.x, predicted.y, save_point.x, save_point.y,
+                              static_cast<int>( t_est ) );
+                agent->debugClient().addMessage( "GK_DiveSave" );
+                // Full dash power — dive save uses everything
+                // 中文：全力冲刺 — 扑救不惜一切
+                Body_GoToPoint( save_point, 0.1, SP.maxDashPower() ).execute( agent );
+                agent->setNeckAction( new Neck_TurnToBall() );
+                return;
+            }
+        }
+    }
+
+    // ============================================================
     // State 1: come out to intercept — GK can reach ball first and ball is near the box
     // 中文：State 1: 出击拦截 — GK 能先到球且球在禁区附近
     // ============================================================
@@ -482,20 +589,17 @@ RoleGoalie::doMove( PlayerAgent * agent )
     if ( ! wm.existKickableTeammate()
          && self_min <= opp_min
          && self_min <= mate_min + 1
-         && self_min <= 5 )
-         // Relaxed from <=3 to <=5 so GK can come out more aggressively
-         // 中文：从 <=3 放宽到 <=5，门将能更积极出击
+         && self_min <= 6 )
+         // Relaxed from <=5 to <=6 so GK can come out more aggressively
+         // 中文：从 <=5 放宽到 <=6，门将能更积极出击
     {
         const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
 
-        // Rush-out range: big box expanded 3m outward (allow GK to intercept at box edge)
-        // 中文：出击范围: 大禁区外扩 3m (允许门将在禁区边缘截球)
-        // Original: big_box.contains() limited to inside the big box
-        // 中文：原: big_box.contains() 限制在大禁区内
-        // New: x > -39 (penalty box line -3), absY < 23 (penalty box half-width +3)
-        // 中文：新: x > -39 (大禁区线-3), absY < 23 (大禁区半宽+3)
-        const double rush_x_min = SP.ourPenaltyAreaLineX() - 3.0; // -36 - 3 = -39
-        const double rush_y_max = SP.penaltyAreaHalfWidth() + 3.0; // 20.16 + 3 ≈ 23
+        // Rush-out range: big box expanded by penaltyAreaLength*0.2 outward
+        // 中文：出击范围: 大禁区外扩 penaltyAreaLength*0.2
+        const double rush_expand = SP.penaltyAreaLength() * 0.2;
+        const double rush_x_min = SP.ourPenaltyAreaLineX() - rush_expand;
+        const double rush_y_max = SP.penaltyAreaHalfWidth() + rush_expand;
         if ( field.contains( intercept_est )
              && intercept_est.x > rush_x_min
              && intercept_est.absY() < rush_y_max )
@@ -542,51 +646,49 @@ RoleGoalie::doMove( PlayerAgent * agent )
     {
         // Goal center
         // 中文：球门中心
-        const Vector2D goal_center( our_goal.x, 0.0 );
+        const Vector2D goal_center = SP.ourTeamGoalPos();
 
-        // Line from ball to goal
-        // 中文：球到球门的连线
-        const Vector2D ball_to_goal = goal_center - ball_pos;
-        const double ball_to_goal_dist = ball_to_goal.r();
+        // Vector from goal to ball (OUTWARD — this is the critical fix)
+        // 中文：从球门指向球的方向（向外 — 这是关键修复）
+        // Old code used ball_to_goal (inward) which pushed GK behind goal line → clamped back → stuck on line
+        // 中文：旧代码用 ball_to_goal（向内）导致门将推向门线后方→被钳制回→贴死门线
+        const Vector2D goal_to_ball = ball_pos - goal_center;
+        const double dist_goal_to_ball = goal_to_ball.r();
 
-        // GK positioning depth: adjust by ball distance (more aggressive advance)
-        // 中文：GK 站位深度: 根据球距调整 (更积极的前压)
-        // Ball far (> 25m): GK steps out slightly (no longer glued to goal line)
-        // 中文：球远 (> 25m): GK 稍微前出 (不再站死在门线上)
-        // Ball close (< 15m): GK rushes to near penalty spot (aggressive)
-        // 中文：球近 (< 15m): GK 出击到点球点附近 (积极)
+        // GK positioning depth: adjust by ball distance (relative to penalty area)
+        // 中文：GK 站位深度: 根据球距调整 (相对禁区长度)
         double gk_advance_ratio = 0.0;
-        if ( ball_to_goal_dist > 0.1 )
+        if ( dist_goal_to_ball > 0.1 )
         {
-            // Closer ball, deeper rush out
-            // 中文：球越近, 出击越深
-            if ( ball_to_goal_dist < 15.0 )
-                gk_advance_ratio = 0.7;
-                // Ball very close, rush out to 70% position (was 0.6)
-                // 中文：球很近, 出击到 70% 位置 (原 0.6)
-            else if ( ball_to_goal_dist < 25.0 )
-                gk_advance_ratio = 0.45;
-                // Medium distance (was 0.3)
-                // 中文：中等距离 (原 0.3)
+            if ( dist_goal_to_ball < 0.8 * SP.penaltyAreaLength() )
+                gk_advance_ratio = 0.75;
+                // Ball very close (< ~13m): aggressive rush to seal angles (was 0.55)
+                // 中文：球很近 (< ~13m): 激进前出封角度 (原 0.55)
+            else if ( dist_goal_to_ball < 1.3 * SP.penaltyAreaLength() )
+                gk_advance_ratio = 0.50;
+                // Medium distance (~13-21m): come out to penalty spot (was 0.35)
+                // 中文：中距离 (~13-21m): 出击到点球点 (原 0.35)
             else
-                gk_advance_ratio = 0.2;
-                // Long distance, also moderately push forward (was 0.1)
-                // 中文：远距离, 也适度前出 (原 0.1)
+                gk_advance_ratio = 0.25;
+                // Ball far (> ~21m): moderate advance, don't hug goal line (was 0.18)
+                // 中文：球远 (> ~21m): 适度前出，不贴门线 (原 0.18)
         }
 
-        // Target point: on goal line + offset toward ball direction
-        // 中文：目标点: 球门线上 + 向球方向偏移
-        Vector2D target_pos = goal_center + ( ball_to_goal / ball_to_goal_dist )
-                              * ( ball_to_goal_dist * gk_advance_ratio );
+        const double advance_dist = dist_goal_to_ball * gk_advance_ratio;
+        // Move from goal center TOWARD ball by advance_dist
+        // 中文：从球门中心向球方向移动 advance_dist
+        Vector2D target_pos = goal_center
+            + ( goal_to_ball / std::max( dist_goal_to_ball, 1e-6 ) ) * advance_dist;
 
-        // Y: bias toward ball Y, widen coverage to block shooting angle
-        // 中文：Y: 偏向球 Y, 扩大覆盖范围以封堵射门角度
-        double target_y = ball_pos.y * 0.6;
-        // Raised from 0.5 to 0.6 for more aggressive blocking
-        // 中文：从 0.5 提升到 0.6, 更积极封堵
-        // Clamp within the big penalty area half-width (was +/-6.5 inside the posts, now widened to +/-10 at the penalty area)
-        // 中文：夹取到大禁区半宽范围内 (原为球门柱内 ±6.5, 现扩大到大禁区 ±10)
-        const double gk_y_max = std::min( SP.penaltyAreaHalfWidth() - 1.0, 10.0 );
+        // Y offset: block shooting angle, reduce as GK advances
+        // 中文：Y 偏移: 封堵射门角度，随前出距离递减
+        // Wider Y when defending (big box): cover more lateral range
+        // 中文：防守态更宽 Y 覆盖: 封堵更多角度
+        const double gk_y_max = reflex.defending
+            ? std::max( SP.goalWidth() * 0.5 * 1.1, SP.penaltyAreaHalfWidth() * 0.6 )
+            : SP.goalWidth() * 0.5 * 1.1;
+        double target_y = ball_pos.y
+            * ( 0.6 - 0.2 * std::min( 1.0, advance_dist / ( 2.0 * SP.penaltyAreaLength() ) ) );
         target_y = std::max( -gk_y_max, std::min( gk_y_max, target_y ) );
         target_pos.y = target_y;
 
@@ -621,17 +723,23 @@ RoleGoalie::doMove( PlayerAgent * agent )
         // 中文：冲刺力度: 来自高反应机制 (不调用 StaminaManager, 独立于常规体力策略)
         double dash_power = reflex.dashPower;
         const double dist_to_target = self_pos.dist( target_pos );
-        if ( dist_to_target < 2.0 )
+
+        // Emergency burst: reflex.level 1.0 means shot detected — no slowdown
+        // 中文：紧急爆发: reflex.level=1.0 表示检测到射门 — 不减速
+        if ( reflex.level < 0.95 )
         {
-            dash_power *= 0.5;
-            // Very close, moderate slowdown (was 0.3, too conservative causing GK to nearly stop)
-            // 中文：很近了, 适度减速 (原 0.3, 过于保守导致门将几乎停步)
-        }
-        else if ( dist_to_target < 5.0 )
-        {
-            dash_power *= 0.75;
-            // Keep higher power at medium distance (was 0.6)
-            // 中文：中距离保持较高功率 (原 0.6)
+            if ( dist_to_target < 2.0 )
+            {
+                dash_power *= 0.6;
+                // Very close, moderate slowdown (was 0.5)
+                // 中文：很近了, 适度减速 (原 0.5)
+            }
+            else if ( dist_to_target < 5.0 )
+            {
+                dash_power *= 0.80;
+                // Keep higher power at medium distance (was 0.75)
+                // 中文：中距离保持较高功率 (原 0.75)
+            }
         }
 
         if ( ! Body_GoToPoint( target_pos, 0.5, dash_power ).execute( agent ) )

@@ -367,7 +367,7 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     {
         if ( wm.existKickableOpponent() )
         {
-            const Vector2D our_goal( -52.5, 0.0 );
+            const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
             Vector2D ball_to_goal = our_goal - ball_pos;
             double bg_dist = ball_to_goal.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;
@@ -390,7 +390,7 @@ RoleCenterForward::doMove( PlayerAgent * agent )
         Vector2D press_target = ball_pos;
         if ( wm.existKickableOpponent() )
         {
-            const Vector2D our_goal( -52.5, 0.0 );
+            const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
             Vector2D ball_to_goal = our_goal - ball_pos;
             double bg_dist = ball_to_goal.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;

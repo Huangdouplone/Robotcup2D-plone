@@ -123,7 +123,7 @@ Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
     // 中文：等待体力恢复或等待队友接应
     rcsc::Rect2D our_pen( rcsc::Vector2D( -52.5, -40.0 ),
                           rcsc::Vector2D( -36.0, 40.0 ) );
-    if ( time_diff < 50
+    if ( time_diff < 20
          || agent->world().setplayCount() < 3
          || ( time_diff < rcsc::ServerParam::i().dropBallTime() - 15
               && ( agent->world().self().stamina() < rcsc::ServerParam::i().staminaMax() * 0.9
@@ -313,7 +313,9 @@ Bhv_GoalieFreeKick::doKick( rcsc::PlayerAgent * agent )
         rcsc::dlog.addText( rcsc::Logger::TEAM,
                             __FILE__": short pass to #%d (score=%.2f)",
                             best_defender, best_defender_score );
-        rcsc::Body_KickOneStep( best_defender_pos, 1.0 ).execute( agent );
+        rcsc::Body_KickOneStep( best_defender_pos,
+                                std::max( 1.2, wm.self().kickRate() * 0.7 )
+                                ).execute( agent );
         agent->setNeckAction( new rcsc::Neck_ScanField() );
         return;
     }

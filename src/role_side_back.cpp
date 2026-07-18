@@ -245,7 +245,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
         // Allow interception whenever the intercept point is in our half; no distance limit from home
         // 中文：只要拦截点在我方半场就允许拦截，不限制距离home位置
         const bool threat_to_goal = ( intercept_pos.x < 0.0 );
-        const bool near_goal = ( intercept_pos.dist( Vector2D( -52.5, 0 ) ) < 40.0 );
+        const bool near_goal = ( intercept_pos.dist( ServerParam::i().ourTeamGoalPos() ) < 40.0 );
 
         if ( threat_to_goal || near_goal || self_min <= 1 )
         {
@@ -285,6 +285,42 @@ RoleSideBack::doMove( PlayerAgent * agent )
 
     Vector2D base_target( def_line_x, target_y );
 
+    // --- SB recovery coordination: cap forward position when defending ---
+    // 中文：─── SB 回收协防：防守时限制前压位置 ───
+    // SB should not advance more than goalAreaLength × 1.5 ahead of defensive line
+    // 中文：SB 不应超过防线前方 goalAreaLength × 1.5
+    // (goalAreaLength = penaltyAreaLength / 3 ≈ 5.5m, so cap = penaltyAreaLength ≈ 16.5m forward)
+    // 中文：(球门区长度 = 禁区长度 / 3 ≈ 5.5m，所以上限 = 禁区长度 ≈ 16.5m)
+    {
+        const ServerParam & SP = ServerParam::i();
+        const double sb_forward_cap = SP.penaltyAreaLength() / 3.0;
+        const double max_sb_x = def_line_x + sb_forward_cap;
+
+        if ( base_target.x > max_sb_x )
+        {
+            base_target.x = max_sb_x;
+        }
+
+        // When defending (opponent has ball in our half), position SB wider
+        // 中文：防守时（对手在我方半场持球），SB 站位偏外
+        // Y at penaltyAreaHalfWidth × 0.6 to block rib-zone through passes
+        // 中文：Y 在禁区半宽 × 0.6 处，封肋部直塞通道
+        if ( wm.existKickableOpponent() && ball_x < 0.0 )
+        {
+            const double wide_y = SP.penaltyAreaHalfWidth() * 0.6;
+            // Maintain side: left SB stays negative, right SB stays positive
+            // 中文：保持侧面: 左 SB 保持负值, 右 SB 保持正值
+            if ( is_left && base_target.y > -wide_y )
+            {
+                base_target.y = -wide_y;
+            }
+            else if ( ! is_left && base_target.y < wide_y )
+            {
+                base_target.y = wide_y;
+            }
+        }
+    }
+
     // Decide whether ball is on the same side as this SB (for pressing/overlap logic)
     // 中文：判断球是否在该 SB 的同侧 (用于后续逼抢/套边逻辑)
     const bool ball_on_my_flank
@@ -313,7 +349,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
             const AbstractPlayerObject * opp = wm.interceptTable()->fastestOpponent();
             if ( opp && opp->pos().isValid() )
             {
-                const Vector2D our_goal( -52.5, 0.0 );
+                const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
                 Vector2D opp_to_goal = our_goal - opp->pos();
                 double dist = opp_to_goal.r();
                 if ( dist < 0.1 ) dist = 0.1;
@@ -349,7 +385,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
 
         if ( mark_opp && mark_opp->posCount() <= 5 )
         {
-            const Vector2D goal( -52.5, 0.0 );
+            const Vector2D goal = ServerParam::i().ourTeamGoalPos();
             const Vector2D opp_pos = mark_opp->pos();
 
             const double ball_to_opp = ball_pos.dist( opp_pos );
@@ -405,7 +441,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
     {
         if ( wm.existKickableOpponent() )
         {
-            const Vector2D our_goal( -52.5, 0.0 );
+            const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
             Vector2D ball_to_goal = our_goal - ball_pos;
             double bg_dist = ball_to_goal.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;
@@ -515,13 +551,17 @@ RoleSideBack::doMove( PlayerAgent * agent )
         agent->debugClient().addMessage( "SBPress" );
     }
     //=============================================================
-    // Step 5: Offensive support -- forward run to support when teammate has ball (threshold lowered to midfield)
-    // 中文：步骤 5：进攻支援 —— 队友持球时前插接应（门槛降低到中场）
+    // Step 5: Offensive support -- forward run to support when teammate has ball
+    // 中文：步骤 5：进攻支援 —— 队友持球时前插接应
     //=============================================================
+    // Threshold: ball past our penalty area line (earlier trigger than old -10.0)
+    // 中文：门槛: 球过我方禁区线（比旧的 -10.0 更早触发）
     else if ( wm.existKickableTeammate()
-              && ball_x > -10.0 )
+              && ball_x > -ServerParam::i().penaltyAreaLength() )
     {
-        double support_x = std::min( ball_x + 5.0, 35.0 );
+        // Push forward to penaltyAreaLength ahead of ball, providing width
+        // 中文：前插到球前方 penaltyAreaLength × 0.5 处提供宽度
+        double support_x = std::min( ball_x + ServerParam::i().penaltyAreaLength() * 0.5, 35.0 );
         Vector2D support_target( support_x, target.y );
         target = support_target;
 

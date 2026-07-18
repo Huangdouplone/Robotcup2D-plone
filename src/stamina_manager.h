@@ -284,6 +284,13 @@ public:
     // 中文：! 当前体力模式
     static StaminaMode getCurrentMode( int unum );
 
+    /*!
+      \brief DM 体能保护: 判断 DM 是否体力不足，应减少逼抢
+      \param wm 本地世界模型
+      \return true 当 DM stamina < 0.4 × max
+    */
+    static bool isDMLowStamina( const rcsc::WorldModel & wm );
+
     // --- Debug helper ---
     // 中文：─── 调试辅助 ───
     static const char * modeName( StaminaMode mode );

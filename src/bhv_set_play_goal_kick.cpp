@@ -273,7 +273,7 @@ Bhv_SetPlayGoalKick::doKickWait( PlayerAgent * agent )
         return true;
     }
 
-    if ( wm.setplayCount() <= 6 )
+    if ( wm.setplayCount() <= 2 )
     {
         agent->debugClient().addMessage( "GoalKick:Wait%d", wm.setplayCount() );
         Body_TurnToBall().execute( agent );

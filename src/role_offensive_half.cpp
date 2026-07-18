@@ -125,6 +125,46 @@ RoleOffensiveHalf::execute( PlayerAgent * agent )
 void
 RoleOffensiveHalf::doKick( PlayerAgent * agent )
 {
+    const WorldModel & wm = agent->world();
+    const ServerParam & SP = ServerParam::i();
+
+    /*--------------------------------------------------------*/
+    // 0) shooting awareness: if in shooting zone, try direct shot first
+    // 中文：0) 射门意识：若在射门区内，优先尝试直接射门
+    // Condition: dist(self, their_goal) < penaltyAreaLength × 1.3
+    // 中文：条件: 距对方球门 < 禁区长度 × 1.3
+    // and facing angle to goal < 40°
+    // 中文：且正对球门夹角 < 40°
+    {
+        const Vector2D their_goal = SP.theirTeamGoalPos();
+        const Vector2D self_pos = wm.self().pos();
+        const double dist_to_goal = self_pos.dist( their_goal );
+        const double shoot_range = SP.penaltyAreaLength() * 1.3;
+
+        if ( dist_to_goal < shoot_range )
+        {
+            // Check facing angle: angle between self->goal direction and self body direction
+            // 中文：检查朝向: 自身→球门方向 与 身体朝向的夹角
+            const AngleDeg goal_angle = ( their_goal - self_pos ).th();
+            const AngleDeg body_angle = wm.self().body();
+            const double angle_diff = std::fabs( ( goal_angle - body_angle ).abs() );
+
+            // 40° threshold (in degrees)
+            // 中文：40° 阈值
+            if ( angle_diff < 40.0 )
+            {
+                const double shoot_speed = SP.ballSpeedMax() * 0.85;
+                dlog.addText( Logger::TEAM,
+                              __FILE__": (doKick) SHOOT! dist=%.1f angle=%.1f speed=%.1f",
+                              dist_to_goal, angle_diff, shoot_speed );
+                agent->debugClient().addMessage( "OH_Shoot" );
+                Body_KickOneStep( their_goal, shoot_speed, true ).execute( agent );
+                agent->setNeckAction( new Neck_TurnToBall() );
+                return;
+            }
+        }
+    }
+
     /*--------------------------------------------------------*/
     // 1) Chain action -- unified shoot/through-pass/dribble planning
     // 中文：1) Chain action —— 统一的射门/直塞/盘带规划
@@ -407,30 +447,46 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     }
     else if ( tactical_role == TACTICAL_COVER )
     {
-        // COVER: OH drops behind defensive line, contracts to center to cover
-        // 中文：COVER: OH 回撤到防线后方, 向中路收缩补位
+        // COVER: OH drops to DM's flanks when ball in our half, forming 3-man midfield screen
+        // 中文：COVER: 球在我方半场时 OH 回撤到 DM 两侧，形成三人中场屏障
+        const ServerParam & SP = ServerParam::i();
         const double def_line_x = tactical::getDefensiveLineX( wm, ball_pos.x );
-        double cover_x = def_line_x + 3.0;
-        // Slightly ahead of defensive line
-        // 中文：略前于防线
+        double cover_x = def_line_x + 5.0;
+        // Position ahead of defensive line (between DM and defense)
+        // 中文：站在防线前方（DM 与防线之间）
         if ( cover_x < -30.0 ) cover_x = -30.0;
         if ( cover_x >  5.0 ) cover_x = 5.0;
-        // Shift 40% toward the center
-        // 中文：向中路收缩 40%
-        double cover_y = home_y * 0.6;
+
+        // When ball deep in our half, position at DM's flanks
+        // 中文：球在我方半场深处时，站到 DM 两侧
+        const double dm_flank_y = SP.penaltyAreaHalfWidth() * 0.4;
+        double cover_y;
+        if ( ball_pos.x < 0.0 )
+        {
+            // Ball in our half: form midfield screen at DM flanks
+            // 中文：球在我方半场：在 DM 两侧形成中场屏障
+            cover_y = ( home_y >= 0.0 ? dm_flank_y : -dm_flank_y );
+        }
+        else
+        {
+            // Ball in opponent half: shift toward center
+            // 中文：球在对方半场：向中路收缩
+            cover_y = home_y * 0.6;
+        }
+
         Vector2D cover_target( cover_x, cover_y );
         offset = cover_target - home_pos;
 
         dlog.addText( Logger::TEAM,
-                      __FILE__": (doMove) COVER to (%.1f, %.1f)",
-                      cover_target.x, cover_target.y );
+                      __FILE__": (doMove) COVER to (%.1f, %.1f) flank_y=%.1f",
+                      cover_target.x, cover_target.y, dm_flank_y );
         agent->debugClient().addMessage( "OH_Cover" );
     }
     else if ( tactical_role == TACTICAL_BALL_CHASER )
     {
         if ( wm.existKickableOpponent() )
         {
-            const Vector2D our_goal( -52.5, 0.0 );
+            const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
             Vector2D ball_to_goal = our_goal - ball_pos;
             double bg_dist = ball_to_goal.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;
@@ -451,7 +507,7 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         Vector2D press_target = ball_pos;
         if ( wm.existKickableOpponent() )
         {
-            const Vector2D our_goal( -52.5, 0.0 );
+            const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
             Vector2D ball_to_goal = our_goal - ball_pos;
             double bg_dist = ball_to_goal.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;
@@ -529,7 +585,18 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
             const int holder_unum = holder->unum();
             Vector2D support_point = holder->pos();
 
-            if ( holder_unum == 7 )
+            if ( holder_unum == 11 )
+            {
+                // Ball holder is CF -> support from CF's flank (y offset 8m)
+                // 中文：持球者是 CF → 从 CF 侧翼支援（y 偏 8m）
+                // OH(7=left) goes to CF's left, OH(8=right) goes to CF's right
+                // 中文：OH(7=左侧) 跑到 CF 左侧, OH(8=右侧) 跑到 CF 右侧
+                support_point.y += ( self_unum == 7 ? -8.0 : 8.0 );
+                // Also slightly ahead of CF to create forward passing option
+                // 中文：同时略前于 CF，创造前方传球选项
+                support_point.x += 3.0;
+            }
+            else if ( holder_unum == 7 )
             {
                 // Ball holder is left-side player -> support from left
                 // 中文：持球者是左路球员 → 从左侧支援

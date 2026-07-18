@@ -98,7 +98,7 @@ StaminaManager::StaminaManager()
     */
     M_profiles[1] = {
         // v3.0
-        0.70, 0.35, 0.08,  0.95, 0.70, 0.50,
+        0.70, 0.25, 0.08,  0.95, 0.70, 0.50,
         0.60, 1.30, 1, 1.12, 0.85, 1.20, 0.00,
         // v4.0 anaerobic
         // 中文：v4.0 无氧
@@ -118,7 +118,7 @@ StaminaManager::StaminaManager()
     */
     M_profiles[2] = {
         // v3.0
-        0.65, 0.30, 0.06,  1.00, 0.80, 0.55,
+        0.65, 0.25, 0.06,  1.00, 0.80, 0.55,
         0.72, 1.25, 0, 1.18, 0.82, 1.25, -0.03,
         // v4.0 anaerobic — flank players have high anaerobic reserve
         // 中文：v4.0 无氧 — 边路球员无氧储备高
@@ -139,7 +139,7 @@ StaminaManager::StaminaManager()
     */
     M_profiles[3] = {
         // v3.0
-        0.60, 0.28, 0.05,  1.00, 0.82, 0.60,
+        0.60, 0.35, 0.05,  1.00, 0.82, 0.60,
         0.68, 1.20, 2, 1.15, 0.88, 1.22, -0.05,
         // v4.0 anaerobic — highest reserve, lowest drain rate
         // 中文：v4.0 无氧 — 最高储备，最低消耗率
@@ -159,7 +159,7 @@ StaminaManager::StaminaManager()
     */
     M_profiles[4] = {
         // v3.0
-        0.68, 0.33, 0.07,  0.95, 0.72, 0.52,
+        0.68, 0.25, 0.07,  0.95, 0.72, 0.52,
         0.65, 1.15, 1, 1.14, 0.85, 1.22, -0.01,
         // v4.0 anaerobic
         // 中文：v4.0 无氧
@@ -179,7 +179,7 @@ StaminaManager::StaminaManager()
     */
     M_profiles[5] = {
         // v3.0
-        0.65, 0.32, 0.06,  1.00, 0.78, 0.50,
+        0.65, 0.25, 0.06,  1.00, 0.78, 0.50,
         0.70, 1.10, 0, 1.20, 0.80, 1.28, -0.02,
         // v4.0 anaerobic — highest reserve (tied with DM), but faster drain
         // 中文：v4.0 无氧 — 最高储备（和DM并列），但消耗更快
@@ -200,7 +200,7 @@ StaminaManager::StaminaManager()
     */
     M_profiles[6] = {
         // v3.0
-        0.72, 0.38, 0.08,  0.95, 0.68, 0.45,
+        0.72, 0.25, 0.08,  0.95, 0.68, 0.45,
         0.75, 1.10, 0, 1.22, 0.80, 1.30, 0.00,
         // v4.0 anaerobic — moderate reserve, but high cost per dash
         // 中文：v4.0 无氧 — 中等储备，但每次冲刺消耗大
@@ -902,6 +902,32 @@ StaminaManager::getReceiverDashPower( int unum,
     optimal = std::max( max_power * 0.25, std::min( max_power, optimal ) );
 
     return optimal;
+}
+
+/*===================================================================*/
+/*  DM 体能保护                                                        */
+/*===================================================================*/
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief DM 体能保护: 当 DM stamina < 0.4 × max 时返回 true
+  DM 是全场跑动最多的位置，低体力时应减少逼抢范围，优先站位防守
+*/
+bool
+StaminaManager::isDMLowStamina( const WorldModel & wm )
+{
+    const int unum = wm.self().unum();
+    // Only applies to DM (unum 6 in our 4-2-3-1)
+    // 中文：仅对 DM 生效 (4-2-3-1 阵型中 unum=6)
+    if ( fm::posCategory( unum ) != fm::POS_DM )
+    {
+        return false;
+    }
+
+    const double stamina = wm.self().stamina();
+    const double stamina_max = ServerParam::i().staminaMax();
+
+    return stamina < 0.4 * stamina_max;
 }
 
 /*===================================================================*/

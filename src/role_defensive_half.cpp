@@ -54,6 +54,7 @@
 #include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
 #include "strategy.h"
+#include "stamina_manager.h"
 
 #include "neck_offensive_intercept_neck.h"
 #include "neck_default_intercept_neck.h"
@@ -229,6 +230,20 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
         TacticalContext::roleName( tactical_role ) );
 
     /*------------------------------------------------------------------*/
+    // 0.5) DM 体能保护: stamina < 0.4 × max → 减少逼抢, 优先站位防守
+    // 中文：DM 体能保护: 体力低于 40% → 不追球/不逼抢，保持阵型位置
+    const bool dm_low_stamina = StaminaManager::isDMLowStamina( wm );
+    if ( dm_low_stamina
+         && tactical_role != TACTICAL_BALL_CHASER
+         && tactical_role != TACTICAL_COVER
+         && tactical_role != TACTICAL_HOLD_POSITION )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) DM low stamina → position defense" );
+        agent->debugClient().addMessage( "DM_LowStam" );
+    }
+
+    /*------------------------------------------------------------------*/
     // 1) tackle: FM-exported defensive midfielder tackle probability (0.79), body-angle threshold 85
     // 中文：1) 抢断：FM 导出的后腰抢断概率（0.79），身体朝向阈值 85
     if ( Bhv_BasicTackle( fm::tackleProb( fm::POS_DM ), 85.0 ).execute( agent ) )
@@ -249,7 +264,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
 
     // === BALL_CHASER: DM as first line of defense, aggressive intercept (expanded to 6 cycles) ===
     // 中文：=== BALL_CHASER: DM 作为第一道防线，激进拦截（扩大到6 cycles）===
-    if ( tactical_role == TACTICAL_BALL_CHASER
+    if ( ! dm_low_stamina
+         && tactical_role == TACTICAL_BALL_CHASER
          && ! wm.existKickableTeammate()
          && self_min <= 6
          && self_min <= wm.interceptTable()->teammateReachCycle() )
@@ -265,7 +281,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
 
     // Normal intercept: self_min <= 4, intercept point within 15m
     // 中文：常规拦截: self_min <= 4, 拦截点在15m内
-    if ( ! wm.existKickableTeammate()
+    if ( ! dm_low_stamina
+         && ! wm.existKickableTeammate()
          && self_min <= 4
          && self_min <= wm.interceptTable()->teammateReachCycle() )
     {
@@ -299,9 +316,30 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     const double def_line_x = tactical::getDefensiveLineX( wm, ball_pos.x );
     const double def_shift_y = tactical::getDefensiveShiftY( wm );
 
-    // DM 5m ahead of defensive line (midfield shield)
-    // 中文：DM 在防线前方 5m (中场屏障)
-    double dm_x = def_line_x + 5.0;
+    // DM positioning: check if ball is threatening our defense
+    // 中文：DM 站位: 检查球是否威胁我方防线
+    const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
+    const double ball_dist_to_goal = ball_pos.dist( our_goal );
+    const double pen_len = ServerParam::i().penaltyAreaLength();
+
+    double dm_x;
+    if ( ball_dist_to_goal < 2.0 * pen_len && ball_pos.x < 0.0 )
+    {
+        // DM retreat: position between ball and defensive line
+        // 中文：DM 回撤: 站位于球与防线之间
+        // DM = ball_x * 0.4 + def_line_x * 0.6 + 3m forward
+        // 中文：DM = 球位 × 0.4 + 防线 × 0.6 + 前推 3m
+        dm_x = ball_pos.x * 0.4 + def_line_x * 0.6 + 3.0;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) DM retreat: ball_dist=%.1f dm_x=%.1f",
+                      ball_dist_to_goal, dm_x );
+    }
+    else
+    {
+        // Normal: DM 7m ahead of defensive line (midfield shield, was 5m)
+        // 中文：常规: DM 在防线前方 7m (中场屏障, 原 5m)
+        dm_x = def_line_x + 7.0;
+    }
 
     // Clamp X range
     // 中文：钳制 X 范围
@@ -358,13 +396,12 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
         // 中文：后腰是第一道防线 —— 封堵中路传球线路
         if ( wm.existKickableOpponent() )
         {
-            const Vector2D our_goal( -52.5, 0.0 );
-            Vector2D ball_to_goal = our_goal - ball_pos;
-            double bg_dist = ball_to_goal.r();
+            const Vector2D goal_dir = ServerParam::i().ourTeamGoalPos() - ball_pos;
+            double bg_dist = goal_dir.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;
             // Position 4m on the goal side (DM stays deeper than the center back)
             // 中文：在球门侧 4m 处站位（后腰比中后卫更靠后）
-            Vector2D chase_pos = ball_pos + ( ball_to_goal / bg_dist ) * 4.0;
+            Vector2D chase_pos = ball_pos + ( goal_dir / bg_dist ) * 4.0;
             // Also bias toward center on the Y axis
             // 中文：同时偏向中路 Y 轴
             chase_pos.y *= 0.7;
@@ -387,11 +424,10 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
         Vector2D press_target = ball_pos;
         if ( wm.existKickableOpponent() )
         {
-            const Vector2D our_goal( -52.5, 0.0 );
-            Vector2D ball_to_goal = our_goal - ball_pos;
-            double bg_dist = ball_to_goal.r();
+            const Vector2D goal_dir = ServerParam::i().ourTeamGoalPos() - ball_pos;
+            double bg_dist = goal_dir.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;
-            press_target = ball_pos + ( ball_to_goal / bg_dist ) * 3.0;
+            press_target = ball_pos + ( goal_dir / bg_dist ) * 3.0;
             press_target.y *= 0.7;
             // bias toward center
             // 中文：偏向中心
@@ -469,13 +505,23 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 4) midfield press: only press in midfield zone (DM must not push into opponent half)
-    // 中文：4) 中场逼抢：仅在中场区域逼抢（DM 不能深入对方半场）
-    if ( ball_pos.x > -15.0 && ball_pos.x < 15.0
+    // 4) midfield press: only press in our half, within penalty area length distance
+    // 中文：4) 中场逼抢: 仅在我方半场、禁区长度距离内逼抢 (DM 不能深入对方半场)
+    if ( ! dm_low_stamina
+         && ball_pos.x > -ServerParam::i().pitchHalfLength() * 0.6
+         && ball_pos.x < 5.0
+         // Only press when ball is in our half or near halfway
+         // 中文：仅当球在我方半场或中圈附近时逼抢
          && wm.existKickableOpponent()
-         && wm.ball().distFromSelf() < 15.0 )
+         && wm.ball().distFromSelf() < pen_len )
+         // Press distance limited to penalty area length (was 15m)
+         // 中文：逼抢距离限制在禁区长度内 (原 15m)
     {
         Vector2D press_offset = ball_pos - home_pos;
+        // Clamp press target to our half (DM must not cross halfway)
+        // 中文：将逼抢目标钳制在我方半场 (DM 不能越过中线)
+        double max_press_x = 0.0 - home_pos.x;
+        if ( press_offset.x > max_press_x ) press_offset.x = max_press_x;
         double px = TacticalContext::getRoleMaxOffsetX( TACTICAL_PRESSER );
         double py = TacticalContext::getRoleMaxOffsetY( TACTICAL_PRESSER );
         if ( press_offset.x >  px ) press_offset.x =  px;

@@ -114,6 +114,69 @@ RoleSideForward::execute( PlayerAgent * agent )
 void
 RoleSideForward::doKick( PlayerAgent * agent )
 {
+    const WorldModel & wm = agent->world();
+    const ServerParam & SP = ServerParam::i();
+
+    //
+    // 0) Wing cross priority: when SF is wide in attacking third, cross to penalty area
+    // 中文：0) 边路传中优先：SF 在进攻三区边路时向禁区传中
+    // Condition: |self.y| > penaltyAreaHalfWidth AND self.x > theirPenaltyAreaLineX - penaltyAreaLength
+    // 中文：条件: |自身y| > 禁区半宽 且 自身x > 对方禁区线 - 禁区长度
+    {
+        const Vector2D self_pos = wm.self().pos();
+        const double pen_half_w = SP.penaltyAreaHalfWidth();
+        const double cross_x_threshold = SP.theirPenaltyAreaLineX() - SP.penaltyAreaLength();
+
+        if ( std::fabs( self_pos.y ) > pen_half_w
+             && self_pos.x > cross_x_threshold )
+        {
+            // Determine cross target: near post or penalty spot
+            // 中文：确定传中目标：近门柱或罚球点
+            const Vector2D their_goal = SP.theirTeamGoalPos();
+            Vector2D cross_target;
+
+            if ( std::fabs( self_pos.y ) > pen_half_w * 1.3 )
+            {
+                // Very wide: cross to near post
+                // 中文：非常靠边：传向近门柱
+                cross_target.assign( SP.theirPenaltyAreaLineX() - 2.0,
+                                     self_pos.y > 0 ? pen_half_w * 0.3 : -pen_half_w * 0.3 );
+            }
+            else
+            {
+                // Moderately wide: cross to penalty spot (center of box)
+                // 中文：适度靠边：传向罚球点（禁区中心）
+                cross_target.assign( their_goal.x - SP.penaltyAreaLength() * 0.7, 0.0 );
+            }
+
+            // Check if any teammate is in the penalty area to receive
+            // 中文：检查禁区内是否有队友接应
+            bool has_receiver = false;
+            for ( auto & mate : wm.teammates() )
+            {
+                if ( mate.posCount() > 5 ) continue;
+                if ( mate.pos().x > SP.theirPenaltyAreaLineX() - SP.penaltyAreaLength()
+                     && std::fabs( mate.pos().y ) < pen_half_w )
+                {
+                    has_receiver = true;
+                    break;
+                }
+            }
+
+            if ( has_receiver )
+            {
+                const double cross_speed = SP.ballSpeedMax() * 0.75;
+                dlog.addText( Logger::TEAM,
+                              __FILE__": (doKick) CROSS to (%.1f, %.1f) speed=%.1f",
+                              cross_target.x, cross_target.y, cross_speed );
+                agent->debugClient().addMessage( "SF_Cross" );
+                Body_KickOneStep( cross_target, cross_speed, true ).execute( agent );
+                agent->setNeckAction( new Neck_TurnToBall() );
+                return;
+            }
+        }
+    }
+
     //
     // 1) Chain action -- unified shoot/cross/pass/dribble planning
     // 中文：1) Chain action —— 统一的射门/传中/传球/盘带规划
@@ -411,7 +474,7 @@ RoleSideForward::doMove( PlayerAgent * agent )
     {
         if ( wm.existKickableOpponent() )
         {
-            const Vector2D our_goal( -52.5, 0.0 );
+            const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
             Vector2D ball_to_goal = our_goal - ball_pos;
             double bg_dist = ball_to_goal.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;
@@ -434,7 +497,7 @@ RoleSideForward::doMove( PlayerAgent * agent )
         Vector2D press_target = ball_pos;
         if ( wm.existKickableOpponent() )
         {
-            const Vector2D our_goal( -52.5, 0.0 );
+            const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
             Vector2D ball_to_goal = our_goal - ball_pos;
             double bg_dist = ball_to_goal.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;

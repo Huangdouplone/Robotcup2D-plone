@@ -455,6 +455,13 @@ TacticalContext::evaluate( const WorldModel & wm,
         applyBallAreaModifiers( area, self_unum, raw );
     }
 
+    // Step 2b.5: defensive retreat — when center density < 3, downgrade attacking roles
+    // 中文：Step 2b.5: 防守回收 — 中路密度不足 3 人时降级进攻角色
+    if ( needDefensiveRetreat( wm ) )
+    {
+        applyDefensiveRetreat( self_unum, raw );
+    }
+
     // Step 2c: hysteresis filter — prevent role flicker
     // 中文：Step 2c: 磁滞过滤 — 防止角色跳变
     return applyHysteresis( self_unum, raw );
@@ -702,6 +709,136 @@ TacticalContext::applyBallAreaModifiers( int ball_area,
             role = TACTICAL_OVERLAP;
         }
         return;
+    }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief 检测是否需要全队防守回收 — 中路密度守卫
+
+  触发条件（同时满足）:
+    1. 球在我方半场中路 (ball.x < 0 且 |ball.y| < penaltyAreaHalfWidth)
+    2. 禁区弧顶区域（球门前方 penaltyAreaLength 内、y ± penaltyAreaHalfWidth × 0.6）
+       的我方人数 < 3 人
+
+  完全基于本地 WorldModel，无全知数据。
+*/
+bool
+TacticalContext::needDefensiveRetreat( const WorldModel & wm )
+{
+    const ServerParam & SP = ServerParam::i();
+    const Vector2D ball_pos = wm.ball().pos();
+
+    // Condition 1: ball in our half center
+    // 中文：条件 1: 球在我方半场中路
+    if ( ball_pos.x >= 0.0 )
+    {
+        return false;
+    }
+    if ( std::fabs( ball_pos.y ) >= SP.penaltyAreaHalfWidth() )
+    {
+        return false;
+    }
+
+    // Condition 2: count teammates in penalty arc area
+    // 中文：条件 2: 统计禁区弧顶区域的我方人数
+    // Zone: x in [goal_x, goal_x + penaltyAreaLength], y in [-penaltyAreaHalfWidth*0.6, +penaltyAreaHalfWidth*0.6]
+    // 中文：区域: x ∈ [球门x, 球门x + 禁区长度], y ∈ ±禁区半宽 × 0.6
+    const double goal_x = -SP.pitchHalfLength();
+    const double zone_x_min = goal_x;
+    const double zone_x_max = goal_x + SP.penaltyAreaLength();
+    const double zone_y_max = SP.penaltyAreaHalfWidth() * 0.6;
+
+    int count = 0;
+
+    // Check self
+    // 中文：检查自己
+    {
+        const Vector2D self_pos = wm.self().pos();
+        if ( self_pos.x >= zone_x_min && self_pos.x <= zone_x_max
+             && std::fabs( self_pos.y ) <= zone_y_max )
+        {
+            ++count;
+        }
+    }
+
+    // Check visible teammates
+    // 中文：检查可见队友
+    for ( auto & mate : wm.teammates() )
+    {
+        if ( mate.posCount() > 10 ) continue;
+        const Vector2D pos = mate.pos();
+        if ( pos.x >= zone_x_min && pos.x <= zone_x_max
+             && std::fabs( pos.y ) <= zone_y_max )
+        {
+            ++count;
+        }
+    }
+
+    const bool retreat = ( count < 3 );
+
+    if ( retreat )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (needDefensiveRetreat) TRUE: %d mates in penalty arc (ball=%.1f,%.1f)",
+                      count, ball_pos.x, ball_pos.y );
+    }
+
+    return retreat;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief 防守回收修正 — 中路暴露时降级进攻角色
+
+  当 needDefensiveRetreat 触发时:
+    - BALL_CHASER 不变（有人必须追球）
+    - RUNNER → SUPPORT（前锋回撤接应）
+    - OVERLAP → SUPPORT（套边球员回撤）
+    - FINISH → SUPPORT（终结者回撤）
+    - 非后卫的 PRESSER → SUPPORT（中场逼抢者回撤）
+    - COVER / HOLD / SUPPORT / MARK 不变（已是防守角色）
+*/
+void
+TacticalContext::applyDefensiveRetreat( int self_unum,
+                                         TacticalRole & role )
+{
+    switch ( role )
+    {
+    case TACTICAL_RUNNER:
+        dlog.addText( Logger::TEAM,
+                      __FILE__": [TC] Retreat: #%d RUNNER -> SUPPORT", self_unum );
+        role = TACTICAL_SUPPORT;
+        break;
+
+    case TACTICAL_OVERLAP:
+        dlog.addText( Logger::TEAM,
+                      __FILE__": [TC] Retreat: #%d OVERLAP -> SUPPORT", self_unum );
+        role = TACTICAL_SUPPORT;
+        break;
+
+    case TACTICAL_FINISH:
+        dlog.addText( Logger::TEAM,
+                      __FILE__": [TC] Retreat: #%d FINISH -> SUPPORT", self_unum );
+        role = TACTICAL_SUPPORT;
+        break;
+
+    case TACTICAL_PRESSER:
+        // Only non-defenders retreat from PRESSER
+        // 中文：仅非后卫从 PRESSER 回撤
+        if ( ! isDefender( self_unum ) )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": [TC] Retreat: #%d PRESSER -> SUPPORT (non-defender)",
+                          self_unum );
+            role = TACTICAL_SUPPORT;
+        }
+        break;
+
+    default:
+        // BALL_CHASER, COVER, HOLD, SUPPORT, MARK — no change
+        // 中文：BALL_CHASER, COVER, HOLD, SUPPORT, MARK — 不变
+        break;
     }
 }
 

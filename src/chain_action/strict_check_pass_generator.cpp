@@ -1380,14 +1380,37 @@ StrictCheckPassGenerator::createPassCommon( const WorldModel & wm,
         bool failed = false;
         if ( M_pass_type == 'T' )
         {
-            if ( o_step <= step )
+            // --- Through pass penetration bonus ---
+            // 中文：─── 直塞球穿透奖励 ───
+            // When receiver is behind opponent defensive line, relax interception check
+            // 中文：当接球者在对方防线身后时，放宽拦截检查
+            // Condition: receive_point.x > theirPenaltyAreaLineX - penaltyAreaLength * 0.3
+            // 中文：条件: 接球点 x > 对方禁区线 - 禁区长度 × 0.3
+            bool behind_defense = false;
             {
-#ifdef DEBUG_THROUGH_PASS
-                 dlog.addText( Logger::PASS,
-                               "%d: ThroughPass failed???",
-                               M_total_count );
-#endif
-                 failed = true;
+                const double their_pen_line = SP.theirPenaltyAreaLineX();
+                const double pen_len = SP.penaltyAreaLength();
+                if ( receive_point.x > their_pen_line - pen_len * 0.3 )
+                {
+                    behind_defense = true;
+                }
+            }
+
+            if ( behind_defense )
+            {
+                // Relaxed check: allow opponent reaching 1 step earlier than strict
+                // 中文：放宽检查: 允许对手比严格条件早 1 步到达
+                if ( o_step <= step - 1 )
+                {
+                    failed = true;
+                }
+            }
+            else
+            {
+                if ( o_step <= step )
+                {
+                    failed = true;
+                }
             }
 
             if ( receive_point.x > 30.0

@@ -337,6 +337,9 @@ SampleCommunication::execute( PlayerAgent * agent )
 #endif
 
 #if 1
+    sayIntercept( agent );
+    // PRESSER broadcasts intercept claim → prevents double-pressing
+    // 中文：PRESSER 广播拦截认领 → 避免两人同时上抢导致防线空虚
     sayBallAndPlayers( agent );
     sayStamina( agent );
 #else
@@ -1817,6 +1820,28 @@ SampleCommunication::sayDefenseLine( PlayerAgent * agent )
                       __FILE__": say defense line %.1f",
                       wm.ourDefenseLineX() );
         return true;
+    }
+
+    // CB broadcast defense line: CB x position IS the defense line reference
+    // 中文：CB 广播防线位置: CB 的 x 坐标即防线参考
+    // SB/DM use this to adjust depth, avoiding defensive layer fragmentation
+    // 中文：SB/DM 据此调整站位深度，避免防线层次断裂
+    {
+        const int self_unum = wm.self().unum();
+        const bool is_cb = ( self_unum == 2 || self_unum == 3 );
+
+        if ( is_cb
+             && wm.gameMode().type() == GameMode::PlayOn
+             && wm.self().pos().x < -20.0
+             && opp_trap_pos.x < 0.0
+             && wm.time().cycle() % 5 == ( self_unum - 1 ) )
+        {
+            agent->addSayMessage( new DefenseLineMessage( wm.ourDefenseLineX() ) );
+            dlog.addText( Logger::COMMUNICATION,
+                          __FILE__": CB%d say defense line %.1f",
+                          self_unum, wm.ourDefenseLineX() );
+            return true;
+        }
     }
 
     return false;
