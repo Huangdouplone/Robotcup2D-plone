@@ -250,5 +250,18 @@ ActionChainHolder::update( const WorldModel & wm )
 const ActionChainGraph &
 ActionChainHolder::graph() const
 {
+    // Protect against M_graph being null (if update hasn't been called yet)
+    if ( !M_graph )
+    {
+        // Create a temporary dummy graph with minimal valid parameters
+        static const ActionChainGraph dummy_graph(
+            FieldEvaluator::ConstPtr(),
+            ActionGenerator::ConstPtr(),
+            ActionChainGraph::DEFAULT_MAX_CHAIN_LENGTH,
+            ActionChainGraph::DEFAULT_MAX_EVALUATE_LIMIT,
+            TACTICAL_NONE
+        );
+        return dummy_graph;
+    }
     return *M_graph;
 }
