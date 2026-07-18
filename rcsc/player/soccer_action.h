@@ -45,14 +45,18 @@ class PlayerAgent;
 class AbstractAction {
 private:
     //! number of instances have been created
+    // 中文：已创建的实例数量
     static long S_action_object_counter;
 
     //! object ID of this action
+    // 中文：该动作的对象 ID
     long M_action_object_id;
 
     //! not used
+    // 中文：未使用
     AbstractAction( const AbstractAction & );
     //! not used
+    // 中文：未使用
     AbstractAction & operator=( const AbstractAction & );
 
 protected:
@@ -99,8 +103,10 @@ class BodyAction
 private:
 
     //! not used
+    // 中文：未使用
     BodyAction( const BodyAction & );
     //! not used
+    // 中文：未使用
     BodyAction & operator=( const BodyAction & );
 
 protected:
@@ -139,13 +145,16 @@ class NeckAction
 public:
 
     //! smart pointer type
+    // 中文：智能指针类型
     typedef boost::shared_ptr< NeckAction > Ptr;
 
 private:
 
     //! not used
+    // 中文：未使用
     NeckAction( const NeckAction & );
     //! not used
+    // 中文：未使用
     NeckAction & operator=( const NeckAction & );
 
 protected:
@@ -191,13 +200,16 @@ class ViewAction
 public:
 
     //! smart pointer type
+    // 中文：智能指针类型
     typedef boost::shared_ptr< ViewAction > Ptr;
 
 private:
 
     //! not used
+    // 中文：未使用
     ViewAction( const ViewAction & );
     //! not used
+    // 中文：未使用
     ViewAction & operator=( const ViewAction & );
 
 protected:
@@ -243,13 +255,16 @@ class ArmAction
 public:
 
     //! smart pointer type
+    // 中文：智能指针类型
     typedef boost::shared_ptr< ArmAction > Ptr;
 
 private:
 
     //! not used
+    // 中文：未使用
     ArmAction( const ArmAction & );
     //! not used
+    // 中文：未使用
     ArmAction & operator=( const ArmAction & );
 
 protected:
@@ -294,8 +309,10 @@ class SoccerBehavior
     : public AbstractAction {
 private:
     //! not used
+    // 中文：未使用
     SoccerBehavior( const SoccerBehavior & );
     //! not used
+    // 中文：未使用
     SoccerBehavior & operator=( const SoccerBehavior & );
 
 protected

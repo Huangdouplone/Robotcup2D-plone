@@ -104,7 +104,7 @@ Segment2DTest::testLength()
 {
     //
     // check length of segment
-// 中文：检查 长度 的 segment
+    // 中文：检查线段长度
     //
     const Segment2D s1( Vector2D( 0.0, 0.0 ),
                         Vector2D( 3.0, 4.0 ) );
@@ -317,6 +317,7 @@ Segment2DTest::testExistIntersectionExceptTerminalPoint()
 {
     //
     // check existIntersectionExceptTerminalPoint()
+    // 中文：检查 existIntersectionExceptTerminalPoint()
     //
     const rcsc::Segment2D s1( rcsc::Vector2D( 0.0, 0.0 ),
                               rcsc::Vector2D( 3.0, 4.0 ) );
@@ -355,7 +356,7 @@ Segment2DTest::testExistIntersectionExceptTerminalPoint()
 
 
     // 2 segments on a line
-// 中文：2 segments 在 一个 行
+    // 中文：一条直线上的 2 个线段
     const rcsc::Segment2D s1_2( rcsc::Vector2D( 6.0,  8.0 ),
                                 rcsc::Vector2D( 9.0, 12.0 ) );
 
@@ -387,6 +388,7 @@ Segment2DTest::testExistIntersection()
 {
     //
     // check existIntersection()
+    // 中文：检查 existIntersection()
     //
     const rcsc::Segment2D t1( rcsc::Vector2D( 100, 100 ),
                               rcsc::Vector2D(   0, 200 ) );
@@ -409,7 +411,7 @@ void
 Segment2DTest::testExistIntersectionAtTerminalPoints()
 {
     // existIntersection at terminal points
-// 中文：existIntersection 在 终止 points
+    // 中文：在端点处存在交点
     const rcsc::Segment2D t1( rcsc::Vector2D( -200.0, -100.0 ),
                               rcsc::Vector2D(    0.0, +100.0 ) );
 
@@ -442,7 +444,7 @@ void
 Segment2DTest::testIntersectsAtTerminalPoints()
 {
     // intersects at terminal points
-// 中文：intersects 在 终止 points
+    // 中文：在端点处相交
     const rcsc::Segment2D t1( rcsc::Vector2D(  200, 100 ),
                               rcsc::Vector2D( 2000, 100 ) );
 
@@ -464,6 +466,7 @@ void
 Segment2DTest::testIntersectsAtTerminalPointsParallelHorizontal()
 {
     // intersects at terminal points (parallel, horizontal)
+    // 中文：在端点处相交（平行，水平）
     const rcsc::Segment2D t1( rcsc::Vector2D( +200, +100 ),
                               rcsc::Vector2D( +500, +100 ) );
 
@@ -485,6 +488,7 @@ void
 Segment2DTest::testIntersectsAtTerminalPointsParallelVertical()
 {
     // intersects with terminal points (parallel, vertical)
+    // 中文：在端点处相交（平行，垂直）
     const rcsc::Segment2D t1( rcsc::Vector2D( +100, +200 ),
                               rcsc::Vector2D( +100, +500 ) );
 
@@ -509,7 +513,7 @@ void
 Segment2DTest::testIntersectWithPointSegment()
 {
     // intersect with point segment 1
-// 中文：intersect 带有 point segment 1
+    // 中文：与点线段 1 相交
     {
         const rcsc::Segment2D t1( rcsc::Vector2D( 0,    0 ),
                                   rcsc::Vector2D( 0, +500 ) );
@@ -525,7 +529,7 @@ Segment2DTest::testIntersectWithPointSegment()
     }
 
     // intersect with point segment 2
-// 中文：intersect 带有 point segment 2
+    // 中文：与点线段 2 相交
     {
         const rcsc::Segment2D t1( rcsc::Vector2D( +500, +500 ),
                                   rcsc::Vector2D( +500, +500 ) );
@@ -542,7 +546,7 @@ Segment2DTest::testIntersectWithPointSegment()
     }
 
     // intersect with point segment 3
-// 中文：intersect 带有 point segment 3
+    // 中文：与点线段 3 相交
     {
         const rcsc::Segment2D t1( rcsc::Vector2D( +500, +500 ),
                                   rcsc::Vector2D( +500, +500 ) );
@@ -562,7 +566,7 @@ Segment2DTest::testIntersectWithPointSegment()
     }
 
     // intersect with point segment 4
-// 中文：intersect 带有 point segment 4
+    // 中文：与点线段 4 相交
     {
         const rcsc::Segment2D t1( rcsc::Vector2D( +500, +500 ),
                                   rcsc::Vector2D( +500, +500 ) );
@@ -579,7 +583,7 @@ Segment2DTest::testIntersectWithPointSegment()
     }
 
     // intersect with point segment 5
-// 中文：intersect 带有 point segment 5
+    // 中文：与点线段 5 相交
     {
         const rcsc::Segment2D t1( rcsc::Vector2D( +500, +500 ),
                                   rcsc::Vector2D( +500, +500 ) );
@@ -604,6 +608,7 @@ Segment2DTest::testNearestPoint()
 {
     //
     // check nearestPoint()
+    // 中文：检查 nearestPoint()
     //
     const rcsc::Vector2D s1( -500, 100 );
     const rcsc::Vector2D s2( +500, 100 );
@@ -652,7 +657,7 @@ Segment2DTest::testDistanceFromPoint()
 {
     //
     // check distance of segment and point
-// 中文：检查 distance 的 segment 与 point
+    // 中文：检查线段与点的距离
     //
     const rcsc::Segment2D seg1( rcsc::Vector2D( -100.0, 0.0 ),
                                 rcsc::Vector2D(    0.0, 0.0 ) );
@@ -673,6 +678,7 @@ void
 Segment2DTest::testDistanceFromPointOnLine()
 {
     // distance from point (segment and point are on a line)
+    // 中文：点到点的距离（线段与点共线）
     const rcsc::Segment2D seg( rcsc::Vector2D( -100, 0.0 ),
                                rcsc::Vector2D( +100, 0.0 ) );
 
@@ -690,6 +696,7 @@ void
 Segment2DTest::testDistanceFromPointComplex()
 {
     // distance from point (complex)
+    // 中文：点到点的距离（复数）
     const rcsc::Vector2D s1( -100, 0 );
     const rcsc::Vector2D s2( +100, 0 );
 
@@ -736,7 +743,7 @@ Segment2DTest::testDistanceFromSegment()
 {
     //
     // distance segment and segment
-// 中文：distance segment 与 segment
+    // 中文：线段与线段之间的距离
     //
     const rcsc::Segment2D seg1( rcsc::Vector2D( +100.0, 100.0 ),
                                 rcsc::Vector2D( -100.0, 100.0 ) );
@@ -930,16 +937,16 @@ int
 main( int, char ** )
 {
     // create the event manager and test controller
-// 中文：创建 该 event manager 与 test controller
+    // 中文：创建事件管理器与测试控制器
     CPPUNIT_NS::TestResult controller;
 
     // add a listner that collects test results
-// 中文：添加 一个 listner 该 collects test results
+    // 中文：添加一个收集测试结果的监听器。
     CPPUNIT_NS::TestResultCollector result;
     controller.addListener( &result );
 
     // add a listener that prints dots as test run.
-// 中文：添加 一个 监听器 该 prints dots 作为 test 运行.
+    // 中文：添加一个在测试运行时打印点的监听器。
     CPPUNIT_NS::BriefTestProgressListener progress;
     controller.addListener( &progress );
 
@@ -947,13 +954,13 @@ main( int, char ** )
     //controller.addListener( &textprog );
 
     // add the top suite to the test runner.
-// 中文：添加 该 上 suite 到 该 test runner.
+    // 中文：将顶层测试套件加入测试运行器。
     CPPUNIT_NS::TestRunner runner;
     runner.addTest( CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest() );
     runner.run( controller );
 
     // output results in a compiler compatible format
-// 中文：输出 results 在 一个 compiler compatible 格式
+    // 中文：以与编译器兼容的格式输出结果
     CPPUNIT_NS::CompilerOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     //CPPUNIT_NS::TextOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     //CPPUNIT_NS::XmlOutputter outputter( &result, CPPUNIT_NS::stdCOut() );

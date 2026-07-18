@@ -37,12 +37,12 @@
 namespace rcsc {
 
 //! epsilon value
-// 中文：探索率 值
+// 中文：epsilon 值
 const double SERVER_EPS = 1.0e-10;
 
 ///////////////////////////////////////////////////////////////////////
 // kick command related
-// 中文：踢 command related
+// 中文：与踢球命令相关
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -73,7 +73,7 @@ kick_rate( const double & dist,
 
 ///////////////////////////////////////////////////////////////////////
 // dash command related
-// 中文：冲刺 command related
+// 中文：与 dash 命令相关
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -100,7 +100,7 @@ dir_rate( const double & dir,
 
 ///////////////////////////////////////////////////////////////////////
 // turn command related
-// 中文：转身 command related
+// 中文：与转身命令相关
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -122,7 +122,7 @@ effective_turn( const double & turn_moment,
 
 ///////////////////////////////////////////////////////////////////////
 // dash command related
-// 中文：冲刺 command related
+// 中文：与 dash 命令相关
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -143,17 +143,22 @@ final_speed( const double & dash_power,
              const double & decay )
 {
     // if player continue to run using the same dash power
-// 中文：若 球员 continue 到 运行 using 该 same 冲刺 power
+    // 中文：若球员持续以相同 dash 力量奔跑
     // archieved speed at n step later is sum of infinite geometric series
-// 中文：archieved 速度 在 n 步 later 是 sum 的 infinite geometric series
+    // 中文：n 步后达到的速度等于无穷等比数列之和
 
     // !! NOTE !!
+    // 中文：注意！！
     // You must compare this value to the PlayerType::playerSpeedMax()
+    // 中文：你必须将该值与 PlayerType::playerSpeedMax() 比较
 
     //return ( (dash_power * dprate * effort) // == accel
     //         * (1.0 / (1.0 - decay)) ); // == sum inf geom series
+    // 中文：* (1.0 / (1.0 - decay)) ); // == 无穷等比数列之和
     return ( ( std::fabs( dash_power ) * dprate * effort ) // == accel
+    // 中文：等于 accel
              / ( 1.0 - decay ) ); // == sum inf geom series
+             // 中文：等于无穷等比级数之和
 }
 
 /*-------------------------------------------------------------------*/
@@ -177,13 +182,14 @@ can_over_speed_max( const double & dash_power,
 
 {
     return ( std::fabs( dash_power ) * dprate * effort // max accel
+    // 中文：最大加速度
              > speed_max * ( 1.0 - decay ) ); // is over speed decay
-// 中文：是 over 速度 decay
+             // 中文：速度衰减是否超限
 }
 
 ///////////////////////////////////////////////////////////////////////
 // predictor method for inertia movement
-// 中文：predictor 方法 用于 inertia movement
+// 中文：惯性运动的预测方法
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -343,6 +349,7 @@ inertia_final_distance( const double & initial_speed,
 
 ///////////////////////////////////////////////////////////////////////
 // localization
+// 中文：定位
 
 /*-------------------------------------------------------------------*/
 /*!

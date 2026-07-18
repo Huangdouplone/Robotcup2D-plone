@@ -75,13 +75,17 @@ class SelfObject;
 class BallObject {
 private:
     //! M_pos 的校验计数阈值
+    // 中文：M_pos 的校验计数阈值
     static int S_pos_count_thr;
     //! M_rpos 的校验计数阈值
+    // 中文：M_rpos 的校验计数阈值
     static int S_rpos_count_thr;
     //! M_vel 的校验计数阈值
+    // 中文：M_vel 的校验计数阈值
     static int S_vel_count_thr;
 
     static const std::size_t MAX_RECORD; //!< 最大记录条数
+    // 中文：< 最大记录条数
 
 public:
     /*!
@@ -89,33 +93,53 @@ public:
      */
     struct State {
         Vector2D pos_; //!< 估计的全局位置
+        // 中文：< 估计的全局位置
         Vector2D pos_error_; //!< 全局位置的估计误差
+        // 中文：< 全局位置的估计误差
         int pos_count_; //!< 精度计数，通常为自上次观测以来的周期数
+        // 中文：< 精度计数，通常为自上次观测以来的周期数
 
         Vector2D rpos_; //!< 估计的相对位置
+        // 中文：< 估计的相对位置
         Vector2D rpos_error_; //!< 相对位置的估计误差
+        // 中文：< 相对位置的估计误差
         int rpos_count_; //!< 精度计数，通常为自上次观测以来的周期数
+        // 中文：< 精度计数，通常为自上次观测以来的周期数
 
         Vector2D seen_pos_; //!< 视觉观测到的全局位置
+        // 中文：< 视觉观测到的全局位置
         Vector2D seen_rpos_; //!< 视觉观测到的相对位置
+        // 中文：< 视觉观测到的相对位置
         int seen_pos_count_; //!< 精度计数，自上次视觉更新以来的周期数
+        // 中文：< 精度计数，自上次视觉更新以来的周期数
 
         Vector2D heard_pos_; //!< 听觉听到的全局位置
+        // 中文：< 听觉听到的全局位置
         int heard_pos_count_; //!< 精度计数，自上次听觉更新以来的周期数
+        // 中文：< 精度计数，自上次听觉更新以来的周期数
 
         Vector2D vel_; //!< 估计的速度
+        // 中文：< 估计的速度
         Vector2D vel_error_; //!< 速度的估计误差
+        // 中文：< 速度的估计误差
         int vel_count_; //!< 精度计数，通常为自上次观测以来的周期数
+        // 中文：< 精度计数，通常为自上次观测以来的周期数
 
         Vector2D seen_vel_; //!< 视觉观测到的速度
+        // 中文：< 视觉观测到的速度
         int seen_vel_count_; //!< 精度计数，自上次视觉更新以来的周期数
+        // 中文：< 精度计数，自上次视觉更新以来的周期数
 
         Vector2D heard_vel_; //!< 听觉听到的速度
+        // 中文：< 听觉听到的速度
         int heard_vel_count_; //!< 精度计数，自上次听觉更新以来的周期数
+        // 中文：< 精度计数，自上次听觉更新以来的周期数
 
         int lost_count_; //!< 球丢失以来的周期数
+        // 中文：< 球丢失以来的周期数
 
         int ghost_count_; //!< 幽灵球标志
+        // 中文：< 幽灵球标志
 
         /*!
           \brief 初始化所有成员变量
@@ -126,20 +150,25 @@ public:
 private:
 
     //! 当前状态
+    // 中文：当前状态
     State M_state;
 
     std::deque< State > M_state_record;
 
     //! 距自身的估计距离
+    // 中文：距自身的估计距离
     double M_dist_from_self;
     //! 相对自身的估计全局角度
+    // 中文：相对自身的估计全局角度
     AngleDeg M_angle_from_self;
 
     //! 上一周期的相对位置，仅在校验内部更新时刷新
+    // 中文：上一周期的相对位置，仅在校验内部更新时刷新
     Vector2D M_rpos_prev;
 
 
     // 不使用
+    // 中文：不使用
     BallObject( const BallObject & ball );
     BallObject & operator=( const BallObject & ball );
 
@@ -535,6 +564,7 @@ public:
     void updateRecord();
     // ------------------------------------------
     // 工具方法
+    // 中文：工具方法
 
 
     /*!
@@ -556,6 +586,7 @@ public:
       }
 
     // 惯性运动计算器
+    // 中文：惯性运动计算器
 
     /*!
       \brief 估算位移向量

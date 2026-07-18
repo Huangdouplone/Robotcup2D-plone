@@ -49,19 +49,20 @@
 namespace rcsc {
 
 // accessible only from this file
-// 中文：accessible 仅 从 此 file
+// 中文：仅本文件可访问
 namespace {
 
 //! max send buffer size for debug client
-// 中文：! max 发送 buffer 尺寸 用于 调试 客户端
+// 中文：调试客户端发送缓冲区的最大尺寸
 #define G_BUFFER_SIZE 8192*4
 
 //! global variable
-// 中文：! 全局 变量
+// 中文：全局变量
 static char g_buffer[G_BUFFER_SIZE];
 
 
 //! rounding utility
+// 中文：取整工具
 inline
 double
 ROUND( const double & val,
@@ -306,7 +307,7 @@ CoachDebugClient::toStr( const GlobalWorldModel & world )
 
 
     // coach identifier
-// 中文：教练 identifier
+    // 中文：教练标识符
     if ( world.ourSide() == LEFT )
     {
         ostr << " (s l c)";
@@ -317,7 +318,7 @@ CoachDebugClient::toStr( const GlobalWorldModel & world )
     }
 
     // say message
-// 中文：say 消息
+    // 中文：say 消息
     // if ( ! effector.getSayMessage().empty() )
     // {
     //     ostr << " (say \"";
@@ -331,7 +332,7 @@ CoachDebugClient::toStr( const GlobalWorldModel & world )
     // }
 
     // heard information
-// 中文：heard 信息
+    // 中文：听到的信息
     // if ( world.audioMemory().time() == world.time() )
     // {
     //     ostr << " (hear ";
@@ -340,13 +341,14 @@ CoachDebugClient::toStr( const GlobalWorldModel & world )
     // }
 
     // target number
-// 中文：target 号码
+    // 中文：目标编号
     if ( M_target_unum != Unum_Unknown )
     {
         ostr << " (target-teammate " << M_target_unum << ")";
     }
 
     // target point
+    // 中文：目标点
     if ( M_target_point.isValid() )
     {
         ostr << " (target-point "
@@ -355,22 +357,26 @@ CoachDebugClient::toStr( const GlobalWorldModel & world )
     }
 
     // message
-// 中文：消息
+    // 中文：与队伍方位及球衣号码相关的成员初始化
     if ( ! M_message.empty() )
     {
         ostr << " (message \"" << M_message << "\")";
     }
 
     // lines
+    // 中文：多条直线
     std::for_each( M_lines.begin(), M_lines.end(),
                    LinePrinter( ostr ) );
     // triangles
+    // 中文：三角形
     std::for_each( M_triangles.begin(), M_triangles.end(),
                    TrianglePrinter( ostr ) );
     // rectangles
+    // 中文：矩形
     std::for_each( M_rectangles.begin(), M_rectangles.end(),
                    RectPrinter( ostr ) );
     // circles
+    // 中文：圆
     std::for_each( M_circles.begin(), M_circles.end(),
                    CirclePrinter( ostr ) );
 

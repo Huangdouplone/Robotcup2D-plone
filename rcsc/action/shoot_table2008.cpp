@@ -188,6 +188,7 @@ ShootTable2008::calculateShotPoint( const WorldModel & wm,
     shot_first_speed = std::max( 1.5, shot_first_speed );
 
     // gaussian function, distribution = goal half width
+    // 中文：高斯函数，分布 = 球门半宽
     //double y_rate = std::exp( - std::pow( shot_point.y, 2.0 )
     //                          / ( 2.0 * ServerParam::i().goalHalfWidth() * 3.0 ) );
     double y_dist = std::max( 0.0, shot_point.absY() - 4.0 );
@@ -212,7 +213,7 @@ ShootTable2008::calculateShotPoint( const WorldModel & wm,
             shot.score_ += 100;
             if ( one_step )
             {   // one step kick
-// 中文：一步踢球
+            // 中文：一步踢球
                 shot.score_ += 100;
             }
 
@@ -307,7 +308,7 @@ ShootTable2008::canScore( const WorldModel & wm,
     static const double opp_y_thr = ServerParam::i().penaltyAreaHalfWidth();
 
     // estimate required ball travel step
-// 中文：估计 所需 球 行进 步
+    // 中文：估计所需的足球行进步数
     const double ball_reach_step
         = calc_length_geom_series( shot->speed_,
                                    wm.ball().pos().dist( shot->point_ ),
@@ -334,7 +335,7 @@ ShootTable2008::canScore( const WorldModel & wm,
 #endif
 
     // estimate opponent interception
-// 中文：估计 对手 interception
+    // 中文：估计对手的拦截
 
     const PlayerPtrCont::const_iterator end = wm.opponentsFromSelf().end();
     for ( PlayerPtrCont::const_iterator it = wm.opponentsFromSelf().begin();
@@ -342,13 +343,13 @@ ShootTable2008::canScore( const WorldModel & wm,
           ++it )
     {
         // outside of penalty
-// 中文：外部 的 penalty
+        // 中文：在禁区外
         if ( (*it)->pos().x < opp_x_thr ) continue;
         if ( (*it)->pos().absY() > opp_y_thr ) continue;
         if ( (*it)->isTackling() ) continue;
 
         // behind of shoot course
-// 中文：behind 的 射门 course
+        // 中文：射门路线后方
         if ( ( shot->angle_ - (*it)->angleFromSelf() ).abs() > 90.0 )
         {
             continue;
@@ -418,13 +419,13 @@ ShootTable2008::maybeGoalieCatch( const WorldModel & wm,
 {
     static const
         Rect2D penalty_area( Vector2D( ServerParam::i().theirPenaltyAreaLineX(), // left
-// 中文：左
+        // 中文：左
                                        -ServerParam::i().penaltyAreaHalfWidth() ), // top
-// 中文：上
+                                       // 中文：顶部
                              Size2D( ServerParam::i().penaltyAreaLength(), // length
-// 中文：长度
+                             // 中文：长度
                                      ServerParam::i().penaltyAreaWidth() ) ); // width
-// 中文：宽度
+                                     // 中文：宽度
     static const double catchable_area = ServerParam::i().catchableArea();
 
     const ServerParam & param = ServerParam::i();
@@ -458,7 +459,7 @@ ShootTable2008::maybeGoalieCatch( const WorldModel & wm,
             && cycle <= 50 )
     {
         // estimate the required turn angle
-// 中文：估计 该 所需 转身 角度
+        // 中文：估计所需的转向角
         Vector2D goalie_pos = goalie->inertiaPoint( cycle );
         Vector2D ball_relative = ball_pos - goalie_pos;
         double ball_dist = ball_relative.r() - seen_dist_noise;
@@ -493,7 +494,7 @@ ShootTable2008::maybeGoalieCatch( const WorldModel & wm,
         if ( angle_diff > 90.0 )
         {
             angle_diff = 180.0 - angle_diff; // back dash
-// 中文：后撤冲刺
+            // 中文：向后冲刺
             goalie_body -= 180.0;
         }
 
@@ -527,7 +528,7 @@ ShootTable2008::maybeGoalieCatch( const WorldModel & wm,
         }
 
         // simulate dash
-// 中文：模拟 冲刺
+        // 中文：模拟冲刺
         goalie_pos = goalie->inertiaPoint( n_turn );
 
         const Vector2D dash_accel = Vector2D::polar2vector( dash_accel_mag,
@@ -563,7 +564,7 @@ ShootTable2008::maybeGoalieCatch( const WorldModel & wm,
         }
 
         // check distance
-// 中文：检查 距离
+        // 中文：检查距离
         if ( goalie->pos().dist( goalie_pos ) * 1.05
              > goalie->pos().dist( ball_pos )
              - seen_dist_noise
@@ -582,7 +583,7 @@ ShootTable2008::maybeGoalieCatch( const WorldModel & wm,
         }
 
         // update ball position & velocity
-// 中文：更新 球 位置 & 速度
+        // 中文：更新球的位置与速度
         ++cycle;
         ball_pos += ball_vel;
         ball_vel *= param.ballDecay();
@@ -698,7 +699,7 @@ ShootTable2008::predictOpponentReachStep( const WorldModel &,
         }
 
         // update ball position & velocity
-// 中文：更新 球 位置 & 速度
+        // 中文：更新球的位置与速度
         ++cycle;
         ball_pos += ball_vel;
         ball_vel *= param.ballDecay();

@@ -69,6 +69,7 @@ void
 PlayerConfig::setDefaultParam()
 {
     // basic setting
+    // 中文：基本设置
     M_team_name = "HELIOS_base";
     M_version = 14;
     M_reconnect_number = 0;
@@ -76,6 +77,7 @@ PlayerConfig::setDefaultParam()
 
     M_interval_msec = 10;
     M_server_wait_seconds = 15;  // 从5秒增加到15秒，防止无故下场
+    // 中文：从5秒增加到15秒，防止无故下场
 
     M_wait_time_thr_synch_view = 79;
     M_wait_time_thr_nosynch_view = 75;
@@ -99,6 +101,7 @@ PlayerConfig::setDefaultParam()
     M_synch_see = false;
 
     // accuracy threshold
+    // 中文：精度阈值
     M_self_pos_count_thr = 20;
     M_self_vel_count_thr = 10;
     M_self_face_count_thr = 5;
@@ -112,13 +115,16 @@ PlayerConfig::setDefaultParam()
     M_player_face_count_thr = 2;
 
     // formation param
+    // 中文：阵型参数
     M_player_number = 0;
 
     // configuration
+    // 中文：配置
     M_config_dir = "./";
 
     //
     // debug
+    // 中文：调试
     //
 
     M_debug = false;
@@ -126,6 +132,7 @@ PlayerConfig::setDefaultParam()
 
     //
     // debug server
+    // 中文：调试服务器
     //
     M_debug_server_connect = false;
     M_debug_server_logging = false;
@@ -134,6 +141,7 @@ PlayerConfig::setDefaultParam()
 
     //
     // offline client
+    // 中文：离线客户端
     //
     M_offline_logging = false;
     M_offline_log_ext = ".ocl";
@@ -142,6 +150,7 @@ PlayerConfig::setDefaultParam()
 
     //
     // debug logging
+    // 中文：调试日志
     //
     M_debug_log_ext = ".log";
 

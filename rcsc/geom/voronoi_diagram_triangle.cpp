@@ -149,7 +149,7 @@ VoronoiDiagramTriangle::compute()
 
     //
     // check enough points exist or not
-// 中文：检查是否存在足够多的点
+    // 中文：检查是否存在足够的点
     //
     if ( input_points_size < 3 )
     {
@@ -159,14 +159,14 @@ VoronoiDiagramTriangle::compute()
 
     //
     // make input data
-// 中文：生成输入数据
+    // 中文：生成输入数据
     //
     struct triangulateio in;
     std::memset( &in, 0, sizeof( in ) );
 
     //
     // set point list
-// 中文：设置点列表
+    // 中文：设置点列表
     //
     in.numberofpoints = input_points_size;
     in.pointlist = static_cast< REAL * >( std::malloc( in.numberofpoints * 2 * sizeof( REAL ) ) );
@@ -179,7 +179,7 @@ VoronoiDiagramTriangle::compute()
 
     //
     // set attribute
-// 中文：设置属性
+    // 中文：设置属性
     //
     in.numberofpointattributes = 0;
     in.pointattributelist = static_cast< REAL * >( 0 );
@@ -187,14 +187,14 @@ VoronoiDiagramTriangle::compute()
 
     //
     // set marker
-// 中文：设置标记
+    // 中文：设置标记点
     //
     in.pointmarkerlist = static_cast< int * >( 0 );
 
 
     //
     // set input segments, holes, regions
-// 中文：设置 输入 线段, 孔洞, 区域
+    // 中文：设置输入线段、孔洞、区域
     //
     in.numberofsegments = 0;
     in.numberofholes = 0;
@@ -204,7 +204,7 @@ VoronoiDiagramTriangle::compute()
 
     //
     // initialize output buffers
-// 中文：初始化输出缓冲区
+    // 中文：初始化输出缓冲区
     //
     struct triangulateio mid;
     struct triangulateio out;
@@ -214,20 +214,20 @@ VoronoiDiagramTriangle::compute()
 
     //
     // create voronoi diagram
-// 中文：创建 voronoi diagram
+    // 中文：创建 voronoi 图
     //
     // v: create voronoi diagram
-// 中文：v: 创建 voronoi diagram
+    // 中文：v：创建 voronoi 图
     // B: no boundary marker output
-// 中文：B: 无 边界标记 输出
+    // 中文：B：不输出边界标记
     // E: no triangle output
-// 中文：E: 无 三角形 输出
+    // 中文：E：不输出三角形
     // N: no point output
-// 中文：N: 无 点 输出
+    // 中文：N：不输出点
     // P: no constraint output
-// 中文：P: 无 constraint 输出
+    // 中文：P：不输出约束条件
     // Q: don't print debug information
-// 中文：Q: don't 打印 调试 信息
+    // 中文：Q：不打印调试信息
     triangulate( const_cast< char * >( "vBENPQ" ), &in, &mid, &out );
 
 
@@ -237,7 +237,7 @@ VoronoiDiagramTriangle::compute()
 
         //
         // set result points
-// 中文：设置结果点
+        // 中文：设置结果点
         //
         const int number_of_points = out.numberofpoints;
         for ( int i = 0; i < number_of_points; ++i )
@@ -252,7 +252,7 @@ VoronoiDiagramTriangle::compute()
 
         //
         // set result segments
-// 中文：设置结果线段
+        // 中文：设置结果线段
         //
         const int number_of_edges = out.numberofedges;
         M_segments.reserve( number_of_edges );
@@ -301,6 +301,7 @@ VoronoiDiagramTriangle::compute()
                     {
                         //std::cerr << __FILE__ << ':' << __LINE__ << ':'
                         //          << "Unexpected reach." << std::endl;
+                        // 中文：<< "意外到达。" << std::endl;
                         continue;
                     }
                 }
@@ -351,7 +352,7 @@ VoronoiDiagramTriangle::compute()
     {
         //
         // set result points
-// 中文：设置结果点
+        // 中文：设置结果点
         //
         const int number_of_points = out.numberofpoints;
         for ( int i = 0; i < number_of_points; ++i )
@@ -362,7 +363,7 @@ VoronoiDiagramTriangle::compute()
 
         //
         // set result segments
-// 中文：设置结果线段
+        // 中文：设置结果线段
         //
         const int number_of_edges = out.numberofedges;
         M_segments.reserve( number_of_edges );
@@ -397,7 +398,7 @@ VoronoiDiagramTriangle::compute()
                 }
 
                 // ray
-// 中文：射线
+                // 中文：射线
                 M_rays.push_back( Ray2D( Vector2D( out.pointlist[ start_point_index * 2 ],
                                                           out.pointlist[ start_point_index * 2 + 1] ),
                                                 AngleDeg::atan2_deg( out.normlist[ i * 2 + 1],
@@ -408,7 +409,7 @@ VoronoiDiagramTriangle::compute()
 
     //
     // finalize
-// 中文：收尾处理
+    // 中文：收尾
     //
     std::free( in.pointlist );
     std::free( mid.pointlist );
@@ -432,7 +433,7 @@ VoronoiDiagramTriangle::getPointsOnSegments( const double min_length,
 {
     //
     // add voronoi vertices
-// 中文：添加 voronoi 顶点
+    // 中文：添加 Voronoi 顶点
     //
     result->insert( result->end(),
                     M_vertices.begin(),
@@ -440,7 +441,7 @@ VoronoiDiagramTriangle::getPointsOnSegments( const double min_length,
 
     //
     // add points on segment
-// 中文：在段上添加点
+    // 中文：在线段上添加点
     //
     for ( Segment2DCont::const_iterator it = M_segments.begin(),
               end = M_segments.end();

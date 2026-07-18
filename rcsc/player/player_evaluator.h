@@ -84,9 +84,11 @@ class AbsYDiffPlayerEvaluator
     : public PlayerEvaluator {
 private:
     //! base point
+    // 中文：基准点
     const Vector2D M_point;
 
     // not used
+    // 中文：未使用
     AbsYDiffPlayerEvaluator();
 public:
     /*!
@@ -116,11 +118,14 @@ class AbsAngleDiffPlayerEvaluator
     : public PlayerEvaluator {
 private:
     //! base point
+    // 中文：基准点
     const Vector2D M_base_point;
     //! compared angle
+    // 中文：被比较的角度
     const AngleDeg M_base_angle;
 
     // not used
+    // 中文：未使用
     AbsAngleDiffPlayerEvaluator();
 public:
     /*!
@@ -171,6 +176,7 @@ class DistFromPosPlayerEvaluator
     : public PlayerEvaluator {
 private:
     //! base point
+    // 中文：基准点
     const Vector2D M_base_point;
 public:
     /*!
@@ -201,6 +207,7 @@ class SquaredDistFromPosPlayerEvaluator
     : public PlayerEvaluator {
 private:
     //! base point
+    // 中文：基准点
     const Vector2D M_base_point;
 public:
     /*!
@@ -272,9 +279,11 @@ public:
 class PlayerEvaluatorComparator {
 private:
     //! evaluator to evaluate each player
+    // 中文：用于评估每个球员的评估器
     PlayerEvaluator::ConstPtr M_evaluator;
 
     // not used
+    // 中文：未使用
     PlayerEvaluatorComparator();
 public:
     /*!

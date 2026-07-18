@@ -58,11 +58,11 @@ private:
     DelaunayTriangulation M_triangulation;
 
     Vector2DCont M_vertices; //!< vertices of voronoi regions
-// 中文：!< voronoi 区域的顶点
+    // 中文：voronoi 区域顶点
     Segment2DCont M_segments; //!< edges of voronoi regions
-// 中文：!< voronoi 区域的边
+    // 中文：Voronoi 区域的边
     Ray2DCont M_rays; //!< edges in outside of convex hull
-// 中文：!< 凸包外部的边
+    // 中文：凸包外部的边
 
 public:
     /*!

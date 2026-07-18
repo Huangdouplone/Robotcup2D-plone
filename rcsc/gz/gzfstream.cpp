@@ -47,20 +47,21 @@ namespace rcsc {
 /////////////////////////////////////////////////////////////////////
 
 //! the implementation of file stream buffer
-// 中文：该 implementation 的 文件 流 缓冲区
+// 中文：文件流缓冲区的实现
 struct gzfilebuf_impl {
 
     //! file open mode flag
-// 中文：文件 打开 模式 flag
+    // 中文：文件打开模式标志
     std::ios_base::openmode open_mode_;
 
 #ifdef HAVE_LIBZ
     //! gzip file
-// 中文：GZIP 文件
+    // 中文：gzip 文件
     gzFile file_;
 #endif
 
     //! constructor
+    // 中文：构造函数
     gzfilebuf_impl()
         : open_mode_( static_cast< std::ios_base::openmode >( 0 ) )
 #ifdef HAVE_LIBZ
@@ -82,6 +83,7 @@ gzfilebuf::gzfilebuf()
     , M_remained_size( 0 )
 {
     //std::cerr << "create gzfilebuf" << std::endl;
+    // 中文：std::cerr << "创建 gzfilebuf" << std::endl;
 }
 
 /*-------------------------------------------------------------------*/
@@ -91,16 +93,19 @@ gzfilebuf::gzfilebuf()
 gzfilebuf::~gzfilebuf()
 {
     //std::cerr << "start delete gzfilebuf" << std::endl;
+    // 中文：std::cerr << "开始删除 gzfilebuf" << std::endl;
     if ( is_open() )
     {
         close();
     }
     //std::cerr << "start delete gzfilebuf::M_buf" << std::endl;
+    // 中文：std::cerr << "开始删除 gzfilebuf::M_buf" << std::endl;
     if ( M_buf )
     {
         delete [] M_buf;
     }
     //std::cerr << "end delete gzfilebuf" << std::endl;
+    // 中文：std::cerr << "结束删除 gzfilebuf" << std::endl;
 }
 
 /*-------------------------------------------------------------------*/
@@ -115,6 +120,7 @@ gzfilebuf::is_open()
          && M_impl->file_ != NULL  )
     {
         //std::cerr << "gzfilebuf is open" << std::endl;
+        // 中文：std::cerr << "gzfilebuf 已打开" << std::endl;
         return true;
     }
 #endif
@@ -158,6 +164,7 @@ gzfilebuf::open( const char * path,
         }
 
         //std::cerr << "gzfilebuf::open call gzopen" << std::endl;
+        // 中文：std::cerr << "gzfilebuf::open 调用 gzopen" << std::endl;
         M_impl->file_ = gzopen( path, mode_str.c_str() );
 
         if ( M_impl->file_ == NULL )
@@ -171,14 +178,17 @@ gzfilebuf::open( const char * path,
         }
 
         //std::cerr << "gzfilebuf::open allocate buffer" << std::endl;
+        // 中文：std::cerr << "gzfilebuf::open 分配缓冲" << std::endl;
         M_buf = new char_type[M_buf_size];
 
         if ( testi )
         {
             // initial end point is same to start point,
+            // 中文：初始终点与起点相同，
             // because no data is read at first.
-// 中文：because 无 数据 是 读取 在 第一个.
+            // 中文：因为最初未读取任何数据。
             //std::cerr << "gzfilebuf::open. in mode. setg" << std::endl;
+            // 中文：std::cerr << "gzfilebuf::open. 输入模式. setg" << std::endl;
             M_remained_size = 0;
             this->setg( M_buf, M_buf, M_buf );
             M_impl->open_mode_ = std::ios_base::in;
@@ -187,6 +197,7 @@ gzfilebuf::open( const char * path,
         if ( testo )
         {
             //std::cerr << "gzfilebuf::open. out mode. setp" << std::endl;
+            // 中文：std::cerr << "gzfilebuf::open. 输出模式. setp" << std::endl;
             this->setp( M_buf, M_buf + M_buf_size );
             M_impl->open_mode_ = std::ios_base::out;
         }
@@ -210,24 +221,30 @@ gzfilebuf::close() throw()
         flushBuf();
         destroyInternalBuffer();
         //std::cerr << "close gzip file" << std::endl;
+        // 中文：std::cerr << "关闭 gzip 文件" << std::endl;
         if ( ! M_impl )
         {
             //std::cerr << "impl is null" << std::endl;
+            // 中文：std::cerr << "impl 为空" << std::endl;
             return NULL;
         }
         //std::cerr << "impl exist" << std::endl;
+        // 中文：std::cerr << "impl 存在" << std::endl;
         if ( M_impl->file_ == NULL )
         {
             //std::cerr << "file pointer is null" << std::endl;
+            // 中文：std::cerr << "文件指针为空" << std::endl;
             return NULL;
         }
         //std::cerr << "file pointer exist" << std::endl;
+        // 中文：std::cerr << "文件指针存在" << std::endl;
         // TODO: checking close status...
-// 中文：TODO: checking 关闭 status...
+        // 中文：待办：检查近距离状态……
         gzclose( M_impl->file_ );
         M_impl->file_ = NULL;
         M_impl->open_mode_ = static_cast< std::ios_base::openmode >( 0 );
         //std::cerr << "finish close gzip file" << std::endl;
+        // 中文：std::cerr << "完成关闭 gzip 文件" << std::endl;
     }
 #endif
     return NULL;
@@ -281,7 +298,7 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
     mode_str.reserve( 6 );
 
     // set I/O
-// 中文：设置 I/O
+    // 中文：设置输入/输出
     bool testi = static_cast< bool >( mode & std::ios_base::in );
     bool testo = static_cast< bool >( mode & std::ios_base::out );
 
@@ -289,15 +306,16 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
          || ( ! testi && ! testo ) )
     {
         // invalid mode
-// 中文：invalid 模式
+        // 中文：无效模式
         return std::string( "" );
     }
 
     if ( testi )
     {
         // If input mode, it is not necessary to consider
+        // 中文：若为输入模式，则无需考虑
         // about compression level and strategy.
-// 中文：关于 compression 级别 与 strategy.
+        // 中文：关于压缩级别与策略。
         mode_str = "rb";
         return mode_str;
     }
@@ -308,11 +326,11 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
     }
 
     // set compression level
-// 中文：设置 compression 级别
+    // 中文：设置压缩级别
     if ( level == DEFAULT_COMPRESSION )
     {
         // nothing to do
-// 中文：无事可做
+        // 中文：无事可做
     }
     else if ( NO_COMPRESSION <= level
               && level <= BEST_COMPRESSION )
@@ -324,16 +342,16 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
     else
     {
         // invalid compression level
-// 中文：invalid compression 级别
+        // 中文：无效的压缩级别
         return std::string( "" );
     }
 
     // set strategy
-// 中文：设置 strategy
+    // 中文：设置策略
     switch ( strategy ) {
     case DEFAULT_STRATEGY:
         // nothing to do
-// 中文：无事可做
+        // 中文：无事可做
         break;
     case FILTERED:
         mode_str += "f";
@@ -346,6 +364,7 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
         break;
     default:
         // why reach here?
+        // 中文：为何会执行到这里？
         break;
     }
 
@@ -362,6 +381,7 @@ gzfilebuf::destroyInternalBuffer() throw()
     if ( M_buf )
     {
         //std::cerr << "gzfilebuf destroy buffer" << std::endl;
+        // 中文：std::cerr << "gzfilebuf 销毁缓冲" << std::endl;
         delete [] M_buf;
         M_buf = NULL;
         M_remained_size = 0;
@@ -382,6 +402,7 @@ gzfilebuf::overflow( std::streambuf::int_type c )
     if ( c != traits_type::eof() )
     {
         //std::cerr << "gzfilebuf::overflow bump" << std::endl;
+        // 中文：std::cerr << "gzfilebuf::overflow 填充" << std::endl;
         *pptr() = traits_type::to_char_type( c );
         pbump( 1 );
     }
@@ -400,7 +421,7 @@ gzfilebuf::seekoff( std::streamoff off,
     if ( way & std::ios_base::end )
     {
         //! zlib does not support seeking from 'end'.
-// 中文：ZLIB does 不 support seeking 从 '结束'.
+        // 中文：zlib 不支持从 'end' 定位。
         return -1;
     }
 
@@ -423,7 +444,9 @@ gzfilebuf::seekoff( std::streamoff off,
         {
             ret = gzseek( M_impl->file_, off, SEEK_SET );
             //std::cerr << "seekoff in beg off = " << off
+            // 中文：std::cerr << "seekoff 起始偏移 = " << off
             //          << " ret = " << ret
+            // 中文：<< " 返回值 = " << ret
             //          << std::endl;
             M_remained_size = 0;
             this->setg( M_buf, M_buf, M_buf );
@@ -435,9 +458,13 @@ gzfilebuf::seekoff( std::streamoff off,
             ret -= this->egptr() - this->gptr();
             //off_type diff = this->egptr() - this->gptr();
             //std::cerr << "seekoff in cur off = " << off
+            // 中文：std::cerr << "seekoff 当前偏移 = " << off
             //          << " ret = " << ret
+            // 中文：<< " 返回值 = " << ret
             //          << " pointer_diff = "<< diff
+            // 中文：<< " 指针差值 = "<< diff
             //          << " total = " << ret - diff
+            // 中文：<< " 总计 = " << ret - diff
             //          << std::endl;
             if ( off != 0 )
             {
@@ -493,9 +520,10 @@ gzfilebuf::seekpos( std::streampos pos,
          && ( mode & std::ios_base::in ) )
     {
         //std::cerr << "seekpos in " << pos << std::endl;
+        // 中文：std::cerr << "seekpos 位于 " << pos << std::endl;
         ret = gzseek( M_impl->file_, pos, SEEK_SET );
         // and reset buffer pointer to initial position
-// 中文：与 重置 缓冲区 pointer 到 initial 位置
+        // 中文：并将缓冲区指针重置到初始位置
         M_remained_size = 0;
         this->setg( M_buf, M_buf, M_buf );
     }
@@ -504,6 +532,7 @@ gzfilebuf::seekpos( std::streampos pos,
          && ( mode & std::ios_base::out ) )
     {
         //std::cerr << "seekpos out " << pos << std::endl;
+        // 中文：std::cerr << "seekpos 输出 " << pos << std::endl;
         std::streampos cur = gztell( M_impl->file_ );
         if ( pos <= cur )
         {
@@ -604,12 +633,15 @@ gzfilebuf::underflow()
         return traits_type::eof();
     }
     //std::cerr << "read_pos = " << gzseek( M_impl->file_, 0, SEEK_CUR )
+    // 中文：std::cerr << "读取位置 = " << gzseek( M_impl->file_, 0, SEEK_CUR )
     //          << std::endl;
     int total_size = read_size + M_remained_size;
     this->setg( M_buf, M_buf, M_buf + total_size / sizeof( char_type ) );
     //std::cerr << "gzfilebuf::underflow. total_size=" << total_size
     //          << "  remained_size=" << M_remained_size
+    // 中文：<< "  剩余大小=" << M_remained_size
     //          << "  pointer-diff=" << (int)(egptr() - gptr()) << std::endl;
+    // 中文：<< "  指针差值=" << (int)(egptr() - gptr()) << std::endl;
     M_remained_size = total_size % sizeof( char_type );
     if ( M_remained_size )
     {

@@ -84,7 +84,7 @@ SerializerV5::serialize( std::ostream & os,
     os << "(show " << show.time_;
 
     // ball
-// 中文：球
+    // 中文：球
 
     os << " ((b)"
        << ' ' << show.ball_.x_ << ' ' << show.ball_.y_;
@@ -99,7 +99,7 @@ SerializerV5::serialize( std::ostream & os,
     os << ')';
 
     // players
-// 中文：球员
+    // 中文：球员们
 
     for ( int i = 0; i < MAX_PLAYER*2; ++i )
     {

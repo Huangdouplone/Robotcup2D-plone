@@ -79,60 +79,82 @@ namespace rcsc {
 struct PlayerAgent::Impl {
 
     //! reference to the agent instance
+    // 中文：对智能体实例的引用
     PlayerAgent & agent_;
 
     //! flag to check if (think) message was received or not.
+    // 中文：用于检查是否收到 (think) 消息的标志。
     bool think_received_;
 
     //! flag to check if server cycle is stopped or not.
+    // 中文：用于检查服务器周期是否停止的标志。
     bool server_cycle_stopped_;
 
     //! last action decision game time
+    // 中文：上一次动作决策的比赛时刻
     GameTime last_decision_time_;
 
     //! current game time
+    // 中文：当前比赛时间
     GameTime current_time_;
 
 
     int clang_min_; //!< supported minimal clang version
+    // 中文：支持的 clang 最小版本
     int clang_max_; //!< supported maximal clang version
+    // 中文：支持的 clang 最大版本
 
     //! referee info
+    // 中文：裁判信息
     GameMode game_mode_;
 
     // it may be useful to make the abstract sensor class
+    // 中文：创建抽象的传感器类可能是有用的
     // to manage sensor container.
+    // 中文：用于管理传感器容器。
 
     //! sense_body info
+    // 中文：sense_body 信息
     BodySensor body_;
     //! see info
+    // 中文：see 信息
     VisualSensor visual_;
     //! hear info
+    // 中文：听觉信息
     AudioSensor audio_;
     //! fullstate info
+    // 中文：全状态信息
     FullstateSensor fullstate_;
 
     //! time when sense_body is received
+    // 中文：收到 sense_body 的时间
     TimeStamp body_time_stamp_;
     //! time when see is received
+    // 中文：收到 see 的时间
     TimeStamp see_time_stamp_;
 
     //! status of the see messaege arrival timing
+    // 中文：see 消息到达时机的状态
     SeeState see_state_;
 
     //! counter of see message arrival timing
+    // 中文：视觉消息到达时机的计数器
     int see_timings_[11];
 
     //! pointer to reserved action
+    // 中文：指向预留动作的指针
     boost::shared_ptr< ArmAction > arm_action_;
 
     //! pointer to reserved action
+    // 中文：指向预留动作的指针
     boost::shared_ptr< NeckAction > neck_action_;
 
     //! pointer to reserved action
+    // 中文：指向预留动作的指针
     boost::shared_ptr< ViewAction > view_action_;
 
     //! intention queue
+    // 中文：意图队列
     boost::shared_ptr< SoccerIntention > intention_;
 
     /*!
@@ -402,10 +424,12 @@ PlayerAgent::Impl::updateCurrentTime( const long & new_time,
                                       const bool by_sense_body )
 {
     // called after sense (see, hear, sense_body, fullstate...)
+    // 中文：在感知（see、hear、sense_body、fullstate……）之后调用
 
     GameTime old_time = current_time_;
 
     // server cycle stopped (BeforeKickOff, Offside, FoulCharge, FoulPush, BackPass, FreeKickFault)
+    // 中文：服务器周期已停止（开球前、越位、犯规冲撞、犯规推搡、回传球、任意球失误）
     if ( server_cycle_stopped_ )
     {
         if ( new_time != current_time_.cycle() )
@@ -433,6 +457,7 @@ PlayerAgent::Impl::updateCurrentTime( const long & new_time,
         else
         {
             // if sense type is sense_body, it can be updated very safety.
+            // 中文：若感知类型为 sense_body，则可非常安全地更新。
             if ( by_sense_body )
             {
                 current_time_.assign( current_time_.cycle(),
@@ -447,8 +472,11 @@ PlayerAgent::Impl::updateCurrentTime( const long & new_time,
                     if ( old_time.stopped() == 0 )
                     {
                         // just after changed to stop mode.
+                        // 中文：刚切换到停止模式之后
                         //   e.g. after goal playmode
+                        // 中文：例如：进球后的比赛模式
                         // no error message
+                        // 中文：无错误消息
                     }
                     else
                     {
@@ -466,6 +494,7 @@ PlayerAgent::Impl::updateCurrentTime( const long & new_time,
         }
     }
     // normal case
+    // 中文：常规情况
     else
     {
         current_time_.assign( new_time, 0 );
@@ -513,9 +542,12 @@ PlayerAgent::Impl::updateServerStatus()
 {
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     //  This method must be called just after referee message
+    // 中文：此方法必须在裁判消息之后立即调用
 
     // if current mode is stopped mode,
+    // 中文：若当前模式为停止模式，
     // stopped flag is cleared.
+    // 中文：停止标志已清除。
     if ( server_cycle_stopped_ )
     {
         server_cycle_stopped_ = false;
@@ -536,31 +568,37 @@ PlayerAgent::Impl::isDecisionTiming( const long & msec_from_sense,
                                      const int timeout_count ) const
 {
     // if server is synch mode, 'think' message is sent to all clients
+    // 中文：若服务器为同步模式，则向所有客户端发送 'think' 消息
     // so it is not necessary to check decision timing.
+    // 中文：因此无需检查决策时序。
     if ( ServerParam::i().synchMode() )
     {
         return false;
     }
 
     // sense_body is not received yet
+    // 中文：尚未收到 sense_body
     if ( msec_from_sense < 0 )
     {
         return false;
     }
 
     // already done in current cycle
+    // 中文：已在当前周期完成
     if ( last_decision_time_ == current_time_ )
     {
         return false;
     }
 
     // not initialized
+    // 中文：未初始化
     if ( agent_.world().self().unum() == Unum_Unknown )
     {
         return false;
     }
 
     // got current see info
+    // 中文：已获取当前的 see 信息
     if ( agent_.world().seeTime() == current_time_ )
     {
         return true;
@@ -571,8 +609,11 @@ PlayerAgent::Impl::isDecisionTiming( const long & msec_from_sense,
                      : agent_.config().waitTimeThrNoSynchView() );
 
     // already done in sense_body received cycle.
+    // 中文：已在接收到 sense_body 的周期完成。
     // When referee message is sent before sense_body,
+    // 中文：当裁判消息在 sense_body 之前发送时，
     // it may cause confusion to players.
+    // 中文：这可能会让球员感到困惑。
     if ( last_decision_time_ == agent_.world().senseBodyTime()
          && timeout_count <= 2
          //&& msec_from_sense < ( ( ServerParam::i().simulatorStep() + wait_thr )
@@ -589,6 +630,7 @@ PlayerAgent::Impl::isDecisionTiming( const long & msec_from_sense,
     }
 
     // no see info during the current cycle.
+    // 中文：当前周期内没有看到信息
     if ( see_state_.isSynch()
          && see_state_.cyclesTillNextSee() > 0 )
     {
@@ -599,6 +641,7 @@ PlayerAgent::Impl::isDecisionTiming( const long & msec_from_sense,
     }
 
     // over the wait threshold
+    // 中文：超出等待阈值
     if ( msec_from_sense >= wait_thr * ServerParam::i().slowDownFactor() )
     {
         if ( see_state_.isSynch() )
@@ -638,6 +681,7 @@ PlayerAgent::PlayerAgent()
     , M_effector( *this )
 {
     // std::cerr << "construct player" << std::endl;
+    // 中文：std::cerr << "construct player" << std::endl;
 
     M_fullstate_worldmodel.setValid( false );
 }
@@ -752,6 +796,7 @@ PlayerAgent::initImpl( CmdLineParser & cmd_parser )
     M_config.createParamMap( player_param_map );
 
     // analyze command line for system options.
+    // 中文：解析系统选项的命令行
     cmd_parser.parse( system_param_map );
     if ( help )
     {
@@ -762,6 +807,7 @@ PlayerAgent::initImpl( CmdLineParser & cmd_parser )
     }
 
     // analyze config file for PlayerConfig
+    // 中文：解析 PlayerConfig 的配置文件
     if ( ! player_config_file.empty() )
     {
         ConfFileParser conf_parser( player_config_file.c_str() );
@@ -769,6 +815,7 @@ PlayerAgent::initImpl( CmdLineParser & cmd_parser )
     }
 
     // analyze command line for player options.
+    // 中文：解析球员选项的命令行
     cmd_parser.parse( player_param_map );
 
     if ( config().version() < 8.0
@@ -879,6 +926,7 @@ PlayerAgent::handleMessage()
     GameTime start_time = M_impl->current_time_;
 
     // receive and analyze message
+    // 中文：接收并解析消息
     while ( M_client->recvMessage() > 0 )
     {
         ++counter;
@@ -886,6 +934,7 @@ PlayerAgent::handleMessage()
     }
 
     // game cycle is changed while several message parsing
+    // 中文：在解析多条消息时游戏周期被改变
     if ( M_impl->current_time_.cycle() > start_time.cycle() + 1
          && start_time.stopped() == 0
          && M_impl->current_time_.stopped() == 0 )
@@ -920,7 +969,9 @@ PlayerAgent::handleMessage()
              )
         {
             // player got a current cycle visual information
+            // 中文：球员已获得当前周期的视觉信息
             // decide action imeddiately
+            // 中文：立即决策动作
             dlog.addText( Logger::SYSTEM,
                           __FILE__" (handleMessage) Got see info: decide action" );
             action();
@@ -999,6 +1050,7 @@ PlayerAgent::handleTimeout( const int timeout_count,
                   timeout_count );
 
     // estimate server down
+    // 中文：估计服务器宕机
     if ( waited_msec > config().serverWaitSeconds() * 1000 )
     {
         std::cout << world().teamName() << ' '
@@ -1011,12 +1063,14 @@ PlayerAgent::handleTimeout( const int timeout_count,
     }
 
     // check alarm count etc...
+    // 中文：检查报警计数等……
     if ( ! M_impl->isDecisionTiming( msec_from_sense, timeout_count ) )
     {
         return;
     }
 
     // start decision
+    // 中文：开始决策
     dlog.addText( Logger::SYSTEM,
                   "----- TIMEOUT DECISION !! [%ld]ms from sense_body",
                   msec_from_sense / ServerParam::i().slowDownFactor() );
@@ -1235,11 +1289,13 @@ PlayerAgent::Impl::sendInitCommand()
     std::ostringstream ostr;
 
     // make command string
+    // 中文：生成命令字符串
 
     if ( agent_.config().reconnectNumber() < 1
          || 11 < agent_.config().reconnectNumber() )
     {
         // normal case
+        // 中文：常规情况
         PlayerInitCommand com( agent_.config().teamName(),
                                agent_.config().version(),
                                agent_.config().goalie() );
@@ -1251,6 +1307,7 @@ PlayerAgent::Impl::sendInitCommand()
                   << ": reconnect. number = "
                   << agent_.config().reconnectNumber() << std::endl;
         // reconnect
+        // 中文：重新连接
         PlayerReconnectCommand com( agent_.config().teamName(),
                                     agent_.config().reconnectNumber() );
         com.toStr( ostr );
@@ -1258,6 +1315,7 @@ PlayerAgent::Impl::sendInitCommand()
     }
 
     // send to server
+    // 中文：发送到服务器
     if ( agent_.M_client->sendMessage( ostr.str().c_str() ) <= 0 )
     {
         std::cout << agent_.config().teamName()
@@ -1276,16 +1334,19 @@ PlayerAgent::Impl::sendSettingCommands()
     std::ostringstream ostr;
 
     // set synch see mode
+    // 中文：设置同步 see 模式
     if ( agent_.config().synchSee() )
     {
         ostr << "(synch_see)";
     }
 
     // turn off opponent all audio message
+    // 中文：关闭对手的所有音频消息
 
     if ( ! agent_.config().hearOpponentAudio() )
     {
         // off, opp
+        // 中文：关闭、对方
         PlayerEarCommand opp_ear_com( PlayerEarCommand::OFF,
                                       PlayerEarCommand::OPP );
         opp_ear_com.toStr( ostr );
@@ -1294,12 +1355,14 @@ PlayerAgent::Impl::sendSettingCommands()
     if ( ! agent_.config().useCommunication() )
     {
         // off, our
+        // 中文：关闭、我方
         PlayerEarCommand our_ear_com( PlayerEarCommand::OFF,
                                       PlayerEarCommand::OUR );
         our_ear_com.toStr( ostr );
     }
 
     // set clang version
+    // 中文：设置 clang 版本
 
     if ( agent_.config().clangMin() != clang_min_
          || agent_.config().clangMax() != clang_max_ )
@@ -1310,6 +1373,7 @@ PlayerAgent::Impl::sendSettingCommands()
     }
 
     // set compression level
+    // 中文：设置压缩级别
     if ( 0 < agent_.config().compression()
          && agent_.config().compression() <= 9 )
     {
@@ -1412,10 +1476,12 @@ PlayerAgent::parse( const char * msg )
         M_impl->analyzeChangePlayerType( msg );
     }
     else if ( ! std::strncmp( msg, "(player_type ", 13 ) )  // hetero param
+    // 中文：异构参数
     {
         M_impl->analyzePlayerType( msg );
     }
     else if ( ! std::strncmp( msg, "(player_param ", 14 ) ) // tradeoff param
+    // 中文：权衡参数
     {
         M_impl->analyzePlayerParam( msg );
     }
@@ -1507,6 +1573,7 @@ PlayerAgent::Impl::analyzeSee( const char * msg )
     }
 
     // parse cycle info
+    // 中文：解析周期信息
     if ( ! analyzeCycle( msg, false ) )
     {
         return;
@@ -1517,6 +1584,7 @@ PlayerAgent::Impl::analyzeSee( const char * msg )
                   msec_from_sense );
 
     // parse see info
+    // 中文：解析 see 信息
     visual_.parse( msg,
                    agent_.config().teamName().c_str(),
                    agent_.config().version(),
@@ -1524,10 +1592,12 @@ PlayerAgent::Impl::analyzeSee( const char * msg )
     //visual_.print( std::cout );
 
     // update see timing status
+    // 中文：更新视觉时序状态
     see_state_.updateBySee( current_time_,
                             agent_.world().self().viewWidth(),
                             agent_.world().self().viewQuality() );
     // debug purpose
+    // 中文：用于调试
     if ( visual_.time() != body_.time() )
     {
         std::cout << agent_.world().teamName() << ' '
@@ -1541,10 +1611,12 @@ PlayerAgent::Impl::analyzeSee( const char * msg )
     }
 
     // update world model
+    // 中文：更新世界模型
     if ( visual_.time() == current_time_
          && agent_.world().seeTime() != current_time_ )
     {
         // update seen objects
+        // 中文：更新已观测到的物体
         agent_.M_worldmodel.updateAfterSee( visual_,
                                             body_,
                                             agent_.effector(),
@@ -1552,6 +1624,7 @@ PlayerAgent::Impl::analyzeSee( const char * msg )
     }
 
     // adjust see synch
+    // 中文：调整观察同步
     if ( ! ServerParam::i().synchMode()
          && ! see_state_.isSynch() )
     {
@@ -1571,20 +1644,24 @@ PlayerAgent::Impl::analyzeSenseBody( const char * msg )
     body_time_stamp_.setCurrent();
 
     // parse cycle info
+    // 中文：解析周期信息
     if ( ! analyzeCycle( msg, true ) )
     {
         return;
     }
 
     // analyze process
+    // 中文：分析过程
     dlog.addText( Logger::SENSOR,
                   "===receive sense_body" );
 
     // parse body info
+    // 中文：解析身体信息
     body_.parse( msg,
                  agent_.config().version(),
                  current_time_ );
     // update see sync information
+    // 中文：更新视觉同步信息
     //    M_impl->see_state_.setNewCycle( M_impl->current_time_ );
     see_state_.updateBySenseBody( current_time_,
                                   body_.viewWidth(),
@@ -1592,9 +1669,12 @@ PlayerAgent::Impl::analyzeSenseBody( const char * msg )
 
     //----------------------------------------------
     // update process
+    // 中文：更新过程
     // check command counter
+    // 中文：检查命令计数器
     agent_.M_effector.checkCommandCount( body_ );
     // pure internal update
+    // 中文：纯内部更新
     agent_.M_worldmodel.updateAfterSenseBody( body_,
                                               agent_.effector(),
                                               current_time_ );
@@ -1609,6 +1689,7 @@ PlayerAgent::Impl::analyzeSenseBody( const char * msg )
   -> v7+: (hear <TIME> coach <MSG>)
   Coach::
   -> v7-: (hear <TIME> online_coach_{left|right} <MSG>) // no double quatation
+  // 中文：无双引号
   Self or other Player:
   -> v7-:
   ---> self:  (hear <TIME> self <MSG>)
@@ -1627,11 +1708,13 @@ void
 PlayerAgent::Impl::analyzeHear( const char * msg )
 {
     // parse cycle info
+    // 中文：解析周期信息
     if ( ! analyzeCycle( msg, false ) )
     {
         return;
     }
     // parse sender info
+    // 中文：解析发送者信息
     long cycle;
     char sender[128];
 
@@ -1651,22 +1734,28 @@ PlayerAgent::Impl::analyzeHear( const char * msg )
 
 
     // check sender name
+    // 中文：检查发送者名称
 
     if ( ! std::strncmp( sender, "self", 4 ) )
     {
         // nothing to do
+        // 中文：无事可做
     }
     else if ( sender[0] == '-' || std::isdigit( sender[0] ) )
     {
         // complete audio from other player
+        // 中文：来自其他球员的完整音频
         // sender string means the direction to the sender player.
+        // 中文：sender 字符串表示指向发送方球员的方向。
         analyzeHearPlayer( msg );
     }
     else if ( ! std::strncmp( sender, "our", 3 )
               || ! std::strncmp( sender, "opp", 3 ) )
     {
         // partial audio from other player
+        // 中文：来自其他球员的部分语音
         // nothing to do
+        // 中文：无事可做
     }
     else if ( ! std::strncmp( sender, "referee", 7 ) )
     {
@@ -1708,6 +1797,7 @@ PlayerAgent::Impl::analyzeHearReferee( const char * msg )
                   msg );
     long cycle;
     char mode[512]; // playmode or trainer's message
+    // 中文：比赛模式或训练员的消息
 
     if ( std::sscanf( msg, "(hear %ld referee %511[^)]", &cycle, mode ) != 2 )
     {
@@ -1766,8 +1856,10 @@ PlayerAgent::Impl::analyzeHearReferee( const char * msg )
         else if ( ! std::strncmp( mode, "training", std::strlen( "training" ) ) )
         {
             // end keepaway (or some training) episode
+            // 中文：结束 keepaway（或某项训练）回合
 
             // reset intention queue
+            // 中文：重置意图队列
             intention_.reset();
 
             agent_.M_worldmodel.setTrainingTime( current_time_ );
@@ -1817,6 +1909,7 @@ PlayerAgent::Impl::analyzeHearReferee( const char * msg )
 
     //
     // if playmode change to NOT play_on mode, reset current intention queue
+    // 中文：若比赛模式切换为非 play_on 模式，则重置当前意图队列
     //
     if ( game_mode_.type() != GameMode::PlayOn
          && game_mode_.type() != GameMode::PenaltyTaken_ )
@@ -1835,6 +1928,7 @@ PlayerAgent::Impl::analyzeHearPlayer( const char * msg )
 {
     //----------------------------------------------
     // analyze process
+    // 中文：分析过程
     dlog.addText( Logger::SENSOR,
                   "===receive hear [%s]",
                   msg );
@@ -1845,6 +1939,7 @@ PlayerAgent::Impl::analyzeHearPlayer( const char * msg )
     }
 
     // parse message
+    // 中文：解析消息
     audio_.parsePlayerMessage( msg, current_time_ );
 }
 
@@ -1975,6 +2070,7 @@ PlayerAgent::Impl::analyzeServerParam( const char * msg )
     }
 
     // update alarm interval
+    // 中文：更新报警间隔
     if ( ! ServerParam::i().synchMode()
          && ServerParam::i().slowDownFactor() > 1 )
     {
@@ -2006,18 +2102,22 @@ PlayerAgent::Impl::analyzeInit( const char * msg )
     bool reconnect = false;
 
     // init message
+    // 中文：初始化消息
     if ( ! std::strncmp( msg, "(init ", std::strlen( "(init " ) ) )
     {
         // get SIDE, UNUM and PLAYMODE
+        // 中文：获取 SIDE、UNUM 与 PLAYMODE
         std::sscanf( msg, "(init %c %d %127[^)]", &side_char, &unum, mode );
         std::cerr << agent_.config().teamName() << ": "
                   << "init ok.  unum: " << unum << " side: " << side_char
                   << std::endl;
     }
     // reconnect message
+    // 中文：重新连接消息
     else if ( ! std::strncmp( msg, "(reconnect ", std::strlen( "(reconnect " ) ) )
     {
         // get the SIDE and PLAYMODE
+        // 中文：获取 SIDE 与 PLAYMODE
         reconnect = true;
         std::sscanf( msg, "(reconnect %c %127[^)]", &side_char, mode );
         unum = agent_.config().reconnectNumber();
@@ -2051,6 +2151,7 @@ PlayerAgent::Impl::analyzeInit( const char * msg )
 
     //
     // member initialization concerned with team side & uniform number
+    // 中文：在当前速度下的最大转身角
     //
 
     if ( ! game_mode_.update( mode, current_time_ ) )
@@ -2088,12 +2189,14 @@ PlayerAgent::Impl::analyzeInit( const char * msg )
 
     //
     // initialize debug resources
+    // 中文：初始化调试资源
     //
 
     initDebug();
 
     //
     // send client setting commands
+    // 中文：发送客户端设置命令
     //
 
     sendSettingCommands();
@@ -2107,6 +2210,7 @@ void
 PlayerAgent::Impl::analyzeChangePlayerType( const char * msg )
 {
     // teammate: "(change_player_type <unum> <type>)\n"
+    // 中文：队友："(change_player_type <unum> <type>)\n"
     // opponent: "(change_player_type <unum>)\n"
 
     int unum = Unum_Unknown;
@@ -2201,6 +2305,7 @@ PlayerAgent::Impl::analyzeOK( const char * msg )
             //          << world().self().unum() << ": "
             //          << M_impl->current_time_
             //          << "set clang version " << vermin << " " << vermax
+            // 中文：<< "设置 clang 版本 " << vermin << " " << vermax
             //          << std::endl;
             clang_min_ = vermin;
             clang_max_ = vermax;
@@ -2279,6 +2384,7 @@ PlayerAgent::action()
 
     //
     // pre callback
+    // 中文：前置回调
     //
     std::for_each( M_pre_action_callbacks.begin(),
                    M_pre_action_callbacks.end(),
@@ -2290,10 +2396,12 @@ PlayerAgent::action()
 
     //
     // handle action start event
+    // 中文：处理动作开始事件
     //
     handleActionStart();
 
     // check see synchronization
+    // 中文：检查观察同步
     if ( M_impl->see_state_.isSynch()
          && M_impl->see_state_.cyclesTillNextSee() == 0
          && world().seeTime() != M_impl->current_time_ )
@@ -2306,12 +2414,15 @@ PlayerAgent::action()
                   << " missed see synch. action without see" << std::endl;
 
         // set synch timing to illegal.
+        // 中文：将同步时序设为非法。
         M_impl->see_state_.setLastSeeTiming( SeeState::TIME_NOSYNCH );
     }
 
     // ------------------------------------------------------------------------
     // last update
+    // 中文：上一次更新
     // update positining matrix, offside line, defense line, etc.
+    // 中文：更新定位矩阵、越位线、防线等
     M_worldmodel.updateJustBeforeDecision( effector(),
                                            M_impl->current_time_ );
     if ( config().debugFullstate()
@@ -2322,10 +2433,12 @@ PlayerAgent::action()
     }
 
     // reset last action effect
+    // 中文：重置上一次动作效果
     M_effector.reset();
 
     // ------------------------------------------------------------------------
     // decide action
+    // 中文：决策动作
 
     if ( ServerParam::i().synchMode()
          && ! M_impl->see_state_.isSynch() )
@@ -2334,6 +2447,7 @@ PlayerAgent::action()
     }
 
     actionImpl(); // this is pure virtual method
+    // 中文：这是纯虚方法
     M_impl->doArmAction();
     M_impl->doViewAction();
     M_impl->doNeckAction();
@@ -2341,14 +2455,18 @@ PlayerAgent::action()
 
     // ------------------------------------------------------------------------
     // set command effect. these must be called before command composing.
+    // 中文：设置命令效果。这些方法必须在命令组装前调用。
     // set self view mode, pointto and attentionto info.
+    // 中文：设置自身视角模式、指向与关注信息。
     M_worldmodel.setCommandEffect( effector() );
     // set cycles till next see, update estimated next see arrival timing
+    // 中文：设置到下次 see 的周期数，并更新估计的下次 see 到达时序
     M_impl->see_state_.setViewMode( world().self().viewWidth(),
                                     world().self().viewQuality() );
 
     // ------------------------------------------------------------------------
     // compose command string, and send it to the rcssserver
+    // 中文：组合命令字符串，并发送给 rcssserver
     {
         std::ostringstream ostr;
         M_effector.makeCommand( ostr );
@@ -2364,6 +2482,7 @@ PlayerAgent::action()
 
     // ------------------------------------------------------------------------
     // update last decision time
+    // 中文：更新上次决策时间
     M_impl->last_decision_time_ = M_impl->current_time_;
 
     dlog.addText( Logger::SYSTEM,
@@ -2372,11 +2491,13 @@ PlayerAgent::action()
 
     //
     // handle action end event
+    // 中文：处理动作结束事件
     //
     handleActionEnd();
 
     //
     // post callback
+    // 中文：后置回调
     //
     std::for_each( M_post_action_callbacks.begin(),
                    M_post_action_callbacks.end(),
@@ -2388,10 +2509,12 @@ PlayerAgent::action()
 
     //
     // debugger output
+    // 中文：调试器输出
     //
     M_impl->printDebug();
 
     // delete all command objects and say messages
+    // 中文：删除所有命令对象与 say 消息
     M_effector.clearAllCommands();
 }
 
@@ -2465,12 +2588,15 @@ PlayerAgent::Impl::adjustSeeSynchNormalMode()
     }
 
     // now, see & sense_body must be received simultaneously
+    // 中文：此刻，see 与 sense_body 必须同时收到
     // --> synch chance
+    // 中文：同步时机
     if ( see_state_.isSynchedSeeCountNormalMode() )
     {
         dlog.addText( Logger::SYSTEM,
                       __FILE__" (adjustSeeSynchNormalMode) see count is synch case" );
         // set synchronized see timing
+        // 中文：设置同步 see 时序
         see_state_.setLastSeeTiming( SeeState::TIME_0_00 );
 
         PlayerChangeViewCommand com( ViewWidth::NORMAL, ViewQuality::HIGH );
@@ -2494,9 +2620,12 @@ PlayerAgent::Impl::adjustSeeSynchNormalMode()
     }
 
     // Now, no synchronization
+    // 中文：当前未进行同步
 
     // playmode is play_on
+    // 中文：比赛模式为 play_on
     // --> stop adjustment trial.
+    // 中文：停止调整尝试。
     if ( agent_.world().gameMode().type() == GameMode::PlayOn )
     {
         if ( agent_.world().self().viewQuality().type() == ViewQuality::LOW )
@@ -2518,7 +2647,9 @@ PlayerAgent::Impl::adjustSeeSynchNormalMode()
     }
 
     // playmode is not play_on
+    // 中文：比赛模式不是 play_on
     // --> try adjustment. view mode is changed to (Narrow, Low)
+    // 中文：尝试调整。视角模式切换为（窄，低）
     if ( agent_.world().self().viewWidth().type() != ViewWidth::NARROW
          || agent_.world().self().viewQuality().type() != ViewQuality::LOW )
     {
@@ -2555,10 +2686,13 @@ PlayerAgent::Impl::adjustSeeSynchSynchMode()
     }
 
     // last see timing is just 50ms from sense_body
+    // 中文：上一次看到信息的时刻距 sense_body 仅 50 毫秒
     // --> synch chance
+    // 中文：同步时机
     if ( see_state_.isSynchedSeeCountSynchMode() )
     {
         // set synchronized see timing
+        // 中文：设置同步 see 时序
         see_state_.setLastSeeTiming( SeeState::TIME_50_0 );
 
         PlayerChangeViewCommand com( ViewWidth::NARROW, ViewQuality::HIGH );
@@ -2582,9 +2716,12 @@ PlayerAgent::Impl::adjustSeeSynchSynchMode()
     }
 
     // Now, no synchronization
+    // 中文：当前未进行同步
 
     // playmode is play_on
+    // 中文：比赛模式为 play_on
     // --> stop adjustment trial.
+    // 中文：停止调整尝试。
     if ( agent_.world().gameMode().type() == GameMode::PlayOn )
     {
         if ( agent_.world().self().viewQuality().type() == ViewQuality::LOW )
@@ -2606,7 +2743,9 @@ PlayerAgent::Impl::adjustSeeSynchSynchMode()
     }
 
     // playmode is not play_on
+    // 中文：比赛模式不是 play_on
     // --> try adjustment. view mode is changed to (Narrow, Low)
+    // 中文：尝试调整。视角模式切换为（窄，低）
     if ( agent_.world().self().viewWidth() != ViewWidth::NARROW
          && agent_.world().self().viewQuality() != ViewQuality::LOW )
     {
@@ -2641,7 +2780,9 @@ PlayerAgent::Impl::printDebug()
          || agent_.config().debugServerLogging() )
     {
         // compose worldmodel & some additional debug messages
+        // 中文：组合世界模型与一些附加调试消息
         // send to debug server or write to disk
+        // 中文：发送到调试服务器或写入磁盘
         agent_.M_debug_client.writeAll( agent_.world(), agent_.effector() );
     }
     else
@@ -2754,6 +2895,7 @@ PlayerAgent::doMove( const double & x,
     }
 
     // check if I am movable
+    // 中文：检查我是否可移动
     if ( ! ( world().gameMode().type() == GameMode::BeforeKickOff
              || world().gameMode().type() == GameMode::AfterGoal_
              || ( world().self().goalie()
@@ -2918,16 +3060,19 @@ PlayerAgent::doChangeView( const ViewWidth & width )
 
  */
 // bool
+// 中文：bool
 // PlayerAgent::doSay( const std::string & msg )
 // {
 //     if ( ! config().useCommunication() )
 //     {
 //         dlog.addText( Logger::ACTION,
 //                       "agent->doSay. communication is not allowed" );
+// 中文："agent->doSay. 不允许通信" );
 //         return false;
 //     }
 
 //     // check message length
+// 中文：创建命令对象
 //     if ( static_cast< int >( msg.length() )
 //          > ServerParam::i().playerSayMsgSize() )
 //     {
@@ -2935,9 +3080,11 @@ PlayerAgent::doChangeView( const ViewWidth & width )
 //                   << world().self().unum() << ": "
 //                   << world().time()
 //                   << "  say message too long [" << msg << "]="
+// 中文：<< "  喊话消息过长 [" << msg << "]="
 //                   << msg.length() << std::endl;
 //         dlog.addText( Logger::ACTION,
 //                       "agent->doSay. message too long. length= %d",
+// 中文："agent->doSay. 消息过长，长度=%d",
 //                       msg.length() );
 //         return false;
 //     }

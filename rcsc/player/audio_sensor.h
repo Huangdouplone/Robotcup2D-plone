@@ -74,36 +74,47 @@ class AudioSensor {
 private:
 
     //! say 消息解析器的容器类型定义
+    // 中文：say 消息解析器的容器类型定义
     typedef std::map< char, boost::shared_ptr< SayMessageParser > > ParserMap;
 
     //! 球员通信消息解析器集合
+    // 中文：球员通信消息解析器集合
     ParserMap M_say_message_parsers;
 
     //! freeform（自由文本）消息解析器
+    // 中文：freeform（自由文本）消息解析器
     boost::shared_ptr< FreeformParser > M_freeform_parser;
 
     //! 最近一次听到队友消息的时刻
+    // 中文：最近一次听到队友消息的时刻
     GameTime M_teammate_message_time;
 
     //! 最近一次从队友球员处听到的消息数据
+    // 中文：最近一次从队友球员处听到的消息数据
     std::list< HearMessage > M_teammate_messages;
 
     //! 最近一次听到对方消息的时刻
+    // 中文：最近一次听到对方消息的时刻
     GameTime M_opponent_message_time;
 
     //! 最近一次从对方球员处听到的消息数据
+    // 中文：最近一次从对方球员处听到的消息数据
     std::list< HearMessage > M_opponent_messages;
 
     //! 最近一次听到 freeform 消息的时刻
+    // 中文：最近一次听到 freeform 消息的时刻
     GameTime M_freeform_message_time;
 
     //! 最近一次从在线教练处收到的 freeform 消息
+    // 中文：最近一次从在线教练处收到的 freeform 消息
     std::string M_freeform_message;
 
     //! 最近一次听到训练员消息的时刻
+    // 中文：最近一次听到训练员消息的时刻
     GameTime M_trainer_message_time;
 
     //! 最近一次从训练员处收到的听觉消息
+    // 中文：最近一次从训练员处收到的听觉消息
     std::string M_trainer_message;
 
 public:

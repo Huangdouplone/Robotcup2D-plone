@@ -67,6 +67,7 @@ class FreeMessage
 private:
 
     std::string M_message; //!< 不含头部标识的消息体
+    // 中文：< 不含头部标识的消息体
 
 public:
 

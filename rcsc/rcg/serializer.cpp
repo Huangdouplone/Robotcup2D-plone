@@ -58,7 +58,7 @@
 
 #ifndef M_PI
 //! pi value
-// 中文：pi 值
+// 中文：π 值
 #define M_PI 3.14159265358979323846
 #endif
 
@@ -130,7 +130,7 @@ Serializer::serializeImpl( std::ostream & os,
     if ( version == REC_OLD_VERSION )
     {
         // v1 protocl does not have header.
-// 中文：v1 协议无头部
+        // 中文：v1 协议没有头部。
         return os;
     }
 
@@ -679,28 +679,28 @@ Serializer::convert( const showinfo_t & from,
                      showinfo_t2 & to )
 {
     // playmode
-// 中文：比赛模式
+    // 中文：比赛模式
     to.pmode = from.pmode;
 
     // team
-// 中文：队伍
+    // 中文：队伍
 
     // ball
-// 中文：球
+    // 中文：球
     to.ball.x = nstonl( from.pos[0].x );
     to.ball.y = nstonl( from.pos[0].y );
     to.ball.deltax = 0;
     to.ball.deltay = 0;
 
     // players
-// 中文：球员
+    // 中文：球员们
     for ( int i = 0; i < MAX_PLAYER*2; ++i )
     {
         convert( from.pos[i+1], to.pos[i] );
     }
 
     // time
-// 中文：时间
+    // 中文：时间
     to.time = from.time;
 }
 
@@ -713,21 +713,21 @@ Serializer::convert( const showinfo_t & from,
                      short_showinfo_t2 & to )
 {
     // ball
-// 中文：球
+    // 中文：球
     to.ball.x = nstonl( from.pos[0].x );
     to.ball.y = nstonl( from.pos[0].y );
     to.ball.deltax = 0;
     to.ball.deltay = 0;
 
     // players
-// 中文：球员
+    // 中文：球员们
     for ( int i = 0; i < MAX_PLAYER*2; ++i )
     {
         convert( from.pos[i+1], to.pos[i] );
     }
 
     // time
-// 中文：时间
+    // 中文：时间
     to.time = from.time;
 }
 
@@ -740,11 +740,11 @@ Serializer::convert( const showinfo_t2 & from,
                      showinfo_t & to )
 {
     // playmode
-// 中文：比赛模式
+    // 中文：比赛模式
     to.pmode = from.pmode;
 
     // team
-// 中文：队伍
+    // 中文：队伍
     for ( int i = 0; i < 2; ++i )
     {
         std::strncpy( to.team[i].name, from.team[i].name, 16 );
@@ -752,13 +752,13 @@ Serializer::convert( const showinfo_t2 & from,
     }
 
     // ball
-// 中文：球
+    // 中文：球
     to.pos[0].side = htons( NEUTRAL );
     to.pos[0].x = hdtons( nltohd( from.ball.x ) );
     to.pos[0].y = hdtons( nltohd( from.ball.y ) );
 
     // left team
-// 中文：左队
+    // 中文：左队
     int unum = 1;
     for ( int i = 0; i < MAX_PLAYER; ++i, ++unum )
     {
@@ -766,7 +766,7 @@ Serializer::convert( const showinfo_t2 & from,
     }
 
     // right team
-// 中文：右队
+    // 中文：右侧队伍
     unum = 1;
     for ( int i = MAX_PLAYER; i < MAX_PLAYER *2; ++i, ++unum )
     {
@@ -774,7 +774,7 @@ Serializer::convert( const showinfo_t2 & from,
     }
 
     // time
-// 中文：时间
+    // 中文：时间
     to.time = from.time;
 }
 
@@ -790,22 +790,22 @@ Serializer::convert( const char playmode,
                      showinfo_t & to )
 {
     // playmode
-// 中文：比赛模式
+    // 中文：比赛模式
     to.pmode = playmode;
 
     // team
-// 中文：队伍
+    // 中文：队伍
     convert( team_l, to.team[0] );
     convert( team_r, to.team[1] );
 
     // ball
-// 中文：球
+    // 中文：球
     to.pos[0].side = htons( NEUTRAL );
     to.pos[0].x = hdtons( nltohd( from.ball.x ) );
     to.pos[0].y = hdtons( nltohd( from.ball.y ) );
 
     // left team
-// 中文：左队
+    // 中文：左队
     int unum = 1;
     for ( int i = 0; i < MAX_PLAYER; ++i, ++unum )
     {
@@ -813,7 +813,7 @@ Serializer::convert( const char playmode,
     }
 
     // right team
-// 中文：右队
+    // 中文：右侧队伍
     unum = 1;
     for ( int i = MAX_PLAYER; i < MAX_PLAYER *2; ++i, ++unum )
     {
@@ -821,7 +821,7 @@ Serializer::convert( const char playmode,
     }
 
     // time
-// 中文：时间
+    // 中文：时间
     to.time = from.time;
 }
 
@@ -839,18 +839,18 @@ Serializer::convert( const char playmode,
     to.pmode = playmode;
 
     // team
-// 中文：队伍
+    // 中文：队伍
     convert( team_l, to.team[0] );
     convert( team_r, to.team[1] );
 
     // ball
-// 中文：球
+    // 中文：球
     to.pos[0].side = htons( NEUTRAL );
     to.pos[0].x = hftons( from.ball_.x_ );
     to.pos[0].y = hftons( from.ball_.y_ );
 
     // players
-// 中文：球员
+    // 中文：球员们
     for ( int i = 0; i < MAX_PLAYER*2; ++i )
     {
         int idx = from.player_[i].unum_;
@@ -867,7 +867,7 @@ Serializer::convert( const char playmode,
     }
 
     // time
-// 中文：时间
+    // 中文：时间
     to.time = htons( static_cast< Int16 >( from.time_ ) );
 }
 
@@ -885,19 +885,19 @@ Serializer::convert( const char playmode,
     to.pmode = playmode;
 
     // team
-// 中文：队伍
+    // 中文：队伍
     convert( team_l, to.team[0] );
     convert( team_r, to.team[1] );
 
     // ball
-// 中文：球
+    // 中文：球
     to.ball.x = hftonl( from.ball_.x_ );
     to.ball.y = hftonl( from.ball_.y_ );
     to.ball.deltax = hftonl( from.ball_.vx_ );
     to.ball.deltay = hftonl( from.ball_.vx_ );
 
     // players
-// 中文：球员
+    // 中文：球员们
     for ( int i = 0; i < MAX_PLAYER * 2; ++i )
     {
         int idx = from.player_[i].unum_ - 1;
@@ -909,7 +909,7 @@ Serializer::convert( const char playmode,
     }
 
     // time
-// 中文：时间
+    // 中文：时间
     to.time = htons( static_cast< Int16 >( from.time_ ) );
 }
 
@@ -922,14 +922,14 @@ Serializer::convert( const ShowInfoT & from,
                      short_showinfo_t2 & to )
 {
     // ball
-// 中文：球
+    // 中文：球
     to.ball.x = hftonl( from.ball_.x_ );
     to.ball.y = hftonl( from.ball_.y_ );
     to.ball.deltax = hftonl( from.ball_.vx_ );
     to.ball.deltay = hftonl( from.ball_.vx_ );
 
     // players
-// 中文：球员
+    // 中文：球员们
     for ( int i = 0; i < MAX_PLAYER * 2; ++i )
     {
         int idx = from.player_[i].unum_ - 1;
@@ -941,7 +941,7 @@ Serializer::convert( const ShowInfoT & from,
     }
 
     // time
-// 中文：时间
+    // 中文：时间
     to.time = htons( static_cast< Int16 >( from.time_ ) );
 }
 
@@ -955,18 +955,18 @@ Serializer::convert( const showinfo_t & from,
 
 {
     // ball
-// 中文：球
+    // 中文：球
     convert( from.pos[0], to.ball_ );
 
     // players
-// 中文：球员
+    // 中文：球员们
     for ( int i = 0; i < MAX_PLAYER*2; ++i )
     {
         convert( from.pos[i+1], to.player_[i] );
     }
 
     // time
-// 中文：时间
+    // 中文：时间
     to.time_ = static_cast< UInt32 >( ntohs( from.time ) );
 }
 
@@ -980,11 +980,11 @@ Serializer::convert( const showinfo_t2 & from,
 
 {
     // ball
-// 中文：球
+    // 中文：球
     convert( from.ball, to.ball_ );
 
     // players
-// 中文：球员
+    // 中文：球员们
     for ( int i = 0; i < MAX_PLAYER*2; ++i )
     {
         to.player_[i].side_ = ( i < MAX_PLAYER ? 'l' : 'r' );
@@ -993,7 +993,7 @@ Serializer::convert( const showinfo_t2 & from,
     }
 
     // time
-// 中文：时间
+    // 中文：时间
     to.time_ = static_cast< UInt32 >( ntohs( from.time ) );
 }
 
@@ -1007,11 +1007,11 @@ Serializer::convert( const short_showinfo_t2 & from,
 
 {
     // ball
-// 中文：球
+    // 中文：球
     convert( from.ball, to.ball_ );
 
     // players
-// 中文：球员
+    // 中文：球员们
     for ( int i = 0; i < MAX_PLAYER*2; ++i )
     {
         to.player_[i].side_ = ( i < MAX_PLAYER ? 'l' : 'r' );
@@ -1020,7 +1020,7 @@ Serializer::convert( const short_showinfo_t2 & from,
     }
 
     // time
-// 中文：时间
+    // 中文：时间
     to.time_ = static_cast< UInt32 >( ntohs( from.time ) );
 }
 

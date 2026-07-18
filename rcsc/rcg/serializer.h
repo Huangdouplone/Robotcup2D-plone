@@ -52,8 +52,11 @@ class Serializer {
 public:
 
     typedef boost::shared_ptr< Serializer > Ptr; //!< rcg serializer pointer type
+    // 中文：RCG 序列化器指针类型
     typedef Ptr (*Creator)(); //!< rcg serializer creator function
+    // 中文：RCG 序列化器创建函数
     typedef rcss::Factory< Creator, int > Creators; //!< creator function holder
+    // 中文：创建函数持有者
 
     /*!
       \brief factory holder singleton
@@ -74,7 +77,9 @@ public:
 protected:
 
     char M_playmode; //!< temporal playmode holder
+    // 中文：临时的比赛模式持有者
     TeamT M_teams[2]; //!< temporal team info holder
+    // 中文：临时的队伍信息持有者
 
 protected:
 
@@ -96,7 +101,7 @@ protected:
 
     /////////////////////////////////////////////////////////////
     // implementations
-// 中文：实现
+    // 中文：实现
 
     /*!
       \brief write header
@@ -231,7 +236,7 @@ protected:
 public:
     /////////////////////////////////////////////////////////////
     // utility
-// 中文：工具
+    // 中文：工具
 
     /*!
       \brief convert pos_t to BallT
@@ -448,7 +453,7 @@ public:
 
     /////////////////////////////////////////////////////////////
     // interfaces
-// 中文：接口
+    // 中文：接口
 
     /*!
       \brief write header
@@ -627,8 +632,8 @@ public:
 };
 
 } // end of namespace rcg
-// 中文：命名空间 rcg 结束
+// 中文：rcg 命名空间结束
 } // end of namespace rcsc
-// 中文：命名空间 rcsc 结束
+// 中文：rcsc 命名空间结束
 
 #endif

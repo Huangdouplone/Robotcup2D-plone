@@ -152,6 +152,7 @@ double
 AbstractPlayerObject::kickRate() const
 {
 // 以下为旧版直接调用 kick_rate 的方式（已废弃，保留作参考）
+// 中文：以下为旧版直接调用 kick_rate 的方式（已废弃，保留作参考）
 //     return kick_rate( this->distFromBall(),
 //                       ( this->angleFromBall() + AngleDeg( 180.0 ) - this->body() ).degree(),
 //                       this->playerTypePtr()->kickPowerRate(), //ServerParam::i().kickPowerRate(),

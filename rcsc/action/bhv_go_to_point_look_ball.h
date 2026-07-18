@@ -45,16 +45,16 @@ class Bhv_GoToPointLookBall
     : public SoccerBehavior {
 private:
     //! target point
-// 中文：! 目标 点
+    // 中文：目标点
     const Vector2D M_target_point;
     //! distance threshold to the target point
-// 中文：! 距离 阈值 到 该 目标 点
+    // 中文：到目标点的距离阈值
     const double M_dist_thr;
     //! power parameter for dash command
-// 中文：! 力量 parameter 为了 冲刺 指令
+    // 中文：dash 命令的力量参数
     const double M_dash_power;
     //! power rate parameter for dash command with negative value
-// 中文：! 力量 比率 parameter 为了 冲刺 指令 带有 negative 值
+    // 中文：带负值的 dash 命令的功率比率参数
     const double M_back_power_rate;
 
 public:

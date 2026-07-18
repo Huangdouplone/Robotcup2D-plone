@@ -362,7 +362,7 @@ SerializerV3::parseParam( const std::string & msg,
 
         pos = end_pos;
         // search end paren or double quatation
-// 中文：搜索结束括号或双引号
+        // 中文：搜索右括号或双引号
         end_pos = msg.find_first_of( ")\"", end_pos );
         if ( end_pos == std::string::npos )
         {
@@ -373,7 +373,7 @@ SerializerV3::parseParam( const std::string & msg,
         }
 
         // quated value is found
-// 中文：quated 值 是 found
+        // 中文：量化值已找到
         if ( msg[end_pos] == '\"' )
         {
             pos = end_pos;
@@ -387,12 +387,12 @@ SerializerV3::parseParam( const std::string & msg,
                 return false;
             }
             end_pos += 1; // skip double quatation
-// 中文：跳过 双 引号
+            // 中文：跳过双引号
         }
         else
         {
             pos += 1; // skip white space
-// 中文：跳过 white space
+            // 中文：跳过空白符
         }
 
         const std::string value_str( msg, pos, end_pos - pos );

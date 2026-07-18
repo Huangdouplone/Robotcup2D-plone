@@ -65,11 +65,13 @@ class FreeformParser {
 public:
 
     //! 智能指针类型别名
+    // 中文：智能指针类型别名
     typedef boost::shared_ptr< FreeformParser > Ptr;
 
 private:
 
     // 不使用
+    // 中文：不使用
     FreeformParser();
     FreeformParser( const FreeformParser & );
     FreeformParser & operator=( const FreeformParser & );
@@ -77,6 +79,7 @@ private:
 protected:
 
     //! 对 WorldModel 的引用
+    // 中文：对 WorldModel 的引用
     WorldModel & M_world;
 
 public:

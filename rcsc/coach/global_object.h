@@ -50,7 +50,9 @@ class GlobalBallObject {
 private:
 
     Vector2D M_pos; //!< global coordinate value
+    // 中文：全局坐标值
     Vector2D M_vel; //!< velocity vector
+    // 中文：速度向量
 
 public:
 
@@ -116,27 +118,42 @@ class GlobalPlayerObject {
 private:
 
     SideID M_side; //!< LEFT or RIGHT
+    // 中文：左或右
     int M_unum; //!< uniform number
+    // 中文：球衣号码
     bool M_goalie; //!< goalie or not
+    // 中文：是否为守门员
     int M_type; //!< plaeyr type id
+    // 中文：球员类型 ID
     const PlayerType * M_player_type;
 
     Vector2D M_pos; //!< global position
+    // 中文：全局位置
     Vector2D M_vel; //!< velocity
+    // 中文：速度
 
     AngleDeg M_body; //!< body angle
+    // 中文：身体角度
     AngleDeg M_face; //!< global neck angle
+    // 中文：全局颈部角度
 
     double M_recovery; //!< (heared or estimated) recovery value
+    // 中文：（听到或估计的）恢复值
 
     int M_pointto_cycle; //< if player is pointing, this value in incremented
+    // 中文：若球员正在指向，此值会递增
     AngleDeg M_pointto_angle; //!< player's global arm angle
+    // 中文：球员全局手臂角度
 
     bool M_kicked; //!< true if player performed the kick.
+    // 中文：若球员执行了踢球则为 true。
     int M_tackle_cycle; //!< if player is tackling, this value is incremented
+    // 中文：若球员正在抢断，则该值递增
 
     int M_charged_cycle; //!< if player is charged, this value is incremented
+    // 中文：若球员被判罚，则该值递增
     Card M_card;//!< player's card status
+    // 中文：球员牌况
 public:
 
     /*!
@@ -438,6 +455,6 @@ public:
 };
 
 } // namespace rcsc
-// 中文：命名空间 rcsc
+// 中文：namespace rcsc
 
 #endif

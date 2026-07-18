@@ -49,11 +49,14 @@ class WorldModel;
 class PlayerIntercept {
 private:
     //! const reference to the WorldModel instance
+    // 中文：对 WorldModel 实例的常量引用
     const WorldModel & M_world;
     //! const reference to the predicted ball position cache instance
+    // 中文：对预测球位置缓存实例的常量引用
     const std::vector< Vector2D > & M_ball_pos_cache;
 
     // not used
+    // 中文：未使用
     PlayerIntercept();
 
 public:

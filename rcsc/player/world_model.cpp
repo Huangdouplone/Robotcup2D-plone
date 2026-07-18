@@ -602,8 +602,11 @@ WorldModel::update( const ActionEffector & act,
                     const GameTime & current )
 {
     // this function called from updateAfterSense()
+    // 中文：此函数由 updateAfterSense() 调用
     // or, if player could not receive sense_body,
+    // 中文：或者，若球员未能收到 sense_body
     // this function is called at the each update operations
+    // 中文：此函数在每次更新操作时调用
 
     if ( time() == current )
     {
@@ -616,6 +619,7 @@ WorldModel::update( const ActionEffector & act,
     M_time = current;
 
     // playmode is updated in updateJustBeforeDecision
+    // 中文：比赛模式在 updateJustBeforeDecision 中更新
 
     M_self.update( act, current );
     M_ball.update( act, gameMode(), current );
@@ -641,6 +645,7 @@ WorldModel::update( const ActionEffector & act,
 #endif
 
     // clear pointer reference container
+    // 中文：清除指针引用容器
     M_teammates_from_self.clear();
     M_opponents_from_self.clear();
     M_teammates_from_ball.clear();
@@ -667,24 +672,28 @@ WorldModel::update( const ActionEffector & act,
     }
 
     // update teammates
+    // 中文：更新队友信息
     std::for_each( M_teammates.begin(),
                    M_teammates.end(),
                    PlayerObject::UpdateOp() );
     M_teammates.remove_if( PlayerObject::IsInvalidOp() );
 
     // update opponents
+    // 中文：更新对手
     std::for_each( M_opponents.begin(),
                    M_opponents.end(),
                    PlayerObject::UpdateOp() );
     M_opponents.remove_if( PlayerObject::IsInvalidOp() );
 
     // update unknown players
+    // 中文：更新未知球员
     std::for_each( M_unknown_players.begin(),
                    M_unknown_players.end(),
                    PlayerObject::UpdateOp() );
     M_unknown_players.remove_if( PlayerObject::IsInvalidOp() );
 
     // update view area
+    // 中文：更新视野区域
 
     for ( int i = 0; i < DIR_CONF_DIVS; i++ )
     {
@@ -712,12 +721,17 @@ WorldModel::updateAfterSenseBody( const BodySensor & sense_body,
                                   const GameTime & current )
 {
     // called just after sense_body
+    // 中文：在 sense_body 之后立即调用
 
     // if I could not get sense_body & could get see before action decision,
+    // 中文：若在动作决策前未能获取 sense_body 但获取到了 see，
     // this method is called before update(VisualSensor &, GameTime &)
+    // 中文：此方法在 update(VisualSensor &, GameTime &) 之前调用
 
     // if I could not get sense_body & see before action decision,
+    // 中文：若在动作决策前未能获取 sense_body 与 see，
     // this method is called just before action decision.
+    // 中文：此方法在动作决策前刚被调用。
 
     if ( M_sense_body_time == current )
     {
@@ -752,8 +766,10 @@ WorldModel::updateAfterSenseBody( const BodySensor & sense_body,
         dlog.addText( Logger::WORLD,
                       __FILE__" (updateAfterSense) call internal update" );
         // internal update
+        // 中文：内部更新
         update( act, current );
         // check collision
+        // 中文：检查碰撞
         //updateCollision();
     }
 }
@@ -766,6 +782,7 @@ void
 WorldModel::updateCollision()
 {
     // called in updateJustBeforeDecision()
+    // 中文：在 updateJustBeforeDecision() 中调用
 
     if ( ! ball().posValid()
          || ! ball().velValid()
@@ -779,7 +796,9 @@ WorldModel::updateCollision()
     if ( ball().velCount() == 0 )
     {
         // already seen the ball velocity directly
+        // 中文：已直接看到球的速度
         // nothing to do
+        // 中文：无事可做
         return;
     }
 
@@ -803,6 +822,7 @@ WorldModel::updateCollision()
     else
     {
         // internally updated positions
+        // 中文：内部已更新的位置
         const double self_ball_dist
             = ( ball().pos() - self().pos() ).r();
 
@@ -907,6 +927,7 @@ WorldModel::updateAfterSee( const VisualSensor & see,
 {
     //////////////////////////////////////////////////////////////////
     // check internal update time
+    // 中文：检查内部更新时间
     if ( time() != current )
     {
         update( act, current );
@@ -914,6 +935,7 @@ WorldModel::updateAfterSee( const VisualSensor & see,
 
     //////////////////////////////////////////////////////////////////
     // check last sight update time
+    // 中文：检查最后视觉更新时间
     if ( M_see_time == current )
     {
         std::cerr << teamName() << " : " << self().unum()
@@ -923,6 +945,7 @@ WorldModel::updateAfterSee( const VisualSensor & see,
     }
     //////////////////////////////////////////////////////////////////
     // time update
+    // 中文：时间更新
     M_see_time = current;
 
     dlog.addText( Logger::WORLD,
@@ -935,24 +958,30 @@ WorldModel::updateAfterSee( const VisualSensor & see,
                       __FILE__" (updateAfterSee) already updated by fullstate" );
 #endif
         // stored info
+        // 中文：已存储信息
         ViewArea varea( self().viewWidth().width(),
                         self().pos(),
                         self().face(),
                         current );
         // add to view area history
+        // 中文：加入视野区域历史
         M_view_area_cont.front() = varea;
 
         // check ghost object
+        // 中文：检查幽灵对象
         //checkGhost( varea );
         // update field grid map
+        // 中文：更新场地网格地图
         //M_view_grid_map.update( varea );
         // update dir accuracy
+        // 中文：更新方向精度
         updateDirCount( varea );
         return;
     }
 
     //////////////////////////////////////////////////////////////////
     // set opponent teamname
+    // 中文：设置对手队名
     if ( M_opponent_teamname.empty()
          && ! see.opponentTeamName().empty() )
     {
@@ -961,23 +990,29 @@ WorldModel::updateAfterSee( const VisualSensor & see,
 
     //////////////////////////////////////////////////////////////////
     // self localization
+    // 中文：自定位
     localizeSelf( see, sense_body, current );
 
     //////////////////////////////////////////////////////////////////
     // ball localization
+    // 中文：球定位
     localizeBall( see, act, current );
 
     //////////////////////////////////////////////////////////////////
     // player localization & matching
+    // 中文：球员定位与匹配
     localizePlayers( see );
 
     //////////////////////////////////////////////////////////////////
     // view cone & ghost check
+    // 中文：视野锥与残影检查
     // my global position info is successfully updated.
+    // 中文：我的全局位置信息已成功更新
     if ( self().posCount() <= 10
          && self().viewQuality() == ViewQuality::HIGH )
     {
         // stored info
+        // 中文：已存储信息
         ViewArea varea( self().viewWidth().width(),
                         self().pos(),
                         self().face(),
@@ -991,20 +1026,25 @@ WorldModel::updateAfterSee( const VisualSensor & see,
                       self().viewWidth().width() );
 #endif
         // add to view area history
+        // 中文：加入视野区域历史
         M_view_area_cont.front() = varea;
 
         // check ghost object
+        // 中文：检查幽灵对象
         checkGhost( varea );
         // update field grid map
+        // 中文：更新场地网格地图
 #ifdef USE_VIEW_GRID_MAP
         M_view_grid_map.update( current, varea );
 #endif
         // update dir accuracy
+        // 中文：更新方向精度
         updateDirCount( varea );
     }
 
     //////////////////////////////////////////////////////////////////
     // debug output
+    // 中文：调试输出
 #ifdef DEBUG_PRINT
     dlog.addText( Logger::WORLD,
                   "<--- mypos=(%.2f, %.2f) err=(%.3f, %.3f) vel=(%.2f, %.2f)",
@@ -1036,6 +1076,7 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
                                   const GameTime & current )
 {
     // internal update
+    // 中文：内部更新
     if ( time() != current )
     {
         update( act, current );
@@ -1055,6 +1096,7 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
                   "*************** updateAfterFullstate ***************" );
 
     // update players
+    // 中文：更新球员
     const FullstateSensor::PlayerCont & fullstate_teammates
         = ( ourSide() == LEFT
             ? fullstate.leftTeam()
@@ -1065,9 +1107,11 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
             : fullstate.leftTeam() );
 
     // clean unkown players
+    // 中文：清理未知球员
     M_unknown_players.clear();
 
     // update teammates
+    // 中文：更新队友信息
     for ( FullstateSensor::PlayerCont::const_iterator fp = fullstate_teammates.begin();
           fp != fullstate_teammates.end();
           ++fp )
@@ -1093,6 +1137,7 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
         M_teammate_card[fp->unum_ - 1] = fp->card_;
 
         // update self
+        // 中文：更新自身信息
         if ( fp->unum_ == self().unum() )
         {
 #ifdef DEBUG_PRINT
@@ -1104,6 +1149,7 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
         }
 
         // update teammate
+        // 中文：更新队友
         PlayerObject * player = static_cast< PlayerObject * >( 0 );
         for ( PlayerCont::iterator p = M_teammates.begin();
               p != M_teammates.end();
@@ -1119,6 +1165,7 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
         if ( ! player )
         {
             // create new player object
+            // 中文：创建新球员对象
             M_teammates.push_back( PlayerObject() );
             player = &(M_teammates.back());
         }
@@ -1131,6 +1178,7 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
     }
 
     // update opponents
+    // 中文：更新对手
     for ( FullstateSensor::PlayerCont::const_iterator fp = fullstate_opponents.begin();
           fp != fullstate_opponents.end();
           ++fp )
@@ -1182,6 +1230,7 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
     }
 
     // update ball
+    // 中文：更新球
     M_ball.updateByFullstate( fullstate.ball().pos_,
                               fullstate.ball().vel_,
                               self().pos() );
@@ -1199,8 +1248,10 @@ WorldModel::updateGameMode( const GameMode & game_mode,
 
     if ( ! pk_mode
          && game_mode.type() != GameMode::PlayOn ) // not play_on
+         // 中文：非 play_on 状态
     {
         // playmode is changed
+        // 中文：比赛模式已改变
         if ( gameMode().type() != game_mode.type() )
         {
             if ( game_mode.type() == GameMode::FreeKick_
@@ -1215,6 +1266,7 @@ WorldModel::updateGameMode( const GameMode & game_mode,
                  )
             {
                 // nothing to do
+                // 中文：无事可做
             }
             else
             {
@@ -1224,6 +1276,7 @@ WorldModel::updateGameMode( const GameMode & game_mode,
         }
 
         // check human referee's interaction
+        // 中文：检查人类裁判的交互
         if ( gameMode().type() == game_mode.type()
              && game_mode.type() == GameMode::FreeKick_ )
         {
@@ -1236,6 +1289,7 @@ WorldModel::updateGameMode( const GameMode & game_mode,
 
     //
     // update penalty kick status
+    // 中文：更新点球状态
     //
     if ( pk_mode )
     {
@@ -1262,6 +1316,7 @@ WorldModel::updateBallByHear( const ActionEffector & act )
     }
 
     // calculate average positin using all heard info
+    // 中文：利用所有听到的信息计算平均位置
 
     Vector2D heard_pos = Vector2D::INVALIDATED;
     Vector2D heard_vel = Vector2D::INVALIDATED;
@@ -1372,6 +1427,7 @@ WorldModel::updateGoalieByHear()
          && goalie->bodyCount() == 0 )
     {
         // goalie is seen at the current time.
+        // 中文：当前时刻观测到了守门员。
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
         dlog.addText( Logger::WORLD,
                       __FILE__" (updateGoalieByHear) but already seen" );
@@ -1408,12 +1464,15 @@ WorldModel::updateGoalieByHear()
                               heard_pos,
                               heard_body,
                               -1.0 ); // unknown stamina
+                              // 中文：未知体力
         return;
     }
 
     // goalie not found
+    // 中文：未找到守门员
 
     // search the nearest unknown player
+    // 中文：搜索最近的未知球员
 
     const double goalie_speed_max = ServerParam::i().defaultPlayerSpeedMax();
 
@@ -1429,6 +1488,7 @@ WorldModel::updateGoalieByHear()
              || it->pos().absY() > ServerParam::i().penaltyAreaHalfWidth() )
         {
             // out of penalty area
+            // 中文：在禁区之外
             continue;
         }
 
@@ -1450,6 +1510,7 @@ WorldModel::updateGoalieByHear()
              || it->pos().absY() > ServerParam::i().penaltyAreaHalfWidth() )
         {
             // out of penalty area
+            // 中文：在禁区之外
             continue;
         }
 
@@ -1466,6 +1527,7 @@ WorldModel::updateGoalieByHear()
     if ( goalie )
     {
         // found a candidate unknown player
+        // 中文：找到一个候选的未知球员
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
        dlog.addText( Logger::WORLD,
                      __FILE__" (updateGoalieByHear) found."
@@ -1478,10 +1540,12 @@ WorldModel::updateGoalieByHear()
                              heard_pos,
                              heard_body,
                              -1.0 ); // unknown stamina
+                             // 中文：未知体力
     }
     else
     {
         // register new object
+        // 中文：注册新对象
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
         dlog.addText( Logger::WORLD,
                       __FILE__" (updateGoalieByHear) not found."
@@ -1496,6 +1560,7 @@ WorldModel::updateGoalieByHear()
                               heard_pos,
                               heard_body,
                               -1.0 ); // unknown stamina
+                              // 中文：未知体力
     }
 }
 
@@ -1518,6 +1583,7 @@ WorldModel::updatePlayerByHear()
     }
 
     // TODO: consider duplicated player
+    // 中文：待办：考虑重复的球员
 
     const std::vector< AudioMemory::Player >::const_iterator heard_end = M_audio_memory->player().end();
     for ( std::vector< AudioMemory::Player >::const_iterator heard_player = M_audio_memory->player().begin();
@@ -1702,6 +1768,7 @@ WorldModel::updateJustBeforeDecision( const ActionEffector & act,
     else
     {
         // always increment
+        // 中文：始终递增
         ++M_setplay_count;
     }
 
@@ -1722,7 +1789,9 @@ WorldModel::updateJustBeforeDecision( const ActionEffector & act,
 
 #if 1
     // 2008-04-18: akiyama
+    // 中文：2008-04-18：akiyama
     // set the effect of opponent kickable state to the ball velocity
+    // 中文：将对手可踢球状态的影响作用于球速
     if ( M_exist_kickable_opponent
          && ! self().isKickable() )
     {
@@ -1794,6 +1863,7 @@ WorldModel::setCommandEffect( const ActionEffector & act )
         else
         {
             // off
+            // 中文：关闭
             M_self.setAttentionto( NEUTRAL, 0 );
         }
     }
@@ -1818,6 +1888,7 @@ WorldModel::localizeSelf( const VisualSensor & see,
     Vector2D my_pos_error( 0.0, 0.0 );
 
     // estimate self face angle
+    // 中文：估计自身朝向角
     if ( ! M_localize->estimateSelfFace( see, &angle_face, &angle_face_error ) )
     {
         return false;
@@ -1825,6 +1896,7 @@ WorldModel::localizeSelf( const VisualSensor & see,
 
     //
     // set face angle to ignore coordinate system
+    // 中文：设置朝向角度以忽略坐标系
     //
     double team_angle_face = ( reverse_side
                                ? AngleDeg::normalize_angle( angle_face + 180.0 )
@@ -1832,15 +1904,18 @@ WorldModel::localizeSelf( const VisualSensor & see,
 
     //
     // set face dir to self
+    // 中文：设置朝向为自身
     //
     M_self.updateAngleBySee( team_angle_face, std::min( angle_face_error, 180.0 ),
                              current );
 
     // correct vel dir using seen self angle & sense_body's speed magnitude
+    // 中文：根据观测到的自身角度与 sense_body 的速度大小，修正速度方向
     M_self.updateVelDirAfterSee( sense_body, current );
 
 
     // estimate self position
+    // 中文：估计自身位置
     if ( ! M_localize->localizeSelf( see,
                                      angle_face, angle_face_error,
                                      &my_pos, &my_pos_error ) )
@@ -1900,12 +1975,14 @@ WorldModel::localizeBall( const VisualSensor & see,
     if ( ! self().faceValid() )
     {
         //std::cerr << "localizeBall : my face invalid conf= "
+        // 中文：std::cerr << "localizeBall：我的朝向无效 置信度= "
         //          << self().faceCount() << std::endl;
         return;
     }
 
     //////////////////////////////////////////////////////////////////
     // calc relative info
+    // 中文：计算相对信息
 
     Vector2D rpos( Vector2D::INVALIDATED );
     Vector2D rpos_error( 0.0, 0.0 );
@@ -1935,8 +2012,11 @@ WorldModel::localizeBall( const VisualSensor & see,
 
     //////////////////////////////////////////////////////////////////
     // Case: invalid self localization
+    // 中文：情形：自身定位无效
     // to estimate ball global position, self localization is required.
+    // 中文：要估计球的全局位置，需要进行自定位。
     // in this case, we can estimate only relative info
+    // 中文：在此情形下，只能估计相对信息
     if ( ! self().posValid() )
     {
         if ( ball().rposCount() == 1
@@ -1947,6 +2027,7 @@ WorldModel::localizeBall( const VisualSensor & see,
             Vector2D tvel = ( rpos - ball().rposPrev() ) + self().lastMove();
             Vector2D tvel_err = rpos_error + self().velError();
             // set only vel
+            // 中文：仅设置速度
             tvel *= ServerParam::i().ballDecay();
             tvel_err *= ServerParam::i().ballDecay();
             M_ball.updateOnlyVel( tvel, tvel_err, 1 );
@@ -1959,6 +2040,7 @@ WorldModel::localizeBall( const VisualSensor & see,
         }
 
         // set relative pos
+        // 中文：设置相对位置
         M_ball.updateOnlyRelativePos( rpos, rpos_error );
 
 #ifdef DEBUG_PRINT_BALL_UPDATE
@@ -1971,6 +2053,7 @@ WorldModel::localizeBall( const VisualSensor & see,
 
     //////////////////////////////////////////////////////////////////
     // calc global pos & vel using visual
+    // 中文：利用视觉信息计算全局位置与速度
 
     Vector2D pos = self().pos() + rpos;
     Vector2D pos_error = self().posError() + rpos_error;
@@ -1995,12 +2078,14 @@ WorldModel::localizeBall( const VisualSensor & see,
 
     //////////////////////////////////////////////////////////////////
     // set static values according to the current playmode
+    // 中文：根据当前比赛模式设置静态值
 
     if ( gameMode().type() == GameMode::PlayOn
          || gameMode().type() == GameMode::GoalKick_
          || gameMode().type() == GameMode::PenaltyTaken_ )
     {
         // do nothing
+        // 中文：不执行任何操作
     }
     else if ( gameMode().type() == GameMode::KickIn_ )
     {
@@ -2036,6 +2121,7 @@ WorldModel::localizeBall( const VisualSensor & see,
 
     //////////////////////////////////////////////////////////////////
     // calc global velocity using rpos diff (if ball is out of view cone and within vis_dist)
+    // 中文：利用相对位置差计算全局速度（若球在视锥之外且在可视距离之内）
 
     if ( ! gvel.isValid() )
     {
@@ -2045,6 +2131,7 @@ WorldModel::localizeBall( const VisualSensor & see,
 
     //////////////////////////////////////////////////////////////////
     // set data
+    // 中文：设置数据
 
     if ( gvel.isValid() )
     {
@@ -2106,6 +2193,7 @@ WorldModel::estimateBallVelByPosDiff( const VisualSensor & see,
     }
 
     if ( ball().rposCount() == 1 ) // player saw the ball at prev cycle, too.
+    // 中文：球员在上一周期也看到了球。
     {
 #ifdef DEBUG_PRINT_BALL_UPDATE
         dlog.addText( Logger::WORLD,
@@ -2323,14 +2411,21 @@ WorldModel::localizePlayers( const VisualSensor & see )
 
     ////////////////////////////////////////////////////////////////
     // update policy
+    // 中文：更新策略
     //   for each (seen player objects)
+    // 中文：对于每一个（被观测到的球员对象）
     //       if exist matched player in memory list
+    // 中文：若记忆列表中存在匹配的球员
     //           -> splice from memory to temporary
+    // 中文：-> 从内存拼接至临时列表
     //       else
     //           -> assign new data to temporary list
+    // 中文：-> 将新数据赋值给临时列表
     //   after loop, copy from temporary to memory again
+    // 中文：循环结束后，再次从临时存储复制回内存
 
     // temporary data list
+    // 中文：临时数据列表
     PlayerCont new_teammates;
     PlayerCont new_opponents;
     PlayerCont new_unknown_players;
@@ -2342,19 +2437,27 @@ WorldModel::localizePlayers( const VisualSensor & see )
 
     //////////////////////////////////////////////////////////////////
     // search order is very important !!
+    // 中文：搜索顺序非常重要！！
     //   If we replace the unknown player to unknown teammate,
+    // 中文：若将未知球员替换为未知队友，
     //   it may cause a mistake for pass target selection.
+    // 中文：这可能会在传球目标选择时导致错误
 
     // current version search order is
+    // 中文：当前的版本搜索顺序是
     //   [unum opp -> side opp -> unum mate -> side mate -> unknown]
 
     // if matched, that player is removed from memory list
+    // 中文：若匹配，则该球员从记忆列表中被移除
     // and copy to temporary
+    // 中文：并复制到临时区
 
     //////////////////////////////////////////////////////////////////
     // localize, matching and splice from memory list to temporary list
+    // 中文：从内存列表定位、匹配并拼接到临时列表
 
     // unum seen opp
+    // 中文：已观测到号码的对手
     {
         const VisualSensor::PlayerCont::const_iterator o_end = see.opponents().end();
         for ( VisualSensor::PlayerCont::const_iterator it = see.opponents().begin();
@@ -2363,6 +2466,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         {
             Localization::PlayerT player;
             // localize
+            // 中文：定位
             if ( ! M_localize->localizePlayer( *it,
                                                MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
                                                &player ) )
@@ -2384,6 +2488,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
                           player.vel_.x, player.vel_.y );
 #endif
             // matching, splice or create
+            // 中文：匹配、拼接或新建
             checkTeamPlayer( theirSide(),
                              player, it->dist_,
                              M_opponents,
@@ -2392,6 +2497,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         }
     }
     // side seen opp
+    // 中文：已观测到的对手
     {
         const VisualSensor::PlayerCont::const_iterator uo_end = see.unknownOpponents().end();
         for ( VisualSensor::PlayerCont::const_iterator it = see.unknownOpponents().begin();
@@ -2400,6 +2506,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         {
             Localization::PlayerT player;
             // localize
+            // 中文：定位
             if ( ! M_localize->localizePlayer( *it,
                                                MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
                                                &player ) )
@@ -2418,6 +2525,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
                           player.pos_.x, player.pos_.y );
 #endif
             // matching, splice or create
+            // 中文：匹配、拼接或新建
             checkTeamPlayer( theirSide(),
                              player, it->dist_,
                              M_opponents,
@@ -2426,6 +2534,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         }
     }
     // unum seen mate
+    // 中文：已观测到号码的队友
     {
         const VisualSensor::PlayerCont::const_iterator t_end = see.teammates().end();
         for ( VisualSensor::PlayerCont::const_iterator it = see.teammates().begin();
@@ -2434,6 +2543,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         {
             Localization::PlayerT player;
             // localize
+            // 中文：定位
             if ( ! M_localize->localizePlayer( *it,
                                                MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
                                                &player ) )
@@ -2455,6 +2565,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
                           player.vel_.x, player.vel_.y );
 #endif
             // matching, splice or create
+            // 中文：匹配、拼接或新建
             checkTeamPlayer( ourSide(),
                              player, it->dist_,
                              M_teammates,
@@ -2463,6 +2574,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         }
     }
     // side seen mate
+    // 中文：已观测到的队友
     {
         const VisualSensor::PlayerCont::const_iterator ut_end = see.unknownTeammates().end();
         for ( VisualSensor::PlayerCont::const_iterator it = see.unknownTeammates().begin();
@@ -2471,6 +2583,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         {
             Localization::PlayerT player;
             // localize
+            // 中文：定位
             if ( ! M_localize->localizePlayer( *it,
                                                MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
                                                &player ) )
@@ -2489,6 +2602,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
                           player.pos_.x, player.pos_.y );
 #endif
             // matching, splice or create
+            // 中文：匹配、拼接或新建
             checkTeamPlayer( ourSide(),
                              player, it->dist_,
                              M_teammates,
@@ -2497,6 +2611,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         }
     }
     // unknown player
+    // 中文：未知球员
     {
         const VisualSensor::PlayerCont::const_iterator u_end = see.unknownPlayers().end();
         for ( VisualSensor::PlayerCont::const_iterator it = see.unknownPlayers().begin();
@@ -2505,6 +2620,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         {
             Localization::PlayerT player;
             // localize
+            // 中文：定位
             if ( ! M_localize->localizePlayer( *it,
                                                MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
                                                &player ) )
@@ -2523,6 +2639,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
                           player.pos_.x, player.pos_.y );
 #endif
             // matching, splice or create
+            // 中文：匹配、拼接或新建
             checkUnknownPlayer( player,
                                 it->dist_,
                                 M_teammates,
@@ -2536,7 +2653,9 @@ WorldModel::localizePlayers( const VisualSensor & see )
 
     //////////////////////////////////////////////////////////////////
     // splice temporary seen players to memory list
+    // 中文：将临时观测到的球员并入记忆列表
     // temporary lists are cleared
+    // 中文：临时列表已清空
     M_teammates.splice( M_teammates.end(),
                         new_teammates );
     M_opponents.splice( M_opponents.end(),
@@ -2546,6 +2665,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
 
     //////////////////////////////////////////////////////////////////
     // create team member pointer vector for sort
+    // 中文：创建用于排序的队员指针向量
 
     PlayerPtrCont all_teammates_ptr;
     PlayerPtrCont all_opponents_ptr;
@@ -2572,6 +2692,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
 
     /////////////////////////////////////////////////////////////////
     // sort by accuracy count
+    // 中文：按精度计数排序
     std::sort( all_teammates_ptr.begin(),
                all_teammates_ptr.end(),
                PlayerObject::PtrCountCmp() );
@@ -2583,13 +2704,17 @@ WorldModel::localizePlayers( const VisualSensor & see )
 
     //////////////////////////////////////////////////////////////////
     // check the number of players
+    // 中文：检查球员数量
     // if overflow is detected, player is removed based on confidence value
+    // 中文：若检测到溢出，则依据置信度移除球员
 
     // remove from teammates
+    // 中文：从队友列表中移除
     PlayerPtrCont::size_type mate_count = all_teammates_ptr.size();
     while ( mate_count > 11 - 1 )
     {
         // reset least confidence value player
+        // 中文：重置置信度最低的球员
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
         dlog.addText( Logger::WORLD,
                       __FILE__" (localizePlayers)"
@@ -2603,10 +2728,12 @@ WorldModel::localizePlayers( const VisualSensor & see )
     }
 
     // remove from not-teammates
+    // 中文：从非队友列表中移除
     PlayerPtrCont::size_type opp_count = all_opponents_ptr.size();
     while ( opp_count > 15 ) // 11 )
     {
         // reset least confidence value player
+        // 中文：重置置信度最低的球员
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
         dlog.addText( Logger::WORLD,
                       __FILE__" (localizePlayers)"
@@ -2620,6 +2747,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
     }
 
     // remove from unknown players
+    // 中文：从未知球员列表中移除
     PlayerCont::size_type n_size_unknown = M_unknown_players.size();
     size_t n_size_total
         = static_cast< size_t >( n_size_unknown )
@@ -2638,9 +2766,11 @@ WorldModel::localizePlayers( const VisualSensor & see )
         if ( M_unknown_players.back().posCount() == 0 )
         {
             // not remove !!!
+            // 中文：不要移除！！！
             break;
         }
         // remove least confidence value player
+        // 中文：移除置信度最低的球员
         M_unknown_players.pop_back();
         --n_size_unknown;
         --n_size_total;
@@ -2649,20 +2779,27 @@ WorldModel::localizePlayers( const VisualSensor & see )
 
     //////////////////////////////////////////////////////////////////
     // if overflow is detected, instance player must be forget.
+    // 中文：若检测到溢出，则必须遗忘实例球员。
     // that player must be removed from memory list.
+    // 中文：该球员必须从记忆列表中移除。
 
     // check invalid player
+    // 中文：检查无效球员
     // if exist, that player is removed from instance list
+    // 中文：若存在，则该球员从实例列表中被移除
     M_teammates.remove_if( PlayerObject::IsInvalidOp() );
     M_opponents.remove_if( PlayerObject::IsInvalidOp() );
 
     //////////////////////////////////////////////////////////////////
     // it is not necessary to check the all unknown list
+    // 中文：无需检查整个未知列表
     // because invalid unknown player is already removed.
+    // 中文：因为无效的未知球员已被移除。
 
 
     //////////////////////////////////////////////////////////////////
     // ghost check is done in checkGhost()
+    // 中文：幽灵检查在 checkGhost() 中执行
 }
 
 /*-------------------------------------------------------------------*/
@@ -2679,7 +2816,9 @@ WorldModel::checkTeamPlayer( const SideID side,
 {
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! //
     //  if matched player is found, that player is removed from old list
+    // 中文：若找到匹配球员，则该球员从旧列表中移除
     //  and updated data is splice to new container
+    // 中文：更新后的数据被拼接进新的容器
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! //
 
     static const
@@ -2692,10 +2831,13 @@ WorldModel::checkTeamPlayer( const SideID side,
 
     //////////////////////////////////////////////////////////////////
     // pre check
+    // 中文：预检查
     // unum is seen -> search the player that has the same uniform number
+    // 中文：已观测到号码 —— 搜索具有相同球衣号码的球员
     if ( player.unum_ != Unum_Unknown )
     {
         // search from old unum known players
+        // 中文：从旧的号码已知球员中搜索
         const PlayerCont::iterator end = old_known_players.end();
         for ( PlayerCont::iterator it = old_known_players.begin();
               it != end;
@@ -2715,12 +2857,14 @@ WorldModel::checkTeamPlayer( const SideID side,
                                           old_known_players,
                                           it );
                 return; // success!!
+                // 中文：成功！！
             }
         }
     }
 
     //////////////////////////////////////////////////////////////////
     // find nearest player
+    // 中文：查找最近的球员
 
     double min_team_dist = 10.0 * 10.0;
     double min_unknown_dist = 10.0 * 10.0;
@@ -2731,6 +2875,7 @@ WorldModel::checkTeamPlayer( const SideID side,
     //////////////////////////////////////////////////////////////////
     {
         // search from old same team players
+        // 中文：从旧的同队球员中搜索
         const PlayerCont::iterator end = old_known_players.end();
         for ( PlayerCont::iterator it = old_known_players.begin();
               it != end;
@@ -2741,7 +2886,9 @@ WorldModel::checkTeamPlayer( const SideID side,
                  && it->unum() != player.unum_ )
             {
                 // unum is seen
+                // 中文：已观测到号码
                 // and it does not match with old player's unum.
+                // 中文：且它与旧球员的球衣号码不匹配。
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
                 dlog.addText( Logger::WORLD,
                               __FILE__" (checkTeamPlayer)"
@@ -2759,6 +2906,7 @@ WorldModel::checkTeamPlayer( const SideID side,
                  )
             {
                 // TODO: inertia movement should be considered.
+                // 中文：待办：应考虑惯性移动。
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
                 dlog.addText( Logger::WORLD,
                               __FILE__" (checkTeamPlayer)"
@@ -2796,6 +2944,7 @@ WorldModel::checkTeamPlayer( const SideID side,
 
     //////////////////////////////////////////////////////////////////
     // search from unknown players
+    // 中文：从未知球员中搜索
     {
         const PlayerCont::iterator end = old_unknown_players.end();
         for ( PlayerCont::iterator it = old_unknown_players.begin();
@@ -2809,6 +2958,7 @@ WorldModel::checkTeamPlayer( const SideID side,
                  )
             {
                 // TODO: inertia movement should be considered.
+                // 中文：待办：应考虑惯性移动。
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
                 dlog.addText( Logger::WORLD,
                               __FILE__" (checkTeamPlayer)"
@@ -2891,10 +3041,12 @@ WorldModel::checkTeamPlayer( const SideID side,
 
     //////////////////////////////////////////////////////////////////
     // check player movable radius,
+    // 中文：检查球员可移动半径，
     if ( candidate != old_unknown_players.end()
          && target_list )
     {
         // update & splice to new list
+        // 中文：更新并并入新列表
         candidate->updateBySee( side, player );
 
         new_known_players.splice( new_known_players.end(),
@@ -2905,6 +3057,7 @@ WorldModel::checkTeamPlayer( const SideID side,
 
     //////////////////////////////////////////////////////////////////
     // generate new player
+    // 中文：生成新球员
 
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
     dlog.addText( Logger::WORLD,
@@ -2934,16 +3087,21 @@ WorldModel::checkUnknownPlayer( const Localization::PlayerT & player,
 {
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! //
     //  if matched player is found, that player is removed from old list
+    // 中文：若找到匹配球员，则该球员从旧列表中移除
     //  and updated data is splice to new container
+    // 中文：更新后的数据被拼接进新的容器
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! //
 
     //////////////////////////////////////////////////////////////////
 #if 0
     // if seen unknown player is within visible distance(=behind of agents)
+    // 中文：若观测到的未知球员处于可见距离内（即在智能体身后），
     // it is very risky to match the exsiting player
+    // 中文：与现有球员匹配是非常危险的
     if ( seen_dist < ServerParam::i().visibleDistance() + 0.2 )
     {
         // generate new player
+        // 中文：生成新球员
         dlog.addText( Logger::WORLD,
                       __FILE__" (checkUnknownPlayer) behind. "
                       "  generate new unknown player. pos=(%.2f, %.2f)",
@@ -2963,7 +3121,9 @@ WorldModel::checkUnknownPlayer( const Localization::PlayerT & player,
         = unquantize_error( seen_dist, ServerParam::i().distQuantizeStep() );
 
     // matching start
+    // 中文：匹配开始
     // search the nearest player
+    // 中文：搜索最近的球员
 
     double min_opponent_dist = 10.0 * 10.0;
     double min_teammate_dist = 10.0 * 10.0;
@@ -2975,6 +3135,7 @@ WorldModel::checkUnknownPlayer( const Localization::PlayerT & player,
 
     //////////////////////////////////////////////////////////////////
     // search from old opponents
+    // 中文：从旧的对手中搜索
     {
         const PlayerCont::iterator end = old_opponents.end();
         for ( PlayerCont::iterator it = old_opponents.begin();
@@ -3029,6 +3190,7 @@ WorldModel::checkUnknownPlayer( const Localization::PlayerT & player,
 
     //////////////////////////////////////////////////////////////////
     // search from old teammates
+    // 中文：从旧的队友中搜索
     {
         const PlayerCont::iterator end = old_teammates.end();
         for ( PlayerCont::iterator it = old_teammates.begin();
@@ -3082,6 +3244,7 @@ WorldModel::checkUnknownPlayer( const Localization::PlayerT & player,
 
     //////////////////////////////////////////////////////////////////
     // search from old unknown players
+    // 中文：从旧的未知球员中搜索
     {
         const PlayerCont::iterator end = old_unknown_players.end();
         for ( PlayerCont::iterator it = old_unknown_players.begin();
@@ -3204,11 +3367,13 @@ WorldModel::checkUnknownPlayer( const Localization::PlayerT & player,
 
     //////////////////////////////////////////////////////////////////
     // check player movable radius
+    // 中文：检查球员可移动半径
     if ( candidate != old_unknown_players.end()
          && new_list
          && old_list )
     {
         // update & splice to new list
+        // 中文：更新并并入新列表
         candidate->updateBySee( side, player );
         new_list->splice( new_list->end(),
                           *old_list,
@@ -3218,6 +3383,7 @@ WorldModel::checkUnknownPlayer( const Localization::PlayerT & player,
 
     //////////////////////////////////////////////////////////////////
     // generate new player
+    // 中文：生成新球员
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
     dlog.addText( Logger::WORLD,
                   __FILE__" (checkUnknownPlayer)"
@@ -3318,7 +3484,9 @@ void
 WorldModel::estimateUnknownPlayerUnum()
 {
     // 2008-07-03 akiyama
+    // 中文：2008-07-03 akiyama
     // estimate unknown player's uniform number
+    // 中文：估计未知球员的球衣号码
     if ( M_teammates_from_self.size() == 10 )
     {
         std::set< int > unum_set;
@@ -3352,6 +3520,7 @@ WorldModel::estimateUnknownPlayerUnum()
                           unknown_teammate->pos().x, unknown_teammate->pos().y );
 //             std::cerr << self().unum() << ": " << this->time()
 //                       << " updatePlayerStateCache  set teammate unum "
+// 中文：<< " updatePlayerStateCache 设置队友 unum "
 //                       << *unum_set.begin() << ' '
 //                       << unknown_teammate->pos() << std::endl;
 #endif
@@ -3395,6 +3564,7 @@ WorldModel::estimateUnknownPlayerUnum()
                           unknown_opponent->pos().x, unknown_opponent->pos().y );
 //             std::cerr << self().unum() << ": " << this->time()
 //                       << " updatePlayerStateCache  set opponent unum "
+// 中文：<< " updatePlayerStateCache 设置对方 unum "
 //                       << *unum_set.begin() << ' '
 //                       << unknown_opponent->pos() << std::endl;
 #endif
@@ -3459,6 +3629,7 @@ WorldModel::updatePlayerStateCache()
 
     //
     // create player reference container
+    // 中文：创建球员引用容器
     //
     create_player_set( M_teammates,
                        M_teammates_from_self,
@@ -3478,6 +3649,7 @@ WorldModel::updatePlayerStateCache()
 
     //
     // sort by distance from self or ball
+    // 中文：按距自身或球的距离排序
     //
     std::sort( M_teammates_from_self.begin(),
                M_teammates_from_self.end(),
@@ -3495,6 +3667,7 @@ WorldModel::updatePlayerStateCache()
 
     //
     // update teammate goalie's unum
+    // 中文：更新队友守门员的球衣号
     //
     if ( M_our_goalie_unum == Unum_Unknown )
     {
@@ -3507,6 +3680,7 @@ WorldModel::updatePlayerStateCache()
 
     //
     // update opponent goalie's unim
+    // 中文：更新对手守门员的编号
     //
     if ( M_their_goalie_unum == Unum_Unknown )
     {
@@ -3519,6 +3693,7 @@ WorldModel::updatePlayerStateCache()
 
     //
     // create known players array
+    // 中文：创建已知球员数组
     //
     {
         M_all_players.push_back( &M_self );
@@ -3557,6 +3732,7 @@ WorldModel::updatePlayerStateCache()
 
     //
     // check kickable player
+    // 中文：检查可踢球员
     //
     M_exist_kickable_teammate
         = check_player_kickable( M_teammates_from_ball.begin(),
@@ -3684,14 +3860,17 @@ WorldModel::updateOurOffenseLine()
     if ( ourPlayers().empty() )
     {
         // new_line is used
+        // 中文：new_line 已被使用
     }
     else if ( ourPlayers().size() >= 11 )
     {
         // new_line is used
+        // 中文：new_line 已被使用
     }
     else if ( new_line < M_our_offense_line_x - 13.0 )
     {
         // new_line is used
+        // 中文：new_line 已被使用
     }
     else if ( new_line < M_our_offense_line_x - 5.0 )
     {
@@ -3763,13 +3942,16 @@ WorldModel::updateOurDefenseLine()
     }
 
     // consider old line
+    // 中文：考虑旧线
     if ( ourPlayers().size() >= 11 )
     {
         // new_line is used
+        // 中文：new_line 已被使用
     }
     else if ( new_line > M_our_defense_line_x + 13.0 )
     {
         // new_line is used
+        // 中文：new_line 已被使用
     }
     else if ( new_line > M_our_defense_line_x + 5.0 )
     {
@@ -3777,6 +3959,7 @@ WorldModel::updateOurDefenseLine()
     }
 
     // ball exists on behind of our defense line
+    // 中文：球存在于我方防线后方
     if ( ball().posValid()
          && ball().pos().x < new_line )
     {
@@ -3836,13 +4019,16 @@ WorldModel::updateTheirOffenseLine()
     }
 
     // consider old line
+    // 中文：考虑旧线
     if ( theirPlayers().size() >= 11 )
     {
         // new_line is used
+        // 中文：new_line 已被使用
     }
     else if ( new_line > M_their_offense_line_x + 13.0 )
     {
         // new_line is used
+        // 中文：new_line 已被使用
     }
     else if ( new_line > M_their_offense_line_x + 5.0 )
     {
@@ -3889,6 +4075,7 @@ WorldModel::updateTheirDefenseLine()
             double x = (*it)->pos().x;
 #if 1
             // 2008-04-29 akiyama
+            // 中文：2008-04-29 akiyama
             if ( (*it)->velCount() <= 1
                  && (*it)->vel().x > 0.0 )
             {
@@ -3943,10 +4130,12 @@ WorldModel::updateTheirDefenseLine()
     if ( M_opponents_from_self.size() >= 11 )
     {
         // new_line is used directly
+        // 中文：new_line 被直接使用
     }
     else if ( new_line < M_their_defense_line_x - 13.0 )
     {
         // new_line is used directly
+        // 中文：new_line 被直接使用
     }
     else if ( new_line < M_their_defense_line_x - 5.0 )
     {
@@ -3959,6 +4148,7 @@ WorldModel::updateTheirDefenseLine()
     }
 
     // ball is more forward than opponent defender line
+    // 中文：球比对方防守线更靠前
     if ( gameMode().type() != GameMode::BeforeKickOff
          && gameMode().type() != GameMode::AfterGoal_
          && ball().posCount() <= 3 )
@@ -4133,6 +4323,7 @@ WorldModel::updateLastKicker()
 
     //
     // check seen kicker or tackler
+    // 中文：检查已看到的踢球者或抢断者
     //
 
     AbstractPlayerCont kickers;
@@ -4171,6 +4362,7 @@ WorldModel::updateLastKicker()
 
     //
     // check ball velocity change
+    // 中文：检查球速变化
     //
 
     double angle_diff = ( ball().vel().th() - prev_state.vel_.th() ).abs();
@@ -4181,7 +4373,9 @@ WorldModel::updateLastKicker()
     if ( cur_speed > prev_speed + 0.1
          || cur_speed < prev_speed * SP.ballDecay() * 0.5
          || ( prev_speed > 0.5         // Magic Number
+         // 中文：魔数
               && angle_diff > 20.0 ) ) // Magic Number
+              // 中文：魔数
     {
         ball_vel_changed = true;
         dlog.addText( Logger::WORLD,
@@ -4192,6 +4386,7 @@ WorldModel::updateLastKicker()
 
     //
     // check kicker
+    // 中文：检查踢球者
     //
 
     if ( ball_vel_changed
@@ -4236,11 +4431,13 @@ WorldModel::updateLastKicker()
             if ( (*p)->side() == ourSide() )
             {
                 // teammate
+                // 中文：队友
                 exist_teammate_kicker = true;
             }
             else
             {
                 // opponent
+                // 中文：对方
                 exist_opponent_kicker = true;
             }
         }
@@ -4273,6 +4470,7 @@ WorldModel::updateLastKicker()
 
     //
     // check ball nearest player
+    // 中文：检查距球最近的球员
     //
     if ( ball_vel_changed )
     {
@@ -4324,6 +4522,7 @@ WorldModel::updateLastKicker()
 
         //
         // exist ball nearest player
+        // 中文：存在离球最近的球员
         //
         if ( nearest
              && min_dist < SP.ballSpeedMax()
@@ -4413,6 +4612,7 @@ void
 WorldModel::updateInterceptTable()
 {
     // update interception table
+    // 中文：更新拦截表
     M_intercept_table->update();
 
     if ( M_audio_memory->ourInterceptTime() == time() )
@@ -4454,11 +4654,13 @@ WorldModel::checkGhost( const ViewArea & varea )
 {
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     //  NOTE: this method is called from updateAfterSee
+    // 中文：注意：此方法由 updateAfterSee 调用
 
     const double angle_buf = 5.0;
 
     //////////////////////////////////////////////////////////////////
     // ball
+    // 中文：球
 #ifdef DEBUG_PRINT
     dlog.addText( Logger::WORLD,
                   __FILE__" (checkGhost) ball_count=%d, rpos_count=%d",
@@ -4500,6 +4702,7 @@ WorldModel::checkGhost( const ViewArea & varea )
                       - 0.25 );
     //////////////////////////////////////////////////////////////////
     // players
+    // 中文：球员们
 
     {
         PlayerCont::iterator it = M_teammates.begin();
@@ -4572,6 +4775,7 @@ WorldModel::checkGhost( const ViewArea & varea )
             {
                 if ( it->distFromSelf() < 40.0 * 1.06
                      || it->isGhost() ) // detect twice
+                     // 中文：检测两次
                 {
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
                     dlog.addText( Logger::WORLD,

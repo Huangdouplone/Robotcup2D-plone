@@ -130,6 +130,7 @@ FormationSBSP::Role::read( std::istream & is )
     if ( symmetry_ > 0 )
     {
         // symmetry type
+        // 中文：对称类型
         return true;
     }
 
@@ -234,6 +235,7 @@ FormationSBSP::Param::check()
     for ( std::size_t i = 0; i < 11; ++i )
     {
         // check if number is read or not
+        // 中文：检查编号是否已被读取
         if ( M_roles[i].number_ == -1 )
         {
             std::cerr <<  __FILE__ << ':' << __LINE__
@@ -244,6 +246,7 @@ FormationSBSP::Param::check()
         }
 
         // check number order
+        // 中文：检查编号顺序
         if ( M_roles[i].number_ != static_cast< int >( i + 1 ) )
         {
             std::cerr <<  __FILE__ << ':' << __LINE__
@@ -254,6 +257,7 @@ FormationSBSP::Param::check()
         }
 
         // check duplicate number
+        // 中文：检查重复编号
         for ( std::size_t j = i + 1; j < 11; ++j )
         {
             if ( M_roles[i].number_ == M_roles[j].number_ )
@@ -266,6 +270,7 @@ FormationSBSP::Param::check()
         }
 
         // check symmetry number
+        // 中文：检查对称数
         if ( M_roles[i].symmetry_ > 0 )
         {
             const int symmetry = M_roles[i].symmetry_;
@@ -290,6 +295,7 @@ FormationSBSP::Param::check()
             if ( M_roles[symmetry-1].symmetry_ >= 0 )
             {
                 // refered player is not a side type
+                // 中文：被引用的球员不是边路类型
                 std::cerr << "***ERROR*** refered player is not a side type."
                           << " number = " << i + 1
                           << " symmetry = " << symmetry
@@ -316,6 +322,7 @@ FormationSBSP::Param::createSymmetryParam()
         if ( symmetry <= 0 )
         {
             // not a symmetry type
+            // 中文：不是对称类型
             continue;
         }
 
@@ -423,16 +430,27 @@ void
 FormationSBSP::createDefaultData()
 {
     // 1: goalie
+    // 中文：1：守门员
     // 2: left center back
+    // 中文：2：左中后卫
     // 3(2): right center back
+    // 中文：3(2)：右中后卫
     // 4: left side back
+    // 中文：4：左后卫
     // 5(4): right side back
+    // 中文：5(4)：右后卫
     // 6: defensive half
+    // 中文：6：防守半场
     // 7: left offensive half
+    // 中文：7：左进攻半场
     // 8(7): left side half
+    // 中文：8(7)：左中场
     // 9(8): right side half
+    // 中文：9(8)：右中场
     // 10: left forward
+    // 中文：10：左边锋
     // 11(10): right forward
+    // 中文：11(10)：右边锋
     createNewRole( 1, "Goalie", Formation::CENTER );
     createNewRole( 2, "CenterBack", Formation::SIDE );
     setSymmetryType( 3, 2, "CenterBack" );

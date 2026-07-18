@@ -56,19 +56,21 @@ class TrainerAgent
 private:
 
     struct Impl; //!< pimpl idiom
+    // 中文：pimpl 惯用法
     friend struct Impl;
 
     //! internal implementation object
+    // 中文：内部实现对象
     boost::scoped_ptr< Impl > M_impl;
 
 protected:
 
     //! configuration parameter set
-// 中文：配置 参数 设置
+    // 中文：配置参数集合
     TrainerConfig M_config;
 
     //! internal memory of field status
-// 中文：internal 记忆 的 球场 status
+    // 中文：场地状态的内部记忆
     GlobalWorldModel M_worldmodel;
 
 public:

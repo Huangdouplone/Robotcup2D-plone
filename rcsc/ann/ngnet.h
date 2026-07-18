@@ -58,10 +58,10 @@ public:
     };
 
     //! typedef of the input array type that uses fixed size
-// 中文：类型定义 的 该 输入 array 类型 该 uses fixed 尺寸
+    // 中文：使用固定大小的输入数组类型的类型定义
     typedef boost::array< double, INPUT > input_vector;
     //! typedef of the output array type that uses fixed size
-// 中文：类型定义 的 该 输出 array 类型 该 uses fixed 尺寸
+    // 中文：使用固定大小的输出数组类型的类型定义
     typedef boost::array< double, OUTPUT > output_vector;
 
     /*!
@@ -70,12 +70,17 @@ public:
      */
     struct Unit {
         input_vector center_; //!< center point
+        // 中文：中心点
 
         output_vector weights_; //!< weights to output
+        // 中文：输出的权重
         output_vector delta_weights_; //!< last delta of the weith while learning
+        // 中文：学习时权重的最后变化量
 
         double sigma_; //!< variance parameger. must be >0
+        // 中文：方差参数，必须大于 0。
         double delta_sigma_; //!< last delta of the sigma while learning
+        // 中文：学习时 sigma 的最后变化量
 
         /*!
           \brief initialize member variables
@@ -121,12 +126,18 @@ public:
 private:
 
     double M_eta; //!< learning parameter
+    // 中文：学习参数
     double M_alpha; //!< learning parameter
+    // 中文：学习参数
     double M_min_weight; //!< minimum weight
+    // 中文：最小权重
     double M_max_weight; //!< maximum weight
+    // 中文：最大权重
     double M_initial_sigma; //!< initial sigma value
+    // 中文：初始 sigma 值
 
     std::vector< Unit > M_units; //!< container of the unit
+    // 中文：单元容器
 
 public:
 

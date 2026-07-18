@@ -49,6 +49,7 @@ class SayMessage {
 private:
 
     // not used
+    // 中文：未使用
     SayMessage( const SayMessage & );
     SayMessage & operator=( const SayMessage & );
 
@@ -116,7 +117,9 @@ class BallMessage
 private:
 
     Vector2D M_ball_pos; //!< ball position to be encoded
+    // 中文：待编码的球位置
     Vector2D M_ball_vel; //!< ball velocity to be encoded
+    // 中文：待编码的球速度
 
 public:
 
@@ -189,10 +192,14 @@ class PassMessage
 private:
 
     int M_receiver_unum; //!< pass receiver's uniform number
+    // 中文：传球接球者球衣号码
     Vector2D M_receive_point; //!< desired pass receive point
+    // 中文：期望的传球接球点
 
     Vector2D M_ball_pos; //!< ball first pos
+    // 中文：球的初始位置
     Vector2D M_ball_vel; //!< ball first vel
+    // 中文：球的初始速度
 
 public:
 
@@ -271,8 +278,11 @@ class InterceptMessage
 private:
 
     bool M_our; //!< flag of interceptor's side
+    // 中文：拦截者所属队伍标志
     int M_unum; //!< interceptor's uniform number
+    // 中文：截球者球衣号码
     int M_cycle; //!< interception cycle
+    // 中文：截球周期
 
 public:
 
@@ -348,8 +358,11 @@ class GoalieMessage
 private:
 
     int M_goalie_unum; //!< goalie's uniform number
+    // 中文：守门员的球衣号码
     Vector2D M_goalie_pos; //!< goalie's position
+    // 中文：守门员的位置
     AngleDeg M_goalie_body; //!< goalie's body angle
+    // 中文：守门员的身体角度
 
 public:
 
@@ -425,10 +438,14 @@ class GoalieAndPlayerMessage
 private:
 
     int M_goalie_unum; //!< goalie's uniform number
+    // 中文：守门员的球衣号码
     Vector2D M_goalie_pos; //!< goalie's position
+    // 中文：守门员的位置
     AngleDeg M_goalie_body; //!< goalie's body angle
+    // 中文：守门员的身体角度
 
     int M_player_number; //!< teammate unum [1-11]. or opponent unum [12-23]
+    // 中文：队友号码 [1-11]，或对方球员号码 [12-23]
     Vector2D M_player_pos;
 
 public:
@@ -511,6 +528,7 @@ class OffsideLineMessage
 private:
 
     double M_offside_line_x; //!< raw offside line x coordinate value
+    // 中文：原始越位线 x 坐标值
 
 public:
 
@@ -581,6 +599,7 @@ class DefenseLineMessage
 private:
 
     double M_defense_line_x; //!< raw defense line x coordinate value
+    // 中文：原始防守线 x 坐标值
 
 public:
 
@@ -716,6 +735,7 @@ class PassRequestMessage
 private:
 
     Vector2D M_target_point; //!< dash target point
+    // 中文：冲刺目标点
 
 public:
 
@@ -786,6 +806,7 @@ class StaminaMessage
 private:
 
     double M_stamina; //!< raw stamina value
+    // 中文：原始体力值
 
 public:
 
@@ -856,6 +877,7 @@ class RecoveryMessage
 private:
 
     double M_recovery; //!< raw recovery value
+    // 中文：原始恢复值
 
 public:
 
@@ -926,7 +948,9 @@ class DribbleMessage
 private:
 
     Vector2D M_target_point; //!< dribble target point
+    // 中文：带球目标点
     int M_queue_count; //!< dribble queue count
+    // 中文：带球队列计数
 
 public:
 
@@ -999,9 +1023,13 @@ class BallGoalieMessage
 private:
 
     Vector2D M_ball_pos; //!< ball position
+    // 中文：球的位置
     Vector2D M_ball_vel; //!< ball vel
+    // 中文：球的速度
     Vector2D M_goalie_pos; //!< goalie's position
+    // 中文：守门员的位置
     AngleDeg M_goalie_body; //!< goalie's body angle
+    // 中文：守门员的身体角度
 
 public:
 
@@ -1080,7 +1108,9 @@ class OnePlayerMessage
 private:
 
     int M_unum; //!< player's unum [1-22]. if opponent, unum > 11
+    // 中文：球员号码 [1-22]；若为对手则号码大于 11
     Vector2D M_player_pos; //!< player's position
+    // 中文：球员位置
 
 public:
 
@@ -1153,9 +1183,12 @@ class TwoPlayerMessage
 private:
 
     int M_player_unum[2]; //!< player's unum [1-22]. if opponent, unum > 11
+    // 中文：球员号码 [1-22]；若为对手则号码大于 11
     Vector2D M_player_pos[2]; //!< player's position
+    // 中文：球员位置
 
     // not usd
+    // 中文：未使用
     TwoPlayerMessage();
 public:
 
@@ -1229,7 +1262,9 @@ class ThreePlayerMessage
 private:
 
     int M_player_unum[3]; //!< player's unum [1-22]. if opponent, unum > 11
+    // 中文：球员号码 [1-22]；若为对手则号码大于 11
     Vector2D M_player_pos[3]; //!< player's position
+    // 中文：球员位置
 
 public:
 
@@ -1307,8 +1342,11 @@ class SelfMessage
 private:
 
     Vector2D M_self_pos; //!< self position
+    // 中文：自身位置
     AngleDeg M_self_body; //!< self body angle
+    // 中文：自身身体角度
     double M_self_stamina; //!< self stamina rate [0,1]
+    // 中文：自身体力比率 [0,1]
 
 public:
 
@@ -1384,8 +1422,11 @@ class TeammateMessage
 private:
 
     int M_unum; //!< player's unum [1-11]
+    // 中文：球员号码 [1-11]
     Vector2D M_player_pos; //!< player's position
+    // 中文：球员位置
     AngleDeg M_player_body; //!< player's body angle
+    // 中文：球员身体角度
 
 public:
 
@@ -1461,8 +1502,11 @@ class OpponentMessage
 private:
 
     int M_unum; //!< player's unum [1-11]
+    // 中文：球员号码 [1-11]
     Vector2D M_player_pos; //!< player's position
+    // 中文：球员位置
     AngleDeg M_player_body; //!< player's body angle
+    // 中文：球员身体角度
 
 public:
 
@@ -1538,11 +1582,16 @@ class BallPlayerMessage
 private:
 
     Vector2D M_ball_pos; //!< ball position
+    // 中文：球的位置
     Vector2D M_ball_vel; //!< ball velocity
+    // 中文：球的速度
 
     int M_unum; //!< player's unum [1-22]. if opponent, unum > 11
+    // 中文：球员号码 [1-22]；若为对手则号码大于 11
     Vector2D M_player_pos; //!< player's position
+    // 中文：球员位置
     AngleDeg M_player_body; //!< player's body angle
+    // 中文：球员身体角度
 
 public:
 

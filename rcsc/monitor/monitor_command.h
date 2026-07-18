@@ -53,14 +53,16 @@ public:
         BYE,
 
         START, // kickoff
+        // 中文：开球
         FOUL, // drop_ball & free_kick_[lr]
 
         PLAYER, // move player
-// 中文：move 球员
+        // 中文：移动球员
         DISCARD, // discard player
-// 中文：discard 球员
+        // 中文：丢弃球员
 
         CARD, // yellow/red card
+        // 中文：黄牌/红牌
 
         COMPRESSION,
 
@@ -114,7 +116,7 @@ class MonitorInitCommand
     : public MonitorCommand {
 private:
     //! monitor protocol version
-// 中文：监视器 协议 版本
+    // 中文：监视器协议版本
     int M_version;
 
 public:
@@ -246,10 +248,12 @@ class MonitorDropBallCommand
     : public MonitorCommand {
 private:
     double M_x; //!< drop point x
+    // 中文：坠球点 x 坐标
     double M_y; //!< drop point y
+    // 中文：坠球点 y 坐标
 
     MonitorDropBallCommand(); // not used
-// 中文：未使用
+    // 中文：未使用
 public:
     /*!
       \brief construct with real coordinate
@@ -298,11 +302,14 @@ class MonitorFreeKickCommand
     : public MonitorCommand {
 private:
     double M_x; //!< free kick point y
+    // 中文：任意球点 y 坐标
     double M_y; //!< free kick point y
+    // 中文：任意球点 y 坐标
     SideID M_side; //!< free kick awarded side. NEUTRAL means drop ball.
+    // 中文：判给任意球的队伍。NEUTRAL 表示坠球。
 
     MonitorFreeKickCommand(); // not used
-// 中文：未使用
+    // 中文：未使用
 public:
     /*!
       \brief construct with real coordinate
@@ -351,13 +358,18 @@ class MonitorMovePlayerCommand
     : public MonitorCommand {
 private:
     SideID M_side; //!< moved player's side
+    // 中文：被移动球员的阵营
     int M_unum; //!< moved player's uniform number
+    // 中文：被移动球员的球衣号码
     double M_x; //!< move target point x
+    // 中文：移动目标点 x 坐标
     double M_y; //!< move target point y
+    // 中文：移动目标点 y 坐标
     double M_angle; //!< player's body angle after move. *degree*
+    // 中文：球员移动后的身体角度（单位：度）
 
     MonitorMovePlayerCommand(); // not used
-// 中文：未使用
+    // 中文：未使用
 public:
     /*!
       \brief construct with all needed info
@@ -408,10 +420,12 @@ class MonitorDiscardPlayerCommand
     : public MonitorCommand {
 private:
     SideID M_side; //!< target player's side id
+    // 中文：目标球员所属边标识
     int M_unum; //!< target player's uniform number
+    // 中文：目标球员球衣号码
 
     MonitorDiscardPlayerCommand(); // not used
-// 中文：未使用
+    // 中文：未使用
 public:
     /*!
       \brief construct with all info
@@ -456,11 +470,14 @@ class MonitorCardCommand
     : public MonitorCommand {
 private:
     SideID M_side; //!< target player's side id
+    // 中文：目标球员所属边标识
     int M_unum; //!< target player's uniform number
+    // 中文：目标球员球衣号码
     Card M_card; //!< card type
+    // 中文：红黄牌类型
 
     MonitorCardCommand(); // not used
-// 中文：未使用
+    // 中文：未使用
 public:
     /*!
       \brief construct with all info
@@ -506,11 +523,11 @@ class MonitorCompressionCommand
     : public MonitorCommand {
 private:
     //! gzip compression level
-// 中文：GZIP compression 级别
+    // 中文：gzip 压缩级别
     int M_level;
 
     MonitorCompressionCommand(); // not used
-// 中文：未使用
+    // 中文：未使用
 public:
     /*!
       \brief construct with compression level

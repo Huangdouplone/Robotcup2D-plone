@@ -50,6 +50,7 @@ class Holder {
 private:
 
     int M_log_version; //!< version number of rcg format
+    // 中文：rcg 格式的版本号
 
 public:
 
@@ -195,7 +196,7 @@ public:
 
     //
     // Monitor version 3
-// 中文：监视器版本 3
+    // 中文：监视器版本 3
     //
 
     /*!
@@ -208,7 +209,7 @@ public:
 
     //
     // Monitor version 4
-// 中文：监视器版本 4
+    // 中文：监视器版本 4
     //
 
     /*!
@@ -220,7 +221,7 @@ public:
 
     //
     // RCG version 4 & 5
-// 中文：RCG 版本 4 和 5
+    // 中文：RCG 版本 4 与 5
     //
 
     /*!

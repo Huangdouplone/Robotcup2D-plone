@@ -43,16 +43,16 @@ namespace rcg {
 
 
 //! type of the 16bits integer value
-// 中文：类型 的 该 16bits integer 值
+// 中文：16 位整数值的类型
 typedef boost::int16_t Int16;
 //! type of the unsigned 16bits integer value
-// 中文：类型 的 该 unsigned 16bits integer 值
+// 中文：无符号 16 位整数值的类型
 typedef boost::uint16_t UInt16;
 //! type of the 32bits integer value
-// 中文：类型 的 该 32bits integer 值
+// 中文：32 位整数值的类型
 typedef boost::int32_t Int32;
 //! type of the unsigned 32bits integer value
-// 中文：类型 的 该 unsigned 32bits integer 值
+// 中文：无符号 32 位整数值的类型
 typedef boost::int32_t UInt32;
 
 /*!
@@ -68,15 +68,25 @@ const int COLOR_NAME_MAX = 64;
  */
 enum DispInfoMode {
     NO_INFO     = 0, //!< dummy type
+    // 中文：哑元类型
     SHOW_MODE   = 1, //!< showinfo_t
+    // 中文：显示信息结构体
     MSG_MODE    = 2, //!< msg info
+    // 中文：消息信息
     DRAW_MODE   = 3, //!< drawinfo_t
+    // 中文：drawinfo_t
     BLANK_MODE  = 4, //!< dummy. until sserver-6.07
+    // 中文：哑元。sserver-6.07 之前
     PM_MODE     = 5, //!< playmode
+    // 中文：比赛模式
     TEAM_MODE   = 6, //!< team_t (team name & score)
+    // 中文：队伍结构体（team_t，含队名与比分）
     PT_MODE     = 7, //!< player_type_t
+    // 中文：player_type_t
     PARAM_MODE  = 8, //!< server_params_t
+    // 中文：服务器参数结构体
     PPARAM_MODE = 9  //!< player_params_t
+    // 中文：player_params_t
 };
 
 /*!
@@ -111,9 +121,9 @@ enum PlayerStatus {
     BACK_PASS       = 0x00004000,
     FREE_KICK_FAULT = 0x00008000,
     POST_COLLIDE    = 0x00010000, // player collided with goal posts
-// 中文：球员 collided 带有 goal posts
+    // 中文：球员与门柱相撞
     FOUL_CHARGED     = 0x00020000, // player is frozen by intentional tackle foul
-// 中文：球员 是 frozen 用 intentional 抢断 foul
+    // 中文：球员因蓄意抢断犯规而被冻结
     YELLOW_CARD     = 0x00040000,
     RED_CARD        = 0x00080000,
 };
@@ -121,14 +131,18 @@ enum PlayerStatus {
 
 /*-------------------------------------------------------------------*/
 // monitor protocol version 1
-// 中文：监视器 协议 版本 1
+// 中文：监控协议第 1 版
 // game log format versin 1 & version 2
-// 中文：比赛 log format versin 1 & 版本 2
+// 中文：比赛日志格式版本 1 与版本 2
 
 const double SHOWINFO_SCALE = 16.0; //!< scaling factor
+// 中文：缩放因子
 const float SHOWINFO_SCALEF = 16.0f; //!< scaling factor
+// 中文：缩放因子
 const int REC_OLD_VERSION = 1; //!< version number of rcg v1
+// 中文：rcg v1 的版本号
 const int REC_VERSION_2 = 2; //!< recorded value of rcg v2
+// 中文：RCG v2 的记录值
 
 /*!
   \struct pos_t
@@ -136,11 +150,17 @@ const int REC_VERSION_2 = 2; //!< recorded value of rcg v2
 */
 struct pos_t {
     Int16 enable; //!< determines if this object is in field.
+    // 中文：判断该对象是否在球场内。
     Int16 side;   //!< side type of this object
+    // 中文：该对象所属的边（左/右）类型
     Int16 unum;   //!< uniform number
+    // 中文：球衣号码
     Int16 angle;  //!< player's body angle. This is degree data.
+    // 中文：球员身体角度（单位为度）
     Int16 x;      //!< x-coordinate
+    // 中文：x 坐标
     Int16 y;      //!< y-coordinate
+    // 中文：y 坐标
 };
 
 /*!
@@ -149,7 +169,9 @@ struct pos_t {
 */
 struct team_t {
     char name[16]; //!< team name string
+    // 中文：队伍名字符串
     Int16 score;   //!< score
+    // 中文：比分
 };
 
 /*!
@@ -158,9 +180,13 @@ struct team_t {
 */
 struct showinfo_t {
     char pmode;     //!< playmode id
+    // 中文：比赛模式 ID
     team_t team[2]; //!< team date
+    // 中文：队伍日期
     pos_t pos[MAX_PLAYER * 2 + 1]; //!< all movable objects
+    // 中文：所有可移动对象
     Int16 time; //!< game time
+    // 中文：比赛时间
 };
 
 /*!
@@ -169,7 +195,9 @@ struct showinfo_t {
 */
 struct msginfo_t {
     Int16 board;  //!< message type id
+    // 中文：消息类型 ID
     char message[2048]; //!< message body
+    // 中文：消息主体
 };
 
 /*!
@@ -178,8 +206,11 @@ struct msginfo_t {
 */
 struct pointinfo_t {
     Int16 x; //!< x pos
+    // 中文：x 位置
     Int16 y; //!< y pos
+    // 中文：y 位置
     char color[COLOR_NAME_MAX]; //!< color name
+    // 中文：颜色名称
 };
 
 /*!
@@ -188,9 +219,13 @@ struct pointinfo_t {
 */
 struct circleinfo_t {
     Int16 x; //!< x pos
+    // 中文：x 位置
     Int16 y; //!< y pos
+    // 中文：y 位置
     Int16 r; //!< radius
+    // 中文：半径
     char color[COLOR_NAME_MAX]; //!< color name
+    // 中文：颜色名称
 };
 
 /*!
@@ -199,10 +234,15 @@ struct circleinfo_t {
 */
 struct lineinfo_t {
     Int16 x1; //!< x of point1
+    // 中文：点 1 的 x 坐标
     Int16 y1; //!< y of point1
+    // 中文：点 1 的 y 坐标
     Int16 x2; //!< x of point2
+    // 中文：点 2 的 x 坐标
     Int16 y2; //!< y of point2
+    // 中文：点 2 的 y 坐标
     char color[COLOR_NAME_MAX]; //!< color name
+    // 中文：颜色名称
 };
 
 /*!
@@ -211,11 +251,13 @@ struct lineinfo_t {
 */
 struct drawinfo_t {
     Int16 mode; //!< data type id
+    // 中文：数据类型 id
     union {
         pointinfo_t pinfo;
         circleinfo_t cinfo;
         lineinfo_t linfo;
     } object; //!< union variable
+    // 中文：联合体变量
 };
 
 /*!
@@ -224,27 +266,32 @@ struct drawinfo_t {
 */
 struct dispinfo_t {
     Int16 mode; //!< data type id
+    // 中文：数据类型 id
     union {
         showinfo_t show; //!< view data
+        // 中文：观测数据
         msginfo_t msg; //!< message data
+        // 中文：消息数据
         drawinfo_t draw; //!< draw data
+        // 中文：绘图数据
     } body; //!< union variable
+    // 中文：联合体变量
 };
 
 /*-------------------------------------------------------------------*/
 // monitor protocol version 2
-// 中文：监视器 协议 版本 2
+// 中文：监控协议第 2 版
 // game log format version 3
-// 中文：比赛 log format 版本 3
+// 中文：比赛日志格式版本 3
 
 //! scaling variable
-// 中文：缩放 变量
+// 中文：缩放变量
 const double SHOWINFO_SCALE2 = 65536.0;
 //! scaling variable
-// 中文：缩放 变量
+// 中文：缩放变量
 const float SHOWINFO_SCALE2F = 65536.0f;
 //! version number
-// 中文：版本 号码
+// 中文：版本号
 const int REC_VERSION_3 = 3;
 
 /*!
@@ -253,9 +300,13 @@ const int REC_VERSION_3 = 3;
 */
 struct ball_t {
     Int32 x; //!< pos x scaled by SHOWINFO_SCALE2
+    // 中文：按 SHOWINFO_SCALE2 缩放后的 x 坐标
     Int32 y; //!< pos y scaled by SHOWINFO_SCALE2
+    // 中文：按 SHOWINFO_SCALE2 缩放后的 y 坐标
     Int32 deltax; //!< velocity x scaled by SHOWINFO_SCALE2
+    // 中文：按 SHOWINFO_SCALE2 缩放后的速度 x 分量
     Int32 deltay; //!< velocity y scaled by SHOWINFO_SCALE2
+    // 中文：按 SHOWINFO_SCALE2 缩放后的速度 y 分量
 };
 
 /*!
@@ -264,26 +315,47 @@ struct ball_t {
 */
 struct player_t {
     Int16 mode; //!< status flag
+    // 中文：状态标志
     Int16 type; //!< player type id
+    // 中文：球员类型 ID
     Int32 x; //!< scaled pos x
+    // 中文：缩放后的 x 坐标
     Int32 y; //!< scaled pos y
+    // 中文：缩放后的 y 坐标
     Int32 deltax; //!< scaled velocity x
+    // 中文：缩放后的速度 x 分量
     Int32 deltay; //!< scaled velocity y
+    // 中文：缩放后的速度 y 分量
     Int32 body_angle; //!< scaled body angle. radian data
+    // 中文：缩放后的身体角度（弧度数据）
     Int32 head_angle; //!< scaled heading angle relative to body. radian data
+    // 中文：相对身体的缩放后朝向角度（弧度数据）
     Int32 view_width; //!< scaled view width. radian data
+    // 中文：缩放后的视角宽度（弧度数据）
     Int16 view_quality; //!< view quality id
+    // 中文：视野质量标识
     Int32 stamina; //!< scaled stamina value.
+    // 中文：缩放后的体力值
     Int32 effort; //!< scaled effort value
+    // 中文：缩放后的努力值
     Int32 recovery; //!< scaled recover value
+    // 中文：缩放后的恢复值
     Int16 kick_count; //!< executed kick command count
+    // 中文：已执行的 kick 指令计数
     Int16 dash_count; //!< executed dash command count
+    // 中文：已执行的 dash 指令计数
     Int16 turn_count; //!< executed turn command count
+    // 中文：已执行的 turn 指令计数
     Int16 say_count; //!< executed say command count
+    // 中文：已执行的 say 指令计数
     Int16 turn_neck_count; //!< executed turn_neck command count
+    // 中文：已执行的 turn_neck 指令计数
     Int16 catch_count; //!< executed catch command count
+    // 中文：已执行的 catch 指令计数
     Int16 move_count; //!< executed move command count
+    // 中文：已执行的 move 指令计数
     Int16 change_view_count; //!< executed change_view command count
+    // 中文：已执行的 change_view 指令计数
 };
 
 /*!
@@ -292,10 +364,15 @@ struct player_t {
 */
 struct showinfo_t2 {
     char pmode; //!< playmode id
+    // 中文：比赛模式 ID
     team_t team[2]; //!< team info
+    // 中文：队伍信息
     ball_t ball; //!< ball info
+    // 中文：球的信息
     player_t pos[MAX_PLAYER * 2]; //!< all player info
+    // 中文：全部球员信息
     Int16 time; //!< game time
+    // 中文：比赛时间
 };
 
 /*!
@@ -306,8 +383,11 @@ struct showinfo_t2 {
 */
 struct short_showinfo_t2 {
     ball_t ball; //!< ball info
+    // 中文：球的信息
     player_t pos[MAX_PLAYER * 2]; //!< player info
+    // 中文：球员信息
     Int16 time; //!< game time
+    // 中文：比赛时间
 };
 
 /*!
@@ -316,32 +396,57 @@ struct short_showinfo_t2 {
  */
 struct player_type_t {
     Int16 id; //!< type id
+    // 中文：类型标识
     Int32 player_speed_max; //!< max speed
+    // 中文：最大速度
     Int32 stamina_inc_max; //!< max stamina increment value
+    // 中文：体力增量的最大值
     Int32 player_decay; //!< speed decay
+    // 中文：速度衰减
     Int32 inertia_moment; //!< inertia moment
+    // 中文：惯性矩
     Int32 dash_power_rate; //!< dash power rate
+    // 中文：冲刺功率率
     Int32 player_size; //!< body radius
+    // 中文：身体半径
     Int32 kickable_margin; //!< kickable margin
+    // 中文：可踢余量
     Int32 kick_rand; //!< random factor for kick
+    // 中文：踢球随机因子
     Int32 extra_stamina; //!< extra stamina value when stamina is 0.
+    // 中文：体力为 0 时的额外体力值。
     Int32 effort_max; //!< max(initial) effort value
+    // 中文：最大（初始）努力值
     Int32 effort_min; //!< min effort value
+    // 中文：最小努力值
 
     Int32 kick_power_rate; //!< kick power rate
+    // 中文：踢球力度系数
     Int32 foul_detect_probability; //!< foul detect probability
+    // 中文：犯规检测概率
     Int32 catchable_area_l_stretch; //!< catch area length stretch factor
+    // 中文：接球区域长度拉伸系数
 
     //Int32 sparelong1;  replaced by kick_power_rate
+    // 中文：Int32 sparelong2；已由 foul_detect_probability 取代
     //Int32 sparelong2;  replaced by foul_detect_probability
+    // 中文：Int32 sparelong3；已由 catchable_area_l_stretch 取代
     //Int32 sparelong3;  replaced by catchable_area_l_stretch
+    // 中文：Int32 sparelong5；已由 kick_power_rate_delta_min 取代
     Int32 sparelong4; //!< spare variable
+    // 中文：备用变量
     Int32 sparelong5; //!< spare variable
+    // 中文：备用变量
     Int32 sparelong6; //!< spare variable
+    // 中文：备用变量
     Int32 sparelong7; //!< spare variable
+    // 中文：备用变量
     Int32 sparelong8; //!< spare variable
+    // 中文：备用变量
     Int32 sparelong9; //!< spare variable
+    // 中文：备用变量
     Int32 sparelong10; //!< spare variable
+    // 中文：备用变量
 };
 
 /*!
@@ -350,128 +455,246 @@ struct player_type_t {
  */
 struct server_params_t {
     Int32 goal_width; //!< goal width
+    // 中文：球门宽度
     Int32 inertia_moment; //!< related to player's turn action
+    // 中文：与球员转身动作相关
     Int32 player_size; //!< normal player size
+    // 中文：普通球员体型
     Int32 player_decay; //!< normal player speed decay
+    // 中文：普通球员速度衰减
     Int32 player_rand; //!< noize added to normal player movement
+    // 中文：叠加到普通球员运动的噪声
     Int32 player_weight; //!< normal player weight
+    // 中文：普通球员体重
     Int32 player_speed_max; //!< normal player speed max
+    // 中文：普通球员最大速度
     Int32 player_accel_max; //!< normal player accel max
+    // 中文：普通球员最大加速度
     Int32 stamina_max; //!< normal player stamina max
+    // 中文：普通球员体力最大值
     Int32 stamina_inc; //!< normal player stamina inc
+    // 中文：普通球员体力增量
     Int32 recover_init; //!< normal player recovery init
+    // 中文：普通球员恢复值初值
     Int32 recover_dec_thr; //!< normal player recovery decriment threshold
+    // 中文：普通球员恢复值衰减阈值
     Int32 recover_min; //!< normal player recovery min
+    // 中文：普通球员恢复值最小值
     Int32 recover_dec; //!< normal player recovery decriment
+    // 中文：普通球员恢复值衰减量
     Int32 effort_init; //!< normal player dash effort init
+    // 中文：普通球员冲刺努力值初值
     Int32 effort_dec_thr; //!< normal player dash effort decriment threshold
+    // 中文：普通球员冲刺努力值衰减阈值
     Int32 effort_min; //!< normal player dash effrot min
+    // 中文：普通球员冲刺努力值最小值
     Int32 effort_dec; //!< normal player dash effort decriment
+    // 中文：普通球员冲刺努力值衰减量
     Int32 effort_inc_thr; //!< normal player dash effort incriment threshold
+    // 中文：普通球员冲刺努力值增长阈值
     Int32 effort_inc; //!< normal player dash effort incriment
+    // 中文：普通球员冲刺努力值增长量
     Int32 kick_rand;  //!< noise added directly to normal player's kick
+    // 中文：直接叠加到普通球员踢球的噪声
     Int16 team_actuator_noise; //!< flag whether to use team specific actuator noise
+    // 中文：是否使用队伍特定的执行器噪声标志
     Int32 player_rand_factor_l; //!< factor to multiple prand for left team
+    // 中文：左队 prand 的倍数因子
     Int32 player_rand_factor_r; //!< factor to multiple prand for right team
+    // 中文：右队 prand 的倍数因子
     Int32 kick_rand_factor_l; //!< factor to multiple kick_rand for left team
+    // 中文：左队踢球随机量的倍数因子
     Int32 kick_rand_factor_r; //!< factor to multiple kick_rand for right team
+    // 中文：右队踢球随机量的倍数因子
     Int32 ball_size; //!< ball size
+    // 中文：球的尺寸
     Int32 ball_decay; //!< ball speed decay
+    // 中文：球速度衰减
     Int32 ball_rand; //!< noise added to ball movement
+    // 中文：叠加到球运动的噪声
     Int32 ball_weight; //!< ball weight
+    // 中文：球的重量
     Int32 ball_speed_max; //!< ball speed max
+    // 中文：球的最大速度
     Int32 ball_accel_max; //!< ball acceleration max
+    // 中文：球的最大加速度
     Int32 dash_power_rate; //!< normal player's dash power rate
+    // 中文：普通球员冲刺力度系数
     Int32 kick_power_rate; //!< normal player's kick power rate
+    // 中文：普通球员踢球力度系数
     Int32 kickable_margin; //!< normal player's kickable margin
+    // 中文：普通球员可踢余量
     Int32 control_radius; //!< control radius
+    // 中文：控制半径
     Int32 control_radius_width; //!< (control radius) - (plyaer size)
+    // 中文：（控制半径）减去（球员尺寸）
     Int32 max_power; //!< max power
+    // 中文：最大力度
     Int32 min_power; //!< min power
+    // 中文：最小力度
     Int32 max_moment; //!< max moment
+    // 中文：最大力矩
     Int32 min_moment; //!< min moment
+    // 中文：最小力矩
     Int32 max_neck_moment; //!< max neck moment
+    // 中文：最大颈部力矩
     Int32 min_neck_moment; //!< min neck moment
+    // 中文：最小颈部力矩
     Int32 max_neck_angle; //!< max neck angle
+    // 中文：最大颈部角度
     Int32 min_neck_angle; //!< min neck angle
+    // 中文：最小颈部角度
     Int32 visible_angle; //!< visible angle
+    // 中文：可见角度
     Int32 visible_distance; //!< visible distance
+    // 中文：可见距离
     Int32 wind_dir; //!< wind direction
+    // 中文：风向
     Int32 wind_force; //!< wind force
+    // 中文：风力
     Int32 wind_ang; //!< wind angle for rand
+    // 中文：随机风的角度
     Int32 wind_rand; //!< wind noise for force
+    // 中文：风力噪声
     Int32 kickable_area; //!< kickable_area
+    // 中文：可踢区域
     Int32 catch_area_l; //!< goalie catchable area length
+    // 中文：守门员可接球区域长度
     Int32 catch_area_w; //!< goalie catchable area width
+    // 中文：守门员可接球区域宽度
     Int32 catch_probability; //!< goalie catchable possibility
+    // 中文：守门员可接球可能性
     Int16 goalie_max_moves; //!< goalie max moves after a catch
+    // 中文：接球后守门员的最大移动次数
     Int32 corner_kick_margin; //!< corner kick margin
+    // 中文：角球余量
     Int32 offside_active_area; //!< offside active area size
+    // 中文：越位有效区域大小
     Int16 wind_none; //!< wind factor is none
+    // 中文：无风因子
     Int16 use_wind_random; //!< wind factor is random
+    // 中文：随机风因子
     Int16 coach_say_count_max; //!< max count of coach's freeform say
+    // 中文：教练自由发言的最大次数
     Int16 coach_say_msg_size; //!< max length of coach's freeform say message
+    // 中文：教练自由发言消息的最大长度
     Int16 clang_win_size; //!< window of coach language window
+    // 中文：教练语言窗口消息的窗口
     Int16 clang_define_win; //!< window of coach language define message
+    // 中文：教练语言定义消息的窗口
     Int16 clang_meta_win; //!< window of coach lauguage meta message
+    // 中文：教练语言元信息消息的窗口
     Int16 clang_advice_win; //!< window of coach language advice message
+    // 中文：教练语言建议消息的窗口
     Int16 clang_info_win; //!< window of coach language info message
+    // 中文：教练语言信息消息的窗口
     Int16 clang_mess_delay; //!< coach language advise message is delayed this cycle
+    // 中文：本周期教练语言建议消息被延迟
     Int16 clang_mess_per_cycle; //!< online coach can send CLang advise per this cycle
+    // 中文：在线教练每个该周期可发送 CLang 建议
     Int16 half_time; //!<  half time cycle
+    // 中文：半场周期
     Int16 simulator_step; //!< simulator step interval msec
+    // 中文：仿真器步进间隔（毫秒）
     Int16 send_step; //!< udp send step interval msec
+    // 中文：UDP 发送步进间隔（毫秒）
     Int16 recv_step; //!< udp recv step interval msec
+    // 中文：UDP 接收步进间隔（毫秒）
     Int16 sense_body_step; //!< sense_body interval step msec
+    // 中文：感知身体间隔步长（毫秒）
     Int16 lcm_step; //!< lcm of all the above steps msec
+    // 中文：上述所有步进的最小公倍数（毫秒）
     Int16 player_say_msg_size; //!< string size of say message
+    // 中文：say 消息的字符串长度
     Int16 player_hear_max; //!< player hear_capacity_max
+    // 中文：球员听觉容量最大值
     Int16 player_hear_inc; //!< player hear_capacity_inc
+    // 中文：球员听觉容量增量
     Int16 player_hear_decay; //!< player hear_capacity_decay
+    // 中文：球员听觉容量衰减
     Int16 catch_ban_cycle; //!< goalie catch ban cycle
+    // 中文：守门员接球禁令周期
     Int16 slow_down_factor; //!< factor to slow down simulator and send intervals
+    // 中文：降低模拟器速度与发送间隔的因子
     Int16 use_offside; //!< flag for using off side rule
+    // 中文：是否启用越位规则标志
     Int16 kickoff_offside; //!< flag for permit kick off offside
+    // 中文：是否允许开球越位标志
     Int32 offside_kick_margin; //!< offside kick margin
+    // 中文：越位开球余量
     Int32 audio_cut_dist; //!< audio cut off distance
+    // 中文：音频截断距离
     Int32 dist_quantize_step; //!< quantize step of distance
+    // 中文：距离量化步长
     Int32 landmark_dist_quantize_step; //!< quantize step of distance for landmark
+    // 中文：地标距离量化步长
     Int32 dir_quantize_step; //!< quantize step of direction
+    // 中文：方向量化步长
     Int32 dist_quantize_step_l; //!< team right quantize step of distance
+    // 中文：队伍右侧距离量化步长
     Int32 dist_quantize_step_r; //!< team left quantize step of distance
+    // 中文：队伍左侧距离量化步长
     Int32 landmark_dist_quantize_step_l; //!< team right quantize step of distance for landmark
+    // 中文：队伍右侧地标距离量化步长
     Int32 landmark_dist_quantize_step_r; //!< team left quantize step of distance for landmark
+    // 中文：队伍左侧地标距离量化步长
     Int32 dir_quantize_step_l; //!< team left quantize step of direction
+    // 中文：队伍左侧方向量化步长
     Int32 dir_quantize_step_r; //!< team right quantize step of direction
+    // 中文：队伍右侧方向量化步长
     Int16 coach_mode; //!< coach mode
+    // 中文：教练模式
     Int16 coach_with_referee_mode; //!< coach with referee mode
+    // 中文：带裁判功能的教练模式
     Int16 use_old_coach_hear; //!< old format for hear command (coach)
+    // 中文：听觉指令（教练）的旧格式
     Int16 online_coach_look_step; //!< online coach's look interval step
+    // 中文：在线教练观察间隔步长
     Int32 slowness_on_top_for_left_team;  //!< flag for left team dash power rate reduction on field top area
+    // 中文：左队在球场顶部区域冲刺功率率降低标志
     Int32 slowness_on_top_for_right_team; //!< flag for right team dash power rate reduction on field top area
+    // 中文：右队在球场顶部区域冲刺功率率降低标志
 
     Int32 ka_length; //!< keep away region length
+    // 中文：隔离区长度
     Int32 ka_width;  //!< keep away region width
+    // 中文：隔离区宽度
 
     Int32 ball_stuck_area; //!< automatic drop ball threshold while play_on
+    // 中文：play_on 状态下的自动坠球阈值
 
     Int32 max_tackle_power; //!< allowed maximum tackle power
+    // 中文：允许的最大抢断功率
     Int32 max_back_tackle_power; //!< allowed minimum tackle power
+    // 中文：允许的最小抢断功率
 
     Int32 tackle_dist; //!< forward tackle area length
+    // 中文：前向抢断区域长度
     Int32 tackle_back_dist; //!< back tackle area length
+    // 中文：后向抢断区域长度
     Int32 tackle_width; //!< tackle area width
+    // 中文：抢断区域宽度
 
     Int16 start_goal_l; //!< initial left team score
+    // 中文：左队初始比分
     Int16 start_goal_r; //!< initial right team score
+    // 中文：右队初始比分
     Int16 fullstate_l; //!< flag for left team's fullstate info receive
+    // 中文：左队是否接收完整状态信息标志
     Int16 fullstate_r; //!< flag for right team's fullstate info receive
+    // 中文：右队是否接收完整状态信息标志
     Int16 drop_ball_time; //!< automatically drop_ball waiting cycle
+    // 中文：自动坠球的等待周期
     Int16 synch_mode; //!< flag for using synchronized mode
+    // 中文：是否使用同步模式标志
     Int16 synch_offset; //!< wheh sync_mode, server decide the message sent to clients before this number[ms]
+    // 中文：当开启 sync_mode 时，服务器在此时间（毫秒）之前决定发送给客户端的消息
     Int16 synch_micro_sleep; //!< the number of microseconds to sleep while waiting for players */
+    // 中文：等待球员时休眠的微秒数
     Int16 point_to_ban; //!< player continue to point to the same point at least during this cycle
+    // 中文：球员在此周期内至少持续指向同一点的时长
     Int16 point_to_duration; //!< point_to command has effectiveness during this cycle
+    // 中文：指向指令在本周期内的有效期
 
     /*
       Int16 pen_before_setup_wait;
@@ -493,28 +716,51 @@ struct server_params_t {
 */
 struct player_params_t {
     Int16 player_types; //!< the number of player types
+    // 中文：球员类型的数量
     Int16 substitute_max; //!< max player substitution
+    // 中文：最大球员替换数
     Int16 pt_max; //!< max each player type on field
+    // 中文：场上每种球员类型的最大数量
     Int32 player_speed_max_delta_min; //!< minimal value wighin delta range
+    // 中文：增量范围内的最小值
     Int32 player_speed_max_delta_max; //!< maximal value wighin delta range
+    // 中文：增量范围内的最大值
     Int32 stamina_inc_max_delta_factor; //!< tradeoff parameter
+    // 中文：权衡参数
     Int32 player_decay_delta_min; //!< minimal value wighin delta range
+    // 中文：增量范围内的最小值
     Int32 player_decay_delta_max; //!< maximal value wighin delta range
+    // 中文：增量范围内的最大值
     Int32 inertia_moment_delta_factor; //!< tradeoff parameter
+    // 中文：权衡参数
     Int32 dash_power_rate_delta_min; //!< minimal value wighin delta range
+    // 中文：增量范围内的最小值
     Int32 dash_power_rate_delta_max; //!< maximal value wighin delta range
+    // 中文：增量范围内的最大值
     Int32 player_size_delta_factor; //!< tradeoff parameter
+    // 中文：权衡参数
     Int32 kickable_margin_delta_min; //!< minimal value wighin delta range
+    // 中文：增量范围内的最小值
     Int32 kickable_margin_delta_max; //!< maximal value wighin delta range
+    // 中文：增量范围内的最大值
     Int32 kick_rand_delta_factor; //!< tradeoff parameter
+    // 中文：权衡参数
     Int32 extra_stamina_delta_min; //!< minimal value wighin delta range
+    // 中文：增量范围内的最小值
     Int32 extra_stamina_delta_max; //!< maximal value wighin delta range
+    // 中文：增量范围内的最大值
     Int32 effort_max_delta_factor; //!< tradeoff parameter
+    // 中文：权衡参数
     Int32 effort_min_delta_factor; //!< tradeoff parameter
+    // 中文：权衡参数
     Int32 random_seed; //!< random seed to generate parameters
+    // 中文：生成参数的随机种子
     Int32 new_dash_power_rate_delta_min; //!< minimal value wighin delta range
+    // 中文：增量范围内的最小值
     Int32 new_dash_power_rate_delta_max; //!< maximal value wighin delta range
+    // 中文：增量范围内的最大值
     Int32 new_stamina_inc_max_delta_factor; //!< tradeoff parameter
+    // 中文：权衡参数
 
     Int32 kick_power_rate_delta_min;
     Int32 kick_power_rate_delta_max;
@@ -524,23 +770,38 @@ struct player_params_t {
     Int32 catchable_area_l_stretch_max;
 
     //Int32 sparelong5;  replaced by kick_power_rate_delta_min
+    // 中文：Int32 sparelong6；已由 kick_power_rate_delta_max 取代
     //Int32 sparelong6;  replaced by kick_power_rate_delta_max
+    // 中文：Int32 sparelong7；已由 foul_detect_probability_delta_factor 取代
     //Int32 sparelong7;  replaced by foul_detect_probability_delta_factor
+    // 中文：Int32 sparelong8；已由 catchable_area_l_stretch_min 取代
     //Int32 sparelong8;  replaced by catchable_area_l_stretch_min
+    // 中文：Int32 sparelong9；已由 catchable_area_l_stretch_max 取代
     //Int32 sparelong9;  replaced by catchable_area_l_stretch_max
     Int32 sparelong10; //!< spare variable
+    // 中文：备用变量
 
     Int16 allow_mult_default_type; //!< whether multiple default type is allowed
+    // 中文：是否允许多个默认类型
 
     Int16 spareshort2; //!< spare variable
+    // 中文：备用变量
     Int16 spareshort3; //!< spare variable
+    // 中文：备用变量
     Int16 spareshort4; //!< spare variable
+    // 中文：备用变量
     Int16 spareshort5; //!< spare variable
+    // 中文：备用变量
     Int16 spareshort6; //!< spare variable
+    // 中文：备用变量
     Int16 spareshort7; //!< spare variable
+    // 中文：备用变量
     Int16 spareshort8; //!< spare variable
+    // 中文：备用变量
     Int16 spareshort9; //!< spare variable
+    // 中文：备用变量
     Int16 spareshort10; //!< spare variable
+    // 中文：备用变量
 };
 
 /*!
@@ -551,18 +812,25 @@ struct player_params_t {
 */
 struct dispinfo_t2 {
     Int16 mode; //!< data type id
+    // 中文：数据类型 id
     union {
         showinfo_t2 show; //!< view data
+        // 中文：观测数据
         msginfo_t msg; //!< message data
+        // 中文：消息数据
         player_type_t ptinfo; //!< player type data
+        // 中文：球员类型数据
         server_params_t sparams; //!< server param data
+        // 中文：服务器参数数据
         player_params_t pparams; //!< payer trade-off param data
+        // 中文：球员权衡参数数据
     } body; //!< union variable
+    // 中文：联合体变量
 };
 
 //
 // Data structures for the text based monitor protocl
-// 中文：数据 structures 用于 该 text based 监视器 协议
+// 中文：基于文本的监视器协议所用数据结构
 //
 
 /*!
@@ -571,9 +839,13 @@ struct dispinfo_t2 {
  */
 struct BallT {
     float x_; //!< ball position x
+    // 中文：球的 x 坐标位置
     float y_; //!< ball position y
+    // 中文：球的 y 坐标位置
     float vx_; //!< ball velocity x
+    // 中文：球速度的 x 分量
     float vy_; //!< ball velocity y
+    // 中文：球速度的 y 分量
 
     /*!
       \brief initialize all variables by 0
@@ -602,43 +874,74 @@ struct BallT {
  */
 struct PlayerT {
     char side_; //!< player's side. 'l', 'r' or 'n'
+    // 中文：球员阵营：'l'（左）、'r'（右）或 'n'（无）
     Int16 unum_; //!< player's uniform number. 0 means disabled player.
+    // 中文：球员球衣号码；0 表示禁用球员
     Int16 type_; //!< heterogeneous player type id
+    // 中文：异构球员类型 id
 
     char view_quality_; //!< view quality indicator, 'l' or 'h'
+    // 中文：视野质量指示符，“l”或“h”
 
     char focus_side_; //!< focus target side. 'l', 'r' or 'n'. 'n' means no focus target.
+    // 中文：聚焦目标队伍。'l'、'r' 或 'n'。'n' 表示无聚焦目标。
     Int16 focus_unum_; //!< focus target uniform number. 0 means no focus target.
+    // 中文：聚焦目标球衣号码。0 表示无聚焦目标。
 
     Int32 state_; //!< state bit flags
+    // 中文：状态位标志
 
     float x_; //!< position x
+    // 中文：位置 x 坐标
     float y_; //!< position y
+    // 中文：位置 y 坐标
     float vx_; //!< velocity x
+    // 中文：速度的 x 分量
     float vy_; //!< velocity y
+    // 中文：速度的 y 分量
     float body_; //!< body direction (degree)
+    // 中文：身体朝向（度）
     float neck_; //!< head direction relative to body (degree)
+    // 中文：相对身体的头部朝向（度）
     float point_x_; //!< arm pointing x
+    // 中文：手臂指向 x 坐标
     float point_y_; //!< arm pointing y
+    // 中文：手臂指向 y 坐标
 
     float view_width_; //!< view width (degree). high: value>0, low: value<0
+    // 中文：视野宽度（度）。高：值大于 0，低：值小于 0
 
     float stamina_; //!< satamina value
+    // 中文：体力值
     float effort_; //!< effort value
+    // 中文：努力值
     float recovery_; //!< recovery value
+    // 中文：恢复值
     float stamina_capacity_; //!< stamina capacity value
+    // 中文：体力上限值
 
     UInt16 kick_count_; //!< kick command count
+    // 中文：踢球指令计数
     UInt16 dash_count_; //!< dash command count
+    // 中文：dash 指令计数
     UInt16 turn_count_; //!< turn command count
+    // 中文：转向命令计数
     UInt16 catch_count_; //!< catch command count
+    // 中文：catch 指令计数
     UInt16 move_count_; //!< move command count
+    // 中文：移动指令计数
     UInt16 turn_neck_count_; //!< turn_neck command count
+    // 中文：转颈命令计数
     UInt16 change_view_count_; //!< change_view command count
+    // 中文：change_view 指令计数
     UInt16 say_count_; //!< say command count
+    // 中文：发言指令计数
     UInt16 tackle_count_; //!< tackle command count
+    // 中文：抢断命令计数
     UInt16 pointto_count_; //!< pointto command count
+    // 中文：指向指令计数
     UInt16 attentionto_count_; //!< attentionto command count
+    // 中文：attentionto 指令计数
 
     /*!
       \brief initialize all variables
@@ -871,9 +1174,13 @@ struct PlayerT {
  */
 struct TeamT {
     std::string name_; //!< team name string
+    // 中文：队伍名字符串
     UInt16 score_; //!< total scores in normal game
+    // 中文：常规比赛中的总得分
     UInt16 pen_score_; //!< count of penalty score
+    // 中文：罚进点球数
     UInt16 pen_miss_; //!< count of penalty miss
+    // 中文：罚失点球数
 
     /*!
       \brief initialize all variables by 0
@@ -942,10 +1249,13 @@ struct TeamT {
  */
 struct ShowInfoT {
     UInt32 time_; //!< game time
+    // 中文：比赛时间
     //    PlayMode pmode_;
     //    TeamT team_[2];
     BallT ball_; //!< ball data
+    // 中文：球的数据
     PlayerT player_[MAX_PLAYER * 2]; //!< player data
+    // 中文：球员数据
 };
 
 
@@ -955,21 +1265,24 @@ struct ShowInfoT {
  */
 struct DispInfoT {
     PlayMode pmode_; //!< playmode id
+    // 中文：比赛模式 ID
     TeamT team_[2]; //!< team data
+    // 中文：队伍数据
     ShowInfoT show_; //!< positional data
+    // 中文：位置数据
 };
 
 
 //! recorded value of rcg v4
-// 中文：recorded 值 的 rcg v4
+// 中文：rcg v4 的记录值
 const int REC_VERSION_4 = 4;
 
 //! recorded value of rcg v5
-// 中文：recorded 值 的 rcg v5
+// 中文：rcg v5 的记录值
 const int REC_VERSION_5 = 5;
 
 //! default rcg version
-// 中文：default rcg 版本
+// 中文：默认 rcg 版本
 const int DEFAULT_LOG_VERSION = REC_VERSION_5;
 
 } // end namespace

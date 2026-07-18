@@ -48,6 +48,7 @@ namespace rcg {
 class Handler {
 private:
     //! RCG version number(1-3, default:0)
+    // 中文：RCG 版本号（1-3，默认：0）
     int M_log_version;
 
 protected:
@@ -119,6 +120,7 @@ public:
     bool handleShortShowInfo2( const short_showinfo_t2 & info ) = 0;
 
     //! virtual method
+    // 中文：虚方法
     /*!
       \brief (pure virtual) handle msginfo_t
       \param board handled message type
@@ -181,7 +183,7 @@ public:
 
     //
     // version 4
-// 中文：版本 4
+    // 中文：版本 4
     //
 
     /*!

@@ -155,15 +155,20 @@ ActionEffector::reset()
 {
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     //  CAUTION: this function must be called after WorldModel::update()
+    // 中文：注意：此函数必须在 WorldModel::update() 之后调用
     //             and before action decision.
+    // 中文：且在动作决策之前。
     //  Do NOT update change_viwe info for adjustment of see arrival timing
+    // 中文：不要为调整 see 报文到达时机而更新 change_view 信息
 
     M_last_body_command_type = PlayerCommand::ILLEGAL;
     M_done_turn_neck = false;
     M_say_message = "";
 
     // it is not necesarry to reset these value,
+    // 中文：无需重置这些值，
     // because value is selected by last command type specifier in updator function.
+    // 中文：因为数值由更新函数中的最后命令类型说明符选定。
 
     //M_kick_accel.assign(0.0, 0.0);
     //M_kick_accel_error.assign(0.0, 0.0);
@@ -208,9 +213,12 @@ ActionEffector::checkCommandCount( const BodySensor & sense )
 {
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     //  CAUTION: this function must be called after catching sense_body.
+    // 中文：注意：此函数必须在接收到 sense_body 之后调用
 
     // if action count does not match the internal model,
+    // 中文：若动作计数与内部模型不匹配，
     //  reset that action effect.
+    // 中文：重置该动作的效果。
 
     if ( sense.kickCount() != M_command_counter[PlayerCommand::KICK] )
     {
@@ -441,6 +449,7 @@ ActionEffector::makeCommand( std::ostream & to )
                       << M_agent.world().time()
                       << "  WARNING. no body command." << std::endl;
             // register dummy command
+            // 中文：注册空命令
             PlayerTurnCommand turn( 0 );
             turn.toStr( to );
             incCommandCount( PlayerCommand::TURN );
@@ -590,6 +599,7 @@ ActionEffector::setKick( const double & power,
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_body )
     {
         delete M_command_body;
@@ -598,18 +608,22 @@ ActionEffector::setKick( const double & power,
     M_command_body = new PlayerKickCommand( command_power, rel_dir.degree() );
 
     // set estimated action effect
+    // 中文：设置估计的动作效果
     M_kick_accel.setPolar( command_power * M_agent.world().self().kickRate(),
                            M_agent.world().self().body() + rel_dir );
 
     // rcssserver/src/player.cc
     //  add noise to kick
+    // 中文：为踢球添加噪声
     //  Value maxrnd = kick_rand * power / ServerParam::instance().maxp;
     //  PVector kick_noise(drand(-maxrnd,maxrnd),drand(-maxrnd,maxrnd));
     //  ball->push(kick_noise);
 
     // double mincos, maxcos, minsin, maxsin;
+    // 中文：最小余弦值、最大余弦值、最小正弦值、最大正弦值
     // get_con_min_max(body_dir, body_err, &mincos, &maxcos);
     // get_sin_min_max(body_dir, body_err, &minsin, &maxsin);
+    // 中文：获取正弦的最小/最大值
     // M_kick_accel_error.assign((maxcos - mincos) * 0.5, (maxsin - minsin) * 0.5);
     // M_kick_accel_error *= M_kick_accel.r();
     // M_kick_accel_error.add(maxrnd, maxrnd);
@@ -662,6 +676,7 @@ conserve_dash_power( const WorldModel & world,
         + world.self().playerType().extraStamina();
 
     // insufficient stamina
+    // 中文：体力不足
     if ( available_stamina < required_stamina )
     {
         dlog.addText( Logger::ACTION,
@@ -685,7 +700,9 @@ conserve_dash_power( const WorldModel & world,
     AngleDeg accel_angle = world.self().body() + rel_dir;
 
     // if player can keep max speed without max power,
+    // 中文：若球员无需最大体力即可保持最大速度，
     // conserve dash power.
+    // 中文：保留冲刺体力。
     world.self().playerType().normalizeAccel( world.self().vel(),
                                               accel_angle,
                                               &accel_mag );
@@ -733,6 +750,7 @@ ActionEffector::setDash( const double & power,
 
     //
     // normalize command argument: power
+    // 中文：归一化命令参数：力量
     //
 
     double command_power = power;
@@ -752,6 +770,7 @@ ActionEffector::setDash( const double & power,
 
     //
     // normalize command argument: direction
+    // 中文：归一化命令参数：方向
     //
 
     double command_dir = rel_dir.degree();
@@ -774,6 +793,7 @@ ActionEffector::setDash( const double & power,
 
     //
     // conserve dash power
+    // 中文：保留冲刺体力
     //
 
     command_power = conserve_dash_power( M_agent.world(), command_power, command_dir );
@@ -781,6 +801,7 @@ ActionEffector::setDash( const double & power,
 
     //
     // create command object
+    // 中文：创建命令对象
     //
     if ( M_command_body )
     {
@@ -791,6 +812,7 @@ ActionEffector::setDash( const double & power,
 
     //
     // set estimated command effect: accel magnitude
+    // 中文：设置估计的命令效果：加速度大小
     //
     double dir_rate = ServerParam::i().dashDirRate( command_dir );
     double accel_mag = std::fabs( command_power * dir_rate * M_agent.world().self().dashRate() );
@@ -798,6 +820,7 @@ ActionEffector::setDash( const double & power,
 
     //
     // set estimated command effect: accel angle
+    // 中文：设置估计的命令效果：加速度角度
     //
 
     AngleDeg accel_angle = M_agent.world().self().body() + command_dir;
@@ -821,9 +844,11 @@ ActionEffector::setDash( const double & power,
     M_agent.world().self().body().getSinMinMax( M_agent.world().self().faceError(), &minsin, &maxsin );
 
     // set only dir info, radius is 1.0
+    // 中文：仅设置方向信息，半径为 1.0
     M_dash_accel_error.assign( ( maxcos - mincos ) * 0.5,
                                ( maxsin - minsin ) * 0.5 );
     // set radius
+    // 中文：设置半径
     M_dash_accel_error *= accel_mag;
 
     // rcssserver/src/object.C
@@ -834,9 +859,11 @@ ActionEffector::setDash( const double & power,
     //  }
     //
     // vel += noise();
+    // 中文：vel += noise();
     //
 
     // player_rand : default value is 0.05
+    // 中文：player_rand：默认值为 0.05
     M_dash_accel_error.add( accel_mag * ServerParam::i().playerRand(),
                             accel_mag * ServerParam::i().playerRand() );
 #endif
@@ -857,6 +884,7 @@ ActionEffector::setTurn( const AngleDeg & moment )
     const double my_speed = M_agent.world().self().vel().r();
     double command_moment = moment.degree();
     // required turn param
+    // 中文：所需的转身参数
     command_moment
         *= ( 1.0
              + ( my_speed
@@ -868,6 +896,7 @@ ActionEffector::setTurn( const AngleDeg & moment )
                   M_agent.world().self().playerType().inertiaMoment() );
 
     // check parameter range
+    // 中文：检查参数范围
     if ( command_moment > ServerParam::i().maxMoment() )
     {
         dlog.addText( Logger::ACTION,
@@ -887,6 +916,7 @@ ActionEffector::setTurn( const AngleDeg & moment )
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_body )
     {
         delete M_command_body;
@@ -894,9 +924,11 @@ ActionEffector::setTurn( const AngleDeg & moment )
     }
 
     // moment is a command param, not a real moment.
+    // 中文：力矩是命令参数，并非真实力矩
     M_command_body = new PlayerTurnCommand( command_moment );
 
     // set estimated action effect
+    // 中文：设置估计的动作效果
     /*
       turn noise algorithm
       drand(h,l) returns the random value within [h,l].
@@ -909,6 +941,7 @@ ActionEffector::setTurn( const AngleDeg & moment )
       angle_body = normalize_angle(angle_body + moment);
     */
     // convert to real moment
+    // 中文：转换为实际时刻
     M_turn_actual = command_moment
         / ( 1.0 + my_speed * M_agent.world().self().playerType().inertiaMoment() );
     M_turn_error = std::fabs( ServerParam::i().playerRand()
@@ -936,7 +969,9 @@ ActionEffector::setMove( const double & x,
     double command_y = y;
 
     // check move point.
+    // 中文：检查移动点。
     // move point must be in pitch.
+    // 中文：移动点必须位于球场内
     if ( std::fabs( command_y ) > ServerParam::i().pitchHalfWidth()
          || std::fabs( command_x ) > ServerParam::i().pitchHalfLength() )
     {
@@ -957,7 +992,9 @@ ActionEffector::setMove( const double & x,
     }
 
     // when kickoff & kickoff offside is enabled,
+    // 中文：当中圈开球且开球越位规则启用时，
     // move point must be in our side
+    // 中文：移动点必须位于我方半场
     if ( ServerParam::i().kickoffOffside()
          && command_x > 0.0 )
     {
@@ -973,7 +1010,9 @@ ActionEffector::setMove( const double & x,
     }
 
     // when goalie catch mode,
+    // 中文：当处于守门员接球模式时，
     // move point must be in our penalty area
+    // 中文：移动点必须位于我方禁区内
     if ( M_agent.world().gameMode().type() == GameMode::GoalieCatch_
          && M_agent.world().gameMode().side() == M_agent.world().ourSide() )
     {
@@ -1029,6 +1068,7 @@ ActionEffector::setMove( const double & x,
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_body )
     {
         delete M_command_body;
@@ -1050,14 +1090,18 @@ ActionEffector::setCatch()
                   __FILE__" (setCatch) register catch" );
 
     // catch area is rectangle.
+    // 中文：接球区域为矩形。
     // "real" catchable length is the length of diagonal line.
+    // 中文：“real”模式下的可接球长度为对角线的长度。
     const double diagonal_angle
         = AngleDeg::atan2_deg( ServerParam::i().catchAreaWidth() * 0.5,
                                ServerParam::i().catchAreaLength() );
 
     // relative angle
+    // 中文：相对角度
     AngleDeg ball_rel_angle = M_agent.world().ball().angleFromSelf() - M_agent.world().self().body();
     // add diagonal angle
+    // 中文：添加对角角度
     AngleDeg catch_angle = ball_rel_angle + diagonal_angle;
 
     dlog.addText( Logger::ACTION,
@@ -1071,6 +1115,7 @@ ActionEffector::setCatch()
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_body )
     {
         delete M_command_body;
@@ -1143,6 +1188,7 @@ ActionEffector::setTackle( const double & power_or_dir,
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_body )
     {
         delete M_command_body;
@@ -1151,6 +1197,7 @@ ActionEffector::setTackle( const double & power_or_dir,
     M_command_body = new PlayerTackleCommand( actual_power_or_dir, foul );
 
     // set estimated command effect
+    // 中文：设置估计的命令效果
     M_tackle_power = actual_power_or_dir;
     if ( M_agent.config().version() >= 12.0 )
     {
@@ -1181,6 +1228,7 @@ ActionEffector::setTurnNeck( const AngleDeg & moment )
     double command_moment = moment.degree();
 
     // adjust for neck moment range
+    // 中文：针对颈部力矩范围进行调整
     if ( command_moment > ServerParam::i().maxNeckMoment() + 0.01 )
     {
         std::cerr << M_agent.world().teamName() << ' '
@@ -1209,6 +1257,7 @@ ActionEffector::setTurnNeck( const AngleDeg & moment )
     command_moment = rint( command_moment );
 
     // adjust for neck angle range
+    // 中文：针对颈部角度范围进行调整
     AngleDeg next_neck_angle = M_agent.world().self().neck();
     next_neck_angle += command_moment;
 
@@ -1232,6 +1281,7 @@ ActionEffector::setTurnNeck( const AngleDeg & moment )
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_turn_neck )
     {
         delete M_command_turn_neck;
@@ -1240,6 +1290,7 @@ ActionEffector::setTurnNeck( const AngleDeg & moment )
     M_command_turn_neck = new PlayerTurnNeckCommand( command_moment );
 
     // set estimated command effect
+    // 中文：设置估计的命令效果
     M_turn_neck_moment = command_moment;
 }
 
@@ -1256,6 +1307,7 @@ ActionEffector::setChangeView( const ViewWidth & width )
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_change_view )
     {
         delete M_command_change_view;
@@ -1272,17 +1324,20 @@ ActionEffector::setChangeView( const ViewWidth & width )
 
 */
 // void
+// 中文：void
 // ActionEffector::setSay( const std::string & msg,
 //                         const double & version )
 // {
 //     dlog.addText( Logger::ACTION,
 //                   "register say. [%s]",
+// 中文："注册喊话。 [%s]",
 //                   msg.c_str() );
 
 //     M_protocl_version = version;
 
 //     //////////////////////////////////////////////////
 //     // create command object
+// 中文：当周期较小时执行严格检查
 //     if ( M_command_say )
 //     {
 //         //delete M_command_say;
@@ -1362,6 +1417,7 @@ ActionEffector::setPointto( const double & x,
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_pointto )
     {
         delete M_command_pointto;
@@ -1371,6 +1427,7 @@ ActionEffector::setPointto( const double & x,
                                                   target_rel.th().degree() );
 
     // set estimated commadn effect
+    // 中文：设置估计的命令效果
     M_pointto_pos = target_pos;
 }
 
@@ -1386,6 +1443,7 @@ ActionEffector::setPointtoOff()
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_pointto )
     {
         delete M_command_pointto;
@@ -1394,6 +1452,7 @@ ActionEffector::setPointtoOff()
     M_command_pointto = new PlayerPointtoCommand();
 
     // set estimated command effect
+    // 中文：设置估计的命令效果
     M_pointto_pos.invalidate();
 }
 
@@ -1411,6 +1470,7 @@ ActionEffector::setAttentionto( const SideID side,
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_attentionto )
     {
         delete M_command_attentionto;
@@ -1436,6 +1496,7 @@ ActionEffector::setAttentiontoOff()
 
     //////////////////////////////////////////////////
     // create command object
+    // 中文：创建命令对象
     if ( M_command_attentionto )
     {
         delete M_command_attentionto;
@@ -1480,6 +1541,7 @@ ActionEffector::makeSayCommand()
     M_say_message.erase();
 
     // std::sort( M_say_messages.begin(), M_say_messages.end(),
+    // 中文：std::sort( M_say_messages.begin(), M_say_messages.end(),
     //            SayMessagePtrSorter() );
 
     const std::vector< const SayMessage * >::const_iterator end = M_say_messages.end();
@@ -1740,6 +1802,7 @@ ActionEffector::queuedNextSeeCycles() const
     const SeeState::Timing last_timing = M_agent.seeState().lastTiming();
 
     // case 1
+    // 中文：情形 1
     if ( last_timing == SeeState::TIME_0_00 )
     {
         switch ( view_width.type() ) {
@@ -1756,6 +1819,7 @@ ActionEffector::queuedNextSeeCycles() const
     }
 
     // case 2
+    // 中文：情形 2
     if ( last_timing == SeeState::TIME_50_0 )
     {
         switch ( view_width.type() ) {
@@ -1773,6 +1837,7 @@ ActionEffector::queuedNextSeeCycles() const
     }
 
     // case 3
+    // 中文：情形 3
     if ( last_timing == SeeState::TIME_22_5 )
     {
         switch ( view_width.type() ) {
@@ -1790,6 +1855,7 @@ ActionEffector::queuedNextSeeCycles() const
     }
 
     // no synchronization...
+    // 中文：无同步……
     switch ( view_width.type() ) {
     case ViewWidth::WIDE:
         return 3;

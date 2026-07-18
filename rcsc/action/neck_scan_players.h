@@ -49,13 +49,15 @@ class Neck_ScanPlayers
 public:
 
     //! invalid angle value
-// 中文：! 无效 角度 值
+    // 中文：无效角度值
     static const double INVALID_ANGLE;
 
 private:
 
     const double M_min_neck_angle; //!< search range: minimuam neck angle (relative to body)
+    // 中文：搜索范围：最小颈部角度（相对身体）
     const double M_max_neck_angle; //!< search range: maximum neck angle (relative to body)
+    // 中文：搜索范围：最大颈部角度（相对身体）
 
 public:
     /*!

@@ -53,26 +53,29 @@ class AngleDeg {
     // , public boost::dividable2< AngleDeg, double >
 private:
     //! degree, NOT radian
-// 中文：! 度, 不 radian
+    // 中文：单位：度，不是弧度
     double M_degree;
 
 public:
     //! epsilon value
-// 中文：! epsilon 值
+    // 中文：epsilon 值
     static const double EPSILON;
 
     //! pi valur
+    // 中文：π 值
     static const double PI;
     //! 2*pi valur
+    // 中文：2*pi 值
     static const double TWO_PI;
     //! constant variable to convert DEGREE to RADIAN.
-// 中文：! constant variable 到 convert 度 到 RADIAN.
+    // 中文：将角度（度）转换为弧度所用的常量。
     static const double DEG2RAD;
     //! constant variable to convert RADIAN to DEGREE.
-// 中文：! constant variable 到 convert RADIAN 到 度.
+    // 中文：将弧度转换为角度（度）所用的常量。
     static const double RAD2DEG;
 
     //! default constructor.
+    // 中文：默认构造函数。
     AngleDeg()
         : M_degree( 0.0 )
       { }
@@ -356,7 +359,7 @@ public:
 
     ////////////////////////////////////////////////////////
     // static utility method concerned with angle operation
-// 中文：与角度操作相关的静态工具方法
+    // 中文：与角度运算相关的静态工具方法
 
     /*!
       \brief static utility. normalize angle
@@ -550,7 +553,7 @@ public:
         : public std::binary_function< AngleDeg, AngleDeg, bool > {
     public:
         //! operator method
-// 中文：! 运算符 方法
+        // 中文：运算符方法
         result_type operator()( const first_argument_type & lhs,
                                 const second_argument_type & rhs ) const
           {
@@ -570,11 +573,12 @@ public:
 class AngleIsWithin
     : public std::unary_function< AngleDeg, bool > {
     const AngleDeg M_left; //!< left threshold
-// 中文：!< 左阈值
+    // 中文：左阈值
     const AngleDeg M_right; //!< right threshold
-// 中文：!< 右阈值
+    // 中文：右阈值
 public:
     //! constructor
+    // 中文：构造函数
     AngleIsWithin( const AngleDeg & left,
                    const AngleDeg & right )
         : M_left( left )
@@ -582,7 +586,7 @@ public:
       { }
 
     //! operator method
-// 中文：! 运算符 方法
+    // 中文：运算符方法
     result_type operator()( const argument_type & angle ) const
       {
           return angle.isWithin( M_left, M_right );

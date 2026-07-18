@@ -48,6 +48,7 @@ class ObjectTable {
 public:
 
     //! server epsilon parameter
+    // 中文：服务器 epsilon 参数
     static const double SERVER_EPS;
 
     /*!
@@ -55,8 +56,11 @@ public:
     */
     struct DataEntry {
         double M_seen_dist; //!< quantized distance
+        // 中文：量化距离
         double M_average; //!< predefined average distance
+        // 中文：预定义平均距离
         double M_error; //!< predefined error range of quantized distance
+        // 中文：量化距离的预定义误差范围
 
         /*!
           \brief init variables by 0
@@ -96,12 +100,15 @@ public:
 private:
 
     //! landmark map. key: marker id, value: coordinate value
+    // 中文：地标映射。键：标记 ID；值：坐标值
     std::map< MarkerID, Vector2D > M_landmark_map;
 
     //! distance table for stationary objects (line, marker)
+    // 中文：静止物体（线、标志物）的距离表
     std::vector< DataEntry > M_static_table;
 
     //! distance table for movable objects (ball, player)
+    // 中文：可移动物体（球、球员）的距离表
     std::vector< DataEntry > M_movable_table;
 
 public:

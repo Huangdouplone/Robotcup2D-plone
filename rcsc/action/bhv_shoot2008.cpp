@@ -67,7 +67,7 @@ Bhv_Shoot2008::execute( PlayerAgent * agent )
     const ShootTable2008::ShotCont & shots = S_shoot_table.getShots( agent );
 
     // update
-// 中文：更新
+    // 中文：更新
     if ( shots.empty() )
     {
         dlog.addText( Logger::SHOOT,
@@ -88,7 +88,7 @@ Bhv_Shoot2008::execute( PlayerAgent * agent )
     }
 
     // it is necessary to evaluate shoot courses
-// 中文：it 是 必要 到 评估 射门 courses
+    // 中文：需要评估射门路线
 
     Vector2D target_point = shot->point_;
     double first_speed = shot->speed_;

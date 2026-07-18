@@ -46,116 +46,183 @@ class PlayerConfig {
 private:
 
     // basic setting
+    // 中文：基本设置
 
     std::string M_team_name; //!< team name string
+    // 中文：队伍名字符串
     double      M_version; //!< client version
+    // 中文：客户端版本
     int         M_reconnect_number; //!< uniform number for reconnection
+    // 中文：用于重连的球衣号码
     bool        M_goalie; //!< goalie flag
+    // 中文：守门员标志
 
     int M_interval_msec; //!< timeout interval
+    // 中文：超时间隔
     int M_server_wait_seconds; //!< time to wait server message
+    // 中文：等待服务器消息的时间
 
     //! msec threshold for action decision timing when see sync
+    // 中文：有 see 同步时动作决策时机的毫秒阈值
     int M_wait_time_thr_synch_view;
     //! msec threshold for action decision timing when no see sync
+    // 中文：无 see 同步时动作决策时机的毫秒阈值
     int M_wait_time_thr_nosynch_view;
 
     //! msec threshold for normal view width when manual see sync
+    // 中文：手动 see 同步时常规视野宽度的毫秒阈值
     int M_normal_view_time_thr;
 
     std::string M_rcssserver_host; //!< host name that rcssserver is running
+    // 中文：rcssserver 运行所在的主机名
     int         M_rcssserver_port; //!< rcssserver connection port number
+    // 中文：RCSS 服务器连接端口号
 
     int M_compression; //!< zlib compression level for the compression command
+    // 中文：压缩命令的 zlib 压缩级别
 
     int M_clang_min; //!< supported clang min version
+    // 中文：支持的 clang 最小版本
     int M_clang_max; //!< supported clang max version
+    // 中文：支持的 clang 最大版本
 
     bool M_use_communication; //!< if true, communiction is used
+    // 中文：若为 true，则启用通信
     bool M_hear_opponent_audio; //!< if true, opponent communication is heared
+    // 中文：若为 true，则能听到对方通信
 
     bool M_use_fullstate; //!< if true, WorldModel is updated by fullstate.
+    // 中文：若为 true，则 WorldModel 由完整状态更新。
     bool M_debug_fullstate; //!< if true, the virtual fullstate worldmodel is used.
+    // 中文：若为 true，则使用虚拟完整状态世界模型。
 
     bool M_synch_see; //!< if true, synchronous see mode is used.
+    // 中文：若为 true，则使用同步 see 模式。
 
     // confidence value
+    // 中文：置信度值
 
     int M_self_pos_count_thr; //!< self position confidence threshold
+    // 中文：自身位置置信度阈值
     int M_self_vel_count_thr; //!< self velocity confidence threshold
+    // 中文：自身速度置信度阈值
     int M_self_face_count_thr; //!< self angle confidence threshold
+    // 中文：自身角度置信度阈值
 
     int M_ball_pos_count_thr; //!< ball position confidence threshold
+    // 中文：球位置置信度阈值
     int M_ball_rpos_count_thr; //!< ball relative position confidence threshold
+    // 中文：球相对位置置信度阈值
     int M_ball_vel_count_thr; //!< ball velocity confidence threshold
+    // 中文：球速度置信度阈值
 
     int M_player_pos_count_thr; //!< player position confidence threshold
+    // 中文：球员位置置信度阈值
     int M_player_vel_count_thr; //!< player velocity confidence threshold
+    // 中文：球员速度置信度阈值
     int M_player_face_count_thr; //!< player angle confidence threshold
+    // 中文：球员角度置信度阈值
 
 
     //! specifies player's number independent of uniform number
+    // 中文：指定与球衣号码无关的球员编号
     int M_player_number;
 
     //! miscellaneous configuration directory.
+    // 中文：杂项配置目录。
     std::string M_config_dir;
 
     //
     // debug
+    // 中文：调试
     //
 
     bool M_debug; //!< if false, all log files or debug client are never used.
+    // 中文：若为 false，则从不使用任何日志文件或调试客户端。
 
     //! the directory path string where log files are written. this directory path is used by all log file types.
+    // 中文：日志文件写入的目录路径字符串。所有日志文件类型均使用此目录路径。
     std::string M_log_dir;
 
     //
     // debug client settings
+    // 中文：调试客户端设置
     //
 
     bool M_debug_server_connect; //!< if true, client connects to the debug server.
+    // 中文：若为 true，则客户端连接到调试服务器。
     bool M_debug_server_logging; //!< if true, debug server messages are written to the debug log file.
+    // 中文：若为 true，则将调试服务器消息写入调试日志文件。
 
     std::string M_debug_server_host; //!< host name or ip address where debug server is running.
+    // 中文：调试服务器运行所在的主机名或 IP 地址。
     int  M_debug_server_port; //!< debug server port number.
+    // 中文：调试服务器端口号。
 
     //
     // offline client settings
+    // 中文：离线客户端设置
     //
 
     bool M_offline_logging; //!< if true, client write all sensory info to the file.
+    // 中文：若为 true，则客户端将所有感知信息写入文件。
     std::string M_offline_log_ext; //!< the extension string of offline client log file.
+    // 中文：离线客户端日志文件的扩展名字符串。
 
     //! the uniform number for offline client. 1-11 means offline mode, other values mean online mode.
+    // 中文：离线客户端的球衣号码。1-11 表示离线模式，其他值表示在线模式。
     int M_offline_client_number;
 
     //
     // debug logging
+    // 中文：调试日志
     //
 
     std::string M_debug_log_ext; //!< the extension string of debug log file
+    // 中文：调试日志文件的扩展名字符串
 
     bool M_debug_system; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_sensor; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_world; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_action; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_intercept; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_kick; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_hold; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_dribble; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_pass; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_cross; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_shoot; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_clear; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_block; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_mark; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_positioning; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_role; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_plan; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_team; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_communication; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_analyzer; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_action_chain; //!< debug level flag
+    // 中文：调试级别标志
 
 public:
 
@@ -186,6 +253,7 @@ protected:
 public:
 
     // basic settings
+    // 中文：基本设置
 
     /*!
       \brief get the team name string
@@ -302,6 +370,7 @@ public:
     bool synchSee() const { return M_synch_see; }
 
     // confidence value
+    // 中文：置信度值
 
     /*!
       \brief get the self position accuracy count threshold
@@ -377,6 +446,7 @@ public:
 
     //
     // debug
+    // 中文：调试
     //
 
     /*!
@@ -393,6 +463,7 @@ public:
 
     //
     // debug server settings
+    // 中文：调试服务器设置
     //
 
     /*!
@@ -421,6 +492,7 @@ public:
 
     //
     // offline client
+    // 中文：离线客户端
     //
 
     /*!
@@ -444,6 +516,7 @@ public:
 
     //
     // debug logging
+    // 中文：调试日志
     //
 
     /*!

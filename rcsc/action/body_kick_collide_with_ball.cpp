@@ -66,11 +66,11 @@ Body_KickCollideWithBall::execute( PlayerAgent * agent )
     }
 
     Vector2D required_accel = wm.self().vel(); // target relative pos
-// 中文：目标相对位置
+    // 中文：目标相对位置
     required_accel -= wm.ball().rpos(); // required vel
-// 中文：所需速度
+    // 中文：所需速度
     required_accel -= wm.ball().vel(); // ball next rpos
-// 中文：球的下一相对位置
+    // 中文：球的下一相对位置
 
     double kick_power = required_accel.r() / wm.self().kickRate();
     if ( kick_power > ServerParam::i().maxPower() * 1.1 )

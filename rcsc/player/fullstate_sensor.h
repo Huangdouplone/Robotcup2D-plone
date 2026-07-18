@@ -70,7 +70,9 @@ public:
     */
     struct BallT {
         Vector2D pos_; //!< 球的位置
+        // 中文：< 球的位置
         Vector2D vel_; //!< 球的速度
+        // 中文：< 球的速度
     };
 
     /*!
@@ -79,34 +81,52 @@ public:
     */
     struct PlayerT {
         SideID side_; //!< 左或右
+        // 中文：< 左或右
         int unum_; //!< 球衣号
+        // 中文：< 球衣号
         bool goalie_; //!< 门将标志（仅 v8+）
+        // 中文：< 门将标志（仅 v8+）
 
         int type_; //!< 球员类型 id
+        // 中文：< 球员类型 id
 
         Vector2D pos_; //!< 全局位置
+        // 中文：< 全局位置
         Vector2D vel_; //!< 速度
+        // 中文：< 速度
         double body_; //!< 身体角度
+        // 中文：< 身体角度
         double neck_; //!< 相对身体角度的脖子角度
+        // 中文：< 相对身体角度的脖子角度
 
         double stamina_; //!< 体力值
+        // 中文：< 体力值
         double effort_; //!< 努力值
+        // 中文：< 努力值
         double recovery_; //!< 恢复值
+        // 中文：< 恢复值
         double stamina_capacity_; //!< 体力上限值
+        // 中文：< 体力上限值
 
         //! v8+。从 pos_ 到指向点的距离
+        // 中文：v8+。从 pos_ 到指向点的距离
         double pointto_dist_;
         //! v8+。相对面向角(=身体+脖子)的指向方向
+        // 中文：v8+。相对面向角(=身体+脖子)的指向方向
         double pointto_dir_;
 
         //! v13+ 若该球员踢过球则为 true。
+        // 中文：v13+ 若该球员踢过球则为 true。
         bool kicked_;
         //! v13+ 若该球员正在抢断则为 true。
+        // 中文：v13+ 若该球员正在抢断则为 true。
         bool tackle_;
 
         //! v14+ 已判罚犯规
+        // 中文：v14+ 已判罚犯规
         bool charged_;
         //! v14+ 红黄牌状态
+        // 中文：v14+ 红黄牌状态
         Card card_;
 
         /*!
@@ -142,47 +162,73 @@ public:
 
 
     typedef std::vector< PlayerT > PlayerCont; //!< 球员信息容器
+    // 中文：< 球员信息容器
 
 private:
     GameTime M_time; //!< 上次更新时间
+    // 中文：< 上次更新时间
 
     /*
     // 下列数据已包含在 sense_body 中。
+    // 中文：下列数据已包含在 sense_body 中。
     // 因此无需在此解析这些数据。
+    // 中文：因此无需在此解析这些数据。
 
     std::string M_playmode_str; //!< 比赛模式字符串
+    // 中文：< 比赛模式字符串
 
     ViewQuality M_view_quality; //!< 智能体的视野质量
+    // 中文：< 智能体的视野质量
     ViewWidth M_view_width; //!< 智能体的视野宽度
+    // 中文：< 智能体的视野宽度
 
     int M_kick_count; //!< 已执行的命令计数
+    // 中文：< 已执行的命令计数
     int M_dash_count; //!< 已执行的命令计数
+    // 中文：< 已执行的命令计数
     int M_turn_count; //!< 已执行的命令计数
+    // 中文：< 已执行的命令计数
     int M_catch_count; //!< 已执行的命令计数
+    // 中文：< 已执行的命令计数
     int M_move_count; //!< 已执行的命令计数
+    // 中文：< 已执行的命令计数
     int M_turn_neck_count; //!< 已执行的命令计数
+    // 中文：< 已执行的命令计数
     int M_change_view_count; //!< 已执行的命令计数
+    // 中文：< 已执行的命令计数
     int M_say_count; //!< 已执行的命令计数
+    // 中文：< 已执行的命令计数
 
     int M_arm_movable; //!< 经过此周期后，球员可移动手臂。
+    // 中文：< 经过此周期后，球员可移动手臂。
     int M_arm_expires; //!< 在此周期内，球员持续指向某处。
+    // 中文：< 在此周期内，球员持续指向某处。
     double M_pointto_dist; //!< 指向距离
+    // 中文：< 指向距离
     double M_pointto_dir; //!< 指向角度。该角度相对面向角
+    // 中文：< 指向角度。该角度相对面向角
     int M_pointto_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
     */
 
     // 设定以左半场为基准的坐标朝向
+    // 中文：设定以左半场为基准的坐标朝向
 
     //! 全场状态中的球信息
+    // 中文：全场状态中的球信息
     BallT M_ball;
     //! 全场状态中的左队球员
+    // 中文：全场状态中的左队球员
     PlayerCont M_left_team;
     //! 全场状态中的右队球员
+    // 中文：全场状态中的右队球员
     PlayerCont M_right_team;
 
     //! 左队比分
+    // 中文：左队比分
     int M_left_score;
     //! 右队比分
+    // 中文：右队比分
     int M_right_score;
 
     /*!
@@ -213,6 +259,7 @@ public:
     void reverse();
 
     // 访问器方法
+    // 中文：访问器方法
 
     /*!
       \brief 获取更新时间

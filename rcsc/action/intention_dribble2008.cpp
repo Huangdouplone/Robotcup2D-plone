@@ -69,7 +69,7 @@ IntentionDribble2008::finished( const PlayerAgent* agent )
     }
 
     // NOTE: use operator+  operator- has bugs
-// 中文：NOTE: 使用 operator+  operator- has bugs
+    // 中文：注意：使用 operator+，operator- 存在缺陷。
     if ( M_last_execute_time.cycle() + 1 != agent->world().time().cycle() )
     {
         dlog.addText( Logger::DRIBBLE,
@@ -93,8 +93,9 @@ IntentionDribble2008::finished( const PlayerAgent* agent )
     }
 
     // playmode is checked in PlayerAgent::parse()
+    // 中文：比赛模式在 PlayerAgent::parse() 中检查
     // and intention queue is totally managed at there.
-// 中文：与 意图 队列 是 totally managed 在 there.
+    // 中文：且意图队列完全在彼处管理。
 
     dlog.addText( Logger::DRIBBLE,
                   __FILE__": finished(). not finished yet." );
@@ -137,7 +138,7 @@ IntentionDribble2008::execute( PlayerAgent * agent )
 
     /*--------------------------------------------------------*/
     // execute action
-// 中文：执行 动作
+    // 中文：执行动作
     if ( M_turn_step > 0 )
     {
         if ( ! doTurn( agent ) )
@@ -235,7 +236,7 @@ IntentionDribble2008::checkOpponent( const WorldModel & world )
 
     /*--------------------------------------------------------*/
     // exist near opponent goalie in NEXT cycle
-// 中文：exist 近 对手 门将 在 下一个 cycle
+    // 中文：在下一周期存在附近的对方守门员
     if ( ball_next.x > ServerParam::i().theirPenaltyAreaLineX()
          && ball_next.absY() < ServerParam::i().penaltyAreaHalfWidth() )
     {
@@ -263,7 +264,7 @@ IntentionDribble2008::checkOpponent( const WorldModel & world )
 
     /*--------------------------------------------------------*/
     // exist very close opponent in CURRENT cycle
-// 中文：exist 非常 近 对手 在 当前 cycle
+    // 中文：在当前周期存在极近距离的对手
     if (  nearest_opp->distFromBall() < ServerParam::i().defaultKickableArea() + 0.2 )
     {
         dlog.addText( Logger::DRIBBLE,
@@ -274,14 +275,14 @@ IntentionDribble2008::checkOpponent( const WorldModel & world )
 
     /*--------------------------------------------------------*/
     // exist near opponent in NEXT cycle
-// 中文：exist 近 对手 在 下一个 cycle
+    // 中文：在下一周期存在附近的对手
     const double opp2ball_dist_next = nearest_opp->pos().dist( ball_next );
     if ( opp2ball_dist_next < ( ServerParam::i().defaultPlayerSpeedMax()
                                 + ServerParam::i().defaultKickableArea() + 0.3 ) )
     {
         const Vector2D opp_next = nearest_opp->pos() + nearest_opp->vel();
         // oppopnent angle is known
-// 中文：oppopnent 角度 是 known
+        // 中文：对方角度已知
         if ( nearest_opp->bodyCount() == 0
              || nearest_opp->vel().r() > 0.2 )
         {
@@ -292,7 +293,7 @@ IntentionDribble2008::checkOpponent( const WorldModel & world )
             if ( opp_line.dist( ball_next ) > 1.2 )
             {
                 // never reach
-// 中文：never 到达
+                // 中文：永远无法到达
                 dlog.addText( Logger::DRIBBLE,
                               __FILE__": existOpponent(). opp never reach." );
             }
@@ -308,7 +309,7 @@ IntentionDribble2008::checkOpponent( const WorldModel & world )
                           __FILE__": existOpponent(). opp angle is known. opp may not be reached." );
         }
         // opponent angle is not known
-// 中文：对手 角度 是 不 known
+        // 中文：对方角度未知
         else
         {
             if ( opp_next.dist( ball_next ) < 1.2 + 1.2 ) //0.6 + 1.2 )
@@ -435,8 +436,9 @@ IntentionDribble2008::doDash( PlayerAgent * agent )
     }
 
     // this dash is the last of queue
-// 中文：此 冲刺 是 该 最后 的 队列
+    // 中文：本次冲刺为队列中的最后一次
     // but at next cycle, ball is NOT kickable
+    // 中文：但在下一周期，球不可被踢到
     if ( M_dash_step <= 0 )
     {
         if ( ball_next_dist > wm.self().playerType().kickableArea() - 0.15 )
@@ -452,7 +454,7 @@ IntentionDribble2008::doDash( PlayerAgent * agent )
     if ( M_dash_step > 0 )
     {
         // remain dash step. but next dash cause over run.
-// 中文：remain 冲刺 步. but 下一个 冲刺 cause 超过 run.
+        // 中文：仍剩余冲刺步数，但下一次冲刺会导致超出
         AngleDeg ball_next_angle = ( ball_next - my_next ).th();
         if ( ( accel_angle - ball_next_angle ).abs() > 90.0
              && ball_next_dist > wm.self().playerType().kickableArea() - 0.2 )

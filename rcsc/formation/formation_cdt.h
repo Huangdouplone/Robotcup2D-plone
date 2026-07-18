@@ -47,16 +47,20 @@ class FormationCDT
 public:
 
     static const std::string NAME; //!< type name
+    // 中文：类型名称
 
 private:
 
     //! player's role names
+    // 中文：球员角色名称
     std::string M_role_name[11];
 
     //! set of desired positins used by delaunay triangulation & linear interpolation
+    // 中文：用于德劳内三角剖分与线性插值的期望位置集合
     std::vector< formation::SampleData > M_sample_vector;
 
     //! constrained delaunay triangulation
+    // 中文：带约束的 delaunay 三角剖分
     Triangulation M_triangulation;
 
 public:

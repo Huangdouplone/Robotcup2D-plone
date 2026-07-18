@@ -47,6 +47,7 @@ class FormationSBSP
 public:
 
     static const std::string NAME; //!< type name
+    // 中文：类型名称
 
     /*!
       \struct Role
@@ -54,12 +55,19 @@ public:
      */
     struct Role {
         int number_; //!< player number
+        // 中文：球员编号
         int symmetry_; //!< mirror reference nuber. =0:center, -1:side, >0:refered number
+        // 中文：镜像参考编号：=0 居中，-1 本方，>0 被参考的编号
         std::string name_; //!< role name string
+        // 中文：角色名字符串
         Vector2D pos_; //!< basic position
+        // 中文：基础位置
         Vector2D attract_; //!< attraction parameter
+        // 中文：吸引参数
         Rect2D region_; //!< movable area
+        // 中文：可移动区域
         bool behind_ball_; //!< defensive flag
+        // 中文：防守标志
 
         /*!
           \brief default constructor
@@ -102,9 +110,12 @@ public:
     class Param {
     private:
         std::string M_name; //!< formation name
+        // 中文：阵型名称
         boost::array< Role, 11 > M_roles; //!< role set
+        // 中文：角色集合
 
         Param(); // not used
+        // 中文：未使用
     public:
 
         /*!

@@ -105,6 +105,7 @@ PlayerObject::PlayerObject( const SideID side,
     if ( p.isTackling() )
     {
         if ( M_tackle_count > ServerParam::i().tackleCycles() ) // no tackling recently
+        // 中文：近期未抢断
         {
             M_tackle_count = 0;
         }
@@ -165,9 +166,11 @@ PlayerObject::update()
     {
         M_pos += M_vel;
         // speed is not decayed in internal update.
+        // 中文：内部更新时速度不衰减。
     }
     /*
     // wind effect
+    // 中文：风的影响
     //vel += wind_effect( ServerParam::i().windRand(),
     //                          ServerParam::i().windForce(),
     //                          ServerParam::i().windDir());
@@ -208,6 +211,7 @@ PlayerObject::updateBySee( const SideID side,
     M_ghost_count = 0;
 
     // unum is updated only when unum is seen.
+    // 中文：号码仅在被观测到时才更新。
     if ( p.unum_ != Unum_Unknown )
     {
         M_unum = p.unum_;
@@ -215,6 +219,7 @@ PlayerObject::updateBySee( const SideID side,
         if ( ! p.goalie_ )
         {
             // when unum is seen, goalie info is also seen
+            // 中文：当观测到球衣号时，守门员信息也会被观测到
             M_goalie = false;
         }
     }
@@ -292,6 +297,7 @@ PlayerObject::updateBySee( const SideID side,
     }
     else if ( last_seen_pos_count <= 2
               && last_seen_move.r2() > std::pow( 0.2, 2 ) ) // Magic Number
+              // 中文：魔数
     {
         M_body = last_seen_move.th();
         M_body_count = std::max( 0, last_seen_pos_count - 1 );
@@ -300,6 +306,7 @@ PlayerObject::updateBySee( const SideID side,
     }
     else if ( velValid()
               && vel().r2() > std::pow( 0.2, 2 ) ) // Magic Number
+              // 中文：魔数
     {
         M_body = vel().th();
         M_body_count = velCount();
@@ -319,6 +326,7 @@ PlayerObject::updateBySee( const SideID side,
     if ( p.isTackling() )
     {
         if ( M_tackle_count > ServerParam::i().tackleCycles() ) // no tackling recently
+        // 中文：近期未抢断
         {
             M_tackle_count = 0;
         }
@@ -378,6 +386,7 @@ PlayerObject::updateByFullstate( const FullstateSensor::PlayerT & p,
     if ( p.tackle_ )
     {
         if ( M_tackle_count > ServerParam::i().tackleCycles() ) // no tackling recently
+        // 中文：近期未抢断
         {
             M_tackle_count = 0;
         }

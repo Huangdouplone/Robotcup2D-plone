@@ -52,19 +52,30 @@ private:
 
     struct Data {
         bool turned_; //!< player performed turn
+        // 中文：球员已执行转身
         bool kicked_; //!< player perfomed kick
+        // 中文：球员已执行踢球
         bool tackling_; //!< player perfoming tackle
+        // 中文：球员正在执行抢断
         bool maybe_referee_; //!< player may be moved by referee
+        // 中文：球员可能被裁判移动
         bool maybe_collide_; //!< player may be collided with others
+        // 中文：球员可能与其他球员相撞
         bool maybe_kick_;  //!< player may kick the ball
+        // 中文：球员可能踢到球
         Vector2D pos_; //!< last pos
+        // 中文：上一次位置
         Vector2D vel_; //!< last vel
+        // 中文：上一次速度
         double body_; //!< last body direction
+        // 中文：上一次身体朝向
 
         //! if invalid data is detected, positive value is set
+        // 中文：若检测到无效数据，则设置为正值
         std::vector< int > invalid_flags_;
 
         int type_; //!< estimated type Id
+        // 中文：估计的类型编号
 
         Data();
         void setDefaultType();
@@ -74,22 +85,27 @@ private:
     const GlobalWorldModel & M_world;
 
     GameTime M_updated_time; //!< last update time
+    // 中文：上一次更新时间
     PlayMode M_playmode; //!< current game mode
+    // 中文：当前比赛模式
 
     GlobalBallObject M_prev_ball; //!< last ball data
+    // 中文：上一次球的数据
     Data M_teammate_data[11]; //!< data for analysis
+    // 中文：分析用数据
     Data M_opponent_data[11]; //!< data for analysis
+    // 中文：分析用数据
 
     std::vector< int > M_opponent_type_used_count;
 
     //! not used
-// 中文：! 不 used
+    // 中文：未使用
     PlayerTypeAnalyzer();
     //! not used
-// 中文：! 不 used
+    // 中文：未使用
     PlayerTypeAnalyzer( const PlayerTypeAnalyzer & );
     //! not used
-// 中文：! 不 used
+    // 中文：未使用
     PlayerTypeAnalyzer & operator=( const PlayerTypeAnalyzer & );
 public:
     /*!

@@ -29,7 +29,6 @@
 
 /////////////////////////////////////////////////////////////////////
 
-// 【中文】本文件定义球员说消息(say message)各类解析器的头文件。
 #ifndef RCSC_COMMON_SAY_MESSAGE_PARSER_H
 #define RCSC_COMMON_SAY_MESSAGE_PARSER_H
 
@@ -53,12 +52,13 @@ class SayMessageParser {
 public:
 
     //! pointer type alias
-// 中文：智能指针类型别名。
+    // 中文：指针类型别名
     typedef boost::shared_ptr< SayMessageParser > Ptr;
 
 private:
 
     // not used
+    // 中文：未使用
     SayMessageParser( const SayMessageParser & );
     SayMessageParser & operator=( const SayMessageParser & );
 
@@ -67,7 +67,6 @@ protected:
     /*!
       \brief protected constructer
      */
-// 【中文】SayMessageParser —— 球员说消息解析器抽象基类。构造函数（受保护，仅供子类调用）。
     SayMessageParser()
       { }
 
@@ -77,7 +76,6 @@ public:
       \brief virtual destruct. do nothing.
      */
     virtual
-// 【中文】虚析构函数，什么也不做。
     ~SayMessageParser()
       { }
 
@@ -86,7 +84,6 @@ public:
       \return header character.
      */
     virtual
-// 【中文】纯虚函数，返回消息头部字符。
     char header() const = 0;
 
     /*!
@@ -121,6 +118,7 @@ class BallMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -130,7 +128,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】BallMessageParser —— 球信息消息解析器（头部字符 'b'，长度 6）。构造函数：绑定音频记忆对象。
     BallMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -138,7 +135,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'b'。
     char sheader() { return 'b'; }
 
     /*!
@@ -185,6 +181,7 @@ class PassMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -194,7 +191,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】PassMessageParser —— 传球信息消息解析器（头部字符 'p'，长度 10）。构造函数：绑定音频记忆对象。
     PassMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -202,7 +198,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'p'。
     char sheader() { return 'p'; }
 
     /*!
@@ -249,6 +244,7 @@ class InterceptMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -258,7 +254,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】InterceptMessageParser —— 拦截信息消息解析器（头部字符 'i'，长度 3）。构造函数：绑定音频记忆对象。
     InterceptMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -266,7 +261,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'i'。
     char sheader() { return 'i'; }
 
     /*!
@@ -313,6 +307,7 @@ class GoalieMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -322,7 +317,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】GoalieMessageParser —— 对方门将信息消息解析器（头部字符 'g'，长度 5）。构造函数：绑定音频记忆对象。
     GoalieMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -330,7 +324,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'g'。
     char sheader() { return 'g'; }
 
     /*!
@@ -378,6 +371,7 @@ class GoalieAndPlayerMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -387,7 +381,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】GoalieAndPlayerMessageParser —— 对方门将+场上球员信息消息解析器（头部字符 'e'，长度 8）。构造函数：绑定音频记忆对象。
     GoalieAndPlayerMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -395,7 +388,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'e'。
     char sheader() { return 'e'; }
 
     /*!
@@ -443,6 +435,7 @@ class OffsideLineMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -452,7 +445,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】OffsideLineMessageParser —— 越位线信息消息解析器（头部字符 'o'，长度 2）。构造函数：绑定音频记忆对象。
     OffsideLineMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -460,7 +452,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'o'。
     char sheader() { return 'o'; }
 
     /*!
@@ -507,6 +498,7 @@ class DefenseLineMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -516,7 +508,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】DefenseLineMessageParser —— 防守线信息消息解析器（头部字符 'd'，长度 2）。构造函数：绑定音频记忆对象。
     DefenseLineMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -524,7 +515,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'd'。
     char sheader() { return 'd'; }
 
     /*!
@@ -571,6 +561,7 @@ class WaitRequestMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -580,7 +571,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】WaitRequestMessageParser —— 等待请求消息解析器（头部字符 'w'，长度 1）。构造函数：绑定音频记忆对象。
     WaitRequestMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -588,7 +578,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'w'。
     char sheader() { return 'w'; }
 
     /*!
@@ -635,6 +624,7 @@ class PassRequestMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -644,7 +634,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】PassRequestMessageParser —— 传球请求(hey pass)消息解析器（头部字符 'h'，长度 4）。构造函数：绑定音频记忆对象。
     PassRequestMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -652,7 +641,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'h'。
     char sheader() { return 'h'; }
 
     /*!
@@ -699,6 +687,7 @@ class StaminaMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -708,7 +697,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】StaminaMessageParser —— 体力比率消息解析器（头部字符 's'，长度 2）。构造函数：绑定音频记忆对象。
     StaminaMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -716,7 +704,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 's'。
     char sheader() { return 's'; }
 
     /*!
@@ -763,6 +750,7 @@ class RecoveryMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -772,7 +760,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】RecoveryMessageParser —— 恢复比率消息解析器（头部字符 'r'，长度 2）。构造函数：绑定音频记忆对象。
     RecoveryMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -780,7 +767,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'r'。
     char sheader() { return 'r'; }
 
     /*!
@@ -827,6 +813,7 @@ class DribbleMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -836,7 +823,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】DribbleMessageParser —— 带球目标点消息解析器（头部字符 'D'，长度 4）。构造函数：绑定音频记忆对象。
     DribbleMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -844,7 +830,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'D'。
     char sheader() { return 'D'; }
 
     /*!
@@ -891,6 +876,7 @@ class BallGoalieMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -900,7 +886,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】BallGoalieMessageParser —— 球+门将信息消息解析器（头部字符 'G'，长度 10）。构造函数：绑定音频记忆对象。
     BallGoalieMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -908,7 +893,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'G'。
     char sheader() { return 'G'; }
 
     /*!
@@ -955,6 +939,7 @@ class OnePlayerMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -964,7 +949,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】OnePlayerMessageParser —— 单个球员信息消息解析器（头部字符 'P'，长度 4）。构造函数：绑定音频记忆对象。
     OnePlayerMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -972,7 +956,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'P'。
     char sheader() { return 'P'; }
 
     /*!
@@ -1019,6 +1002,7 @@ class TwoPlayerMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -1028,7 +1012,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】TwoPlayerMessageParser —— 两个球员信息消息解析器（头部字符 'Q'，长度 7）。构造函数：绑定音频记忆对象。
     TwoPlayerMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -1036,7 +1019,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'Q'。
     char sheader() { return 'Q'; }
 
     /*!
@@ -1083,6 +1065,7 @@ class ThreePlayerMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -1092,7 +1075,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】ThreePlayerMessageParser —— 三个球员信息消息解析器（头部字符 'R'，长度 10）。构造函数：绑定音频记忆对象。
     ThreePlayerMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -1100,7 +1082,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'R'。
     char sheader() { return 'R'; }
 
     /*!
@@ -1147,6 +1128,7 @@ class SelfMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -1156,7 +1138,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】SelfMessageParser —— 自身信息消息解析器（头部字符 'S'，长度 5）。构造函数：绑定音频记忆对象。
     SelfMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -1164,7 +1145,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'S'。
     char sheader() { return 'S'; }
 
     /*!
@@ -1211,6 +1191,7 @@ class TeammateMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -1220,7 +1201,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】TeammateMessageParser —— 队友信息消息解析器（头部字符 'T'，长度 5）。构造函数：绑定音频记忆对象。
     TeammateMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -1228,7 +1208,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'T'。
     char sheader() { return 'T'; }
 
     /*!
@@ -1275,6 +1254,7 @@ class OpponentMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -1284,7 +1264,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】OpponentMessageParser —— 对手信息消息解析器（头部字符 'O'，长度 5）。构造函数：绑定音频记忆对象。
     OpponentMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -1292,7 +1271,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'O'。
     char sheader() { return 'O'; }
 
     /*!
@@ -1339,6 +1317,7 @@ class BallPlayerMessageParser
 private:
 
     //! pointer to the audio memory
+    // 中文：指向听觉记忆的指针
     boost::shared_ptr< AudioMemory > M_memory;
 
 public:
@@ -1348,7 +1327,6 @@ public:
       \param memory pointer to the memory
      */
     explicit
-// 【中文】BallPlayerMessageParser —— 球+球员信息消息解析器（头部字符 'B'，长度 10）。构造函数：绑定音频记忆对象。
     BallPlayerMessageParser( boost::shared_ptr< AudioMemory > memory );
 
     /*!
@@ -1356,7 +1334,6 @@ public:
       \return header character.
      */
     static
-// 中文：静态方法，返回该消息的头部字符 'B'。
     char sheader() { return 'B'; }
 
     /*!

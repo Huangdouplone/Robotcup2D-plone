@@ -62,8 +62,11 @@ CmdLineParser::CmdLineParser( const int argc,
 
         std::string::size_type eq_pos = arg.find( '=' );
         if ( eq_pos == std::string::npos // no '='
+        // 中文：没有 '='
              || eq_pos == 0 // 1st char is '='
+             // 中文：第一个字符是 '='
              || eq_pos == arg.length() - 1 // last char is '='
+             // 中文：最后一个字符是 '='
              || arg[0] != '-' )
         {
             M_args.push_back( arg );
@@ -104,7 +107,7 @@ CmdLineParser::parse( ParamMap & param_map )
     while ( it != M_args.end() )
     {
         // get parameter name stiring & parameter string
-// 中文：获取 参数 名称 stiring & 参数 字符串
+        // 中文：获取参数名与参数字符串
         std::string name_str;
         bool is_long_name = false;
 
@@ -139,12 +142,14 @@ CmdLineParser::parse( ParamMap & param_map )
         if ( ! param_ptr )
         {
             //std::cerr << "***ERROR*** CmdLineParser. Unknown option name ["
+            // 中文：std::cerr << "***错误*** CmdLineParser. 未知选项名 ["
             //          << long_name << "]" << std::endl;
             ++it;
             continue;
         }
 
         // if parameter is switch type, always set true.
+        // 中文：若参数为开关类型，则始终设为 true。
         if ( param_ptr->isSwitch() )
         {
             param_ptr->analyze( "" );
@@ -154,7 +159,7 @@ CmdLineParser::parse( ParamMap & param_map )
         }
 
         // No value argument
-// 中文：无 值 argument
+        // 中文：无值参数
         std::list< std::string >::iterator value_it = it;
         ++value_it;
         if ( value_it == M_args.end() )
@@ -166,7 +171,7 @@ CmdLineParser::parse( ParamMap & param_map )
         }
 
         // analyze value string
-// 中文：analyze 值 字符串
+        // 中文：分析数值字符串
         if ( ! param_ptr->analyze( *value_it ) )
         {
             std::cerr << "***ERROR*** CmdLineParser. Invalid value. name=["
@@ -177,6 +182,7 @@ CmdLineParser::parse( ParamMap & param_map )
         }
 
         ++value_it; // because the list::erase erases [first, last).
+        // 中文：因为 list::erase 擦除的是 [first, last)
         it = M_args.erase( it, value_it );
         M_parsed_option_names.push_back( param_ptr->longName() );
     }
@@ -205,6 +211,7 @@ CmdLineParser::parsePositional()
              )
         {
             // If argument string contains only '-', it becomes a positional argument.
+            // 中文：若参数字符串仅包含 '-'，则它成为一个位置参数。
         }
         else
         {

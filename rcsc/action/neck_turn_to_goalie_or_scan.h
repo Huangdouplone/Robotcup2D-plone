@@ -47,6 +47,7 @@ class Neck_TurnToGoalieOrScan
 private:
 
     //! if goalie accuracy count is more then this value, player will try look the goalie.
+    // 中文：若守门员精度计数超过此值，球员将尝试观察守门员。
     int M_count_thr;
 
 public:

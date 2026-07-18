@@ -101,6 +101,7 @@ Polygon2DTest::testEmpty()
 {
     //
     // empty
+    // 中文：为空
     //
     const rcsc::Polygon2D empty_polygon;
 
@@ -116,6 +117,7 @@ Polygon2DTest::testPointPolygon()
 {
     //
     // point polygon
+    // 中文：点多边形
     //
     const rcsc::Vector2D p( +100.0, +100.0 );
 
@@ -127,6 +129,7 @@ Polygon2DTest::testPointPolygon()
     CPPUNIT_ASSERT( !point_polygon.contains( rcsc::Vector2D( 0.0, 0.0 ) ) );
 
     // strict checks
+    // 中文：严格检查
     CPPUNIT_ASSERT(  point_polygon.contains( p ) );
     CPPUNIT_ASSERT( !point_polygon.contains( p, false ) );
 }
@@ -149,6 +152,7 @@ Polygon2DTest::testGetBoundingBox()
 
     //
     // getBoundingBox()
+    // 中文：获取包围盒
     //
     const rcsc::Rect2D r = rectangle.getBoundingBox();
 
@@ -175,6 +179,7 @@ Polygon2DTest::testContains1()
 
     //
     // contains
+    // 中文：包含
     //
     CPPUNIT_ASSERT(  rectangle.contains( rcsc::Vector2D(    0.0,    0.0 ) ) );
     CPPUNIT_ASSERT(  rectangle.contains( rcsc::Vector2D(   50.0,   50.0 ) ) );
@@ -195,6 +200,7 @@ Polygon2DTest::testContains2()
 {
     //
     // contains 2
+    // 中文：包含 2
     //
     std::vector< rcsc::Vector2D > tri;
     tri.push_back( rcsc::Vector2D( -200.0, -100.0 ) );
@@ -217,6 +223,7 @@ Polygon2DTest::testContains3()
 {
     //
     // contains 3
+    // 中文：包含 3
     //
     std::vector< rcsc::Vector2D > tri2;
     tri2.push_back( rcsc::Vector2D(   0.0,   0.0 ) );
@@ -238,6 +245,7 @@ Polygon2DTest::testContains4()
 {
     //
     // contains 4
+    // 中文：包含 4
     //
     std::vector< rcsc::Vector2D > tri3;
     tri3.push_back( rcsc::Vector2D(   0.0,   0.0 ) );
@@ -260,6 +268,7 @@ Polygon2DTest::testContains5()
 {
     //
     // contains 5
+    // 中文：包含 5
     //
     std::vector< rcsc::Vector2D > tri4;
     tri4.push_back( rcsc::Vector2D(   0.0,   0.0 ) );
@@ -282,6 +291,7 @@ Polygon2DTest::testContains6()
 {
     //
     // contains 6
+    // 中文：包含 6
     //
     std::vector< rcsc::Vector2D > rect;
     rect.push_back( rcsc::Vector2D(  0,  0 ) );
@@ -304,6 +314,7 @@ Polygon2DTest::testContains7()
 {
     //
     // contains (grid)
+    // 中文：包含（网格）
     //
     std::vector< rcsc::Vector2D > rect;
     rect.push_back( rcsc::Vector2D(  0,  0 ) );
@@ -344,6 +355,7 @@ Polygon2DTest::testContains8()
 {
     //
     // contains
+    // 中文：包含
     //
     std::vector< rcsc::Vector2D > v;
     v.push_back( rcsc::Vector2D( 100, 100 ) );
@@ -430,6 +442,7 @@ Polygon2DTest::testEmptyArea()
 {
     //
     // empty area
+    // 中文：空白区域
     //
     std::vector< rcsc::Vector2D > a0;
     a0.push_back( rcsc::Vector2D( 100.0, 100.0 ) );
@@ -448,10 +461,12 @@ Polygon2DTest::testEmptyArea()
     CPPUNIT_ASSERT( !area_2.contains( rcsc::Vector2D( 0.0, 0.0 ) ) );
 
     // strict checks
+    // 中文：严格检查
     CPPUNIT_ASSERT(  area_1.contains( rcsc::Vector2D( 100.0, 100.0 ) ) );
     CPPUNIT_ASSERT( !area_1.contains( rcsc::Vector2D( 100.0, 100.0 ), false ) );
 
     // strict checks
+    // 中文：严格检查
     CPPUNIT_ASSERT(  area_2.contains( rcsc::Vector2D( 100.0, 100.0 ) ) );
     CPPUNIT_ASSERT( !area_2.contains( rcsc::Vector2D( 100.0, 100.0 ), false ) );
 }
@@ -465,6 +480,7 @@ Polygon2DTest::testScissoring()
 {
     //
     // scissoring
+    // 中文：裁剪
     //
     const rcsc::Rect2D rectangle( rcsc::Vector2D( -100, -100 ),
                                   rcsc::Size2D( /* length of x */ 200, /* length of y */ 200 ) );
@@ -513,6 +529,7 @@ Polygon2DTest::testGetDistance()
 {
     //
     // get_distance
+    // 中文：获取距离
     //
     std::vector< rcsc::Vector2D > rect;
     rect.push_back( rcsc::Vector2D(  0,  0 ) );
@@ -523,13 +540,15 @@ Polygon2DTest::testGetDistance()
     const rcsc::Polygon2D r( rect );
 
     // out of polygon
-// 中文：out 的 polygon
+    // 中文：在多边形之外
     CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.0 - r.dist( rcsc::Vector2D( 11.0, 10.0 ) ), 0.0, EPS );
 
     // in polygon, check as plane
+    // 中文：在多边形内，按平面方式检查
     CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.0 - r.dist( rcsc::Vector2D( 5.0, 5.0 ) ), 0.0, EPS );
 
     // in polygon, check as polyline
+    // 中文：在多边形内，按折线方式检查
     CPPUNIT_ASSERT_DOUBLES_EQUAL( 5.0 - r.dist( rcsc::Vector2D( 5.0, 5.0 ), false ), 0.0, EPS );
 }
 
@@ -542,6 +561,7 @@ Polygon2DTest::testXYCenter()
 {
     //
     // area, xyCenter
+    // 中文：区域，xy 中心
     //
     std::vector< rcsc::Vector2D > rect;
     rect.push_back( rcsc::Vector2D( 10, 10 ) );
@@ -566,6 +586,7 @@ Polygon2DTest::testSignedArea2()
 {
     //
     // counter clockwise/clockwise, doubleSignedArea
+    // 中文：逆时针/顺时针，doubleSignedArea
     //
     std::vector< rcsc::Vector2D > points;
     const rcsc::Polygon2D empty(points);
@@ -643,16 +664,16 @@ int
 main( int, char ** )
 {
     // create the event manager and test controller
-// 中文：创建 该 event manager 与 test controller
+    // 中文：创建事件管理器与测试控制器
     CPPUNIT_NS::TestResult controller;
 
     // add a listner that collects test results
-// 中文：添加 一个 listner 该 collects test results
+    // 中文：添加一个收集测试结果的监听器。
     CPPUNIT_NS::TestResultCollector result;
     controller.addListener( &result );
 
     // add a listener that prints dots as test run.
-// 中文：添加 一个 监听器 该 prints dots 作为 test 运行.
+    // 中文：添加一个在测试运行时打印点的监听器。
     CPPUNIT_NS::BriefTestProgressListener progress;
     controller.addListener( &progress );
 
@@ -660,13 +681,13 @@ main( int, char ** )
     //controller.addListener( &textprog );
 
     // add the top suite to the test runner.
-// 中文：添加 该 上 suite 到 该 test runner.
+    // 中文：将顶层测试套件加入测试运行器。
     CPPUNIT_NS::TestRunner runner;
     runner.addTest( CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest() );
     runner.run( controller );
 
     // output results in a compiler compatible format
-// 中文：输出 results 在 一个 compiler compatible 格式
+    // 中文：以与编译器兼容的格式输出结果
     CPPUNIT_NS::CompilerOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     //CPPUNIT_NS::TextOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     //CPPUNIT_NS::XmlOutputter outputter( &result, CPPUNIT_NS::stdCOut() );

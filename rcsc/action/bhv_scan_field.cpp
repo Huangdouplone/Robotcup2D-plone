@@ -96,9 +96,9 @@ Bhv_ScanField::findBall( PlayerAgent * agent )
     }
 
     // change to WIDE view mode
-// 中文：change 到 宽 视野 模式
+    // 中文：切换为宽视野模式
     // and only face to last ball seen pos or reverse side
-// 中文：与 仅 面向 到 最后 球 seen 位置 或 反向 侧
+    // 中文：且只朝向最后看到的球位置或其反方向
     if ( agent->effector().queuedNextViewWidth().type() != ViewWidth::WIDE )
     {
         //agent->doChangeView( ViewWidth::WIDE );
@@ -112,7 +112,7 @@ Bhv_ScanField::findBall( PlayerAgent * agent )
         = ( wm.ball().seenPos().isValid()
             ? ( wm.ball().seenPos() - mynext ).th()
             : ( -mynext ).th()  // face to field center
-// 中文：面向 到 field 中心
+            // 中文：面向球场中心
             );
 
     int search_flag = wm.ball().lostCount() / 3;
@@ -169,7 +169,7 @@ Bhv_ScanField::scanAllField( PlayerAgent * agent )
         * 0.5;
 
     agent->doTurn( turn_moment ); // current width
-// 中文：当前 宽度
+    // 中文：当前宽度
     agent->setNeckAction( new Neck_TurnToRelative( wm.self().neck() ) );
 }
 

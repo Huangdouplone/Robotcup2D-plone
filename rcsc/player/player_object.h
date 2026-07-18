@@ -53,25 +53,36 @@ class PlayerObject
     : public AbstractPlayerObject {
 private:
     //! validation count threshold value for M_pos and M_rpos
+    // 中文：M_pos 与 M_rpos 的校验计数阈值
     static int S_pos_count_thr;
     //! validation count threshold value for M_vel
+    // 中文：M_vel 的校验计数阈值
     static int S_vel_count_thr;
     //! validation count threshold value for M_body and M_face
+    // 中文：M_body 与 M_face 的校验计数阈值
     static int S_face_count_thr;
 
     AngleDeg M_angle_from_self; //!< angle from self global
+    // 中文：相对自身全局的角度
 
     int M_ghost_count; //!< count since this object was recognized as a ghost object.
+    // 中文：该对象被识别为幽灵对象以来的计数。
 
     Vector2D M_rpos; //!< relative coordinate
+    // 中文：相对坐标
     int M_rpos_count; //!< relative coordinate accuracy counter
+    // 中文：相对坐标精度计数器
 
     AngleDeg M_pointto_angle; //!< global pointing angle
+    // 中文：全局指向角度
     int M_pointto_count; //!< pointing angle accuracy
+    // 中文：指向角度精度
 
     int M_tackle_count; //!< tackle info accuracy
+    // 中文：抢断信息准确度
 
     double M_heard_stamina; //!< heard stamina
+    // 中文：听到的体力
 public:
 
     /*!
@@ -142,6 +153,7 @@ public:
     AngleDeg & pointtoAngle() const
       {
           return M_pointto_angle; // global pointing angle
+          // 中文：全局指向角度
       }
 
     /*!
@@ -452,8 +464,10 @@ public:
 };
 
 //! type of the player object container
+// 中文：球员对象容器的类型
 typedef std::list< PlayerObject > PlayerCont;
 //! type of the player object pointer container
+// 中文：球员对象指针容器的类型
 typedef std::vector< PlayerObject * > PlayerPtrCont;
 
 }

@@ -155,4 +155,4 @@ GlobalPlayerObject::print( std::ostream & os ) const
 }
 
 } // namespace rcsc
-// 中文：命名空间 rcsc
+// 中文：namespace rcsc

@@ -48,8 +48,10 @@ class PlayerAgent;
 class SoccerIntention {
 private:
     //! not used
+    // 中文：未使用
     SoccerIntention( const SoccerIntention & );
     //! not used
+    // 中文：未使用
     SoccerIntention & operator=( const SoccerIntention & );
 
 protected:
@@ -70,6 +72,7 @@ public:
     ///////////////////////////////////////////////
 
     // virtual functions
+    // 中文：虚函数
 
     /*!
       \brief (pure virtual) check if this intention is finished or not
@@ -100,6 +103,7 @@ private:
 
 
     //! intention queue
+    // 中文：意图队列
     std::queue< IntentionPtr >  M_internal_q;
 
 public:

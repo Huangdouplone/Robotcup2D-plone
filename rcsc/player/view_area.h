@@ -48,9 +48,13 @@ namespace rcsc {
 class ViewArea {
 private:
     double M_view_width; //!< the width of player's view area when see message is received.
+    // 中文：收到 see 消息时球员视野区域的宽度。
     Vector2D M_origin; //!< estimated player's global position when see message is received.
+    // 中文：收到 see 消息时球员估计的全局位置。
     AngleDeg M_angle; //!< estimated player's head direction when see message is received.
+    // 中文：收到 see 消息时球员估计的头部朝向。
     GameTime M_time; //!< the see message arrived time
+    // 中文：see 消息到达时间
 
 public:
 
@@ -169,6 +173,7 @@ public:
 };
 
 //! typedef of the ViewArea container
+// 中文：ViewArea 容器的类型定义
 typedef std::deque< ViewArea > ViewAreaCont;
 
 }

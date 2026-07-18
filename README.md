@@ -11,6 +11,7 @@
 - [中文](#中文)
   - [项目概述](#项目概述)
   - [研究动机](#研究动机)
+  - [基础架构：rcsc 引擎层](#基础架构-rcsc-引擎层)
   - [技术探索方向](#技术探索方向)
     - [1. 动态战术角色分配系统](#1-动态战术角色分配系统)
     - [2. 体力建模与行为决策耦合](#2-体力建模与行为决策耦合)
@@ -27,6 +28,7 @@
 - [English](#english)
   - [Project Overview](#project-overview)
   - [Research Motivation](#research-motivation)
+  - [Foundation: the rcsc Engine Layer](#foundation-the-rcsc-engine-layer)
   - [Technical Exploration Areas](#technical-exploration-areas)
   - [Current Progress & Future Plans](#current-progress--future-plans)
   - [Tech Stack](#tech-stack)
@@ -61,6 +63,29 @@ RoboCup 2D 仿真联赛的核心技术挑战在于**部分可观测性**：每�
 这一场景与无人机编队、自动驾驶车队、分布式传感器网络等现实问题具有结构同构性：每个节点仅能观测局部，但系统整体需表现出协调的集体行为。足球比赛提供了一个直觉上易于理解的实验载体，但其背后的核心问题是严格意义上的多智能体协作问题。
 
 本项目选择 HELIOS agent2d 作为基础框架，原因在于其成熟的 Action Chain 决策体系与清晰的去中心化架构设计。在此基础上，项目围绕战术角色动态分配、体力建模、参数优化等方向展开系统性探索。
+
+### 基础架构：rcsc 引擎层
+
+在策略层（战术角色、体力系统、FM 参数映射等）之下，项目依赖一套名为 **rcsc** 的基础引擎库（源自 HELIOS librcsc）。在完成 rcsc 全量源码的中文注释过程中，我们逐文件读通了这套"引擎室"，对球队的智能来源有了更具体的认知：**球队的决策能力并非凭空产生，而是建立在一个数学严谨、层次分明的基础之上。**
+
+**rcsc 的层次结构（自下而上）：**
+
+| 子系统 | 职责 | 注释中亲见的关键模块 |
+|--------|------|----------------------|
+| `geom/` 计算几何 | 一切空间推理的基石：向量、角度、线段、圆、三角、多边形、矩形、扇形，以及凸包、Delaunay 三角剖分、Voronoi 图 | `vector_2d` `angle_deg` `line_2d` `triangle_2d` `convex_hull` `delaunay_triangulation` `voronoi_diagram` |
+| `action/` 动作原语 | 球员可执行的底层行为词汇：跑位、追球、带球、拦截、抢断、踢球、转头与扫描 | `body_go_to_point` `body_dribble` `body_intercept` `body_tackle_to_point` `body_smart_kick` `neck_scan_field` |
+| `common/` 核心类型 | 服务器/球员/体力常量、音频编解码、日志、通信消息解析、客户端基类 | `server_param` `player_param` `player_type` `stamina_model` `audio_codec` `say_message_parser` `soccer_agent` |
+| `coach/` 教练全局视图 | 持有全知世界模型的教练侧：全局视觉/听觉传感器、对手球员类型分析 | `global_world_model` `global_visual_sensor` `coach_audio_sensor` `player_type_analyzer` |
+| `rcg/` 比赛日志 | 5 个版本的比赛日志读写与序列化，支撑复盘与数据分析 | `parser_v1~v5` `serializer_v1~v5` `holder` `types` |
+| `ann/` 神经网络 | 内建的函数逼近/学习基底：反向传播、归一化高斯网络、径向基函数 | `bpn1` `ngnet` `rbf` |
+| 支撑模块 | 网络（`net/`）、压缩（`gz/`）、计时（`time/`）、参数解析（`param/`）、训练员（`trainer/`）、监视器（`monitor/`） | `tcp_socket` `udp_socket` `gzcompressor` `timer` `cmd_line_parser` |
+
+**由此获得的架构洞察：**
+
+1. **几何核心即智能底座。** 上层的阵型插值（DelaunayTriangulation）、Voronoi 站位优化、协调补位，全部建立在 `geom/` 之上。没有这套几何库，任何战术都无从落地。
+2. **清晰的感知—建模—决策—执行—通信链路。** 每名球员通过 `common/` 的 `soccer_agent` 感知，在本地 `WorldModel` 中建模（严格去中心化），经 `action/` 执行，并借助 `common/` 的音频/消息机制与队友通信；教练侧（`coach/`）则持有全局视图，是队伍级协调与对手建模的支点。
+3. **学习与记录能力内建。** `ann/` 提供了现成的神经网络基底——这正是"后续规划"中机器学习集成方向可直接复用的资产；`rcg/` 让每场比赛都可被完整记录与回放，从而直接驱动第六章的赛后数据分析管线。
+4. **教练/球员的信息不对称是设计核心。** 球员仅持本地局部模型，教练持全局模型——这种不对称恰是"部分可观测多智能体问题"的真实映射，也是本项目研究动机的工程体现。
 
 ### 技术探索方向
 
@@ -171,6 +196,7 @@ agent2d 原版的角色分配机制基于固定位置定义，无法根据实时
 - [x] 阵型覆盖与 Voronoi 站位：三层空间管理
 - [x] 定位球基本框架：角球、任意球、界外球
 - [x] 赛后数据分析管线：逐帧导入、控球分析、对手侦察
+- [x] rcsc 引擎层中文注释全量覆盖（343 文件，统一 `// 中文：` 双语风格，含 player/ 与 formation/）
 
 **后续规划：**
 
@@ -299,6 +325,29 @@ This scenario is structurally isomorphic to real-world problems such as drone sw
 
 This project selects HELIOS agent2d as the base framework due to its mature Action Chain decision system and clear decentralized architecture design. Building upon this foundation, the project conducts systematic exploration in directions including tactical role dynamic assignment, stamina modeling, and parameter optimization.
 
+### Foundation: the rcsc Engine Layer
+
+Beneath the strategy layer (tactical roles, stamina system, FM parameter mapping, etc.) lies a foundational engine library named **rcsc** (derived from HELIOS librcsc). While producing comprehensive Chinese annotations for the entire rcsc source tree, we read through this "engine room" file by file and gained a much more concrete understanding of where the team's intelligence comes from: **the team's decision capability does not arise from nothing — it is built upon a mathematically rigorous, clearly layered foundation.**
+
+**The layered structure of rcsc (bottom-up):**
+
+| Subsystem | Responsibility | Key modules encountered in the annotations |
+|-----------|----------------|--------------------------------------------|
+| `geom/` computational geometry | The bedrock of all spatial reasoning: vectors, angles, segments, circles, triangles, polygons, rectangles, sectors, plus convex hull, Delaunay triangulation, and Voronoi diagrams | `vector_2d` `angle_deg` `line_2d` `triangle_2d` `convex_hull` `delaunay_triangulation` `voronoi_diagram` |
+| `action/` action primitives | The low-level behavioral vocabulary a player can execute: positioning, ball chasing, dribbling, interception, tackling, kicking, turning and scanning | `body_go_to_point` `body_dribble` `body_intercept` `body_tackle_to_point` `body_smart_kick` `neck_scan_field` |
+| `common/` core types | Server / player / stamina constants, audio codec, logging, communication message parsing, and the client base class | `server_param` `player_param` `player_type` `stamina_model` `audio_codec` `say_message_parser` `soccer_agent` |
+| `coach/` coach global view | The coach side holding an omniscient world model: global visual/audio sensors and opponent player-type analysis | `global_world_model` `global_visual_sensor` `coach_audio_sensor` `player_type_analyzer` |
+| `rcg/` match logs | Reading, writing, and serialization of five versions of match logs, supporting review and data analysis | `parser_v1~v5` `serializer_v1~v5` `holder` `types` |
+| `ann/` neural networks | A built-in function-approximation / learning substrate: backpropagation, normalized Gaussian networks, radial basis functions | `bpn1` `ngnet` `rbf` |
+| Support modules | Networking (`net/`), compression (`gz/`), timing (`time/`), parameter parsing (`param/`), trainer (`trainer/`), monitor (`monitor/`) | `tcp_socket` `udp_socket` `gzcompressor` `timer` `cmd_line_parser` |
+
+**Architectural insights gained:**
+
+1. **The geometry core is the intelligence foundation.** The upper-layer formation interpolation (DelaunayTriangulation), Voronoi positioning optimization, and coordinated gap filling all rest on `geom/`. Without this geometry library, no tactic can be implemented.
+2. **A clear perceive–model–decide–act–communicate chain.** Each player perceives through `common/`'s `soccer_agent`, models locally in its own `WorldModel` (strictly decentralized), acts via `action/`, and communicates with teammates through `common/`'s audio/message mechanisms. The coach side (`coach/`) holds the global view and serves as the pivot for team-level coordination and opponent modeling.
+3. **Learning and recording are built in.** `ann/` provides ready-to-use neural-network substrates — exactly the assets the ML-integration direction in our roadmap can reuse directly. `rcg/` lets every match be fully recorded and replayed, directly driving the post-match analysis pipeline in Chapter 6.
+4. **Coach/player information asymmetry is a design core.** Players hold only local partial models while the coach holds the global model — this asymmetry is precisely the real-world mapping of the "partially observable multi-agent problem" and the engineering embodiment of this project's research motivation.
+
 ### Technical Exploration Areas
 
 #### 1. Dynamic Tactical Role Assignment System
@@ -350,6 +399,7 @@ Python + SQLite analysis toolchain supporting cycle-level data import (24,000+ s
 - [x] Formation coverage & Voronoi positioning: three-layer spatial management
 - [x] Set-piece basic framework: corners, free kicks, throw-ins
 - [x] Post-match analysis pipeline: cycle-level import, possession analysis, opponent scouting
+- [x] Full rcsc engine-layer Chinese annotation coverage (343 files, unified `// 中文：` bilingual style, including `player/` and `formation/`)
 
 **Future Plans:**
 

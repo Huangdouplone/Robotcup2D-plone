@@ -35,6 +35,7 @@
 #include <boost/random.hpp>
 
 #include <algorithm> // min, max
+// 中文：最小、最大
 #include <iostream>
 #include <ctime>
 
@@ -48,10 +49,11 @@ namespace rcsc {
 class RandomEngine {
 public:
     //! alias of the randome engine object type.
-// 中文：alias 的 该 randome engine object 类型.
+    // 中文：随机引擎对象类型的别名。
     typedef boost::mt19937 base_type;
 private:
     //! engine object
+    // 中文：引擎对象
     base_type M_engine;
 
     /*!
@@ -65,10 +67,10 @@ private:
       { }
 
     //! not used for singleton.
-// 中文：未使用 用于 singleton.
+    // 中文：单例模式下未使用。
     RandomEngine( const RandomEngine & );
     //! not used for singleton.
-// 中文：未使用 用于 singleton.
+    // 中文：单例模式下未使用。
     RandomEngine & operator=( const RandomEngine & );
 
 public:
@@ -113,19 +115,19 @@ template < typename DstType >
 class UniformRNG {
 public:
     //! alias of the result value type
-// 中文：alias 的 该 result 值 类型
+    // 中文：结果值类型的别名
     typedef typename DstType::result_type result_type;
     //! alias of the generator function object type. engine type must be reference
-// 中文：alias 的 该 generator 函数 object 类型. engine 类型 must 为 reference
+    // 中文：生成器函数对象类型的别名。引擎类型必须为引用
     typedef boost::variate_generator< RandomEngine::base_type&,
                                       DstType > Generator;
 private:
     //! random number generator object
-// 中文：随机 号码 generator object
+    // 中文：随机数生成器对象
     Generator M_gen;
 
     //! default constructor must not be used
-// 中文：默认 constructor must 不 为 已使用
+    // 中文：禁止使用默认构造函数
     UniformRNG();
 public:
     /*!
@@ -150,13 +152,13 @@ public:
 };
 
 //! alias of the uniform small int number generator
-// 中文：alias 的 该 uniform small int 号码 generator
+// 中文：均匀小整数生成器的别名
 typedef UniformRNG< boost::uniform_smallint<> > UniformSmallInt;
 //! alias of the uniform int number generator
-// 中文：alias 的 该 uniform int 号码 generator
+// 中文：均匀整数生成器的别名
 typedef UniformRNG< boost::uniform_int<> > UniformInt;
 //! alias of the uniform real number generator
-// 中文：alias 的 该 uniform real 号码 generator
+// 中文：均匀实数生成器的别名
 typedef UniformRNG< boost::uniform_real<> > UniformReal;
 
 }

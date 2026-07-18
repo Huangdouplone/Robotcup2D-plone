@@ -116,7 +116,7 @@ NGNet::addCenter( const input_vector & center )
     M_units.back().randomize( M_min_weight, M_max_weight, M_initial_sigma );
 
     // adjust the deviation of gaussian function
-// 中文：调整高斯函数的偏差
+    // 中文：调整高斯函数的偏差
 
     const std::size_t MAX = M_units.size();
 
@@ -184,7 +184,7 @@ NGNet::propagate( const input_vector & input,
                   output_vector & output ) const
 {
     // clear all value
-// 中文：清除所有值
+    // 中文：清除所有值
     std::fill( output.begin(), output.end(), 0.0 );
 
     double sum_unit_value = 0.0;
@@ -203,6 +203,7 @@ NGNet::propagate( const input_vector & input,
     }
 
     //std::cerr << "propagate(). sum_unit_value = " << sum_unit_value << std::endl;
+    // 中文：std::cerr << "propagate(). 单元值之和 = " << sum_unit_value << std::endl;
     /*
     if ( M_units.size() <= 1
          || sum_unit_value == 0.0 )
@@ -212,6 +213,7 @@ NGNet::propagate( const input_vector & input,
     */
 
     // normalize
+    // 中文：归一化
     for ( output_vector::iterator it = output.begin();
           it != output.end();
           ++it )
@@ -234,7 +236,7 @@ NGNet::train( const input_vector & input,
     output_vector output_back;
 
     // calculate output error back
-// 中文：反向计算输出误差
+    // 中文：反向计算输出误差
     for ( std::size_t i = 0; i < OUTPUT; ++i )
     {
         double err = teacher[i] - output[i];
@@ -252,9 +254,10 @@ NGNet::train( const input_vector & input,
     }
 
     //std::cerr << "train(). sum_unit_value = " << sum_unit_value << std::endl;
+    // 中文：std::cerr << "train(). 单元值之和 = " << sum_unit_value << std::endl;
 
     // update each unit
-// 中文：更新每个单元
+    // 中文：更新每个单元
     for ( std::vector< Unit >::iterator it = M_units.begin();
           it != end;
           ++it )
@@ -262,7 +265,7 @@ NGNet::train( const input_vector & input,
         const double unit_value = it->calc( input );
 
         // update weights
-// 中文：更新权重
+        // 中文：更新权重
         for ( std::size_t i = 0; i < OUTPUT; ++i )
         {
             it->delta_weights_[i]
@@ -328,24 +331,24 @@ NGNet::print( std::ostream & os ) const
     os << M_units.size() << " ";
 
     // update each unit
-// 中文：更新每个单元
+    // 中文：更新每个单元
     const std::vector< Unit >::const_iterator end = M_units.end();
     for ( std::vector< Unit >::const_iterator it = M_units.begin();
           it != end;
           ++it )
     {
         // center
-// 中文：中心
+        // 中文：中心
         std::copy( it->center_.begin(),
                    it->center_.end(),
                    std::ostream_iterator< double >( os, " " ) );
         // weights
-// 中文：权重
+        // 中文：权重
         std::copy( it->weights_.begin(),
                    it->weights_.end(),
                    std::ostream_iterator< double >( os, " " ) );
         // sigma
-// 中文：方差
+        // 中文：sigma
         os << it->sigma_ << " ";
     }
 
@@ -360,7 +363,7 @@ std::ostream &
 NGNet::printUnits( std::ostream & os ) const
 {
     // update each unit
-// 中文：更新每个单元
+    // 中文：更新每个单元
     int count = 0;
     const std::vector< Unit >::const_iterator end = M_units.end();
     for ( std::vector< Unit >::const_iterator it = M_units.begin();

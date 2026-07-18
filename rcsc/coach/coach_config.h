@@ -46,126 +46,165 @@ class CoachConfig {
 private:
 
     // basic setting
-// 中文：基础设置
+    // 中文：基本设置
 
     std::string M_team_name; //!< our team name string
+    // 中文：我方队名字符串
     std::string M_coach_name; //!< coach name string
+    // 中文：教练名称字符串
     double      M_version; //!< client version
+    // 中文：客户端版本
 
     //! if true coach should send its name by init command
-// 中文：! 若 true 教练 should 发送 its 名称 用 初始化 指令
+    // 中文：若为真，教练应通过 init 命令发送其名称
     bool M_use_coach_name;
 
     //! select timeout interval
+    // 中文：select 超时间隔
     int M_interval_msec;
     //! max server message wait time by second
-// 中文：! max 服务器 消息 wait 时间 用 second
+    // 中文：等待服务器消息的最大时长（秒）
     int M_server_wait_seconds;
 
     //! server host name
-// 中文：! 服务器 host 名称
+    // 中文：服务器主机名
     std::string M_rcssserver_host;
     //! server port number
-// 中文：! 服务器 port 号码
+    // 中文：服务器端口号
     int M_rcssserver_port;
 
     //! zlib compression level for the compression command
-// 中文：! zlib 压缩 级别 用于 该 压缩 指令
+    // 中文：压缩命令的 zlib 压缩级别
     int M_compression;
 
     //! if true, coach should send (eye on) command
+    // 中文：若为真，教练应发送（eye on）命令
     bool M_use_eye;
 
     //! if true, coach will analyze say message
+    // 中文：若为真，教练将分析 say 消息
     bool M_hear_say;
 
     //! if true, coach will try to analyze opponent team players' player type
+    // 中文：若为真，教练将尝试分析对方球队球员的球员类型
     bool M_analyze_player_type;
 
     //! if true, coach send advise
+    // 中文：若为真，教练发送建议
     bool M_use_advise;
     //! if true, coach send freeform message
+    // 中文：若为真，教练发送自由格式消息
     bool M_use_freeform;
 
     //! use hetero player
-// 中文：! use hetero 球员
+    // 中文：使用异质球员
     bool M_use_hetero;
 
     //! if true, coach may send the team logo by team_graphic command.
+    // 中文：若为真，教练可通过 team_graphic 命令发送队徽
     bool M_use_team_graphic;
 
     //! path to the team graphic xpm file
-// 中文：! path 到 该 队伍 图形 xpm file
+    // 中文：队徽 xpm 文件的路径
     std::string M_team_graphic_file;
 
     //! maximum number of team_graphic command per cycle
-// 中文：! maximum 号码 的 队伍图形 指令 per cycle
+    // 中文：每个周期 team_graphic 命令的最大数量
     int M_max_team_graphic_per_cycle;
 
     //
     // debug
-// 中文：调试
+    // 中文：调试
     //
 
     bool M_debug; //!< if false, log file or debug client are never opened
+    // 中文：若为 false，则从不打开日志文件或调试客户端
 
     //! log written directory. this is common for all type log
-// 中文：! 日志 written directory. 此 是 common 用于 所有 类型 日志
+    // 中文：日志写入目录。所有类型日志共用此目录。
     std::string M_log_dir;
 
     //
     // debug client settings
-// 中文：调试 客户端 设置
+    // 中文：调试客户端设置
     //
 
     bool M_debug_server_connect; //!< if true, client connects to the debug server.
+    // 中文：若为 true，则客户端连接到调试服务器。
     bool M_debug_server_logging; //!< if true, debug server messages are written to the debug log file.
+    // 中文：若为 true，则将调试服务器消息写入调试日志文件。
 
     std::string M_debug_server_host; //!< host name or ip address where debug server is running.
+    // 中文：调试服务器运行所在的主机名或 IP 地址。
     int  M_debug_server_port; //!< debug server port number.
+    // 中文：调试服务器端口号。
 
     //
     // offline client settings
-// 中文：离线客户端设置
+    // 中文：离线客户端设置
     //
 
     bool M_offline_logging; //!< if true, client write all sensory info to the file.
+    // 中文：若为 true，则客户端将所有感知信息写入文件。
     std::string M_offline_log_ext; //!< the extension string of offline client log file.
+    // 中文：离线客户端日志文件的扩展名字符串。
 
     bool M_offline_client_mode; //!< offline client mode switch.
+    // 中文：离线客户端模式开关
 
     //
     // debug logging
-// 中文：调试日志
+    // 中文：调试日志
     //
 
     //! the extension string of debug log file
-// 中文：! 该 extension 字符串 的 调试 日志 file
+    // 中文：调试日志文件的扩展名字符串
     std::string M_debug_log_ext;
 
     // debug outut switches
-// 中文：调试 outut switches
+    // 中文：调试输出开关
     bool M_debug_system; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_sensor; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_world; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_action; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_intercept; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_kick; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_hold; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_dribble; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_pass; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_cross; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_shoot; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_clear; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_block; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_mark; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_positioning; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_role; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_plan; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_team; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_communication; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_analyzer; //!< debug level flag
+    // 中文：调试级别标志
     bool M_debug_action_chain; //!< debug level flag
+    // 中文：调试级别标志
 public:
 
     /*!
@@ -193,7 +232,7 @@ private:
 public:
 
     // basic settings
-// 中文：基础设置s
+    // 中文：基本设置
 
     /*!
       \brief get the team name string
@@ -305,7 +344,7 @@ public:
 
     //
     // debug
-// 中文：调试
+    // 中文：调试
     //
 
     /*!
@@ -323,7 +362,7 @@ public:
 
     //
     // debug server settings
-// 中文：调试 服务器 设置
+    // 中文：调试服务器设置
     //
 
     /*!
@@ -352,7 +391,7 @@ public:
 
     //
     // offline client settings
-// 中文：离线客户端设置
+    // 中文：离线客户端设置
     //
 
     /*!
@@ -375,7 +414,7 @@ public:
 
     //
     // debug logging
-// 中文：调试日志
+    // 中文：调试日志
     //
 
     /*!

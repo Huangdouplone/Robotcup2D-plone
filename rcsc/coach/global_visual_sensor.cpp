@@ -116,7 +116,7 @@ GlobalVisualSensor::parseV7( const char * msg )
    */
 
     // temporal variables
-// 中文：temporal 变量
+    // 中文：临时变量
     double x, y, vx, vy, body, neck;
 
     if ( std::strncmp( msg, "(see_global ", 12 ) )
@@ -136,14 +136,15 @@ GlobalVisualSensor::parseV7( const char * msg )
 
     while ( *msg != ' ' ) ++msg;
     ++msg; // skip TIME
-// 中文：跳过时间
+    // 中文：跳过 TIME
 
     // skip goals
-// 中文：跳过进球
+    // 中文：跳过球门
     while ( *msg != ')' ) ++msg;
     ++msg;
     while ( *msg != ')' ) ++msg;
     ++msg; // skip ((g l) -52.5 0)
+    // 中文：跳过 ((g l) -52.5 0)
     while ( *msg != ')' ) ++msg;
     ++msg;
     while ( *msg != ')' ) ++msg;
@@ -246,9 +247,10 @@ GlobalVisualSensor::parseV7( const char * msg )
         }
 
         // skip to last of the player name
-// 中文：跳到球员名称末尾
+        // 中文：跳到球员名称的末尾
         while ( *msg != '\0' && *msg != ')' ) ++msg;
         ++msg; // skip ')'
+        // 中文：跳过 ')'
 
         if ( std::sscanf( msg,
                           " %lf %lf %lf %lf %lf %lf %n ",
@@ -272,28 +274,32 @@ GlobalVisualSensor::parseV7( const char * msg )
             if ( *msg == ')' ) break;
 
             if ( *msg == 'k' ) // kick
+            // 中文：踢球
             {
                 player.setKick( true );
             }
             else if ( *msg == 't' ) // tackle
+            // 中文：抢断
             {
                 player.setTackle();
             }
             else if ( *msg == 'f' ) // foul charged
+            // 中文：已判罚犯规
             {
                 player.setCharged();
             }
             else if ( *msg == 'y' ) // yellow card
-// 中文：yellow 牌
+            // 中文：黄牌
             {
                 player.setCard( YELLOW );
             }
             else if ( *msg == 'r' ) // red card
-// 中文：red 牌
+            // 中文：红牌
             {
                 player.setCard( RED );
             }
             else // point_dir
+            // 中文：point_dir
             {
                 char *next;
                 double point_dir = std::strtod( msg, &next );
@@ -313,7 +319,7 @@ GlobalVisualSensor::parseV7( const char * msg )
         M_players.push_back( player );
 
         // skip to the last paren of the player info
-// 中文：跳到球员信息最后的括号
+        // 中文：跳到球员信息的最后一个括号
         while ( *msg != '\0' && *msg != ')' ) ++msg;
         while ( *msg == ')' ) ++msg;
     }
@@ -368,14 +374,15 @@ GlobalVisualSensor::parseV6( const char * msg )
 
     while ( *msg != ' ' ) ++msg;
     ++msg; // skip TIME
-// 中文：跳过时间
+    // 中文：跳过 TIME
 
     // skip goals
-// 中文：跳过进球
+    // 中文：跳过球门
     while ( *msg != ')' ) ++msg;
     ++msg;
     while ( *msg != ')' ) ++msg;
     ++msg; // skip ((g l) -52.5 0)
+    // 中文：跳过 ((g l) -52.5 0)
     while ( *msg != ')' ) ++msg;
     ++msg;
     while ( *msg != ')' ) ++msg;
@@ -467,8 +474,9 @@ GlobalVisualSensor::parseV6( const char * msg )
         }
 
         while ( *msg != ')' ) ++msg; // skip to last of the player name
-// 中文：跳到球员名称末尾
+        // 中文：跳到球员名的末尾
         ++msg; // skip ')'
+        // 中文：跳过 ')'
 
         if ( std::sscanf( msg,
                           " %lf %lf %lf %lf %lf %lf %n ",
@@ -489,7 +497,7 @@ GlobalVisualSensor::parseV6( const char * msg )
 
 
         // skip to the last paren of the player info
-// 中文：跳到球员信息最后的括号
+        // 中文：跳到球员信息的最后一个括号
         while ( *msg != '\0' && *msg != ')' ) ++msg;
         while ( *msg == ')' ) ++msg;
     }

@@ -117,6 +117,7 @@ PlayerIntercept::predict( const PlayerObject & player,
              < player_pos.dist( ball_pos ) )
         {
             // never reach
+            // 中文：永远无法到达
 #ifdef DEBUG2
             dlog.addText( Logger::INTERCEPT,
                           "--->cycle=%d  never reach! ball(%.2f %.2f)",
@@ -216,9 +217,11 @@ PlayerIntercept::predictTurnCycle( const int cycle,
     double angle_diff = ( target_rel.th() - player.body() ).abs();
 
     if ( target_dist < 5.0 // XXX magic number XXX
+    // 中文：XXX 魔数 XXX
          && angle_diff > 90.0 )
     {
         // assume back dash
+        // 中文：假设为向后冲刺
         angle_diff = 180.0 - angle_diff;
     }
 

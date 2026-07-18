@@ -69,7 +69,7 @@ SerializerV2::serializeParam( std::ostream & os,
                               const std::string & )
 {
     // nothing to do
-// 中文：无事可做
+    // 中文：无事可做
     return os;
 }
 
@@ -82,7 +82,7 @@ SerializerV2::serialize( std::ostream & os,
                          const server_params_t & )
 {
     // nothing to do
-// 中文：无事可做
+    // 中文：无事可做
     return os;
 }
 
@@ -95,7 +95,7 @@ SerializerV2::serialize( std::ostream & os,
                          const player_params_t & )
 {
     // nothing to do
-// 中文：无事可做
+    // 中文：无事可做
     return os;
 }
 
@@ -108,7 +108,7 @@ SerializerV2::serialize( std::ostream & os,
                          const player_type_t & )
 {
     // nothing to do
-// 中文：无事可做
+    // 中文：无事可做
     return os;
 }
 

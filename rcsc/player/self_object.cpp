@@ -199,6 +199,7 @@ SelfObject::update( const ActionEffector & act,
 
     /////////////////////////////////////////
     // base command
+    // 中文：基础命令
     switch ( act.lastBodyCommandType() ) {
     case PlayerCommand::DASH:
         act.getDashInfo( &accel, &dash_power );
@@ -226,23 +227,30 @@ SelfObject::update( const ActionEffector & act,
         break;
     default:
         //std::cerr << current << " self update : no command!!"
+        // 中文：std::cerr << current << " 自身更新：无指令！！"
         //          << std::endl;
         break;
     }
 
     /////////////////////////////////////////
     // support command
+    // 中文：支持的命令
     // turn neck
+    // 中文：转动脖子
     if ( act.doneTurnNeck() )
     {
         neck_moment = act.getTurnNeckMoment();
     }
 
     // effect of other support commans are immediately applied.
+    // 中文：其他支援命令的效果会立即生效。
     // so those effect is set when commends is sent.
+    // 中文：因此这些效果在命令发送时设置。
     // SEE: ActionEffector.makeCommand
+    // 中文：参见：ActionEffector.makeCommand
 
     // neck update
+    // 中文：颈部更新
     M_neck += neck_moment;
     if ( M_neck.degree() > ServerParam::i().maxNeckAngle() )
     {
@@ -254,6 +262,7 @@ SelfObject::update( const ActionEffector & act,
     }
 
     // stamina
+    // 中文：体力
     M_stamina.simulateDash( playerType(), dash_power );
 
 #ifdef DEBUG_PRINT
@@ -267,15 +276,18 @@ SelfObject::update( const ActionEffector & act,
 
     /////////////////////////////////////////////////////////////////
     // turn
+    // 中文：转身
     M_body += turn_moment;
 
     /////////////////////////////////////////////////////////////////
     // face
+    // 中文：朝向
     M_face = M_body + M_neck;
     M_face_error += turn_err;
 
     /////////////////////////////////////////////////////////////////
     // vel
+    // 中文：速度
     if ( velValid() )
     {
         M_vel += accel;
@@ -283,6 +295,7 @@ SelfObject::update( const ActionEffector & act,
 
     /////////////////////////////////////////////////////////////////
     // pos
+    // 中文：位置
     if ( posValid() )
     {
         M_pos += M_vel;
@@ -296,22 +309,31 @@ SelfObject::update( const ActionEffector & act,
     //  }
     //
     // vel += acc;
+    // 中文：vel += acc;
     // vel += noise();
+    // 中文：vel += noise();
     // vel += wind();
+    // 中文：vel += wind();
     // new_pos = pos + vel
     // goal post check (new_pos)
+    // 中文：球门柱检查（new_pos）
     // pos = new_pos;
     // vel *= decay;
+    // 中文：vel *= decay;
     // acc *= Zero;
+    // 中文：acc *= Zero;
 
     /////////////////////////////////////////////////////////////////
     // update error
+    // 中文：更新误差
     if ( velValid() )
     {
         const double velrnd = ServerParam::i().playerRand() * M_vel.r();
 
         M_pos_error.add( velrnd, velrnd ); // add new vel rand
+        // 中文：添加新的速度随机值
         M_vel_error.add( velrnd, velrnd ); // add new vel rand
+        // 中文：添加新的速度随机值
 
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::WORLD,
@@ -327,11 +349,13 @@ SelfObject::update( const ActionEffector & act,
 
     /////////////////////////////////////////////////////////////////
     // vel decay, also error
+    // 中文：速度衰减，以及误差
     M_vel *= this->playerType().playerDecay();
     M_vel_error *= this->playerType().playerDecay();
 
     /////////////////////////////////////////////////////////////////
     // update accuracy count
+    // 中文：更新精度计数
     ++M_pos_count;
     ++M_seen_pos_count;
     ++M_vel_count;
@@ -340,6 +364,7 @@ SelfObject::update( const ActionEffector & act,
     ++M_face_count;
 
     // update action effect count
+    // 中文：更新动作效果计数
     M_tackle_expires = std::max( 0, M_tackle_expires - 1 );
     M_arm_movable = std::max( 0, M_arm_movable - 1 );
 
@@ -347,6 +372,7 @@ SelfObject::update( const ActionEffector & act,
 
     /////////////////////////////////////////////////////////////////
     // last move vector
+    // 中文：上一次移动向量
     M_last_move = M_vel / this->playerType().playerDecay();
     for ( int i = 2; i > 0; --i )
     {
@@ -356,6 +382,7 @@ SelfObject::update( const ActionEffector & act,
 
     /////////////////////////////////////////////////////////////////
     // reset collision state
+    // 中文：重置碰撞状态
     M_collision_estimated = false;
     M_collides_with_none = false;
     M_collides_with_ball = false;
@@ -407,8 +434,10 @@ SelfObject::updateWindEffect()
 
 #if 0
     if ( ! ServerParam::i().windNone() ) // use wind
+    // 中文：使用风
     {
         if ( ! ServerParam::i().useWindRandom() ) // but static initialization
+        // 中文：但静态初始化
         {
             Vector2D wind_vector( 1,
                                   ServerParam::i().windForce(),
@@ -430,6 +459,7 @@ SelfObject::updateWindEffect()
         else
         {
             // it is necessary to estimate wind force & dir
+            // 中文：需要估计风力与风向
         }
     }
 #endif
@@ -457,6 +487,7 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
 
     // ------------------------------------------------
     // internal update
+    // 中文：内部更新
     update( act, current );
 
     M_kicked = ( act.lastBodyCommandType() == PlayerCommand::KICK
@@ -473,14 +504,17 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
 
     // ------------------------------------------------
     // use sense_body
+    // 中文：使用 sense_body
 
     ////////////////////////////////////////////////////
     // view mode
+    // 中文：视野模式
     M_view_width = sense.viewWidth();
     M_view_quality = sense.viewQuality();
 
     ////////////////////////////////////////////////////
     // stamina
+    // 中文：体力
     M_stamina.updateBySenseBody( sense.stamina(),
                                  sense.effort(),
                                  sense.staminaCapacity(),
@@ -488,6 +522,7 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
 
     ////////////////////////////////////////////////////
     // neck relative
+    // 中文：颈部相对角度
     if ( std::fabs( M_neck.degree() - sense.neckDir() ) > 0.5 )
     {
         M_neck = sense.neckDir();
@@ -495,6 +530,7 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
 
     //
     // collision
+    // 中文：碰撞
     //
     if ( sense.noneCollided()
          || sense.ballCollided()
@@ -502,6 +538,7 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
          || sense.postCollided() )
     {
         M_collision_estimated = false; // !!! important !!!
+        // 中文：！！！重要！！！
 
         if ( sense.noneCollided() )
         {
@@ -545,17 +582,21 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
 
     ////////////////////////////////////////////////////
     // face & vel
+    // 中文：朝向与速度
     if ( faceValid() )
     {
         ////////////////////////////////////////////////////
         // face
+        // 中文：朝向
         M_face = M_body + M_neck;
 
         ////////////////////////////////////////////////////
         // vel
+        // 中文：速度
         const Vector2D estimate_vel = M_vel;
 
         // sensed speed dir is rounded by  "Rad2IDeg(a) ((int)(Rad2Deg(a)))"
+        // 中文：感知速度方向由 Rad2IDeg(a) ((int)(Rad2Deg(a))) 取整
         double sensed_speed_dir = sense.speedDir();
         double sensed_speed_dir_error = 0.5;
         if ( sensed_speed_dir == 0.0 )
@@ -576,8 +617,10 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
         M_vel.setPolar( sense.speedMag(), vel_ang );
 
         // vel error
+        // 中文：速度误差
         double mincos, maxcos, minsin, maxsin;
         // vel angle error is face error + sensed speed dir error
+        // 中文：速度角度误差 = 身体朝向误差 + 感知速度方向误差
 
         vel_ang.cosMinMax( faceError() + sensed_speed_dir_error,
                            &mincos,
@@ -586,6 +629,7 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
                            &minsin,
                            &maxsin );
         // sensed speed is rounded by 0.01
+        // 中文：感知速度按 0.01 取整
         M_vel_error.assign( ( maxcos - mincos ) * ( sense.speedMag() + 0.005 ),
                             ( maxsin - minsin ) * ( sense.speedMag() + 0.005 ) );
 
@@ -600,6 +644,7 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
 
         ////////////////////////////////////////////////////
         // collision check
+        // 中文：碰撞检查
         if ( ! hasSensedCollision()
              && velValid()
              && sense.speedMag() < ( playerType().realSpeedMax()
@@ -614,15 +659,22 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
                           estimate_vel.x, estimate_vel.y );
 #endif
             // decay is very small
+            // 中文：衰减非常小
             //   default decay = 0.4
+            // 中文：默认衰减 = 0.4
             //   collision decay = 0.1
+            // 中文：碰撞衰减 = 0.1
             // Magic Numuber. less than player_decay
+            // 中文：魔法数字，小于 player_decay。
             if ( estimate_vel.r() > 0.01
                  && sense.speedMag() < estimate_vel.r() * 0.2 // too big decay
+                 // 中文：衰减过大
                  && ( estimate_vel.absX() < 0.08
                       || estimate_vel.x * M_vel.x < 0.0 )  // vel dir is reversed
+                      // 中文：速度方向反转
                  && ( estimate_vel.absY() < 0.08
                       || estimate_vel.y * M_vel.y < 0.0 )  // vel dir is reversed
+                      // 中文：速度方向反转
                  )
             {
                 M_collision_estimated = true;
@@ -636,10 +688,12 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
 
         ////////////////////////////////////////////////////
         // vel accuracy is face angle conf
+        // 中文：速度精度即身体朝向角度的置信度
         M_vel_count = faceCount();
 
         //////////////////////////////////////////////////////
         // pointto
+        // 中文：pointto（指向）
         if ( sense.armExpires() == 0 )
         {
             M_pointto_pos.invalidate();
@@ -647,6 +701,7 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
 
         ////////////////////////////////////////////////////
         // last move
+        // 中文：上一次移动
         if ( ! collisionEstimated() )
         {
             M_last_move = M_vel / this->playerType().playerDecay();
@@ -681,10 +736,12 @@ SelfObject::updateAfterSenseBody( const BodySensor & sense,
     }
 
     // attentionto
+    // 中文：注意目标
     M_attentionto_side = sense.attentiontoSide();
     M_attentionto_unum = sense.attentiontoUnum();
 
     // tackle
+    // 中文：抢断
 #ifdef DEBUG_PRINT
     if ( M_tackle_expires > 0 )
     {
@@ -774,15 +831,18 @@ SelfObject::updatePosBySee( const Vector2D & pos,
                             const GameTime & current )
 {
     // other param is updated in update or update_after_sense
+    // 中文：其他参数在 update 或 update_after_sense 中更新
     M_time = current;
 
     // I saw my position in last cycle
+    // 中文：我在上一周期看到了自身位置
     if ( M_pos_count == 1 )
     {
         Vector2D new_pos = pos;
         Vector2D new_error = pos_err;
 
         // and last error is smaller than now
+        // 中文：且上次的误差小于当前
         if ( M_pos_error.x < pos_err.x )
         {
             new_pos.x
@@ -892,16 +952,20 @@ SelfObject::updateVelDirAfterSee( const BodySensor & sense,
                                   const GameTime & current )
 {
     // I don't have current sense_body.
+    // 中文：我当前没有 sense_body 数据。
     if ( sense.time() != current )
     {
         return;
     }
 
     // I got the visual sensory at current cycle.
+    // 中文：我在当前周期获取到了视觉感知。
     // I could get my current face global angle.
+    // 中文：我能够获取自身当前的全局朝向角度。
     if ( faceCount() == 0 )
     {
         // sensed speed dir is rounded by  "Rad2IDeg(a) ((int)(Rad2Deg(a)))"
+        // 中文：感知速度方向由 Rad2IDeg(a) ((int)(Rad2Deg(a))) 取整
         double sensed_speed_dir = sense.speedDir();
         double sensed_speed_dir_error = 0.5;
         if ( sensed_speed_dir == 0.0 )
@@ -927,8 +991,10 @@ SelfObject::updateVelDirAfterSee( const BodySensor & sense,
         M_seen_vel_count = 0;
 
         // vel error
+        // 中文：速度误差
         double mincos, maxcos, minsin, maxsin;
         // vel angle error is face error + sensed speed dir error
+        // 中文：速度角度误差 = 身体朝向误差 + 感知速度方向误差
         vel_ang.cosMinMax( faceError() + sensed_speed_dir_error,
                            &mincos,
                            &maxcos );
@@ -936,6 +1002,7 @@ SelfObject::updateVelDirAfterSee( const BodySensor & sense,
                            &minsin,
                            &maxsin );
         // sensed speed is rounded by 0.01
+        // 中文：感知速度按 0.01 取整
         M_vel_error.assign( ( maxcos - mincos ) * ( sense.speedMag() + 0.005 ),
                             ( maxsin - minsin ) * ( sense.speedMag() + 0.005 ) );
 
@@ -950,6 +1017,7 @@ SelfObject::updateVelDirAfterSee( const BodySensor & sense,
 #endif
 
         // set last move
+        // 中文：设置上一次移动
         if ( ! collisionEstimated() )
         {
             M_last_move = M_vel / this->playerType().playerDecay();
@@ -988,6 +1056,7 @@ SelfObject::updateBallInfo( const BallObject & ball )
 
     //------------------------------------------------------
     // check kickable
+    // 中文：检查是否可踢
 
     if ( ball.distFromSelf() <= playerType().kickableArea() )
     {
@@ -1012,10 +1081,12 @@ SelfObject::updateBallInfo( const BallObject & ball )
     const Vector2D player2ball = ( ball.pos() - pos() ).rotatedVector( - body() );
     //------------------------------------------------------
     // check catch
+    // 中文：检查接球
     M_catch_probability = playerType().getCatchProbability( player2ball.r() );
 
     //------------------------------------------------------
     // check tackle
+    // 中文：检查抢断
 
     double tackle_dist;
     if ( player2ball.x > 0.0 )
@@ -1044,9 +1115,13 @@ SelfObject::updateBallInfo( const BallObject & ball )
     if ( tackle_fail_prob < 1.0 )
     {
         // success_prob = 1.0 - fail_prob
+        // 中文：success_prob = 1.0 - fail_prob
         // r = random(); <- [0,1]
+        // 中文：r 为随机值，取值范围 [0,1]
         // if (r <= success_prob) SUCCESS;
+        // 中文：若 r 小于等于成功概率则成功；
         // else FAILURE;
+        // 中文：否则判定为失败；
         M_tackle_probability = 1.0 - tackle_fail_prob;
     }
 
@@ -1086,6 +1161,7 @@ SelfObject::updateKickableState( const BallObject & ball,
     {
 
         if ( self_reach_cycle >= 10 // XXX magic number XXX
+        // 中文：XXX 魔数 XXX
              || ( opponent_reach_cycle < self_reach_cycle - 7
                   && opponent_reach_cycle < teammate_reach_cycle - 7 ) )
         {

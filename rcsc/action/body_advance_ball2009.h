@@ -46,10 +46,10 @@ class Body_AdvanceBall2009
     : public BodyAction {
 private:
     //! last game time when calcuration is done.
-// 中文：! 最后 game 时间 当 calcuration 是 完成.
+    // 中文：上一次完成计算的比赛时刻。
     static GameTime S_last_calc_time;
     //! last calculated result
-// 中文：! 最后 calculated 结果
+    // 中文：上一次计算结果
     static AngleDeg S_cached_best_angle;
 
 public:

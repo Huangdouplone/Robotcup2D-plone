@@ -47,7 +47,7 @@ class UnitedRegion2D
     : public Region2D {
 private:
     //! the set of regions
-// 中文：! 该 设置 的 区域
+    // 中文：区域集合
     std::vector< boost::shared_ptr< const Region2D > > M_regions;
 public:
 
@@ -240,7 +240,7 @@ class IntersectedRegion2D
     : public Region2D {
 private:
     //! the set of regions
-// 中文：! 该 设置 的 区域
+    // 中文：区域集合
     std::vector< boost::shared_ptr< const Region2D > > M_regions;
 public:
 

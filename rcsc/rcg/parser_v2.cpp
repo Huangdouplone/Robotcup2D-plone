@@ -60,7 +60,7 @@ ParserV2::parse( std::istream & is,
                  Handler & handler ) const
 {
     // streampos must be the first point!!!
-// 中文：流位置必须是第一个点！！！
+    // 中文：streampos 必须是第一个点！！！
     is.seekg( 0 );
 
     if ( ! is.good() )
@@ -69,9 +69,10 @@ ParserV2::parse( std::istream & is,
     }
 
     // skip header
-// 中文：跳过头部
+    // 中文：跳过文件头
     char header[4];
     is.read( header, 4 ); // read 'U', 'L', 'G', <version>
+    // 中文：读取 'U'、'L'、'G'、<version>
 
     if ( static_cast< int >( header[3] ) != REC_VERSION_2
          || ! handler.handleLogVersion( REC_VERSION_2 ) )
@@ -80,11 +81,11 @@ ParserV2::parse( std::istream & is,
     }
 
     // main loop
-// 中文：主循环
+    // 中文：主循环
     while ( is.good() )
     {
         // read data
-// 中文：读取数据
+        // 中文：读取数据
         if ( ! parseData( is, handler ) )
         {
             return false;
@@ -108,7 +109,7 @@ ParserV2::parseData( std::istream & is,
                      Handler & handler ) const
 {
     // chedk data mode.
-// 中文：检查数据模式
+    // 中文：检查数据模式。
     dispinfo_t info;
     is.read( reinterpret_cast< char * >( &info.mode ), sizeof( Int16 ) );
 
@@ -122,7 +123,7 @@ ParserV2::parseData( std::istream & is,
     }
 
     // read each data block
-// 中文：读取每个数据块
+    // 中文：读取每个数据块
     switch ( ntohs( info.mode ) ) {
     case NO_INFO:
         return true;

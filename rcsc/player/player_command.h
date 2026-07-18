@@ -53,10 +53,15 @@ public:
     */
     enum Type {
         // connection commands
+        // 中文：连接命令
         INIT, //!< server connection command
+        // 中文：服务器连接指令
         RECONNECT, //!< server reconnection command
+        // 中文：服务器重连指令
         BYE, //!< server disconnection command
+        // 中文：服务器断开指令
         // base commands
+        // 中文：基础命令
         MOVE,
         DASH,
         TURN,
@@ -64,19 +69,23 @@ public:
         CATCH,
         TACKLE,
         // support commands
+        // 中文：支持的命令
         TURN_NECK,
         CHANGE_VIEW,
         SAY,
         POINTTO,
         ATTENTIONTO,
         // mode change commands
+        // 中文：模式切换命令
         CLANG,
         EAR,
         // other commands
+        // 中文：其他命令
         SENSE_BODY,
         SCORE,
         COMPRESSION,
         // synch_mode command
+        // 中文：同步模式命令
         DONE,
 
         ILLEGAL
@@ -137,8 +146,11 @@ class PlayerInitCommand
     : public PlayerCommand {
 private:
     std::string M_team_name; //!< our team name
+    // 中文：我方队名
     double M_version; //!< client version
+    // 中文：客户端版本
     bool M_goalie; //!< true if goalie
+    // 中文：若为守门员则为 true
 public:
     /*!
       \brief construct with init parameters
@@ -194,7 +206,9 @@ class PlayerReconnectCommand
     : public PlayerCommand {
 private:
     std::string M_team_name; //!< team name string
+    // 中文：队伍名字符串
     int M_unum; //!< uniform number to reconnect
+    // 中文：用于重连的球衣号码
 public:
     /*!
       \brief construct with reconnect parameters
@@ -342,7 +356,9 @@ class PlayerMoveCommand
     : public PlayerBodyCommand {
 private:
     double M_x; //!< moved point coordinate X
+    // 中文：被移动点的 X 坐标
     double M_y; //!< moved point coordinate Y
+    // 中文：被移动点的 Y 坐标
 public:
     /*!
       \brief construct with move target point
@@ -406,7 +422,9 @@ class PlayerDashCommand
     : public PlayerBodyCommand {
 private:
     double M_power; //!< dash power
+    // 中文：冲刺功率
     double M_dir; //!< dash direction
+    // 中文：冲刺方向
 public:
     /*!
       \brief construct with dash power
@@ -478,6 +496,7 @@ class PlayerTurnCommand
     : public PlayerBodyCommand {
 private:
     double M_moment; //!< moment
+    // 中文：力矩
 public:
     /*!
       \brief construct with turn moment
@@ -538,7 +557,9 @@ class PlayerKickCommand
     : public PlayerBodyCommand {
 private:
     double M_power; //!< kick power
+    // 中文：踢球力度
     double M_dir; //!< relative to body angle
+    // 中文：相对于身体角度
 public:
     /*!
       \brief construct with kick parameters
@@ -609,6 +630,7 @@ class PlayerCatchCommand
     : public PlayerBodyCommand {
 private:
     double M_dir; //!< catch direction relative to body angle
+    // 中文：相对身体角度的接球方向
 public:
     /*!
       \brief construct with catch direction
@@ -669,7 +691,9 @@ class PlayerTackleCommand
     : public PlayerBodyCommand {
 private:
     double M_power_or_dir; //!< tackle power or direction
+    // 中文：抢断力量或方向
     bool M_foul; //!< intentional foul switch
+    // 中文：蓄意犯规开关
 public:
     /*!
       \brief construct with tackle power
@@ -790,6 +814,7 @@ class PlayerTurnNeckCommand
     : public PlayerSupportCommand {
 private:
     double M_moment; //!< moment to turn neck
+    // 中文：转动颈部的力矩
 public:
     /*!
       \brief construct with moment to turn neck
@@ -853,8 +878,11 @@ class PlayerChangeViewCommand
     : public PlayerSupportCommand {
 private:
     ViewWidth M_width; //!< view width
+    // 中文：视野宽度
     ViewQuality M_quality; //!< view quality
+    // 中文：视野质量
     double M_version; //!< client version
+    // 中文：客户端版本
 public:
     /*!
       \brief construct with view mode objects
@@ -931,7 +959,9 @@ class PlayerSayCommand
     : public PlayerSupportCommand {
 private:
     std::string M_message; //!< message body
+    // 中文：消息主体
     double M_version; //!< client version
+    // 中文：客户端版本
 public:
 
     /*!
@@ -1034,8 +1064,11 @@ class PlayerPointtoCommand
     : public PlayerSupportCommand {
 private:
     bool M_on; //!< on/off switch
+    // 中文：开/关开关
     double M_dist; //!< target distance
+    // 中文：目标距离
     double M_dir; //! target angle relative to body angle
+    // 中文：相对身体角度的目标角度
 public:
     /*!
       \brief construct off type pointto command
@@ -1141,7 +1174,9 @@ public:
 
 private:
     SideType M_side; //!< our/opp switch
+    // 中文：我方/对方切换
     int M_number; //!< target player's uniform number
+    // 中文：目标球员球衣号码
 public:
     /*!
       \brief construct off type attentionto command
@@ -1231,7 +1266,9 @@ class PlayerCLangCommand
     : public PlayerSupportCommand {
 private:
     int M_min; //!< minimal supported clang version
+    // 中文：支持的最低 CLang 版本
     int M_max; //!< maximal supported clang version
+    // 中文：支持的最高 CLang 版本
 public:
     /*!
       \brief construct with version parameters
@@ -1342,8 +1379,11 @@ public:
 
 private:
     OnOffType M_onoff; //!< on/off switch
+    // 中文：开/关开关
     SideType M_side; //!< our/opp switch
+    // 中文：我方/对方切换
     ModeType M_mode; //!< ear mode type
+    // 中文：听觉模式类型
 public:
     /*!
       \brief constcust command for all type message
@@ -1542,6 +1582,7 @@ class PlayerCompressionCommand
     : public PlayerSupportCommand {
 private:
     int M_level; //!< gzip compresson level
+    // 中文：gzip 压缩级别
 public:
     /*!
       \brief construct with compression level

@@ -36,7 +36,9 @@
 #include "param_map.h"
 
 #include <boost/algorithm/string/classification.hpp> // is_space
+// 中文：is_space
 #include <boost/algorithm/string/split.hpp> // split
+// 中文：分割
 
 #include <functional>
 
@@ -51,6 +53,7 @@ struct LongNamePredicate
     : public std::unary_function< ParamPtr, bool > {
 
     std::string name_; //!< name string to be compared
+    // 中文：待比较的名称字符串
 
     /*!
       \brief construct with the compared long name string
@@ -457,6 +460,7 @@ ParamMap::findLongName( const std::string & long_name )
     }
 
     // return NULL
+    // 中文：返回 NULL
     return ParamPtr( static_cast< ParamEntity * >( 0 ) );
 }
 
@@ -476,6 +480,7 @@ ParamMap::findShortName( const std::string & short_name )
     }
 
     // return NULL
+    // 中文：返回 NULL
     return ParamPtr( static_cast< ParamEntity * >( 0 ) );
 }
 
@@ -551,7 +556,7 @@ ParamMap::printHelp( std::ostream & os,
             }
 
             // format description message
-// 中文：格式 description 消息
+            // 中文：格式化描述消息
 #if 1
             std::vector< std::string > tokens;
             boost::algorithm::split( tokens,

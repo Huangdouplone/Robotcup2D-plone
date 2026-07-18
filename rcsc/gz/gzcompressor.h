@@ -49,6 +49,7 @@ class GZCompressor {
 private:
 
     //! implementation object
+    // 中文：实现对象
     boost::scoped_ptr< GZCompressorImpl > M_impl;
 
 public:
@@ -96,6 +97,7 @@ class GZDecompressor {
 private:
 
     //! implementation object
+    // 中文：实现对象
     boost::scoped_ptr< GZDecompressorImpl > M_impl;
 
 public:

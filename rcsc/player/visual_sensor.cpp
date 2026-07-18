@@ -40,6 +40,7 @@
 #include <iterator>
 #include <algorithm>
 #include <limits> // std::numeric_limits
+// 中文：std::numeric_limits
 #include <cstdlib>
 #include <cstring>
 #include <cmath> // HUGE_VAL
@@ -314,6 +315,7 @@ VisualSensor::parse( const char * msg,
                      const GameTime & current )
 {
     // never parse in same cycle
+    // 中文：不在同一周期内解析
     if ( M_time == current )
     {
         return;
@@ -321,6 +323,7 @@ VisualSensor::parse( const char * msg,
     M_time = current;
 
     // clear old data
+    // 中文：清除旧数据
     clearAll();
 
     ObjectType object_type;
@@ -338,16 +341,21 @@ VisualSensor::parse( const char * msg,
     seen_player.reset();
 
     // skip "(see "
+    // 中文：跳过"(see "
     while ( *msg != ' ' ) ++msg;
 
     // skip "TIME"
+    // 中文：跳过"TIME"
     // it is necessary to check last paren ')',
+    // 中文：需要检查最后的右括号 ')'
     // because there are no information if player dose not see any object.
+    // 中文：因为如果球员未看到任何物体则没有信息。
     while ( *msg != '(' && *msg != ')' ) ++msg;
 
     while ( *msg != '\0' && *msg != ')' )
     {
         // now msg must point the first of object info lisp token
+        // 中文：此刻 msg 必须指向物体信息 lisp 标记的起始
         if ( *msg != '(' )
         {
             break;
@@ -355,11 +363,14 @@ VisualSensor::parse( const char * msg,
 
         ////////////////////////////////////////
         // identify object type
+        // 中文：识别对象类型
         object_type = getObjectTypeOf( *( msg + 2 ) );
 
         ////////////////////////////////////////
         // get object info
+        // 中文：获取对象信息
         // marker
+        // 中文：标记点
         if ( object_type == Obj_Marker
              || object_type == Obj_Goal )
         {
@@ -371,6 +382,7 @@ VisualSensor::parse( const char * msg,
             seen_marker.reset();
         }
         // behind marker
+        // 中文：标记点后方
         else if ( object_type == Obj_Marker_Behind
                   || object_type == Obj_Goal_Behind )
         {
@@ -382,6 +394,7 @@ VisualSensor::parse( const char * msg,
             seen_marker.reset();
         }
         // player
+        // 中文：球员
         else if ( object_type == Obj_Player )
         {
             switch ( parsePlayer( msg, team_name, team_name_len, &seen_player ) ) {
@@ -407,9 +420,11 @@ VisualSensor::parse( const char * msg,
                 break;
             }
             // reset value
+            // 中文：重置数值
             seen_player.reset();
         }
         // line
+        // 中文：直线
         else if ( object_type == Obj_Line )
         {
             if ( parseLine( msg, version, &seen_line ) )
@@ -419,6 +434,7 @@ VisualSensor::parse( const char * msg,
             seen_line.reset();
         }
         // ball
+        // 中文：球
         else if ( object_type == Obj_Ball )
         {
             if ( parseBall( msg, &seen_ball ) )
@@ -428,18 +444,24 @@ VisualSensor::parse( const char * msg,
             seen_ball.reset();
         }
         else // if ( object_type == Obj_Unknown )
+        // 中文：if ( object_type == Obj_Unknown )
         {
             std::cerr << "Unknown Object Type [" << *( msg + 2 ) << "]"
                       << std::endl;
         }
 
         // skip object info token
+        // 中文：跳过对象信息标记
         while ( *msg != '\0' && *msg != ')' ) ++msg; // skip object info
+        // 中文：跳过对象信息
         while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to next object token
+        // 中文：跳到下一个对象词法单元
     } // main loop
+    // 中文：主循环
 
 
     // sort by distance
+    // 中文：按距离排序
 #ifdef USE_LIST_VISUAL_OBJECT
     M_teammates.sort( SeenDistCmp() );
     M_unknown_teammates.sort( SeenDistCmp() );
@@ -451,6 +473,7 @@ VisualSensor::parse( const char * msg,
     M_behind_markers.sort( SeenDistCmp() );
 
     // line sort is very important !!
+    // 中文：线条排序非常重要！！
     M_lines.sort( SeenDistCmp() );
 #else
     std::sort( M_teammates.begin(), M_teammates.end().
@@ -470,6 +493,7 @@ VisualSensor::parse( const char * msg,
                SeenDistCmp() );
 
     // line sort very important!!
+    // 中文：线条排序非常重要！！
     std::sort( M_lines.begin(), M_lines.end(),
                SeenDistCmp() );
 #endif
@@ -506,6 +530,7 @@ VisualSensor::parseMarker( const char * tok,
                            MarkerT * info )
 {
     // get marker id
+    // 中文：获取标记点 ID
     if ( info->object_type_ == Obj_Marker_Behind
          || info->object_type_ == Obj_Goal_Behind )
     {
@@ -514,9 +539,12 @@ VisualSensor::parseMarker( const char * tok,
     else
     {
         // skip to first of object name
+        // 中文：跳到对象名称的起始处
         while ( *tok == '(' ) ++tok; // skip to first identifier
+        // 中文：跳到首个标识符
 
         // get marker name
+        // 中文：获取标记点名称
         int i = 0;
         std::string marker_name;
         while ( *( tok + i ) != ')' )
@@ -526,6 +554,7 @@ VisualSensor::parseMarker( const char * tok,
         }
 
         // search marker id
+        // 中文：搜索标记点标识
         info->id_ = Marker_Unknown;
         if ( version >= 6.0 )
         {
@@ -556,12 +585,16 @@ VisualSensor::parseMarker( const char * tok,
     }
 
     // skip object name
+    // 中文：跳过对象名称
     while ( *tok != ')' ) ++tok; // skip all object name
+    // 中文：跳过所有对象名称
     tok += 2; // skip paren & space
+    // 中文：跳过括号与空格
 
     char *next;
 
     // read dist
+    // 中文：读取距离
     info->dist_ = std::strtod( tok, &next );
     if ( info->dist_ == -HUGE_VAL
          || info->dist_ == HUGE_VAL )
@@ -574,13 +607,16 @@ VisualSensor::parseMarker( const char * tok,
     tok = next;
 
     // check view quality
+    // 中文：检查视野质量
     if ( *tok == ')' )
     {
         //std::cerr << "VisualSensor:: parseMarker: view quality is LOW ??\n";
+        // 中文：std::cerr << "VisualSensor:: parseMarker: 视野质量较低？？\n";
         return false;
     }
 
     // read dir
+    // 中文：读取方向
     info->dir_ = std::strtod( tok, NULL );
     if ( info->dir_ == -HUGE_VAL
          || info->dir_ == HUGE_VAL )
@@ -592,6 +628,7 @@ VisualSensor::parseMarker( const char * tok,
     }
 
     // chng data is not parsed.
+    // 中文：变更数据未被解析。
     return true;
 }
 
@@ -620,6 +657,7 @@ VisualSensor::parseLine( const char * tok,
                       &n_read  ) == 4 )
     {
         // high quality line
+        // 中文：高质量线条
     }
     else if ( std::sscanf( tok, " ( ( %[^ ] %c) %lf ) %n",
                            id, &side,
@@ -627,6 +665,7 @@ VisualSensor::parseLine( const char * tok,
                            &n_read ) == 3 )
     {
         // low quality line
+        // 中文：低质量直线
     }
     else
     {
@@ -660,9 +699,11 @@ VisualSensor::parseLine( const char * tok,
 
 #else
     // skip to first of object name
+    // 中文：跳到对象名称的起始处
     while ( *tok == '(' ) ++tok;
 
     // check line name
+    // 中文：检查线名称
     int i = ( version >= 6.0 ? 2 : 5 );
 
     switch ( *(tok + i) ) {
@@ -686,12 +727,16 @@ VisualSensor::parseLine( const char * tok,
     }
 
     // skip object name
+    // 中文：跳过对象名称
     while ( *tok != ')' ) ++tok; // skip all object name
+    // 中文：跳过所有对象名称
     tok += 2; // skip paren & space
+    // 中文：跳过括号与空格
 
     char *next;
 
     // read dist
+    // 中文：读取距离
     info->dist_ = std::strtod( tok, &next );
     if ( info->dist_ == -HUGE_VAL
          || info->dist_ == HUGE_VAL )
@@ -704,13 +749,16 @@ VisualSensor::parseLine( const char * tok,
     tok = next;
 
     // check view quality
+    // 中文：检查视野质量
     if ( *tok == ')' )
     {
         //std::cerr << "VisualSensor:: parseLine: view quality is LOW ??\n";
+        // 中文：std::cerr << "VisualSensor:: parseLine: 视野质量较低？？\n";
         return false;
     }
 
     // read dir
+    // 中文：读取方向
     info->dir_ = std::strtod( tok, NULL );
     if ( info->dir_ == -HUGE_VAL
          || info->dir_== HUGE_VAL )
@@ -734,12 +782,15 @@ VisualSensor::parseBall( const char * tok,
                          BallT * info )
 {
     // skip all object name
+    // 中文：跳过所有对象名称
     while ( *tok != ')' ) ++tok;
     tok += 2; // skip space & paren
+    // 中文：跳过空格与括号
 
     char *next;
 
     // read dist
+    // 中文：读取距离
     info->dist_ = std::strtod( tok, &next );
     if ( info->dist_ == -HUGE_VAL
          || info->dist_ == HUGE_VAL )
@@ -752,13 +803,16 @@ VisualSensor::parseBall( const char * tok,
     tok = next;
 
     // check view quality
+    // 中文：检查视野质量
     if ( *tok == ')' )
     {
         //std::cerr << "VisualSensor:: parseBall: view quality is LOW ??\n";
+        // 中文：std::cerr << "VisualSensor:: parseBall: 视野质量较低？？\n";
         return false;
     }
 
     // read dir
+    // 中文：读取方向
     info->dir_ = std::strtod( tok, &next );
     if ( info->dir_ == -HUGE_VAL
          || info->dir_ == HUGE_VAL )
@@ -771,6 +825,7 @@ VisualSensor::parseBall( const char * tok,
     tok = next;
 
     // read velocity info. order is dist_chg -> dir_chg
+    // 中文：读取速度信息，顺序为 dist_chg → dir_chg
     if ( *tok != ')' )
     {
         info->dist_chng_ = std::strtod( tok, &next );
@@ -808,9 +863,11 @@ VisualSensor::parsePlayer( const char * tok,
     PlayerType result_type = Player_Illegal;
 
     // skip to first of object name
+    // 中文：跳到对象名称的起始处
     while ( *tok == '(' ) ++tok;
 
     // count the space in object name for player identify
+    // 中文：统计对象名称中用于识别球员的空格
     // (p), (p "TEAMNAME"), (p "TEAMNAME" UNUM), (p "TEAMNAME" UNUM goalie)
     int i = 1, n_space = 0;
     //bool quated = false;
@@ -823,13 +880,18 @@ VisualSensor::parsePlayer( const char * tok,
     }
 
     // check player name
+    // 中文：检查球员名称
     // ((p "TEAMNAME" UNUM [goalie]) ...)
 
     // check teamname
+    // 中文：检查队名
     if ( n_space > 0 ) // exist team name
+    // 中文：已存在的队伍名
     {
         while ( *tok != '\"' ) ++tok; // " skip to team name
+        // 中文：跳至队名
         ++tok; // skip '"'
+        // 中文：跳过 '"'
 
         if ( *( tok + team_name_len ) == '\"' // "
              && ! std::strncmp( team_name, tok, team_name_len ) )
@@ -843,6 +905,7 @@ VisualSensor::parsePlayer( const char * tok,
             {
                 while (*tok != '\"') M_opponent_team_name += *tok++; // "
                 // std::cerr << "copy opponent team name : "
+                // 中文：std::cerr << "copy opponent team name : "
                 // << M_opponent_team_name << std::endl;
             }
         }
@@ -853,11 +916,13 @@ VisualSensor::parsePlayer( const char * tok,
     }
 
     // check unum
+    // 中文：检查球衣号码
     if ( n_space > 1 )
     {
         while ( *tok != ' ' ) ++tok;
         info->unum_ = std::atoi( tok );
         // we can get all player identifier
+        // 中文：我们可以获取所有球员标识符
         result_type = ( result_type == Player_Unknown_Teammate
                         ? Player_Teammate
                         : Player_Opponent );
@@ -868,18 +933,22 @@ VisualSensor::parsePlayer( const char * tok,
     }
 
     // check goalie flag
+    // 中文：检查守门员标志
     if ( n_space > 2 )
     {
         info->goalie_ = true;
     }
 
     // skip all player name
+    // 中文：跳过所有球员名称
     while ( *tok != ')' ) ++tok;
     ++tok;
 
     // "tok" must point object name next space
+    // 中文：“tok”必须指向下一空格处的对象名称
 
     // check positional info pattern
+    // 中文：检查位置信息模式
     // " <DIST> <DIR> <DISTCH> <DIRCH> <BODY> <HEAD> <POINTDIR> <TACKLE|KICK>)" : space = 8
     // " <DIST> <DIR> <DISTCH> <DIRCH> <BODY> <HEAD> <POINTDIR>)" : space = 7
     // " <DIST> <DIR> <DISTCH> <DIRCH> <BODY> <HEAD> <TACKLE|KICK>)" : space = 7
@@ -893,6 +962,7 @@ VisualSensor::parsePlayer( const char * tok,
     // " <DIR>)" : space = 1
 
     // count space in positional info
+    // 中文：统计位置信息中的空格
     i = n_space = 0;
     while ( *( tok + i ) != ')' )
     {
@@ -903,6 +973,7 @@ VisualSensor::parsePlayer( const char * tok,
     char *next;
 
     // read each value on each pattern
+    // 中文：读取每种模式下的各个取值
 
     // <DIST> <DIR> <DISTCH> <DIRCH> <BODY> <HEAD> <POINTDIR> <TACKLE>
     if ( n_space == 8 )
@@ -1015,11 +1086,13 @@ VisualSensor::parsePlayer( const char * tok,
     else
     {
         //std::cerr << "ViewQuality is Low ?? Unexpected player see info pattern\n   ["
+        // 中文：std::cerr << "视野质量较低？？ 球员视觉信息模式异常\n   ["
         //          << tok << "]" << std::endl;
         return Player_Low_Mode;
     }
 
     // check error
+    // 中文：检查误差
     if ( info->dist_ < 0.0
          || info->dist_ == -HUGE_VAL
          || info->dist_ == HUGE_VAL

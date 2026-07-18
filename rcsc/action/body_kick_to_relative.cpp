@@ -93,11 +93,11 @@ Body_KickToRelative::execute( PlayerAgent * agent )
     Vector2D required_accel( 0.0, 0.0 );
 
     // simulate kick queue
-// 中文：模拟 踢球 队列
+    // 中文：模拟踢球队列
     if ( ! simulate( wm, false, &required_accel ) // simulate near side rotation
-// 中文：模拟 近 侧 rotation
+    // 中文：模拟近侧旋转
          && ! simulate( wm, true, &required_accel ) ) // simulate far side rotation
-// 中文：模拟 远 侧 rotation
+         // 中文：模拟远侧旋转
     {
         dlog.addText( Logger::ACTION,
                       "%s:%d: failed. stop."
@@ -139,8 +139,9 @@ Body_KickToRelative::simulate( const WorldModel & wm,
 {
     /*----------------------------------------------------------*/
     // now, we do NOT consider about opponent players
+    // 中文：此刻，我们不考虑对方球员
     // it may be necessary to check opponents in high level decisions.
-// 中文：it 可能 为 必要 到 检查对手s 在 高 level decisions.
+    // 中文：在高层决策中可能有必要检查对手。
 
     const double ROTATE_DIST
         = wm.self().playerType().playerSize()
@@ -150,7 +151,9 @@ Body_KickToRelative::simulate( const WorldModel & wm,
     std::list< Vector2D > subtarget_rpos;
 
     // subtarget_rpos.front() must be current ball relative pos (angle is global)
+    // 中文：subtarget_rpos.front() 必须为当前球的相对位置（角度为全局）
     // subtarget_rpos.back()  must be always target relative pos (angle is global)
+    // 中文：subtarget_rpos.back() 必须始终为目标相对位置（角度为全局）
 
     subtarget_rpos.push_back( ( wm.ball().rposCount() == 0
                                 ? wm.ball().rpos()
@@ -162,18 +165,19 @@ Body_KickToRelative::simulate( const WorldModel & wm,
 
     /*-------------------------------------------------------------------*/
     // main loop
-// 中文：main 循环
+    // 中文：主循环
     bool success = false;
     do
     {
         /////////////////////////////////////////////////////////////
         // kick simulateion
-// 中文：踢球 simulateion
+        // 中文：踢球模拟
         // consider relative environment. set my current pos to (0, 0)
+        // 中文：考虑相对环境。将我的当前位置设为 (0, 0)
         Vector2D ball_rpos = subtarget_rpos.front();
         Vector2D ball_vel = wm.ball().vel();
         Vector2D my_pos( 0.0, 0.0 ); // relative to current position
-// 中文：相对 到 当前位置ition
+        // 中文：相对于当前位置
         Vector2D my_vel = wm.self().vel();
 
         std::list< Vector2D >::iterator it = subtarget_rpos.begin();
@@ -181,10 +185,10 @@ Body_KickToRelative::simulate( const WorldModel & wm,
         while ( it != subtarget_rpos.end() )
         {
             // current iterator's value is next sub-target.
-// 中文：当前 iterator's 值 是 下一个 sub-目标.
+            // 中文：当前迭代器的值即为下一个子目标。
 
             // TODO: opponent check
-// 中文：TODO: 对手 检查
+            // 中文：待办：对手检测
 
             Vector2D ball_rel_pos = ball_rpos + my_pos;
 
@@ -205,7 +209,7 @@ Body_KickToRelative::simulate( const WorldModel & wm,
                              wm.self().playerType().playerSize(),
                              wm.self().playerType().kickableMargin() );
             // cannot reach to sub-target
-// 中文：不能 到达 到 sub-目标
+            // 中文：无法到达子目标
             if ( accel.r() > ServerParam::i().maxPower() * krate )
             {
                 break;
@@ -219,13 +223,13 @@ Body_KickToRelative::simulate( const WorldModel & wm,
 
         /////////////////////////////////////////////////////////////
         // can reach the final target point
-// 中文：可 到达 该 final 目标 点
+        // 中文：能够到达最终目标点
         if ( it == subtarget_rpos.end() )
         {
             if ( M_stop_ball )
             {
                 // check if I can stop the ball.
-// 中文：检查 若 I 能停住球.
+                // 中文：检查我是否能停住球。
                 double krate
                     = kick_rate( M_target_dist,
                                  M_target_angle_relative.degree(),
@@ -259,9 +263,9 @@ Body_KickToRelative::simulate( const WorldModel & wm,
 
         /////////////////////////////////////////////////////////////
         // generate intermediate sub-target
-// 中文：generate intermediate sub-目标
+        // 中文：生成中间子目标
         // iterator "it" points the failed sub-target.
-// 中文：iterator "it" points 该 失败 sub-目标.
+        // 中文：迭代器 "it" 指向失败的子目标。
         {
             std::list< Vector2D >::iterator prev_it = it;
             --prev_it;
@@ -270,13 +274,14 @@ Body_KickToRelative::simulate( const WorldModel & wm,
             if ( std::fabs( dir_diff ) < 2.0 )
             {
                 // failure
+                // 中文：失败
                 break;
             }
             new_target_rel_angle += dir_diff * 0.5;
             if ( reverse // this is reverse side search
-// 中文：此 是 反向 侧 搜索
+            // 中文：这是反向搜索
                  && subtarget_rpos.size() == 2 ) // this is first search
-// 中文：此 是 第一个 搜索
+                 // 中文：这是首次搜索
             {
                 new_target_rel_angle += 180.0;
             }
@@ -298,10 +303,10 @@ Body_KickToRelative::simulate( const WorldModel & wm,
             std::list< Vector2D >::iterator second_it = subtarget_rpos.begin();
             ++second_it;
             *required_accel = ( (*second_it + wm.self().vel()) // rel to current
-// 中文：相对 到 当前
+            // 中文：相对于当前
                                 - subtarget_rpos.front()
                                 - wm.ball().vel() ); // rel to current
-// 中文：相对 到 当前
+                                // 中文：相对于当前
         }
         return true;
     }

@@ -51,16 +51,17 @@ class Body_KickToRelative
     : public BodyAction {
 private:
     //! maximal estimation step
-// 中文：! maximal 估计 步
+    // 中文：最大估计步长
     static const size_t DEFAULT_KICK_QUEUE_MAX;
 
     //! target point distance from self
-// 中文：! 目标 点 距离 从 自身
+    // 中文：目标点距自身的距离
     const double M_target_dist;
     //! target point angle relative to body
-// 中文：! 目标 点 角度 相对 到 身体动作
+    // 中文：相对于身体的目标点角度
     const AngleDeg M_target_angle_relative;
     //! if true, agent should stop the ball at target point
+    // 中文：若为真，智能体应在目标点处停住球
     const bool M_stop_ball;
 
 public:

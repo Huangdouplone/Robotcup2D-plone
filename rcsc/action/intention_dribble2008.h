@@ -48,21 +48,22 @@ class IntentionDribble2008
     : public SoccerIntention {
 private:
     const Vector2D M_target_point; //!< dribble target point
-// 中文：!< 带球 目标 点
+    // 中文：带球目标点
     const double M_dist_thr; //!< distance threshold from the target point
-// 中文：!< 距离 阈值 从 该 目标 点
+    // 中文：距目标点的距离阈值
 
     int M_turn_step; //!< remained turn step
-// 中文：!< remained 转身 步
+    // 中文：剩余转身步数
     int M_dash_step; //!< remained dash step
-// 中文：!< remained 冲刺 步
+    // 中文：剩余冲刺步数
 
     const double M_dash_power_abs; //!< absolute dash power
-// 中文：!< absolute 冲刺 力量
+    // 中文：绝对冲刺功率
     const bool M_back_dash_mode; //!< if true, agent try to dribble backwards
+    // 中文：若为 true，则智能体尝试向后带球
 
     GameTime M_last_execute_time; //!< last executed time
-// 中文：!< 上次执行时间
+    // 中文：上一次执行时间
 
 public:
     /*!

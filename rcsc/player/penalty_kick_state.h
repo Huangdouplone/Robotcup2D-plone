@@ -47,29 +47,38 @@ class PenaltyKickState {
 private:
 
     //! time when mode is changed
+    // 中文：模式切换的时间
     GameTime M_time;
 
     //! side of used goal
+    // 中文：所用球门的阵营
     SideID M_onfield_side;
 
     //! side of current kick taker team
+    // 中文：当前主踢球队的阵营
     SideID M_current_taker_side;
 
     //! trial count for our team
+    // 中文：我方球队的尝试次数
     int M_our_taker_counter;
     //! trial count for opponent team
+    // 中文：对方球队的尝试次数
     int M_their_taker_counter;
 
     //! our penalty score
+    // 中文：我方罚分
     int M_our_score;
 
     //! opponent penalty score
+    // 中文：对方罚分
     int M_their_score;
 
     //! current kick kicker's side id
+    // 中文：当前踢球者的队伍 Id
     int M_kick_taker_side;
 
     //! current kick kicker's uniform number
+    // 中文：当前踢球者的球衣号
     int M_kick_taker_unum;
 
 public:

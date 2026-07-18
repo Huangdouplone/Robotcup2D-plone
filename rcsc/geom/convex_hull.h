@@ -42,11 +42,11 @@ namespace rcsc {
 class ConvexHull {
 public:
     typedef std::vector< Vector2D > PointCont; //!< input point container
-// 中文：!< 输入点容器
+    // 中文：输入点容器
     typedef std::vector< Vector2D > VertexCont; //!< result vertex container
-// 中文：!< 结果顶点容器
+    // 中文：结果顶点容器
     typedef std::vector< Segment2D > EdgeCont; //!< result edge container
-// 中文：!< 结果边容器
+    // 中文：结果边容器
 
     /*!
       \enum MethodType
@@ -57,28 +57,24 @@ public:
         WrappingMethod,
         GrahamScan,
         // IncrementalMethod,
-// 中文：增量法,
         // DivideConquer,
-// 中文：分治法,
         // QuickMethod,
-// 中文：快速法,
         // InnerPointsElimination,
-// 中文：内点消除,
     };
 
 private:
 
     PointCont M_input_points; //!< input points
-// 中文：!< 输入点
+    // 中文：输入点
 
     VertexCont M_vertices; //!< vertices of convex hull, sorted by counter clockwise order
-// 中文：!< 凸包顶点，按逆时针排序
+    // 中文：凸包顶点，按逆时针顺序排列
     EdgeCont M_edges; //!< edges of convex hull (should be ordered by counter clockwise?)
-// 中文：!< 凸包边（应按逆时针排序？）
+    // 中文：凸包的边（是否按逆时针顺序排列？）
 
 
     // not used
-// 中文：未使用
+    // 中文：未使用
     ConvexHull( const ConvexHull & );
     ConvexHull & operator=( const ConvexHull & );
 
@@ -127,6 +123,7 @@ public:
       \brief generate convex hull by default method.
      */
     // void compute();
+    // 中文：void compute();
 
     /*!
       \brief generate convex hull by specified method
@@ -182,21 +179,25 @@ private:
       \brief incremental method version
      */
     // void computeIncrementalMethod();
+    // 中文：void computeIncrementalMethod();
 
     /*!
       \brief divide and conquer method version
      */
     // void computeDivideAndConquer();
+    // 中文：void computeDivideAndConquer();
 
     /*!
       \brief quick method version
      */
     // void computeQuickMethod();
+    // 中文：void computeQuickMethod();
 
     /*!
       \brief inner points elimination method version
      */
     // void computeInnerPointsElimination();
+    // 中文：void computeInnerPointsElimination();
 
 private:
 

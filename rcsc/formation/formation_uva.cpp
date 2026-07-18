@@ -448,6 +448,7 @@ FormationUvA::readRoles( std::istream & is )
     }
 
     // check player's dependency
+    // 中文：检查球员的依赖性
     for ( int i = 0; i < 11; ++i )
     {
         if ( M_role_params.find( M_role_names[i] ) == M_role_params.end() )

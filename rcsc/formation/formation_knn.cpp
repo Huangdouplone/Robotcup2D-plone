@@ -73,16 +73,27 @@ FormationKNN::createDefaultData()
     // 4-3-3
 
     // 1: goalie
+    // 中文：1：守门员
     // 2: left center back
+    // 中文：2：左中后卫
     // 3(2): right center back
+    // 中文：3(2)：右中后卫
     // 4: left side back
+    // 中文：4：左后卫
     // 5(4): right side back
+    // 中文：5(4)：右后卫
     // 6: defensive half
+    // 中文：6：防守半场
     // 7: left offensive half
+    // 中文：7：左进攻半场
     // 8(7): left side half
+    // 中文：8(7)：左中场
     // 9(8): right side half
+    // 中文：9(8)：右中场
     // 10: left forward
+    // 中文：10：左边锋
     // 11(10): right forward
+    // 中文：11(10)：右边锋
     createNewRole( 1, "Goalie", Formation::CENTER );
     createNewRole( 2, "CenterBack", Formation::SIDE );
     setSymmetryType( 3, 2, "CenterBack" );
@@ -114,16 +125,27 @@ FormationKNN::createDefaultData()
     // 1-3-4-2
 
     // 1: goalie
+    // 中文：1：守门员
     // 2: sweeper
+    // 中文：2：清道夫
     // 3: left side back
+    // 中文：3：左后卫
     // 4: right side back
+    // 中文：4：右后卫
     // 5: center back
+    // 中文：5：中后卫
     // 6: left offensive half
+    // 中文：6：左进攻半场
     // 7: right offensive half
+    // 中文：7：右进攻半场
     // 8: left side half
+    // 中文：8：左中场
     // 9: right side half
+    // 中文：9：右中场
     // 10: left forward
+    // 中文：10：左边锋
     // 11: right forward
+    // 中文：11：右边锋
     createNewRole( 1, "Goalie", Formation::CENTER );
     createNewRole( 2, "Sweeper", Formation::CENTER );
     createNewRole( 3, "SideBack", Formation::SIDE );
@@ -154,16 +176,27 @@ FormationKNN::createDefaultData()
     // 3-5-2
 
     // 1: goalie
+    // 中文：1：守门员
     // 2: sweeper
+    // 中文：2：清道夫
     // 3: left side back
+    // 中文：3：左后卫
     // 4: right side back
+    // 中文：4：右后卫
     // 5: left defensive half
+    // 中文：5：左防守半场
     // 6: right defensive half
+    // 中文：6：右防守半场
     // 7: offensive half
+    // 中文：7：进攻半场
     // 8: left side half
+    // 中文：8：左中场
     // 9: right side half
+    // 中文：9：右中场
     // 10: left forward
+    // 中文：10：左边锋
     // 11: right forward
+    // 中文：11：右边锋
     createNewRole( 1, "Goalie", Formation::CENTER );
     createNewRole( 2, "Sweeper", Formation::CENTER );
     createNewRole( 3, "SideBack", Formation::SIDE );
@@ -278,6 +311,7 @@ FormationKNN::createNewRole( const int unum,
 class DataCmp {
 private:
     const Vector2D M_point; //!< center point
+    // 中文：中心点
 public:
 
     /*!
@@ -468,6 +502,7 @@ bool
 FormationKNN::readConf( std::istream & is )
 {
     // read role assignment
+    // 中文：读取角色分配
     if ( ! readRoles( is ) )
     {
         return false;
@@ -475,6 +510,7 @@ FormationKNN::readConf( std::istream & is )
 
     //---------------------------------------------------
     // read kernel point data
+    // 中文：读取核点数据
     if ( ! readKernelPoints( is ) )
     {
         return false;
@@ -504,6 +540,7 @@ FormationKNN::readRoles( std::istream & is )
 
     //
     // read Begin tag
+    // 中文：读取 Begin 标记
     //
 
     while ( std::getline( is, line_buf ) )
@@ -529,6 +566,7 @@ FormationKNN::readRoles( std::istream & is )
 
     //
     // read role data
+    // 中文：读取角色数据
     //
 
     for ( int unum = 1; unum <= 11; ++unum )
@@ -563,6 +601,7 @@ FormationKNN::readRoles( std::istream & is )
 
         //
         // create role or set symmetry.
+        // 中文：创建角色或设置对称性。
         //
         const Formation::SideType type = ( symmetry_number == 0
                                            ? Formation::CENTER
@@ -585,6 +624,7 @@ FormationKNN::readRoles( std::istream & is )
 
     //
     // read End tag
+    // 中文：读取 End 标记
     //
 
     while ( std::getline( is, line_buf ) )

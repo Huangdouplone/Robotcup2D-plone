@@ -38,31 +38,44 @@
 #include <iostream>
 
 #include <cstdio> // std::perror()
+// 中文：std::perror()
 #include <cstring> // memset(), memcpy()
+// 中文：memset(), memcpy()
 #include <cerrno> // errno
+// 中文：错误码
 
 #ifdef HAVE_NETDB_H
 #include <netdb.h> // gethostbyname(), getaddrinfo(), freeaddrinfo()
+// 中文：gethostbyname(), getaddrinfo(), freeaddrinfo()
 #endif
 #ifdef HAVE_UNISTD_H
 #include <unistd.h> // close()
 #endif
 #include <fcntl.h> // fcntl()
+// 中文：fcntl()
 #ifdef HAVE_SYS_TYPES_H
 #include <sys/types.h> // socket(), getaddrinfo(), freeaddrinfo()
+// 中文：socket(), getaddrinfo(), freeaddrinfo()
                        // connect(), send(), recv(), sendto(), recvfrom(),
+                       // 中文：connect(), send(), recv(), sendto(), recvfrom(),
                        // struct sockaddr_in, SOCK_STREAM, SOCK_DGRAM
+                       // 中文：struct sockaddr_in, SOCK_STREAM, SOCK_DGRAM
 #endif
 #ifdef HAVE_SYS_SOCKET_H
 #include <sys/socket.h> // socket(), getaddrinfo(), freeaddrinfo()
+// 中文：socket(), getaddrinfo(), freeaddrinfo()
                         // connect(), send(), recv(), sendto(), recvfrom(),
+                        // 中文：connect(), send(), recv(), sendto(), recvfrom(),
                         // struct sockaddr_in, SOCK_STREAM, SOCK_DGRAM
+                        // 中文：struct sockaddr_in, SOCK_STREAM, SOCK_DGRAM
 #endif
 #ifdef HAVE_ARPA_INET_H
 #include <arpa/inet.h> // inet_addr()
+// 中文：inet_addr()
 #endif
 #ifdef HAVE_NETINET_IN_H
 #include <netinet/in.h> // struct sockaddr_in, struct in_addr, htons
+// 中文：struct sockaddr_in, struct in_addr, htons
 #endif
 
 
@@ -74,9 +87,12 @@ namespace rcsc {
 */
 struct AddrImpl {
     typedef struct sockaddr_in AddrType; //!< socket address type
+    // 中文：套接字地址类型
 
     AddrType addr_; //!< socket address
+    // 中文：套接字地址
     int socket_type_; //!< socket type {SOCK_STREAM|SOCK_DGRAM}
+    // 中文：套接字类型 {SOCK_STREAM|SOCK_DGRAM}
 };
 
 
@@ -112,7 +128,7 @@ BasicSocket::open( const SocketType type )
 {
 #ifdef HAVE_SOCKET
     // create socket
-// 中文：创建 套接字
+    // 中文：创建套接字
 
     switch( type ) {
     case BasicSocket::STREAM_TYPE:
@@ -140,7 +156,7 @@ BasicSocket::open( const SocketType type )
     }
 
     ::fcntl( fd(), F_SETFD, FD_CLOEXEC ); // close on exec
-// 中文：关闭 在 exec
+    // 中文：执行时关闭
     return true;
 }
 
@@ -161,7 +177,7 @@ BasicSocket::bind( const int port )
                  0,
                  sizeof( AddrImpl::AddrType ) );
     my_addr.sin_family = AF_INET; // internet connection
-// 中文：internet 连接
+    // 中文：网络连接
     my_addr.sin_addr.s_addr = htonl( INADDR_ANY );
     my_addr.sin_port = htons( port );
 
@@ -332,6 +348,7 @@ BasicSocket::readFromStream( char * buf,
 {
     int n = ::recv( fd(), buf, len, 0 );
     //std::cerr << "receive: " << n << " bytes" << std::endl;
+    // 中文：std::cerr << "接收： " << n << " 字节" << std::endl;
     if ( n == -1 )
     {
         if ( errno == EWOULDBLOCK )
@@ -383,6 +400,7 @@ BasicSocket::receiveDatagramPacket( char * buf,
                         reinterpret_cast< struct sockaddr * >( &from_addr ),
                         &from_size );
     //std::cerr << "receive: " << n << " bytes" << std::endl;
+    // 中文：std::cerr << "接收： " << n << " 字节" << std::endl;
     if ( n == -1 )
     {
         if ( errno == EWOULDBLOCK )
@@ -398,6 +416,7 @@ BasicSocket::receiveDatagramPacket( char * buf,
          && from_addr.sin_port != 0 )
     {
         //std::cerr << "dest port = " << from.sin_port << std::endl;
+        // 中文：std::cerr << "目标端口 = " << from.sin_port << std::endl;
         M_dest->addr_.sin_port = from_addr.sin_port;
     }
 

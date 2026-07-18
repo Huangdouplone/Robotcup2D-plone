@@ -103,6 +103,7 @@ Body_KickOneStep::execute( PlayerAgent * agent )
     }
 
     // first_vel.r() may be less than M_first_speed ...
+    // 中文：first_vel.r() 可能小于 M_first_speed……
 
 
     const Vector2D kick_accel = first_vel - ball_vel;
@@ -150,23 +151,24 @@ Body_KickOneStep::get_max_possible_vel( const AngleDeg & target_angle,
                                         const Vector2D & ball_vel )
 {
     // ball info may be the estimated value..
-// 中文：球 信息 可能 为 该 estimated 值..
+    // 中文：球信息可能是估计值……
 
     const double max_accel
         = std::min( ServerParam::i().maxPower() * krate,
                     ServerParam::i().ballAccelMax() );
 
     // origin point is current ball pos
-// 中文：origin 点 是 当前 球 位置
+    // 中文：原点为当前球的位置
     Ray2D desired_ray( Vector2D( 0.0, 0.0 ), target_angle );
     // center point is next ball pos relative to current ball pos
-// 中文：中心 点 是 下一个 球 位置 相对 到 当前 球 位置
+    // 中文：中心点为相对于当前球位置的下一个球位置
     Circle2D next_reachable_circle( ball_vel, max_accel );
 
 
     // sol is ball vel (= current ball vel + accel)
+    // 中文：sol 为球速（= 当前球速 + 加速度）
     Vector2D sol1, sol2; // rel to current ball pos
-// 中文：相对 到 当前 球 位置
+    // 中文：相对于当前球的位置
     int num = next_reachable_circle.intersection( desired_ray, &sol1, &sol2 );
 
     if ( num == 0 )
@@ -182,7 +184,7 @@ Body_KickOneStep::get_max_possible_vel( const AngleDeg & target_angle,
             accel *= max_accel / accel_r;
         }
         return accel; // stop the ball
-// 中文：停球 该 球
+        // 中文：停下皮球
     }
 
     if ( num == 1 )
@@ -190,11 +192,11 @@ Body_KickOneStep::get_max_possible_vel( const AngleDeg & target_angle,
         if ( sol1.r() > ServerParam::i().ballSpeedMax() )
         {
             // next inertia ball point is within reachable circle.
-// 中文：下一惯性球点位于可达圆内
+            // 中文：下一周期的惯性球点在可达圆内
             if ( next_reachable_circle.contains( Vector2D( 0.0, 0.0 ) ) )
             {
                 // can adjust angle at least
-// 中文：至少能调整角度
+                // 中文：至少能够调整角度
                 sol1.setLength( ServerParam::i().ballSpeedMax() );
 
                 dlog.addText( Logger::KICK,
@@ -205,7 +207,7 @@ Body_KickOneStep::get_max_possible_vel( const AngleDeg & target_angle,
             else
             {
                 // failed
-// 中文：失败
+                // 中文：失败
                 sol1.assign( 0.0, 0.0 );
 
                 dlog.addText( Logger::KICK,
@@ -225,7 +227,6 @@ Body_KickOneStep::get_max_possible_vel( const AngleDeg & target_angle,
 
 
     // num == 2
-// 中文：数量 == 2
 
     double length1 = sol1.r();
     double length2 = sol2.r();

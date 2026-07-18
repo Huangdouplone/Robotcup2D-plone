@@ -71,6 +71,7 @@ Parser::create( std::istream & is )
     int version = REC_OLD_VERSION;
 
     is.read( header, 4 ); // read 'U', 'L', 'G', <version>
+    // 中文：读取 'U'、'L'、'G'、<version>
 
     if ( is.gcount() != 4 )
     {

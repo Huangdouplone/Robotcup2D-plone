@@ -50,6 +50,7 @@ typedef std::map< std::string, rcsc::GameMode::Pair > PlayModeMap;
 class MapHolder {
 private:
     //! key: playmode string, value: playmode type
+    // 中文：键：比赛模式字符串；值：比赛模式类型
     PlayModeMap M_playmode_map;
 
     /*!
@@ -62,8 +63,10 @@ public:
     ~MapHolder()
       {
           //std::cerr << "delete MapHolder map" << std::endl;
+          // 中文：std::cerr << "删除 MapHolder map" << std::endl;
           M_playmode_map.clear();
           //std::cerr << "delete MapHolder done map.clear" << std::endl;
+          // 中文：std::cerr << "删除 MapHolder 完成 map.clear" << std::endl;
       }
 
     static
@@ -159,12 +162,15 @@ MapHolder::MapHolder()
     M_playmode_map["penalty_foul_l"] = std::make_pair( GameMode::PenaltyFoul_, LEFT );
     M_playmode_map["penalty_foul_r"] = std::make_pair( GameMode::PenaltyFoul_, RIGHT );
     M_playmode_map["penalty_winner_l"] = std::make_pair( GameMode::TimeOver, NEUTRAL );//std::make_pair(PenaltyWinner_, LEFT);
+    // 中文：std::make_pair(PenaltyWinner_, LEFT);
     M_playmode_map["penalty_winner_r"] = std::make_pair( GameMode::TimeOver, NEUTRAL );//std::make_pair(PenaltyWinner_, RIGHT);
+    // 中文：std::make_pair(PenaltyWinner_, RIGHT);
     M_playmode_map["penalty_draw"] = std::make_pair( GameMode::TimeOver, NEUTRAL );//std::make_pair(PenaltyDraw, NEUTRAL);
+    // 中文：std::make_pair(PenaltyDraw, NEUTRAL);
 }
 
 } // end of no name namespace
-// 中文：结束 的 无 名称 namespace
+// 中文：无名命名空间结束
 
 namespace rcsc {
 
@@ -195,7 +201,9 @@ GameMode::update( const std::string & mode_str,
     *****/
 
     // "offside_OURSIDE" playmode means (PM_Their_Offside_Kick)
+    // 中文：'offside_OURSIDE' 比赛模式表示（PM_Their_Offside_Kick）
     // "offside_OPPSIDE" playmode means (PM_My_Offside_Kick);
+    // 中文：'offside_OPPSIDE' 比赛模式表示（PM_My_Offside_Kick）；
 
     Pair mode_pair = parse( mode_str );
 
@@ -209,24 +217,28 @@ GameMode::update( const std::string & mode_str,
 
 
     // when goalie catch the ball, playmode is changed twice at the same game cycle:
+    // 中文：当守门员接到球时，比赛模式会在同一仿真周期内改变两次：
     //   PlayOn -> GoalieCatch_ -> FreeKick_
     // therefore, if old playmode is GoalieCatch_
+    // 中文：因此，若旧比赛模式为 GoalieCatch_
     // we should not "immediately" change playmode to know what this is goalie kick phase.
-// 中文：we should 不 "immediately" change 比赛模式 到 know what 此 是 门将 踢 phase.
+    // 中文：我们不应“立即”切换比赛模式，以便确认当前是否处于守门员开球阶段。
     if ( M_type == GoalieCatch_ // last playmode is goalie_catch
-// 中文：最后 比赛模式 是 goalie_catch
+    // 中文：上一个比赛模式为门将接球
          && mode_pair.first == FreeKick_ // new playmode is freekick
-// 中文：新 比赛模式 是 freekick
+         // 中文：新比赛模式为任意球
          && M_side == mode_pair.second // same side
+         // 中文：同一侧
          && M_time == current )   // and alse, same cycle
+         // 中文：并且同样处于同一周期
     {
         // do nothing
-// 中文：执行 无
+        // 中文：不执行任何操作
         // keep goalie catch mode
-// 中文：keep 门将 catch 模式
+        // 中文：保持守门员接球模式
     }
     else // current playmode is NOT goalie catch
-// 中文：当前 比赛模式 是 不 门将 catch
+    // 中文：当前比赛模式不是守门员接球
     {
         M_type = mode_pair.first;
         M_side = mode_pair.second;
@@ -265,6 +277,7 @@ GameMode::parse( const std::string & mode_str )
 
     //std::cerr << __FILE__ << ": " << __LINE__
     //          << " Received unsupported playmode : [" << mode_str << "]"
+    // 中文：<< " 收到不支持的比赛模式：[" << mode_str << "]"
     //          << std::endl;
 
     return std::make_pair( MODE_MAX, NEUTRAL );
@@ -508,7 +521,7 @@ GameMode::print( std::ostream & os ) const
         os << " goal_kick";
         break;
     case AfterGoal_:  // Left | Right
-// 中文：左 | 右
+    // 中文：左 | 右
         os << "goal_?";
         break;
         //Drop_Ball,   // Left | Right
@@ -516,11 +529,13 @@ GameMode::print( std::ostream & os ) const
         os << " offside";
         break;
         //PK_,         // Left | Right
+        // 中文：左 | 右
     case FirstHalfOver:
         os << " half_time";
         break;
         //Pause,
         //Human,
+        // 中文：Int32 sparelong1；已由 kick_power_rate 取代
     case FoulCharge_:
         os << " foul_charge";
         break;

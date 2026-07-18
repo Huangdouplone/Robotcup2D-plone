@@ -45,13 +45,13 @@ class Body_TackleToPoint
     : public BodyAction {
 private:
     //! body facing target point
-// 中文：! 身体动作 面向 目标 点
+    // 中文：身体朝向的目标点
     const Vector2D M_point;
     //! tackle probabolity threshold
-// 中文：! 抢断 probabolity 阈值
+    // 中文：抢断概率阈值
     const double M_min_prob;
     //! result speed threshold
-// 中文：! 结果 速度 阈值
+    // 中文：结果速度阈值
     const double M_min_speed;
 public:
     /*!

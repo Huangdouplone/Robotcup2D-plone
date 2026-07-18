@@ -52,7 +52,9 @@ namespace rcsc {
 class PlayerPredicate {
 public:
     typedef boost::shared_ptr< PlayerPredicate > Ptr; //!< smart pointer type
+    // 中文：智能指针类型
     typedef boost::shared_ptr< const PlayerPredicate > ConstPtr; //!< const smart pointer type
+    // 中文：常量智能指针类型
 
 protected:
     /*!
@@ -93,12 +95,15 @@ class AndPlayerPredicate
     : public PlayerPredicate {
 private:
     //! the set of predicate
+    // 中文：谓词集合
     std::vector< PlayerPredicate::ConstPtr > M_predicates;
 
     // not used
+    // 中文：未使用
     AndPlayerPredicate();
 public:
     // XXX: implicit_shared_ptr
+    // 中文：待修改：implicit_shared_ptr
 
     /*!
       \brief construct with 2 predicates. all arguments must be a dynamically allocated object.
@@ -312,12 +317,15 @@ class OrPlayerPredicate
     : public PlayerPredicate {
 private:
     //! the set of predicate
+    // 中文：谓词集合
     std::vector< PlayerPredicate::ConstPtr > M_predicates;
 
     // not used
+    // 中文：未使用
     OrPlayerPredicate();
 public:
     // XXX: implicit_shared_ptr
+    // 中文：待修改：implicit_shared_ptr
 
     /*!
       \brief construct with 2 predicates. all arguments must be a dynamically allocated object.
@@ -524,12 +532,15 @@ class NotPlayerPredicate
     : public PlayerPredicate {
 private:
     //! predicate instance
+    // 中文：谓词实例
     PlayerPredicate::ConstPtr M_predicate;
 
     // not used
+    // 中文：未使用
     NotPlayerPredicate();
 public:
     // XXX: implicit_shared_ptr
+    // 中文：待修改：implicit_shared_ptr
 
     /*!
       \brief construct with the predicate. argument must be a dynamically allocated object.
@@ -577,11 +588,14 @@ class SelfPlayerPredicate
     : public PlayerPredicate {
 private:
     //! side self player belonging
+    // 中文：自机球员所属阵营
     const SideID M_our_side;
     //! uniform number of self player
+    // 中文：自机球员的球衣号码
     const int M_self_unum;
 
     // not used
+    // 中文：未使用
     SelfPlayerPredicate();
 public:
     /*!
@@ -635,9 +649,11 @@ class TeammateOrSelfPlayerPredicate
     : public PlayerPredicate {
 private:
     //! side self player belonging
+    // 中文：自机球员所属阵营
     const SideID M_our_side;
 
     // not used
+    // 中文：未使用
     TeammateOrSelfPlayerPredicate();
 public:
     /*!
@@ -683,11 +699,14 @@ class TeammatePlayerPredicate
     : public PlayerPredicate {
 private:
     //! side self player belonging
+    // 中文：自机球员所属阵营
     const SideID M_our_side;
     //! uniform number of self player
+    // 中文：自机球员的球衣号码
     const int M_self_unum;
 
     // not used
+    // 中文：未使用
     TeammatePlayerPredicate();
 public:
     /*!
@@ -741,9 +760,11 @@ class OpponentPlayerPredicate
     : public PlayerPredicate {
 private:
     //! side self player belonging
+    // 中文：自机球员所属阵营
     const SideID M_our_side;
 
     // not used
+    // 中文：未使用
     OpponentPlayerPredicate();
 public:
     /*!
@@ -793,9 +814,11 @@ class OpponentOrUnknownPlayerPredicate
     : public PlayerPredicate {
 private:
     //! side self player belonging
+    // 中文：自机球员所属阵营
     const SideID M_our_side;
 
     // not used
+    // 中文：未使用
     OpponentOrUnknownPlayerPredicate();
 public:
     /*!
@@ -900,9 +923,11 @@ class CoordinateAccuratePlayerPredicate
     : public PlayerPredicate {
 private:
     //! threshold accuracy value
+    // 中文：阈值精度值
     const int M_threshold;
 
     // not used
+    // 中文：未使用
     CoordinateAccuratePlayerPredicate();
 public:
     /*!
@@ -972,9 +997,11 @@ class NoGhostPlayerPredicate
     : public PlayerPredicate {
 private:
     //! threshold accuracy value
+    // 中文：阈值精度值
     const int M_threshold;
 
     // not used
+    // 中文：未使用
     NoGhostPlayerPredicate();
 public:
     /*!
@@ -1015,9 +1042,11 @@ class XCoordinateForwardPlayerPredicate
     : public PlayerPredicate {
 private:
     //! threshold x-coordinate value
+    // 中文：x 坐标阈值
     const double M_threshold;
 
     // not used
+    // 中文：未使用
     XCoordinateForwardPlayerPredicate();
 public:
     /*!
@@ -1057,9 +1086,11 @@ class XCoordinateBackwardPlayerPredicate
     : public PlayerPredicate {
 private:
     //! threshold x-coordinate value
+    // 中文：x 坐标阈值
     const double M_threshold;
 
     // not used
+    // 中文：未使用
     XCoordinateBackwardPlayerPredicate();
 public:
     /*!
@@ -1099,9 +1130,11 @@ class YCoordinatePlusPlayerPredicate
     : public PlayerPredicate {
 private:
     //! threshold y-coordinate value
+    // 中文：y 坐标阈值
     const double M_threshold;
 
     // not used
+    // 中文：未使用
     YCoordinatePlusPlayerPredicate();
 public:
     /*!
@@ -1141,9 +1174,11 @@ class YCoordinateMinusPlayerPredicate
     : public PlayerPredicate {
 private:
     //! threshold y-coordinate value
+    // 中文：y 坐标阈值
     const double M_threshold;
 
     // not used
+    // 中文：未使用
     YCoordinateMinusPlayerPredicate();
 public:
     /*!
@@ -1183,11 +1218,14 @@ class PointFarPlayerPredicate
     : public PlayerPredicate {
 private:
     //! base point
+    // 中文：基准点
     const Vector2D M_base_point;
     //! squared threshold distance
+    // 中文：平方阈值距离
     const double M_threshold2;
 
     // not used
+    // 中文：未使用
     PointFarPlayerPredicate();
 public:
     /*!
@@ -1229,11 +1267,14 @@ class PointNearPlayerPredicate
     : public PlayerPredicate {
 private:
     //! base point
+    // 中文：基准点
     const Vector2D M_base_point;
     //! squared threshold distance
+    // 中文：平方阈值距离
     const double M_threshold2;
 
     // not used
+    // 中文：未使用
     PointNearPlayerPredicate();
 public:
     /*!
@@ -1275,13 +1316,17 @@ class AbsAngleDiffLessPlayerPredicate
     : public PlayerPredicate {
 private:
     //! base point
+    // 中文：基准点
     const Vector2D M_base_point;
     //! compared angle
+    // 中文：被比较的角度
     const AngleDeg M_base_angle;
     //! angle threshold value (degree)
+    // 中文：角度阈值（单位：度）
     const double M_threshold;
 
     // not used
+    // 中文：未使用
     AbsAngleDiffLessPlayerPredicate();
 public:
     /*!
@@ -1326,13 +1371,17 @@ class AbsAngleDiffGreaterPlayerPredicate
     : public PlayerPredicate {
 private:
     //! base point
+    // 中文：基准点
     const Vector2D M_base_point;
     //! compared angle
+    // 中文：被比较的角度
     const AngleDeg M_base_angle;
     //! angle threshold value (degree)
+    // 中文：角度阈值（单位：度）
     const double M_threshold;
 
     // not used
+    // 中文：未使用
     AbsAngleDiffGreaterPlayerPredicate();
 public:
     /*!
@@ -1377,9 +1426,11 @@ class OffsidePositionPlayerPredicate
     : public PlayerPredicate {
 private:
     //! const reference to the WorldModel instance
+    // 中文：对 WorldModel 实例的常量引用
     const WorldModel & M_world;
 
     // not used
+    // 中文：未使用
     OffsidePositionPlayerPredicate();
 public:
     /*!
@@ -1430,12 +1481,15 @@ class ExistNearPlayerPlayerPredicate
 
 private:
     //! const reference to the WorldModel instance
+    // 中文：对 WorldModel 实例的常量引用
     const rcsc::WorldModel & M_world;
 
     //! predicate to check players around of the argument player.
+    // 中文：用于检查参数球员周围球员的谓词。
     boost::shared_ptr< const rcsc::PlayerPredicate > M_predicate;
 
     //! squared circle radius
+    // 中文：圆的平方半径
     double M_threshold2;
 
 public:
@@ -1496,6 +1550,7 @@ class ContainsPlayerPredicate
     : public PlayerPredicate {
 private:
     //! checked geomotry
+    // 中文：已检查的几何图形
     T M_region;
 
 public:

@@ -49,16 +49,20 @@ class FormationKNN
 public:
 
     static const std::string NAME; //!< type name
+    // 中文：类型名称
 
 private:
 
     //! parameter for k-nearest neighbor
+    // 中文：k 近邻参数
     size_t M_k;
 
     //! players' role names
+    // 中文：球员角色名称
     std::string M_role_name[11];
 
     //! data instance container
+    // 中文：数据实例容器
     std::vector< formation::SampleData > M_data;
 
 public:

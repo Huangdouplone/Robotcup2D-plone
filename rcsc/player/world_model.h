@@ -72,115 +72,180 @@ public:
     };
 
     static const std::size_t MAX_RECORD; //!< max record size
+    // 中文：最大记录大小
     static const double DIR_STEP; //!< the angle steps for dir confidence
+    // 中文：方向置信度的角度步长
 
 private:
 
     Localization * M_localize; //!< localization module
+    // 中文：定位模块
     InterceptTable * M_intercept_table; //!< interception info table
+    // 中文：截球信息表
     boost::shared_ptr< AudioMemory > M_audio_memory; //!< heard deqinfo memory
+    // 中文：听到的 deqinfo 记忆
     PenaltyKickState * M_penalty_kick_state; //!< penalty kick mode status
+    // 中文：点球模式状态
 
     //////////////////////////////////////////////////
     std::string M_teamname; //!< our teamname
+    // 中文：我方队名
     SideID M_our_side; //!< our side ID
+    // 中文：我方阵营 ID
 
     std::string M_opponent_teamname; //!< opponent teamname
+    // 中文：对手队名
 
     //////////////////////////////////////////////////
     // timer & mode
+    // 中文：定时器与模式
 
     GameTime M_time; //!< updated time
+    // 中文：更新时间
     GameTime M_sense_body_time; //!< sense_body updated time
+    // 中文：感知身体更新时间
     GameTime M_see_time; //!< see updated time
+    // 中文：视觉更新时间
     GameTime M_fullstate_time; //!< fullstate update time
+    // 中文：完整状态更新时间
 
     GameTime M_last_set_play_start_time; //!< SetPlay started time
+    // 中文：设定战术开始时间
     long M_setplay_count; //!< setplay counter
+    // 中文：设定比赛（setplay）计数器
 
     GameMode M_game_mode; //!< playmode and scores
+    // 中文：比赛模式与比分
 
     GameTime M_training_time; //!< training start/end time for keepaway
+    // 中文：keepaway 训练的开始/结束时间
 
     bool M_valid; //!< if this world model is initialized, true.
+    // 中文：若该世界模型已初始化，则为 true。
 
     //////////////////////////////////////////////////
     // field object instance
+    // 中文：场地对象实例
     SelfObject M_self; //!< self object
+    // 中文：自身对象
     BallObject M_ball; //!< ball object
+    // 中文：球对象
     PlayerCont M_teammates; //!< side known teammmates
+    // 中文：已识别的队友（按边）
     PlayerCont M_opponents; //!< side known opponents
+    // 中文：已识别的对方球员（按边）
     PlayerCont M_unknown_players; //!< unknown players
+    // 中文：身份未知的球员
 
     //////////////////////////////////////////////////
     // object reference (pointers to each object)
+    // 中文：对象引用（指向各对象的指针）
     // these containers are updated just before decision making
+    // 中文：这些容器在决策制定前刚被更新
     PlayerPtrCont M_teammates_from_self; //!< teammates sorted by distance from self
+    // 中文：按距自身距离排序的队友
     PlayerPtrCont M_opponents_from_self; //!< opponents sorted by distance from ball, include unknown players
+    // 中文：按距球距离排序的对手，含未知球员
     PlayerPtrCont M_teammates_from_ball; //!< teammates sorted by distance from self
+    // 中文：按距自身距离排序的队友
     PlayerPtrCont M_opponents_from_ball; //!< opponents sorted by distance from ball, include unknown players
+    // 中文：按距球距离排序的对手，含未知球员
 
     int M_our_goalie_unum; //!< uniform number of teammate goalie
+    // 中文：队友守门员球衣号码
     int M_their_goalie_unum; //!< uniform number of opponent goalie
+    // 中文：对方守门员球衣号码
 
     AbstractPlayerCont M_all_players; //!< all players pointers includes self
+    // 中文：所有球员指针（含自身）
     AbstractPlayerCont M_our_players; //!< all teammates pointers includes self
+    // 中文：所有队友指针（含自身）
     AbstractPlayerCont M_their_players; //!< all opponents pointers includes unknown
+    // 中文：所有对方球员指针（含未知球员）
 
     AbstractPlayerObject * M_known_teammates[12]; //!< unum known teammates (include self)
+    // 中文：已识别号码的队友（含自身）
     AbstractPlayerObject * M_known_opponents[12]; //!< unum known opponents (exclude unknown player)
+    // 中文：已识别号码的对方球员（不含未知球员）
 
     //////////////////////////////////////////////////
     // analyzed result
+    // 中文：分析结果
 
     double M_offside_line_x; //!< offside line x value
+    // 中文：越位线 x 坐标值
     int M_offside_line_count; //!< accuracy count of the offside line
+    // 中文：越位线的精度计数
 
     double M_our_offense_line_x; //!< our offense line x value(consider ball x)
+    // 中文：我方进攻线 x 值（考虑球 x）
     double M_our_defense_line_x; //!< our defense line x value(consider ball x)(their offside line)
+    // 中文：我方防守线 x 值（考虑球 x，即对方越位线）
     double M_their_offense_line_x; //!< their offense line x value(consider ball x)
+    // 中文：其进攻线 x 值（考虑球的 x）
     double M_their_defense_line_x; //!< their defense line x value(consider ball x)
+    // 中文：其防守线 x 值（考虑球的 x）
     int M_their_defense_line_count; //!< accuracy count of their defense line x value
+    // 中文：对方防线 x 值的精度计数
 
     double M_our_offense_player_line_x; //!< our offense player line x value (not consider ball)
+    // 中文：我方进攻球员线 x 值（不考虑球）
     double M_our_defense_player_line_x; //!< our defense player line x value (not consider ball)
+    // 中文：我方防守球员线 x 值（不考虑球）
     double M_their_offense_player_line_x; //!< their offense player line x value (not consider ball)
+    // 中文：其进攻球员线 x 值（不考虑球）
     double M_their_defense_player_line_x; //!< their defense player line x value (not consider ball)
+    // 中文：其防守球员线 x 值（不考虑球）
 
     bool M_exist_kickable_teammate; //!< true if exist kickable teammate
+    // 中文：若存在可踢球的队友则为 true
     bool M_exist_kickable_opponent; //!< true if exist kickable opponent
+    // 中文：若存在可踢球的对方球员则为 true
 
     SideID M_last_kicker_side; //!< last ball kicked player's side
+    // 中文：上次踢球球员的阵营
 
     //////////////////////////////////////////////////
     // player type management
+    // 中文：球员类型管理
 
     int M_teammate_types[11]; //!< teammate type reference
+    // 中文：队友类型引用
     int M_opponent_types[11]; //!< opponent type flag
+    // 中文：对手类型标志
 
     //////////////////////////////////////////////////
     // card information
+    // 中文：牌信息
 
     Card M_teammate_card[11]; //!< teammates' yellow/red card status
+    // 中文：队友的黄牌/红牌状态
     Card M_opponent_card[11]; //!< teammates' yellow/red card status
+    // 中文：队友的黄牌/红牌状态
 
     //////////////////////////////////////////////////
     // visual info
+    // 中文：视觉信息
 
     //! array of direction confidence count
+    // 中文：方向置信度计数的数组
     int M_dir_count[DIR_CONF_DIVS];
 
     //! view area history
+    // 中文：视野区域历史
     ViewAreaCont M_view_area_cont;
 
     //! accuracy count grid map
+    // 中文：精度计数的网格图
     ViewGridMap M_view_grid_map;
 
     //////////////////////////////////////////////////
 
     //! not used
+    // 中文：未使用
     WorldModel( const WorldModel & );
     //! not used
+    // 中文：未使用
     WorldModel & operator=( const WorldModel & );
 
 public:
@@ -287,6 +352,7 @@ public:
                               const int unum );
 
     // update stuff
+    // 中文：更新各类数据
 private:
     /*!
       \brief internal update
@@ -671,6 +737,7 @@ public:
     const PlayerCont & unknownPlayers() const { return M_unknown_players; }
 
     // reference to the sorted players
+    // 中文：对已排序球员的引用
 
     /*!
       \brief get teammates sorted by distance from self
@@ -1023,6 +1090,7 @@ public:
 
     //
     // card information
+    // 中文：牌信息
     //
 
     /*!
@@ -1059,10 +1127,12 @@ public:
 
     //
     // analyzed results
+    // 中文：分析结果
     //
 
 
     // visual memory info
+    // 中文：视觉记忆信息
 
     /*!
       \brief get direction confidence count
@@ -1120,6 +1190,7 @@ public:
 
     //
     // interfaces to player objects
+    // 中文：指向球员对象的接口
     //
 
     /*!

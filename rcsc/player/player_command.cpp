@@ -300,6 +300,7 @@ PlayerEarCommand::toStr( std::ostream & to ) const
     to << "(ear (";
 
     // set on/off
+    // 中文：设置开关
     if ( M_onoff == ON )
     {
         to << "on";
@@ -310,6 +311,7 @@ PlayerEarCommand::toStr( std::ostream & to ) const
     }
 
     // set side
+    // 中文：设置方位
     if ( M_side == OUR )
     {
         to << " our";
@@ -320,6 +322,7 @@ PlayerEarCommand::toStr( std::ostream & to ) const
     }
 
     // set mode
+    // 中文：设置模式
     switch ( M_mode ) {
     case COMPLETE:
         to << " complete";

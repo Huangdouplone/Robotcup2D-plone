@@ -51,7 +51,7 @@ class DelaunayTriangulation {
 public:
 
     static const double EPSILON; //!< tolerance threshold
-// 中文：!< 容差阈值
+    // 中文：容差阈值
 
     ////////////////////////////////////////////////////////////////
     /*!
@@ -73,9 +73,9 @@ public:
     class Vertex {
     private:
         int M_id; //!< Id number of this vertex
-// 中文：!< Id number 的 此 顶点
+        // 中文：该顶点的编号
         Vector2D M_pos; //!< coordinate of kernel point
-// 中文：!< 坐标 的 kernel 点
+        // 中文：核点坐标
 
     public:
         /*!
@@ -179,9 +179,9 @@ public:
     class Triangle;
 
     typedef Edge* EdgePtr; //!< alias of Edge pointer
-// 中文：!< alias 的 边 pointer
+    // 中文：Edge 指针的别名
     typedef Triangle* TrianglePtr; //!< alias of Triangle pointer
-// 中文：!< alias 的 三角形 pointer
+    // 中文：Triangle 指针的别名
 
     ////////////////////////////////////////////////////////////////
     /*!
@@ -190,11 +190,11 @@ public:
     class Edge {
     private:
         const int M_id; //!< Id number of this edge
-// 中文：!< Id number 的 此 边
+        // 中文：该边的编号
         const Vertex * M_vertices[2]; //!< reference to the vertex of this edge
-// 中文：!< 引用 到 该 顶点 的 此 边
+        // 中文：对本边顶点的引用
         TrianglePtr M_triangles[2]; //!< triangles whitch this edge belongs to
-// 中文：!< 三角形 whitch 此 边 belongs 到
+        // 中文：该边所属的三角形
     public:
 
         /*!
@@ -232,6 +232,7 @@ public:
               {
                   //std::cout << "Edge::removeTriangle() edge_id_" << M_id
                   //          << " remove tri_0 " << tri->id() << " "
+                  // 中文：<< " 移除三角形0 " << tri->id() << " "
                   //          << tri << std::endl;
                   M_triangles[0] = static_cast< Triangle * >( 0 );
               }
@@ -239,6 +240,7 @@ public:
               {
                   //std::cout << "Edge::removeTriangle() edge_id_" << M_id
                   //          << " remove tri_1 " << tri->id() << " "
+                  // 中文：<< " 移除三角形1 " << tri->id() << " "
                   //          << tri << std::endl;
                   M_triangles[1] = static_cast< Triangle * >( 0 );
               }
@@ -262,6 +264,7 @@ public:
               {
                   //std::cout << "Edge::setTriangle() edge_id_" << M_id
                   //          << " set tri_0 " << tri->id() << " "
+                  // 中文：<< " 设置三角形0 " << tri->id() << " "
                   //          << tri << std::endl;
                   M_triangles[0] = tri;
               }
@@ -269,6 +272,7 @@ public:
               {
                   //std::cout << "Edge::setTriangle() edge_id_" << M_id
                   //          << " set tri_1 " << tri->id() << " "
+                  // 中文：<< " 设置三角形1 " << tri->id() << " "
                   //          << tri << std::endl;
                   M_triangles[1] = tri;
               }
@@ -324,25 +328,25 @@ public:
     class Triangle {
     private:
         int M_id; //!< Id number of this triangle
-// 中文：!< Id number 的 此 三角形
+        // 中文：该三角形的编号
 
         //! vertices of this triangle, but these are pointers to the vertex instance
-// 中文：! 顶点 的 此 三角形, but 这些 是 pointers 到 该 顶点 instance
+        // 中文：该三角形的顶点，但这些是指向顶点实例的指针
         boost::array< const Vertex *, 3 > M_vertices;
         //! edges of this triangle, but these are pointers to the vertex instance
-// 中文：! 边 的 此 三角形, but 这些 是 pointers 到 该 顶点 instance
+        // 中文：此三角形的边，但这些是指向顶点实例的指针
         boost::array< EdgePtr, 3 > M_edges;
 
         Vector2D M_circumcenter; //!< coordinates of the circumcenter.
-// 中文：!< 坐标 的 该 circumcenter.
+        // 中文：外心坐标。
         double M_circumradius; //!< radius of the circumcircle.
-// 中文：!< radius 的 该 外接圆.
+        // 中文：外接圆半径
 
         Vector2D M_voronoi_vertex; //!< candidate of the voronoi vertex
-// 中文：!< candidate 的 该 voronoi 顶点
+        // 中文：Voronoi 顶点的候选
 
         // not used
-// 中文：未使用
+        // 中文：未使用
         Triangle();
     public:
 
@@ -543,43 +547,43 @@ public:
     ////////////////////////////////////////////////////////////////
 
     typedef std::vector< Vertex > VertexCont; //!< vertex container type
-// 中文：!< 顶点 容器 类型
+    // 中文：顶点容器类型
     typedef std::map< int, EdgePtr > EdgeCont; //!< edge pointer container type
-// 中文：!< 边 pointer 容器 类型
+    // 中文：边指针容器类型
     typedef std::map< int, TrianglePtr > TriangleCont; //!< triangle pointer container type
-// 中文：!< 三角形 pointer 容器 类型
+    // 中文：三角形指针容器类型
 
 private:
 
     //! counter to set Id to edges
-// 中文：! 逆 到 设置 Id 到 边
+    // 中文：为边设置 Id 的计数器
     int M_edge_count;
     //! counter to set Id to triangles
-// 中文：! 逆 到 设置 Id 到 三角形
+    // 中文：为三角形设置 Id 的计数器
     int M_tri_count;
 
     //! vertex instance of initial super triangle
-// 中文：! 顶点 instance 的 初始 super 三角形
+    // 中文：初始超级三角形的顶点实例
     Vertex M_initial_vertex[3];
 
     //! edge reference of inital super triangle
-// 中文：! 边 引用 的 inital super 三角形
+    // 中文：初始超级三角形的边引用
     EdgePtr M_initial_edge[3];
 
     //! instance of vertices. these are refered by edge and triangle.
-// 中文：! instance 的 顶点. 这些 是 refered 用 边 与 三角形.
+    // 中文：顶点实例。边与三角形均引用这些顶点。
     VertexCont M_vertices;
 
     //! edge instance holder. key: id
-// 中文：! 边 instance holder. key: id
+    // 中文：边实例的持有者。键：id
     EdgeCont M_edges;
 
     //! triangle instance holder. key: id
-// 中文：! 三角形 instance holder. key: id
+    // 中文：三角形实例持有器。键：ID
     TriangleCont M_triangles;
 
     // not used
-// 中文：未使用
+    // 中文：未使用
     DelaunayTriangulation & operator=( const DelaunayTriangulation & );
 
 public:
@@ -600,6 +604,7 @@ public:
     DelaunayTriangulation( const Rect2D & region )
       {
           //std::cout << "create with rect" << std::endl;
+          // 中文：std::cout << "用矩形创建" << std::endl;
           createInitialTriangle( region );
       }
 
@@ -810,6 +815,7 @@ private:
           if ( it != M_triangles.end() )
           {
               //std::cout << "remove triangle " << id
+              // 中文：std::cout << "删除三角形 " << id
               //          << it->second->vertex( 0 )->pos()
               //          << it->second->vertex( 1 )->pos()
               //          << it->second->vertex( 2 )->pos()
@@ -857,7 +863,7 @@ private:
                                 Edge * e2 )
       {
           // triangle is set to edges in the constructor of Triangle
-// 中文：三角形 是 设置 到 边 在 该 constructor 的 三角形
+          // 中文：三角形在 Triangle 的构造函数中被设置到边
           TrianglePtr ptr = new Triangle( M_tri_count++, e0, e1, e2 );
           M_triangles.insert( TriangleCont::value_type( ptr->id(), ptr ) );
           return ptr;

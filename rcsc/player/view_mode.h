@@ -54,6 +54,7 @@ public:
 
 private:
     //! type Id
+    // 中文：类型 ID
     Type M_type;
 
 public:
@@ -227,6 +228,7 @@ public:
 
 private:
     //! type Id
+    // 中文：类型 ID
     Type M_type;
 
 public:
@@ -323,6 +325,7 @@ public:
       \return the name string of quality type
     */
     //! return the name of current view quality
+    // 中文：返回当前视野质量名称
     std::string str() const;
 
     /*!

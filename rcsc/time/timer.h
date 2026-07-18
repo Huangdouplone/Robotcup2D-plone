@@ -43,7 +43,9 @@ namespace rcsc {
 class TimeStamp {
 private:
     long M_sec; //!< tv_sec in struct timeval
+    // 中文：struct timeval 中的 tv_sec
     long M_usec; //!< tv_usec in struct timeval
+    // 中文：struct timeval 中的 tv_usec
 
 public:
     /*!
@@ -114,7 +116,7 @@ public:
 class MSecTimer {
 private:
     //! started time
-// 中文：started 时间
+    // 中文：开始时间
     TimeStamp M_start_time;
 
 public:
@@ -162,15 +164,20 @@ public:
      */
     enum Type {
         MSec, //!< milli second
+        // 中文：毫秒
         Sec, //!< second
+        // 中文：秒
         Min, //!< minute
+        // 中文：分钟
         Hour, //!< hour
+        // 中文：时
         Day, //!< day
+        // 中文：日
     };
 
 private:
     //! started time
-// 中文：started 时间
+    // 中文：开始时间
     TimeStamp M_start_time;
 
 public:

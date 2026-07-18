@@ -62,6 +62,7 @@ static int g_filter_count = 0;
 namespace rcsc {
 
 //! type of maerker map container
+// 中文：标记映射容器的类型
 typedef std::map< MarkerID, Vector2D > MarkerMap;
 
 /*!
@@ -73,9 +74,11 @@ class LocalizationPFilter::Impl {
 private:
 
     //! object distance table
+    // 中文：对象距离表
     ObjectTable M_object_table;
 
     //! grid point container
+    // 中文：网格点容器
     std::vector< Vector2D > M_points;
 
 
@@ -123,6 +126,7 @@ public:
 
     //
     // self localization
+    // 中文：自定位
     //
 
     /*!
@@ -189,6 +193,7 @@ public:
 
     //
     // particle filter version
+    // 中文：粒子滤波版本
     //
 
     void generateParticles( const VisualSensor::MarkerT & marker,
@@ -219,6 +224,7 @@ public:
 
     //
     // utility
+    // 中文：工具
     //
 
     /*!
@@ -247,7 +253,9 @@ public:
                       double * err );
 
     // get unquantized dist range
+    // 中文：获取未量化的距离范围
     // void getDistRange(const double &see_dist, const double &qstep,
+    // 中文：void getDistRange(const double &see_dist, const double &qstep,
     //                   double *average, double *range);
 
 
@@ -275,14 +283,17 @@ LocalizationPFilter::Impl::getNearestMarker( const VisualSensor::ObjectType obj_
                                              const Vector2D & pos ) const
 {
     // check closest behind goal
+    // 中文：检查球门后方最近处
     if ( obj_type == VisualSensor::Obj_Goal_Behind )
     {
         return ( pos.x < 0.0 ? Goal_L : Goal_R );
     }
 
     // check nearest behind flag
+    // 中文：检查后方最近的标志
 
     // Magic Number (related visible_distance and marker's space)
+    // 中文：魔法数字（与 visible_distance 以及标记间距相关）
     //double mindist2 = 2.4 * 2.4
     double mindist2 = 3.0 * 3.0;
     MarkerID candidate = Marker_Unknown;
@@ -326,6 +337,7 @@ LocalizationPFilter::Impl::getFaceDirByLines( const VisualSensor::LineCont & lin
 
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     //  lines must be sorted by distance from self.
+    // 中文：这些线段必须按距自身的距离排序。
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
     double angle = lines.front().dir_;
@@ -365,12 +377,14 @@ LocalizationPFilter::Impl::getFaceDirByLines( const VisualSensor::LineCont & lin
     }
 
     // out of field
+    // 中文：在场地之外
     if ( lines.size() >= 2 )
     {
         angle += 180.0;
     }
 
     // right side
+    // 中文：右侧
     // if ( M_our_side == RIGHT )
     // {
     //     angle += 180.0;
@@ -391,18 +405,22 @@ LocalizationPFilter::Impl::updatePointsByMarkers( const VisualSensor::MarkerCont
                                                   const double & self_face_err )
 {
     // must check marker container is NOT empty.
+    // 中文：必须检查标记点容器非空
 
     const VisualSensor::MarkerCont::const_iterator end = markers.end();
     VisualSensor::MarkerCont::const_iterator marker = markers.begin();
 
     // start from second nearest marker,
+    // 中文：从第二近的标记点开始，
     // because first marker is used for the initial point set generation
+    // 中文：因为首个标记点用于初始点集的生成
     ++marker;
 
     int count = 0;
     g_filter_count = 0;
     for ( ;
           marker != end && count < 30; // magic number
+          // 中文：魔数
           ++marker, ++count )
     {
         ++g_filter_count;
@@ -430,13 +448,16 @@ LocalizationPFilter::Impl::updatePointsByBehindMarker( const VisualSensor::Marke
 {
     ////////////////////////////////////////////////////////////////////
     // estimate mypos using CLOSE behind markers
+    // 中文：利用近距离身后标记点估计自身位置
     if ( behind_markers.empty() )
     {
         // nothing to do
+        // 中文：无事可做
         return;
     }
 
     // matching behind marker
+    // 中文：在标记点之后的匹配
     MarkerID marker_id = getNearestMarker( behind_markers.front().object_type_, self_pos );
 
     if ( marker_id == Marker_Unknown )
@@ -451,6 +472,7 @@ LocalizationPFilter::Impl::updatePointsByBehindMarker( const VisualSensor::Marke
 
     ////////////////////////////////////////////////////////////////////
     // update points using closest behind marker's sector
+    // 中文：利用最近的身后标记点扇区更新点
 #ifdef DEBUG_PRINT
     dlog.addText( Logger::WORLD,
                   __FILE__" (updatePointsByBehindMarker)"
@@ -504,6 +526,7 @@ LocalizationPFilter::Impl::updatePointsBy( const VisualSensor::MarkerT & marker,
 {
     ////////////////////////////////////////////////////////////////////
     // get marker global position
+    // 中文：获取标记点的全局位置
     MarkerMap::const_iterator it = objectTable().landmarkMap().find( id );
     if ( it == objectTable().landmarkMap().end() )
     {
@@ -520,9 +543,11 @@ LocalizationPFilter::Impl::updatePointsBy( const VisualSensor::MarkerT & marker,
 
     ////////////////////////////////////////////////////////////////////
     // get polar range info
+    // 中文：获取极坐标范围信息
     double ave_dist, dist_error;
 
     // get distance range info
+    // 中文：获取距离范围信息
     if ( ! objectTable().getStaticObjInfo( marker.dist_,
                                            &ave_dist,
                                            &dist_error ) )
@@ -536,22 +561,31 @@ LocalizationPFilter::Impl::updatePointsBy( const VisualSensor::MarkerT & marker,
     }
 
     // get dir range info
+    // 中文：获取方向范围信息
     double ave_dir, dir_error;
     getDirRange( marker.dir_, self_face, self_face_err, &ave_dir, &dir_error );
     // reverse, because base point calculated in above function is marker point.
+    // 中文：反转，因为上述函数计算的基准点是标记点。
     ave_dir += 180.0;
 
     ////////////////////////////////////////////////////////////////////
     // create candidate sector
+    // 中文：创建候选扇形区域
     const Sector2D sector( marker_pos, // base point
+    // 中文：基准点
                            ave_dist - dist_error, // min dist
+                           // 中文：最小距离
                            ave_dist + dist_error, // max dist
+                           // 中文：最大距离
                            AngleDeg( ave_dir - dir_error ), // start left angle
+                           // 中文：起始左侧角度
                            AngleDeg( ave_dir + dir_error ) ); // end right angle
+                           // 中文：结束直角
 
 #if 0
     {
         // display candidate area
+        // 中文：显示候选区域
         Vector2D v1 = Vector2D::polar2vector( sector.radiusMax(), sector.angleLeftStart() );
         Vector2D v2 = Vector2D::polar2vector( sector.radiusMax(), sector.angleRightEnd() );
         Vector2D v3 = Vector2D::polar2vector( sector.radiusMin(), sector.angleLeftStart() );
@@ -587,7 +621,9 @@ LocalizationPFilter::Impl::updatePointsBy( const VisualSensor::MarkerT & marker,
 #endif
 
     // check whether points are within candidate sector
+    // 中文：检查点是否位于候选扇区内
     // not contained points are erased from container.
+    // 中文：未被包含的点从容器中删除
 
 #ifdef DEBUG_PROFILE_REMOVE
     Timer timer;
@@ -658,10 +694,12 @@ LocalizationPFilter::Impl::averagePoints( Vector2D * ave_pos,
         *ave_pos += *it;
 #ifdef DEBUG_PRINT_SHAPE
         // display points
+        // 中文：显示点
         dlog.addCircle( Logger::WORLD,
                         *it, 0.005,
                         "#ff0000",
                         true ); // fill
+                        // 中文：填充
 #endif
         if ( it->x > max_x )
         {
@@ -696,6 +734,7 @@ LocalizationPFilter::Impl::averagePoints( Vector2D * ave_pos,
                     *ave_pos, 0.01,
                     "#0000ff",
                     true ); // fill
+                    // 中文：填充
 #endif
 
     ave_err->x = ( max_x - min_x ) * 0.5;
@@ -714,14 +753,17 @@ LocalizationPFilter::Impl::generatePoints( const VisualSensor::MarkerT & marker,
 
 {
     // marker must be the nearest one.
+    // 中文：标记点必须为最近的一个
 
     ////////////////////////////////////////////////////////////////////
     // clear old points
+    // 中文：清除旧点
     M_points.clear();
 
 
     ////////////////////////////////////////////////////////////////////
     // get closest marker info
+    // 中文：获取最近的标记点信息
 
     MarkerMap::const_iterator marker_it = objectTable().landmarkMap().find( id );
     if ( marker_it == objectTable().landmarkMap().end() )
@@ -735,6 +777,7 @@ LocalizationPFilter::Impl::generatePoints( const VisualSensor::MarkerT & marker,
 
     ////////////////////////////////////////////////////////////////////
     // get sector range
+    // 中文：获取扇形范围
 
     double ave_dist, dist_error;
 
@@ -752,6 +795,7 @@ LocalizationPFilter::Impl::generatePoints( const VisualSensor::MarkerT & marker,
                  &ave_dir, &dir_error );
 
     // reverse dir, because base point is marker point
+    // 中文：反转方向，因为基准点是标记点
     ave_dir += 180.0;
 
     const double min_dist = ave_dist - dist_error;
@@ -771,6 +815,7 @@ LocalizationPFilter::Impl::generatePoints( const VisualSensor::MarkerT & marker,
     const double dir_inc = dir_range / ( dir_loop - 1 );
 
     AngleDeg base_angle( ave_dir - dir_error ); // left first;
+    // 中文：左侧优先；
     for ( int idir = 0; idir < dir_loop; ++idir, base_angle += dir_inc )
     {
         Vector2D base_vec = Vector2D::polar2vector( 1.0, base_angle );
@@ -813,6 +858,7 @@ LocalizationPFilter::Impl::generatePoints( const VisualSensor::MarkerT & marker,
 #endif
 #if 0
     // display candidate area
+    // 中文：显示候选区域
     Vector2D v1 = Vector2D::polar2vector( min_dist + dist_range, AngleDeg( ave_dir - dir_error ) );
     Vector2D v2 = Vector2D::polar2vector( min_dist + dist_range, AngleDeg( ave_dir + dir_error ) );
     Vector2D v3 = Vector2D::polar2vector( min_dist, AngleDeg( ave_dir - dir_error ) );
@@ -867,8 +913,11 @@ LocalizationPFilter::Impl::resamplePoints( const VisualSensor::MarkerT & marker,
     }
 
     // generate additional points using valid points coordinate
+    // 中文：利用有效点的坐标生成附加点
     // x & y are generated independently.
+    // 中文：x 与 y 是独立生成的。
     // result may not be within current candidate sector
+    // 中文：结果可能不在当前候选扇区内
 
     boost::uniform_real<> xy_dst( -0.01, 0.01 );
     boost::variate_generator< boost::mt19937&, boost::uniform_real<> > xy_rng( s_engine, xy_dst );
@@ -956,6 +1005,7 @@ LocalizationPFilter::Impl::getFaceDirByMarkers( const VisualSensor::MarkerCont &
     double angle = VisualSensor::DIR_ERR;
 
     // get my face from two seen markers
+    // 中文：从两个观测到的标记点获取自身朝向
     if ( markers.size() < 2 )
     {
 #ifdef DEBUG_PRINT
@@ -1073,9 +1123,12 @@ LocalizationPFilter::Impl::getDistRange( const double & seen_dist,
 
 
     // first rint is not needed ;)
+    // 中文：首次取整并不需要 ;)
 
     // first +-0.5 is ignored,
+    // 中文：首个 ±0.5 被忽略，
     // because important error is occured in close distance case.
+    // 中文：因为在近距离情形下发生了重大误差。
 
     double min_dist = ( std::round( std::log( seen_dist ) / qstep ) - 0.5 ) * qstep;
     min_dist = std::exp( min_dist ) - ObjectTable::SERVER_EPS;
@@ -1172,6 +1225,7 @@ LocalizationPFilter::Impl::generateParticles( const VisualSensor::MarkerT & mark
                  &ave_dir, &dir_error );
 
     // reverse dir, because base point is marker point
+    // 中文：反转方向，因为基准点是标记点
     ave_dir += 180.0;
 
     const double min_dist = ave_dist - dist_error;
@@ -1189,6 +1243,7 @@ LocalizationPFilter::Impl::generateParticles( const VisualSensor::MarkerT & mark
     const double dir_inc = dir_range / ( dir_loop - 1 );
 
     AngleDeg base_angle( ave_dir - dir_error ); // left first
+    // 中文：左侧优先
     for ( int idir = 0; idir < dir_loop; ++idir, base_angle += dir_inc )
     {
         Vector2D base_vec = Vector2D::polar2vector( 1.0, base_angle );
@@ -1208,6 +1263,7 @@ LocalizationPFilter::Impl::generateParticles( const VisualSensor::MarkerT & mark
 
 #ifdef DEBUG_PRINT_PARTICLE
     // display candidate area
+    // 中文：显示候选区域
     Vector2D v1 = Vector2D::polar2vector( min_dist + dist_range, AngleDeg( ave_dir - dir_error ) );
     Vector2D v2 = Vector2D::polar2vector( min_dist + dist_range, AngleDeg( ave_dir + dir_error ) );
     Vector2D v3 = Vector2D::polar2vector( min_dist, AngleDeg( ave_dir - dir_error ) );
@@ -1310,6 +1366,7 @@ LocalizationPFilter::Impl::filterParticlesByBehindMarkers( const VisualSensor::M
     }
 
     // matching behind marker
+    // 中文：在标记点之后的匹配
     MarkerID marker_id = getNearestMarker( behind_markers.front().object_type_,
                                            self_pos );
 
@@ -1325,6 +1382,7 @@ LocalizationPFilter::Impl::filterParticlesByBehindMarkers( const VisualSensor::M
 
     ////////////////////////////////////////////////////////////////////
     // update points using closest behind marker's sector
+    // 中文：利用最近的身后标记点扇区更新点
 #ifdef DEBUG_PRINT_PARTICLE
     dlog.addText( Logger::WORLD,
                   __FILE__" (filterParticlesByBehindMarker)"
@@ -1350,6 +1408,7 @@ LocalizationPFilter::Impl::filterParticles( const VisualSensor::MarkerT & marker
 {
     //
     // get marker global position
+    // 中文：获取标记点的全局位置
     //
     MarkerMap::const_iterator marker_it = objectTable().landmarkMap().find( id );
     if ( marker_it == objectTable().landmarkMap().end() )
@@ -1367,6 +1426,7 @@ LocalizationPFilter::Impl::filterParticles( const VisualSensor::MarkerT & marker
 
     //
     // get distance range
+    // 中文：获取距离范围
     //
     double ave_dist, dist_error;
     if ( ! objectTable().getStaticObjInfo( marker.dist_,
@@ -1383,23 +1443,32 @@ LocalizationPFilter::Impl::filterParticles( const VisualSensor::MarkerT & marker
 
     //
     // get dir range
+    // 中文：获取方向范围
     //
     double ave_dir, dir_error;
     getDirRange( marker.dir_, self_face, self_face_err, &ave_dir, &dir_error );
     // reverse, because base point calculated in above function is marker point.
+    // 中文：反转，因为上述函数计算的基准点是标记点。
     ave_dir += 180.0;
 
     //
     // create candidate sector
+    // 中文：创建候选扇形区域
     //
     const Sector2D sector( marker_pos, // base point
+    // 中文：基准点
                            ave_dist - dist_error, // min dist
+                           // 中文：最小距离
                            ave_dist + dist_error, // max dist
+                           // 中文：最大距离
                            AngleDeg( ave_dir - dir_error ), // start left angle
+                           // 中文：起始左侧角度
                            AngleDeg( ave_dir + dir_error ) ); // end right angle
+                           // 中文：结束直角
 
 #ifdef DEBUG_PRINT_PARTICLE
     // display candidate area
+    // 中文：显示候选区域
     Vector2D v1 = Vector2D::polar2vector( sector.radiusMax(), sector.angleLeftStart() );
     Vector2D v2 = Vector2D::polar2vector( sector.radiusMax(), sector.angleRightEnd() );
     Vector2D v3 = Vector2D::polar2vector( sector.radiusMin(), sector.angleLeftStart() );
@@ -1502,10 +1571,12 @@ LocalizationPFilter::Impl::averageParticles( Vector2D * ave_pos,
         *ave_pos += *it;
 #ifdef DEBUG_PRINT_PARTICLE
         // display points
+        // 中文：显示点
         dlog.addCircle( Logger::WORLD,
                         *it, 0.01,
                         "#00ffff",
                         true ); // fill
+                        // 中文：填充
 #endif
         if ( it->x > max_x )
         {
@@ -1533,6 +1604,7 @@ LocalizationPFilter::Impl::averageParticles( Vector2D * ave_pos,
                     *ave_pos, 0.01,
                     "#000000",
                     true ); // fill
+                    // 中文：填充
 #endif
 #ifdef DEBUG_PRINT_PARTICLE
     dlog.addText( Logger::WORLD,
@@ -1573,6 +1645,7 @@ LocalizationPFilter::~LocalizationPFilter()
 
  */
 // void
+// 中文：void
 // LocalizationPFilter::updateParticles( const Vector2D & self_vel,
 //                                       const GameTime & current )
 // {
@@ -1634,15 +1707,20 @@ LocalizationPFilter::localizeSelf( const VisualSensor & see,
                                    Vector2D * self_pos_err )
 {
     // !!! NOTE !!!
+    // 中文：注意！！！
     // markers must be sorted by distance from self
+    // 中文：标记点必须按距自身的距离排序
 
     // initialize
+    // 中文：初始化
     // self_pos must be assigned ERROR_VALUE
+    // 中文：self_pos 必须赋值为 ERROR_VALUE
     self_pos->invalidate();
     self_pos_err->assign( 0.0, 0.0 );
 
     ////////////////////////////////////////////////////////////////////
     // if no marker, we cannot estimate my position
+    // 中文：若无标记点，则无法估计自身位置
     if ( see.markers().empty() )
     {
 #ifdef DEBUG_PRINT
@@ -1658,6 +1736,7 @@ LocalizationPFilter::localizeSelf( const VisualSensor & see,
 
     ////////////////////////////////////////////////////////////////////
     // generate points using the nearest marker
+    // 中文：利用最近的标记点生成点
     M_impl->generatePoints( see.markers().front(),
                             see.markers().front().id_,
                             self_face,
@@ -1678,6 +1757,7 @@ LocalizationPFilter::localizeSelf( const VisualSensor & see,
 #endif
     ////////////////////////////////////////////////////////////////////
     // update points by known markers
+    // 中文：根据已知标记点更新点
     M_impl->updatePointsByMarkers( see.markers(),
                                    self_face,
                                    self_face_err );
@@ -1686,12 +1766,15 @@ LocalizationPFilter::localizeSelf( const VisualSensor & see,
 #endif
 
     // in order to estimate the Id of nearest behind marker,
+    // 中文：为了估计最近身后标记点的 Id，
     // it is necessary to calculate current estimation result,
+    // 中文：需要计算当前的估计结果，
     M_impl->averagePoints( self_pos, self_pos_err );
 
     if ( ! see.behindMarkers().empty() )
     {
         // update points by nearest behind marker
+        // 中文：根据最近的身后标记点更新点
         M_impl->updatePointsByBehindMarker( see.markers(),
                                             see.behindMarkers(),
                                             *self_pos,
@@ -1699,6 +1782,7 @@ LocalizationPFilter::localizeSelf( const VisualSensor & see,
                                             self_face_err,
                                             see.time() );
         // re-calculate average pos
+        // 中文：重新计算平均位置
         M_impl->averagePoints( self_pos, self_pos_err );
     }
 
@@ -1735,6 +1819,7 @@ LocalizationPFilter::localizeSelf2( const VisualSensor & see,
 
     ////////////////////////////////////////////////////////////////////
     // if no marker, we cannot estimate my position
+    // 中文：若无标记点，则无法估计自身位置
     if ( see.markers().empty() )
     {
 #ifdef DEBUG_PRINT
@@ -1805,9 +1890,11 @@ LocalizationPFilter::localizeBallRelative( const VisualSensor & see,
 
     ////////////////////////////////////////////////////////////////////
     // get polar range info
+    // 中文：获取极坐标范围信息
     double average_dist, dist_error;
 
     // dist range
+    // 中文：距离范围
     if ( ! M_impl->objectTable().getMovableObjInfo( ball.dist_,
                                                     &average_dist,
                                                     &dist_error ) )
@@ -1821,6 +1908,7 @@ LocalizationPFilter::localizeBallRelative( const VisualSensor & see,
     }
 
     // dir range
+    // 中文：方向范围
     double average_dir, dir_error;
     M_impl->getDirRange( ball.dir_,
                          self_face, self_face_err,
@@ -1837,6 +1925,7 @@ LocalizationPFilter::localizeBallRelative( const VisualSensor & see,
     */
     ////////////////////////////////////////////////////////////////////
     // get coordinate
+    // 中文：获取坐标
     double ave_cos = AngleDeg::cos_deg( average_dir );
     double ave_sin = AngleDeg::sin_deg( average_dir );
 
@@ -1844,6 +1933,7 @@ LocalizationPFilter::localizeBallRelative( const VisualSensor & see,
     rpos->y = average_dist * ave_sin;
 
     // get coordinate error
+    // 中文：获取坐标误差
     double mincos = AngleDeg::cos_deg( average_dir - dir_error );
     double maxcos = AngleDeg::cos_deg( average_dir + dir_error );
     double minsin = AngleDeg::sin_deg( average_dir - dir_error );
@@ -1890,6 +1980,7 @@ LocalizationPFilter::localizeBallRelative( const VisualSensor & see,
 
     ////////////////////////////////////////////////////////////////////
     // get velocity
+    // 中文：获取速度
     if ( ball.has_vel_ )
     {
         double max_dist_dist_chg1
@@ -1913,6 +2004,7 @@ LocalizationPFilter::localizeBallRelative( const VisualSensor & see,
         double min_dist_dir_chg_r2 = AngleDeg::DEG2RAD * min_dir_chg * min_dist;
 
         // relative vel pattern : max_dist case
+        // 中文：相对速度模式：最大距离情形
         Vector2D rvel1_1( max_dist_dist_chg1, max_dist_dir_chg_r1 ); rvel1_1.rotate( max_ang );
         Vector2D rvel1_2( max_dist_dist_chg1, max_dist_dir_chg_r1 ); rvel1_2.rotate( min_ang );
         Vector2D rvel2_1( max_dist_dist_chg1, max_dist_dir_chg_r2 ); rvel2_1.rotate( max_ang );
@@ -1922,6 +2014,7 @@ LocalizationPFilter::localizeBallRelative( const VisualSensor & see,
         Vector2D rvel4_1( max_dist_dist_chg2, max_dist_dir_chg_r2 ); rvel4_1.rotate( max_ang );
         Vector2D rvel4_2( max_dist_dist_chg2, max_dist_dir_chg_r2 ); rvel4_2.rotate( min_ang );
         // relative vel pattern : min_dist case
+        // 中文：相对速度模式：最小距离情形
         Vector2D rvel5_1( min_dist_dist_chg1, min_dist_dir_chg_r1 ); rvel5_1.rotate( max_ang );
         Vector2D rvel5_2( min_dist_dist_chg1, min_dist_dir_chg_r1 ); rvel5_2.rotate( min_ang );
         Vector2D rvel6_1( min_dist_dist_chg1, min_dist_dir_chg_r2 ); rvel6_1.rotate( max_ang );
@@ -2001,6 +2094,7 @@ LocalizationPFilter::localizePlayer( const VisualSensor::PlayerT & from,
 {
     ////////////////////////////////////////////////////////////////////
     // get polar range info
+    // 中文：获取极坐标范围信息
     double average_dist, dist_error;
 
     if ( ! M_impl->objectTable().getMovableObjInfo( from.dist_,
@@ -2024,24 +2118,30 @@ LocalizationPFilter::localizePlayer( const VisualSensor::PlayerT & from,
 
     ////////////////////////////////////////////////////////////////////
     // set player info
+    // 中文：设置球员信息
     to->unum_ = from.unum_;
     to->goalie_ = from.goalie_;
 
 
     ////////////////////////////////////////////////////////////////////
     // get coordinate
+    // 中文：获取坐标
     to->rpos_.x = average_dist * AngleDeg::cos_deg( average_dir );
     to->rpos_.y = average_dist * AngleDeg::sin_deg( average_dir );
 
     // ignore error
+    // 中文：忽略错误
 
     // set global coordinate
+    // 中文：设置全局坐标
     to->pos_ = self_pos + to->rpos_;
 
 
     ////////////////////////////////////////////////////////////////////
     // get vel
+    // 中文：获取速度
     // use only seen info, not consider noise
+    // 中文：仅使用观测到的信息，不考虑噪声
     if ( from.has_vel_ )
     {
 #if 1
@@ -2063,6 +2163,7 @@ LocalizationPFilter::localizePlayer( const VisualSensor::PlayerT & from,
 
     ////////////////////////////////////////////////////////////////////
     // get player body & neck global angle
+    // 中文：获取球员身体与颈部的全局角度
     to->has_face_ = false;
     if ( from.body_ != VisualSensor::DIR_ERR
          && from.face_ != VisualSensor::DIR_ERR )
@@ -2075,6 +2176,7 @@ LocalizationPFilter::localizePlayer( const VisualSensor::PlayerT & from,
 
     ////////////////////////////////////////////////////////////////////
     // get pointto info
+    // 中文：获取 pointto 信息
     to->pointto_ = false;
     if ( from.arm_ != VisualSensor::DIR_ERR )
     {
@@ -2084,10 +2186,12 @@ LocalizationPFilter::localizePlayer( const VisualSensor::PlayerT & from,
 
     ////////////////////////////////////////////////////////////////////
     // get kick info
+    // 中文：获取踢球信息
     to->kicked_ = from.kicked_;
 
     ////////////////////////////////////////////////////////////////////
     // get tackle info
+    // 中文：获取抢断信息
     to->tackle_ = from.tackle_;
 
     return true;

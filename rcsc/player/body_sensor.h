@@ -63,24 +63,41 @@ class BodySensor {
 public:
 
     GameTime M_time; //!< 更新时刻
+    // 中文：< 更新时刻
 
     ViewQuality M_view_quality; //!< 感知到的视野质量
+    // 中文：< 感知到的视野质量
     ViewWidth M_view_width; //!< 感知到的视野宽度
+    // 中文：< 感知到的视野宽度
     double M_stamina; //!< 感知到的体力值
+    // 中文：< 感知到的体力值
     double M_effort; //!< 感知到的 effort 值
+    // 中文：< 感知到的 effort 值
     double M_stamina_capacity; //!< 感知到的体力上限
+    // 中文：< 感知到的体力上限
     double M_speed_mag; //!< 感知到的速度大小，以 0.01 为量化单位
+    // 中文：< 感知到的速度大小，以 0.01 为量化单位
     double M_speed_dir_relative; //!< 速度方向，相对于身体朝向
+    // 中文：< 速度方向，相对于身体朝向
     double M_neck_relative; //!< 脖子角度，相对于身体角度
+    // 中文：< 脖子角度，相对于身体角度
 
     int M_kick_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
     int M_dash_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
     int M_turn_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
     int M_say_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
     int M_turn_neck_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
     int M_catch_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
     int M_move_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
     int M_change_view_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
 
     /*!
       手臂可动前还需经过的周期数。
@@ -106,25 +123,37 @@ public:
     double M_pointto_dir;
 
     int M_pointto_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
 
     SideID M_attentionto_side; //!< 注意的队伍
+    // 中文：< 注意的队伍
     int M_attentionto_unum; //!< 注意的球员号码
+    // 中文：< 注意的球员号码
     int M_attentionto_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
 
     /*!
       当前铲球还将持续的周期数。
       若为 0，表示球员当前未铲球。
     */
     int M_tackle_expires; //!< 铲球持续周期数
+    // 中文：< 铲球持续周期数
     int M_tackle_count; //!< 感知到的命令计数
+    // 中文：< 感知到的命令计数
 
     bool M_none_collided; //!< 若收到 'none' 碰撞标记则为 true
+    // 中文：< 若收到 'none' 碰撞标记则为 true
     bool M_ball_collided; //!< 与球的碰撞信息
+    // 中文：< 与球的碰撞信息
     bool M_player_collided; //!< 与球员的碰撞信息
+    // 中文：< 与球员的碰撞信息
     bool M_post_collided; //!< 与门柱的碰撞信息
+    // 中文：< 与门柱的碰撞信息
 
     int M_charged_expires; //!< 犯规 charge 的剩余周期
+    // 中文：< 犯规 charge 的剩余周期
     Card M_card; //!< 黄牌/红牌状态
+    // 中文：< 黄牌/红牌状态
 
 public:
     /*!

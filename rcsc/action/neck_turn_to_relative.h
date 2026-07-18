@@ -45,7 +45,7 @@ class Neck_TurnToRelative
     : public NeckAction {
 private:
     //! target neck angle relative to body angle
-// 中文：! 目标 颈部 角度 相对 到 身体动作 角度
+    // 中文：相对于身体角的目标脖子角度
     const AngleDeg M_angle_rel_to_body;
 
 public:

@@ -91,6 +91,7 @@ SelfInterceptV13::predict( const int max_cycle,
 // #ifdef DEBUG_PRINT
 //     dlog.addText( Logger::INTERCEPT,
 //                   __FILE__": ------------- predict self ---------------" );
+// 中文：__FILE__": ------------- 预测自身 ---------------" );
 // #endif
 
     if ( M_ball_pos_cache.size() < 2 )
@@ -170,6 +171,7 @@ SelfInterceptV13::predictOneStep( std::vector< InterceptInfo > & self_cache ) co
                                   : M_world.self().playerType().kickableArea() );
     ///////////////////////////////////////////////////////////
     // current distance is too far. never reach by one dash
+    // 中文：当前距离过远，一次 dash 无法到达
     if ( M_world.ball().distFromSelf()
          > ( ServerParam::i().ballSpeedMax()
              + M_world.self().playerType().realSpeedMax()
@@ -185,7 +187,9 @@ SelfInterceptV13::predictOneStep( std::vector< InterceptInfo > & self_cache ) co
     if ( predictNoDash( self_cache ) )
     {
         // player can get the ball without any action.
+        // 中文：球员无需任何动作即可拿到球
         // -> player can turn to next target point.
+        // 中文：→ 球员可转向下一个目标点。
         return;
     }
 
@@ -219,6 +223,7 @@ SelfInterceptV13::predictNoDash( std::vector< InterceptInfo > & self_cache ) con
 
     //
     // out of control area
+    // 中文：在控制区域之外
     //
     if ( next_ball_dist > control_area - 0.15 - ball_noise )
     {
@@ -234,7 +239,9 @@ SelfInterceptV13::predictNoDash( std::vector< InterceptInfo > & self_cache ) con
 
     //
     // if goalie, immediately success.
+    // 中文：若为守门员，则立即成功。
     //   <--it is not necessary to avoid collision or to adjust kick rate.
+    // 中文：无需避免碰撞或调整踢球速率
     //
 
     if ( goalie_mode )
@@ -248,6 +255,7 @@ SelfInterceptV13::predictNoDash( std::vector< InterceptInfo > & self_cache ) con
                                              my_next,
                                              next_ball_dist,
                                              stamina_model.stamina() ) ); // 1 turn
+                                             // 中文：1 次转身
 #ifdef DEBUG_PRINT_ONE_STEP
         dlog.addText( Logger::INTERCEPT,
                       "--->Success! No dash goalie mode: nothing to do. next_dist=%f",
@@ -259,6 +267,7 @@ SelfInterceptV13::predictNoDash( std::vector< InterceptInfo > & self_cache ) con
 
     //
     // check kick effectiveness
+    // 中文：检查踢球有效性
     //
 
     const PlayerType & ptype = M_world.self().playerType();
@@ -273,6 +282,7 @@ SelfInterceptV13::predictNoDash( std::vector< InterceptInfo > & self_cache ) con
              <= next_ball_vel.r() * SP.ballDecay() * 1.1 )
         {
             // it has possibility that player cannot stop the ball
+            // 中文：存在球员无法停球的可能性
 #ifdef DEBUG_PRINT_ONE_STEP
             dlog.addText( Logger::INTERCEPT,
                           "____No dash, kickable, but maybe no control" );
@@ -283,6 +293,7 @@ SelfInterceptV13::predictNoDash( std::vector< InterceptInfo > & self_cache ) con
 
     //
     // at least, player can stop the ball
+    // 中文：至少，球员能够停住球
     //
 
     StaminaModel stamina_model = self.staminaModel();
@@ -290,6 +301,7 @@ SelfInterceptV13::predictNoDash( std::vector< InterceptInfo > & self_cache ) con
 
     self_cache.push_back( InterceptInfo( InterceptInfo::NORMAL,
                                          1, 0, // 1 turn
+                                         // 中文：1 次转身
                                          0.0, 0.0,
                                          my_next,
                                          next_ball_dist,
@@ -357,6 +369,7 @@ SelfInterceptV13::predictOneDash( std::vector< InterceptInfo > & self_cache ) co
 
         //
         // check receovery save dash
+        // 中文：检查恢复保留冲刺
         //
 
         const double forward_dash_power
@@ -401,6 +414,7 @@ SelfInterceptV13::predictOneDash( std::vector< InterceptInfo > & self_cache ) co
 
         //
         // check max_power_dash
+        // 中文：检查 max_power_dash
         //
 
         if ( std::fabs( forward_dash_power - SP.maxDashPower() ) < 1.0
@@ -580,7 +594,9 @@ SelfInterceptV13::predictOneDashAdjust( const AngleDeg & dash_angle,
 
     //
     // small x difference
+    // 中文：x 方向差值很小
     // player can put the ball on his side.
+    // 中文：球员可将球置于自己一侧
     //
     if ( back_accel_rel.x < ball_rel.x
          && ball_rel.x < forward_accel_rel.x )
@@ -598,6 +614,7 @@ SelfInterceptV13::predictOneDashAdjust( const AngleDeg & dash_angle,
 
     //
     // big x difference (>0)
+    // 中文：x 方向差值较大（>0）
     //
     if ( dash_power < -999.0
          && forward_accel_rel.x < ball_rel.x )
@@ -606,6 +623,7 @@ SelfInterceptV13::predictOneDashAdjust( const AngleDeg & dash_angle,
         if ( enable_ball_dist < control_buf )
         {
             // at least, reach the controllale distance
+            // 中文：至少，到达可控制距离
             dash_power = forward_accel_rel.x / dash_rate;
 #ifdef DEBUG_PRINT_ONE_STEP
             dlog.addText( Logger::INTERCEPT,
@@ -617,6 +635,7 @@ SelfInterceptV13::predictOneDashAdjust( const AngleDeg & dash_angle,
 
     //
     // big x difference (<0)
+    // 中文：x 方向差值较大（<0）
     //
     if ( dash_power < -999.0
          && ball_rel.x < back_accel_rel.x )
@@ -635,6 +654,7 @@ SelfInterceptV13::predictOneDashAdjust( const AngleDeg & dash_angle,
 
     //
     // check if adjustable
+    // 中文：检查是否可调整
     //
     if ( dash_power < -999.0
          && back_accel_rel.x < ball_rel.x
@@ -650,6 +670,7 @@ SelfInterceptV13::predictOneDashAdjust( const AngleDeg & dash_angle,
 
     //
     // register
+    // 中文：注册
     //
     if ( dash_power < -999.0 )
     {
@@ -726,7 +747,9 @@ SelfInterceptV13::getOneStepDashPower( const Vector2D & next_ball_rel,
 #endif
 
     // Y diff is longer than best distance.
+    // 中文：Y 方向差值大于最佳距离。
     // just put the ball on player's side
+    // 中文：仅将球置于球员所在一侧
     if ( next_ball_rel.absY() > best_ctrl_dist_forward )
     {
 #ifdef DEBUG_PRINT_ONE_STEP
@@ -786,11 +809,13 @@ SelfInterceptV13::getOneStepDashPower( const Vector2D & next_ball_rel,
 
     double required_accel_x[2];
     // case  put ball front
+    // 中文：情形：将球置于前方
     required_accel_x[0]
         = next_ball_rel.x
         - std::sqrt( std::pow( best_ctrl_dist_forward, 2 )
                      - std::pow( next_ball_rel.y, 2 ) );
     // case put ball back
+    // 中文：情形：将球置于后方
     required_accel_x[1]
         = next_ball_rel.x
         + std::sqrt( std::pow( best_ctrl_dist_backward, 2 )
@@ -799,6 +824,7 @@ SelfInterceptV13::getOneStepDashPower( const Vector2D & next_ball_rel,
     if ( M_world.self().body().abs() < 45.0 )
     {
         // forward dash has priority if player's body face to opponent side
+        // 中文：若球员身体朝向对方半场，则前向 dash 优先
         if ( required_accel_x[1] > required_accel_x[0] )
         {
             std::swap( required_accel_x[0], required_accel_x[1] );
@@ -808,6 +834,7 @@ SelfInterceptV13::getOneStepDashPower( const Vector2D & next_ball_rel,
               < std::fabs( required_accel_x[0] ) )
     {
         // nearest side has priority
+        // 中文：最近的一侧优先
         std::swap( required_accel_x[0], required_accel_x[1] );
     }
 
@@ -875,6 +902,7 @@ SelfInterceptV13::predictShortStep( const int max_cycle,
     const double pen_area_y = SP.penaltyAreaHalfWidth() - 0.5;
 
     // calc Y distance from ball line
+    // 中文：计算到球线的 Y 方向距离
     const Vector2D ball_to_self = ( self.pos() - ball.pos() ).rotatedVector( - ball.vel().th() );
     int min_cycle
         = static_cast< int >( std::ceil( ( ball_to_self.absY() - ptype.kickableArea() )
@@ -927,6 +955,7 @@ SelfInterceptV13::predictShortStep( const int max_cycle,
                       control_area - 0.4 );
 #endif
         predictTurnDashShort( cycle, ball_pos, control_area, save_recovery, false, // forward dash
+        // 中文：前向冲刺
                               std::max( 0.1, control_area - 0.4 ),
                               tmp_cache );
 
@@ -936,6 +965,7 @@ SelfInterceptV13::predictShortStep( const int max_cycle,
                       control_area - 0.1 );
 #endif
         predictTurnDashShort( cycle, ball_pos, control_area, save_recovery, false, // forward dash
+        // 中文：前向冲刺
                               std::max( 0.1, control_area - control_area_buf ),
                               tmp_cache );
 
@@ -945,6 +975,7 @@ SelfInterceptV13::predictShortStep( const int max_cycle,
                       control_area - 0.4 );
 #endif
         predictTurnDashShort( cycle, ball_pos, control_area, save_recovery, true, // back dash
+        // 中文：向后冲刺
                               std::max( 0.1, control_area - 0.4 ),
                               tmp_cache );
 
@@ -954,6 +985,7 @@ SelfInterceptV13::predictShortStep( const int max_cycle,
                       std::max( 0.1, control_area - control_area_buf ) );
 #endif
         predictTurnDashShort( cycle, ball_pos, control_area, save_recovery, true, // back dash
+        // 中文：向后冲刺
                               control_area - control_area_buf,
                               tmp_cache );
 
@@ -964,6 +996,7 @@ SelfInterceptV13::predictShortStep( const int max_cycle,
         if ( cycle <= 2 )
         {
             predictOmniDashShort( cycle, ball_pos, control_area, save_recovery, false, // forward dash
+            // 中文：前向冲刺
                                   tmp_cache );
             //predictOmniDashShort( cycle, ball_pos, control_area, save_recovery, true, // back dash
             //                      tmp_cache );
@@ -971,6 +1004,7 @@ SelfInterceptV13::predictShortStep( const int max_cycle,
 
         //
         // register best interception
+        // 中文：注册最佳拦截
         //
 
         if ( tmp_cache.empty() )
@@ -1484,6 +1518,7 @@ SelfInterceptV13::predictOmniDashShort( const int cycle,
 
         //
         // check target point direction
+        // 中文：检查目标点方向
         //
         {
             Vector2D inertia_pos = ptype.inertiaPoint( my_pos, my_vel, cycle - n_omni_dash );
@@ -1514,6 +1549,7 @@ SelfInterceptV13::predictOmniDashShort( const int cycle,
 
         //
         // dash to the body direction
+        // 中文：朝身体方向 dash
         //
 
         const Vector2D body_accel_unit = Vector2D::polar2vector( 1.0, body_angle );
@@ -1649,6 +1685,7 @@ SelfInterceptV13::predictAdjustOmniDash( const int cycle,
 
     //
     // dash simulation
+    // 中文：dash 模拟
     //
 #ifdef DEBUG_PRINT_SHORT_STEP
     dlog.addText( Logger::INTERCEPT,
@@ -1757,6 +1794,7 @@ SelfInterceptV13::predictLongStep( const int max_cycle,
     const PlayerType & ptype = self.playerType();
 
     // calc Y distance from ball line
+    // 中文：计算到球线的 Y 方向距离
     Vector2D ball_to_self = self.pos() - ball.pos();
     ball_to_self.rotate( - ball.vel().th() );
     int start_cycle = static_cast< int >( std::ceil( ( ball_to_self.absY()
@@ -1812,6 +1850,7 @@ SelfInterceptV13::predictLongStep( const int max_cycle,
         // #ifdef DEBUG_PRINT
         //             dlog.addText( Logger::INTERCEPT,
         //                           "____ball speed reach ZERO" );
+        // 中文："____球速降为零" );
         // #endif
         //             break;
         //         }
@@ -1839,6 +1878,7 @@ SelfInterceptV13::predictLongStep( const int max_cycle,
 
         ///////////////////////////////////////////////////////////
         // reach point is too far. never reach
+        // 中文：目标点过远，永远无法到达
         if ( control_area + ( ptype.realSpeedMax() * cycle )
              < self.pos().dist( ball_pos ) )
         {
@@ -1857,6 +1897,7 @@ SelfInterceptV13::predictLongStep( const int max_cycle,
                                     ball_pos,
                                     control_area,
                                     save_recovery, // save recovery
+                                    // 中文：保存恢复值
                                     &n_turn, &back_dash, &result_recovery,
                                     self_cache ) )
         {
@@ -1881,17 +1922,20 @@ SelfInterceptV13::predictLongStep( const int max_cycle,
                       ">>>>>>>> turn dash long forward <<<<<<<<<<" );
 #endif
         predictTurnDashLong( cycle, ball_pos, control_area, save_recovery, false, // forward dash
+        // 中文：前向冲刺
                              tmp_cache );
 #ifdef DEBUG_PRINT_LONG_STEP
         dlog.addText( Logger::INTERCEPT,
                       ">>>>>>>> turn dash long back <<<<<<<<<<" );
 #endif
         predictTurnDashLong( cycle, ball_pos, control_area, save_recovery, true, // back dash
+        // 中文：向后冲刺
                              tmp_cache );
 #endif
     }
 
     // not registered any interception
+    // 中文：未注册任何拦截
     if ( ! found
          && save_recovery )
     {
@@ -1938,6 +1982,7 @@ SelfInterceptV13::predictFinal( const int max_cycle,
 
     AngleDeg dash_angle = self.body();
     bool back_dash = false; // dummy
+    // 中文：占位
     int n_turn = predictTurnCycle( 100,
                                    ball_final_pos,
                                    control_area,
@@ -2026,6 +2071,7 @@ SelfInterceptV13::predictTurnCycle( const int cycle,
 
     ///////////////////////////////////////////////////
     // prepare variables
+    // 中文：准备变量
     const Vector2D inertia_pos = M_world.self().inertiaPoint( cycle );
 
     const Vector2D target_rel = ball_pos - inertia_pos;
@@ -2035,6 +2081,7 @@ SelfInterceptV13::predictTurnCycle( const int cycle,
     const bool diff_is_positive = ( angle_diff > 0.0 ? true : false );
     angle_diff = std::fabs( angle_diff );
     // atan version
+    // 中文：反正切版本
     const double target_dist = target_rel.r();
     double turn_margin = 180.0;
     double control_buf = control_area - 0.25;
@@ -2044,6 +2091,7 @@ SelfInterceptV13::predictTurnCycle( const int cycle,
     if ( control_buf < target_dist )
     {
         // turn_margin = AngleDeg::atan2_deg( control_buf, target_dist );
+        // 中文：turn_margin = AngleDeg::atan2_deg( control_buf, target_dist );
         turn_margin = AngleDeg::asin_deg( control_buf / target_dist );
     }
     turn_margin = std::max( turn_margin, MIN_TURN_THR );
@@ -2072,6 +2120,7 @@ SelfInterceptV13::predictTurnCycle( const int cycle,
     */
     ///////////////////////////////////////////////////
     // check back dash possibility
+    // 中文：检查向后冲刺的可能性
     if ( canBackDashChase( cycle, target_dist, angle_diff ) )
     {
         *back_dash = true;
@@ -2087,6 +2136,7 @@ SelfInterceptV13::predictTurnCycle( const int cycle,
 
     ///////////////////////////////////////////////////
     // predict turn cycles
+    // 中文：预测转身周期数
     const double max_moment
         = ServerParam::i().maxMoment()
         * ( 1.0 - ServerParam::i().playerRand() );
@@ -2102,6 +2152,7 @@ SelfInterceptV13::predictTurnCycle( const int cycle,
 
     ///////////////////////////////////////////////////
     // update dash angle
+    // 中文：更新冲刺角度
     if ( n_turn > 0 )
     {
         angle_diff = std::max( 0.0, angle_diff );
@@ -2124,6 +2175,7 @@ SelfInterceptV13::canBackDashChase( const int cycle,
 {
     ///////////////////////////////////////////////
     // check angle threshold
+    // 中文：检查角度阈值
     if ( angle_diff < BACK_DASH_THR_ANGLE )
     {
         return false;
@@ -2155,7 +2207,9 @@ SelfInterceptV13::canBackDashChase( const int cycle,
 
     ///////////////////////////////////////////////
     // check stamina threshold
+    // 中文：检查体力阈值
     // consumed stamina by one step
+    // 中文：一步消耗的体力
     double total_consume = - ServerParam::i().minDashPower() * 2.0 * cycle;
     double total_recover
         = M_world.self().playerType().staminaIncMax() * M_world.self().recovery()
@@ -2224,8 +2278,11 @@ SelfInterceptV13::canReachAfterDash( const int n_turn,
 
     //////////////////////////////////////////////////////////////
     // prepare loop variables
+    // 中文：准备循环变量
     // ORIGIN: first player pos.
+    // 中文：原点：第一名球员的位置。
     // X-axis: dash angle
+    // 中文：X 轴：冲刺角度
     //Vector2D tmp_pos = ptype.inertiaPoint( M_world.self().pos(), M_world.self().vel(), n_turn );
     //tmp_pos -= M_world.self().pos();
     Vector2D tmp_pos = ptype.inertiaTravel( M_world.self().vel(), n_turn );
@@ -2241,8 +2298,11 @@ SelfInterceptV13::canReachAfterDash( const int n_turn,
     double prev_effort = stamina_model.effort();
     double dash_power_abs = MAX_POWER;
     // only consider about x of dash accel vector,
+    // 中文：仅考虑冲刺加速度向量的 x 分量
     // because current orientation is player's dash angle (included back dash case)
+    // 中文：因为当前朝向即球员的冲刺角度（含向后冲刺情形）
     // NOTE: dash_accel_x must be positive value.
+    // 中文：注意：dash_accel_x 必须为正值。
     double dash_accel_x = dash_power_abs * ptype.dashRate( stamina_model.effort() );
 
 #ifdef DEBUG_PRINT_LONG_STEP_LEVEL_2
@@ -2263,6 +2323,7 @@ SelfInterceptV13::canReachAfterDash( const int n_turn,
     {
         /////////////////////////////////////////////////////////
         // update dash power & accel
+        // 中文：更新冲刺功率与加速度
         double available_power = ( save_recovery
                                    ? std::max( 0.0, stamina_model.stamina() - recover_dec_thr )
                                    : stamina_model.stamina() + ptype.extraStamina() );
@@ -2271,8 +2332,11 @@ SelfInterceptV13::canReachAfterDash( const int n_turn,
 
         bool must_update_power = false;
         if ( available_power < dash_power_abs  // no enough stamina
+        // 中文：体力不足
              || stamina_model.effort() < prev_effort       // effort decreased.
+             // 中文：体力消耗降低。
              || ( ! can_over_speed_max         // can inclease dash power
+             // 中文：能否提升冲刺力量
                   && dash_power_abs < available_power )
              )
         {
@@ -2318,20 +2382,26 @@ SelfInterceptV13::canReachAfterDash( const int n_turn,
 
         /////////////////////////////////////////////////////////
         // update vel
+        // 中文：更新速度
         tmp_vel.x += dash_accel_x;
         // power conservation, update accel magnitude & dash_power
+        // 中文：能量守恒，更新加速度大小与 dash_power
         if ( can_over_speed_max
              && tmp_vel.r2() > ptype.playerSpeedMax2() )
         {
             tmp_vel.x -= dash_accel_x;
             // conserve power & reduce accel
+            // 中文：保留体力并减小加速度
             // sqr(rel_vel.y) + sqr(max_dash_x) == sqr(max_speed);
+            // 中文：sqr(rel_vel.y) + sqr(max_dash_x) == sqr(max_speed);
             // accel_mag = dash_x - rel_vel.x;
+            // 中文：accel_mag = dash_x - rel_vel.x;
             double max_dash_x = std::sqrt( ptype.playerSpeedMax2()
                                            - ( tmp_vel.y * tmp_vel.y ) );
             dash_accel_x = max_dash_x - tmp_vel.x;
             dash_power_abs = std::fabs( dash_accel_x / ptype.dashRate( stamina_model.effort() ) );
             // re-update vel
+            // 中文：重新更新速度
             tmp_vel.x += dash_accel_x;
             can_over_speed_max = ptype.canOverSpeedMax( dash_power_abs,
                                                         stamina_model.effort() );
@@ -2346,6 +2416,7 @@ SelfInterceptV13::canReachAfterDash( const int n_turn,
 #if 0
         /////////////////////////////////////////////////////////
         // velocity reached max speed
+        // 中文：速度已达到最大值
         if ( tmp_vel.x > ptype.realSpeedMax() - 0.005 )
         {
             tmp_vel.x = ptype.realSpeedMax();
@@ -2357,6 +2428,7 @@ SelfInterceptV13::canReachAfterDash( const int n_turn,
                                                         stamina_model.recovery() );
             n_safety_dash = std::min( n_safety_dash, n_dash - i );
             n_safety_dash = std::max( 0, n_safety_dash - 1 ); // -1 is very important
+            // 中文：“-1”非常重要
 
 #ifdef DEBUG_PRINT_LONG_STEP_LEVEL_3
             dlog.addText( Logger::INTERCEPT,
@@ -2376,17 +2448,22 @@ SelfInterceptV13::canReachAfterDash( const int n_turn,
 
         /////////////////////////////////////////////////////////
         // update pos & vel
+        // 中文：更新位置与速度
         tmp_pos += tmp_vel;
         tmp_vel *= ptype.playerDecay();
         /////////////////////////////////////////////////////////
         // update stamina
+        // 中文：更新体力
 
         stamina_model.simulateDash( ptype, dash_power_abs * ( back_dash ? -1.0 : 1.0 ) );
 
         /////////////////////////////////////////////////////////
         // check run over
+        // 中文：检查是否超出
         // it is not necessary to consider about Y difference,
+        // 中文：无需考虑 Y 方向差异，
         // because dash_angle is corrected for ball_reach_point
+        // 中文：因为 dash_angle 已针对球到达点做了修正
         //if ( tmp_pos.x * PLAYER_NOISE_RATE > noised_ball_x )
         if ( tmp_pos.x * PLAYER_NOISE_RATE + 0.1 > noised_ball_x )
         {
@@ -2445,6 +2522,7 @@ SelfInterceptV13::canReachAfterDash( const int n_turn,
 //     if ( n_turn + n_dash <= 6 )
     {
         // tmp_pos is relative to playerPos() --> tmp_pos.r() == player_travel
+        // 中文：tmp_pos 相对于 playerPos() —— tmp_pos.r() 等于 player_travel
         double player_travel = tmp_pos.r();
         double player_noise = player_travel * SP.playerRand() * 0.5;
         double last_ball_dist = ball_rel.dist( tmp_pos );

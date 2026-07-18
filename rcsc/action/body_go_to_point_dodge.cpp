@@ -63,7 +63,7 @@ Body_GoToPointDodge::execute( PlayerAgent * agent )
                                0.1,
                                M_dash_power,
                                -1.0, // dash speed
-// 中文：冲刺 速度
+                               // 中文：冲刺速度
                                3 ).execute( agent );
     }
 
@@ -71,9 +71,9 @@ Body_GoToPointDodge::execute( PlayerAgent * agent )
     Vector2D dodge_rel = dodge_pos - agent->world().self().pos();
 
     // difference angle between target and this player to dodge
-// 中文：difference 角度 之间 目标 与 此 球员 到 闪避
+    // 中文：用于躲避的目标与本球员之间的夹角
     // if diff is positive this player is left from target angle.
-// 中文：若 diff 是 positive 此 球员 是 左 从 目标 角度.
+    // 中文：若差值为正，则该球员位于目标角度左侧。
     double ang_diff = ( target_angle - dodge_rel.th() ).degree();
     if ( std::fabs( ang_diff ) > 90.0 )
     {
@@ -81,13 +81,14 @@ Body_GoToPointDodge::execute( PlayerAgent * agent )
                                0.1,
                                M_dash_power,
                                -1.0, // dash speed
-// 中文：冲刺 速度
+                               // 中文：冲刺速度
                                3 ).execute( agent );
     }
 
     Vector2D new_target;
     if ( ang_diff > 0.0 )
     { // obstacle is left from target dir -> new target is right from old
+    // 中文：障碍在目标方向左侧 → 新目标在旧目标右侧
         new_target
             = dodge_pos
             + Vector2D::polar2vector( ServerParam::i().defaultPlayerSize() * 4.0,
@@ -95,6 +96,7 @@ Body_GoToPointDodge::execute( PlayerAgent * agent )
     }
     else
     { // obstacle is right from target dir -> new target is left from old
+    // 中文：障碍在目标方向右侧 → 新目标在旧目标左侧
         new_target
             = dodge_pos
             + Vector2D::polar2vector( ServerParam::i().defaultPlayerSize() * 4.0,
@@ -106,12 +108,12 @@ Body_GoToPointDodge::execute( PlayerAgent * agent )
                   ,__FILE__, __LINE__,
                   dodge_pos.x, dodge_pos.y, new_target.x, new_target.y );
     // never do dodge agen
-// 中文：never 执行 闪避 agen
+    // 中文：不再进行躲避
     return Body_GoToPoint( new_target,
                            0.1,
                            M_dash_power,
                            -1.0, // dash speed
-// 中文：冲刺 速度
+                           // 中文：冲刺速度
                            3 ).execute( agent );
 }
 
@@ -136,7 +138,7 @@ Body_GoToPointDodge::get_dodge_point( const PlayerAgent * agent,
 
     /*--------------------------------------------------------*/
     // check players
-// 中文：检查 球员
+    // 中文：检查球员
     const AngleDeg target_angle = ( target - wm.self().pos() ).th();
     const double dodge_perpend_dist2
         = square( ServerParam::i().defaultPlayerSize() * 2.0 + 0.1 );
@@ -160,7 +162,7 @@ Body_GoToPointDodge::get_dodge_point( const PlayerAgent * agent,
             break;
         }
         // this player is near to target trajectry
-// 中文：该球员靠近目标轨迹
+        // 中文：该球员靠近目标轨迹
         if ( mindist > (*it)->distFromSelf()
              && line2target.dist2( (*it)->pos() ) < dodge_perpend_dist2
              && (target_angle - (*it)->angleFromSelf()).abs() < 90.0 )
@@ -182,7 +184,7 @@ Body_GoToPointDodge::get_dodge_point( const PlayerAgent * agent,
             break;
         }
         // this player is near to target trajectry
-// 中文：该球员靠近目标轨迹
+        // 中文：该球员靠近目标轨迹
         if ( mindist > (*it)->distFromSelf()
              && line2target.dist2( (*it)->pos() ) < dodge_perpend_dist2
              && ( target_angle - (*it)->angleFromSelf() ).abs() < 90.0 )
@@ -195,7 +197,7 @@ Body_GoToPointDodge::get_dodge_point( const PlayerAgent * agent,
 
     /*--------------------------------------------------------*/
     // check ball
-// 中文：检查 球
+    // 中文：检查球
     if ( wm.gameMode().type() != GameMode::PlayOn
          && wm.ball().posValid() )
     {

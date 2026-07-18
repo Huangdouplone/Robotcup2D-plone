@@ -37,6 +37,7 @@ namespace rcsc {
 
 typedef VoronoiDiagramOriginal VoronoiDiagram;
 // typedef VoronoiDiagramTriangle VoronoiDiagram;
+// 中文：typedef VoronoiDiagramTriangle VoronoiDiagram;
 
 }
 

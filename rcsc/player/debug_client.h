@@ -77,44 +77,61 @@ class DebugClient {
 public:
 
     static const std::size_t MAX_LINE = 50; //!< 单条消息中线条的最大数量。
+    // 中文：< 单条消息中线条的最大数量。
     static const std::size_t MAX_TRIANGLE = 50; //!< 单条消息中三角形的最大数量。
+    // 中文：< 单条消息中三角形的最大数量。
     static const std::size_t MAX_RECT = 50; //!< 单条消息中矩形的最大数量。
+    // 中文：< 单条消息中矩形的最大数量。
     static const std::size_t MAX_CIRCLE = 50; //!< 单条消息中圆形的最大数量。
+    // 中文：< 单条消息中圆形的最大数量。
 
 private:
 
     //! 为 false 时，不生成任何调试信息。
+    // 中文：为 false 时，不生成任何调试信息。
     bool M_on;
 
     //! 连接状态标志。
+    // 中文：连接状态标志。
     bool M_connected;
 
     //! 到调试服务器的连接
+    // 中文：到调试服务器的连接
     boost::shared_ptr< UDPSocket > M_socket;
 
     //! 输出文件流
+    // 中文：输出文件流
     std::ofstream M_server_log;
 
     //! 写盘模式标志
+    // 中文：写盘模式标志
     bool M_write_mode;
 
     //! 输出所有信息的主缓冲区
+    // 中文：输出所有信息的主缓冲区
     std::string M_main_buffer;
 
     //! 显示中指示的目标球员号
+    // 中文：显示中指示的目标球员号
     int M_target_unum;
     //! 显示中指示的目标点
+    // 中文：显示中指示的目标点
     Vector2D M_target_point;
     //! 显示中指示的消息
+    // 中文：显示中指示的消息
     std::string M_message;
 
     //! 显示中绘制的线条
+    // 中文：显示中绘制的线条
     std::vector< Segment2D > M_lines;
     //! 待绘制的三角形信息
+    // 中文：待绘制的三角形信息
     std::vector< Triangle2D > M_triangles;
     //! 待绘制的矩形信息
+    // 中文：待绘制的矩形信息
     std::vector< Rect2D > M_rectangles;
     //! 待绘制的圆形信息
+    // 中文：待绘制的圆形信息
     std::vector< Circle2D > M_circles;
 
 

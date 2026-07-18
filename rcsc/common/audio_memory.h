@@ -29,7 +29,6 @@
 
 /////////////////////////////////////////////////////////////////////
 
-// 【中文】本文件定义听到消息数据存储器 AudioMemory 的头文件。
 #ifndef RCSC_PLAYER_AUDIO_MEMORY_H
 #define RCSC_PLAYER_AUDIO_MEMORY_H
 
@@ -47,7 +46,6 @@ namespace rcsc {
   \class AudioMemory
   \brief the memory of heard data
 */
-// 【中文】AudioMemory —— 存储本队球员通过语音信道听到的各类信息（球/传球/拦截/门将/球员/线/请求/体力/自由消息等）。
 class AudioMemory {
 public:
 
@@ -55,11 +53,13 @@ public:
       \struct Ball
       \brief heard ball info
      */
-// 【中文】Ball —— 听到的球信息（位置与速度）。
     struct Ball {
         int sender_; //!< info sender number
+        // 中文：信息发送者编号
         Vector2D pos_; //!< heard ball position
+        // 中文：听到的球位置
         Vector2D vel_; //!< heard ball velocity
+        // 中文：听到的球速度
 
         /*!
           \brief initialize all member
@@ -77,11 +77,13 @@ public:
       \struct Pass
       \brief heard pass info
      */
-// 【中文】Pass —— 听到的传球信息（接球者号码与接球点）。
     struct Pass {
         int sender_; //!< info sender number
+        // 中文：信息发送者编号
         int receiver_; //!< heard pass receiver number
+        // 中文：听到的传球接球者号码
         Vector2D receive_pos_; //!< heard pass receive pos
+        // 中文：听到的传球接球位置
 
         /*!
           \brief initialize all member
@@ -99,11 +101,13 @@ public:
       \struct OurIntercept
       \brief heard our intercept info
      */
-// 【中文】OurIntercept —— 听到的我方拦截信息。
     struct OurIntercept {
         int sender_; //!< info sender number
+        // 中文：信息发送者编号
         int interceptor_; //!< interceptor number
+        // 中文：截球者编号
         int cycle_; //!< intercept cycle
+        // 中文：截球周期
 
         /*!
           \brief initialize all member
@@ -121,11 +125,13 @@ public:
       \struct OppIntercept
       \brief heard opp intercept info
      */
-// 【中文】OppIntercept —— 听到的对方拦截信息。
     struct OppIntercept {
         int sender_; //!< info sender number
+        // 中文：信息发送者编号
         int interceptor_; //!< interceptor number
+        // 中文：截球者编号
         int cycle_; //!< intercept cycle
+        // 中文：截球周期
 
         /*!
           \brief initialize all member
@@ -143,11 +149,13 @@ public:
       \struct Goalie
       \brief opponent goalie info
      */
-// 【中文】Goalie —— 听到的对方门将信息（位置与身体朝向）。
     struct Goalie {
         int sender_; //!< goalie info sender number
+        // 中文：守门员信息发送者号码
         Vector2D pos_; //!< heard goalie positon
+        // 中文：听到的守门员位置
         AngleDeg body_; //!< heard goalie's body angle
+        // 中文：听到的守门员身体角度
 
         /*!
           \brief initialize all member
@@ -165,13 +173,17 @@ public:
       \struct Player
       \brief player info
      */
-// 【中文】Player —— 听到的球员信息（号码、位置、身体角、体力）。
     struct Player {
         int sender_; //!< player info sender number
+        // 中文：球员信息发送者编号
         int unum_; //!< heard player unum. if opponent player, += 11
+        // 中文：听到的球员号码。若为对方球员，则加 11。
         Vector2D pos_; //!< heard player position
+        // 中文：听到的球员位置
         double body_; //!< heard player's body angle
+        // 中文：听到的球员身体角度
         double stamina_; //!< heard player's stamina info. negative value means stamina is unknown
+        // 中文：听到的球员体力信息。负值表示体力未知。
 
         /*!
           \brief initialize all member
@@ -193,10 +205,11 @@ public:
       \struct OffsideLine
       \brief offside line info
      */
-// 【中文】OffsideLine —— 听到的越位线信息。
     struct OffsideLine {
         int sender_; //!< offside line inf sender number
+        // 中文：越位线信息发送者编号
         double x_; //!< heard offside line value
+        // 中文：听到的越位线数值
 
         /*!
           \brief initialize all member
@@ -212,10 +225,11 @@ public:
       \struct DefenseLine
       \brief defense line info
      */
-// 【中文】DefenseLine —— 听到的防守线信息。
     struct DefenseLine {
         int sender_; //!< defense line info sender number
+        // 中文：防线信息发送者号码
         double x_; //!< heard defense line value
+        // 中文：听到的防线数值
 
         /*!
           \brief initialize all member
@@ -231,9 +245,9 @@ public:
       \struct WaitRequest
       \brief wait request info
      */
-// 【中文】WaitRequest —— 听到的等待请求信息。
     struct WaitRequest {
         int sender_; //!< wait request info sender number;
+        // 中文：等待请求信息发送者编号；
 
         /*!
           \brief initialize all member
@@ -247,10 +261,11 @@ public:
       \struct PassRequest
       \brief pass request info
      */
-// 【中文】PassRequest —— 听到的传球请求信息（请求点）。
     struct PassRequest {
         int sender_; //!< pass request sendeer number
+        // 中文：传球请求发送者编号
         Vector2D pos_; //!< heard pass request position
+        // 中文：听到的传球请求位置
 
         /*!
           \brief initialize all member
@@ -266,11 +281,13 @@ public:
       \struct RunRequest
       \brief run request info
      */
-// 【中文】RunRequest —— 听到的跑位请求信息（跑动者与请求点）。
     struct RunRequest {
         int sender_; //!< run request sendeer number
+        // 中文：跑动请求发送者编号
         int runner_; //!< heard runner number
+        // 中文：听到的跑动者号码
         Vector2D pos_; //!< heard run request position
+        // 中文：听到的跑动请求位置
 
         /*!
           \brief initialize all member
@@ -288,10 +305,11 @@ public:
       \struct Stamina
       \brief stamina info
      */
-// 【中文】Stamina —— 听到的体力信息。
     struct Stamina {
         int sender_; //!< stamina sender number
+        // 中文：体力信息发送者编号
         double rate_; //!< heard stamina rate
+        // 中文：听到的体力比率
 
         /*!
           \brief initialize all member
@@ -307,10 +325,11 @@ public:
       \param struct Recovery
       \brief recovery info
      */
-// 【中文】Recovery —— 听到的恢复信息。
     struct Recovery {
         int sender_; //!< recovery sender number
+        // 中文：恢复信息发送者编号
         double rate_; //!< heard recovery rate
+        // 中文：听到的恢复速率
 
         /*!
           \brief initialize all member
@@ -326,11 +345,13 @@ public:
       \struct Dribble
       \brief dribble info
      */
-// 【中文】Dribble —— 听到的带球信息（目标点与队列长度）。
     struct Dribble {
         int sender_; //!< heard dribble info sendeer number
+        // 中文：听到的带球信息发送者号码
         Vector2D target_; //!< heard dribble target point
+        // 中文：听到的带球目标点
         int queue_count_; //!< the size of dribble action queue
+        // 中文：带球动作队列的大小
 
         /*!
           \brief initialize all member
@@ -348,10 +369,11 @@ public:
       \brief FreeMessage
       \brief free message holder
      */
-// 【中文】FreeMessage —— 听到的自由格式消息。
     struct FreeMessage {
         int sender_; //!< freeform message
+        // 中文：自由格式消息
         std::string message_; //!< freeform message
+        // 中文：自由格式消息
 
         /*!
           \brief initialize all member
@@ -365,70 +387,99 @@ public:
 
 
     //! alias of player record container type
-// 中文：球员记录容器的类型别名。
-// 中文：球员记录容器类型别名（按 (时间, 球员) 对的双端队列）。
+    // 中文：球员记录容器类型的别名
     typedef std::deque< std::pair< GameTime, Player > > PlayerRecord;
 
 protected:
 
     //! last updated time
-// 中文：最后更新时间。
+    // 中文：上一次更新的时间
     GameTime M_time;
 
     std::vector< Ball > M_ball; //!< heard info
+    // 中文：听到的信息
     GameTime M_ball_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< Pass > M_pass; //!< heard info
+    // 中文：听到的信息
     GameTime M_pass_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< OurIntercept > M_our_intercept; //!< heard info
+    // 中文：听到的信息
     GameTime M_our_intercept_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< OppIntercept > M_opp_intercept; //!< heard info
+    // 中文：听到的信息
     GameTime M_opp_intercept_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< Goalie > M_goalie; //!< heard info
+    // 中文：听到的信息
     GameTime M_goalie_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< Player > M_player; //!< heard info
+    // 中文：听到的信息
     GameTime M_player_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< OffsideLine > M_offside_line; //!< heard info
+    // 中文：听到的信息
     GameTime M_offside_line_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< DefenseLine > M_defense_line; //!< heard info
+    // 中文：听到的信息
     GameTime M_defense_line_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< WaitRequest > M_wait_request; //!< heard info
+    // 中文：听到的信息
     GameTime M_wait_request_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< PassRequest > M_pass_request; //!< heard info
+    // 中文：听到的信息
     GameTime M_pass_request_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< RunRequest > M_run_request; //!< heard info
+    // 中文：听到的信息
     GameTime M_run_request_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< Stamina > M_stamina; //!< heard info
+    // 中文：听到的信息
     GameTime M_stamina_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< Recovery > M_recovery; //!< heard info
+    // 中文：听到的信息
     GameTime M_recovery_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< Dribble > M_dribble; //!< heard info
+    // 中文：听到的信息
     GameTime M_dribble_time; //!< info heard time
+    // 中文：信息听到的时间
 
     std::vector< FreeMessage > M_free_message; //!< heard info
+    // 中文：听到的信息
     GameTime M_free_message_time; //!< info heard time
+    // 中文：信息听到的时间
 
 
     //! memory of heared players
-// 中文：听到的球员记忆。
+    // 中文：听到的球员记忆
     PlayerRecord M_player_record;
 
 
 private:
     // not used
-// 中文：禁止拷贝（拷贝构造与赋值运算符设为私有且不实现）。
+    // 中文：未使用
     AudioMemory( const AudioMemory & );
     AudioMemory & operator=( const AudioMemory & );
 
@@ -437,21 +488,19 @@ public:
     /*!
       \brief initialize member variables
     */
-// 【中文】构造函数：初始化成员变量。
     AudioMemory();
 
     /*!
       \brief virtual destructor
     */
     virtual
-// 【中文】虚析构函数。
     ~AudioMemory()
       { }
 
     // accessor methods
+    // 中文：访问器方法
 
     const
-// 【中文】获取最后更新时间。
     GameTime & time() const
       {
           return M_time;
@@ -462,7 +511,6 @@ public:
       \return ball info container
     */
     const
-// 【中文】获取听到的球信息。
     std::vector< Ball > & ball() const
       {
           return M_ball;
@@ -473,7 +521,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取球信息的听到时间。
     GameTime & ballTime() const
       {
           return M_ball_time;
@@ -484,7 +531,6 @@ public:
       \return pass info container
     */
     const
-// 【中文】获取听到的传球信息。
     std::vector< Pass > & pass() const
       {
           return M_pass;
@@ -495,7 +541,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取传球信息的听到时间。
     GameTime & passTime() const
       {
           return M_pass_time;
@@ -506,7 +551,6 @@ public:
       \return our intercept info container
     */
     const
-// 【中文】获取听到的我方拦截信息。
     std::vector< OurIntercept > & ourIntercept() const
       {
           return M_our_intercept;
@@ -517,7 +561,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取我方拦截信息的听到时间。
     GameTime & ourInterceptTime() const
       {
           return M_our_intercept_time;
@@ -528,7 +571,6 @@ public:
       \return opp intercept info container
     */
     const
-// 【中文】获取听到的对方拦截信息。
     std::vector< OppIntercept > & oppIntercept() const
       {
           return M_opp_intercept;
@@ -539,7 +581,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取对方拦截信息的听到时间。
     GameTime & oppInterceptTime() const
       {
           return M_opp_intercept_time;
@@ -550,7 +591,6 @@ public:
       \return goalie info container
     */
     const
-// 【中文】获取听到的对方门将信息。
     std::vector< Goalie > & goalie() const
       {
           return M_goalie;
@@ -561,7 +601,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取门将信息的听到时间。
     GameTime & goalieTime() const
       {
           return M_goalie_time;
@@ -572,7 +611,6 @@ public:
       \return player info container
     */
     const
-// 【中文】获取听到的球员信息。
     std::vector< Player > & player() const
       {
           return M_player;
@@ -583,7 +621,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取球员信息的听到时间。
     GameTime & playerTime() const
       {
           return M_player_time;
@@ -593,7 +630,6 @@ public:
       \brief get player record container
       \return PlayerRecord
      */
-// 【中文】获取球员记录容器。
     const PlayerRecord & playerRecord() const { return M_player_record; }
 
     /*!
@@ -601,7 +637,6 @@ public:
       \return offside line info container
     */
     const
-// 【中文】获取听到的越位线信息。
     std::vector< OffsideLine > & offsideLine() const
       {
           return M_offside_line;
@@ -612,7 +647,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取越位线信息的听到时间。
     GameTime & offsideLineTime() const
       {
           return M_offside_line_time;
@@ -623,7 +657,6 @@ public:
       \return defense line info container
     */
     const
-// 【中文】获取听到的防守线信息。
     std::vector< DefenseLine > & defenseLine() const
       {
           return M_defense_line;
@@ -634,7 +667,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取防守线信息的听到时间。
     GameTime & defenseLineTime() const
       {
           return M_defense_line_time;
@@ -645,7 +677,6 @@ public:
       \return wait request info container
     */
     const
-// 【中文】获取听到的等待请求信息。
     std::vector< WaitRequest > & waitRequest() const
       {
           return M_wait_request;
@@ -656,7 +687,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取等待请求信息的听到时间。
     GameTime & waitRequestTime() const
       {
           return M_wait_request_time;
@@ -667,7 +697,6 @@ public:
       \return pass request info container
     */
     const
-// 【中文】获取听到的传球请求信息。
     std::vector< PassRequest > & passRequest() const
       {
           return M_pass_request;
@@ -678,7 +707,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取传球请求信息的听到时间。
     GameTime & passRequestTime() const
       {
           return M_pass_request_time;
@@ -689,7 +717,6 @@ public:
       \return run request info container
     */
     const
-// 【中文】获取听到的跑位请求信息。
     std::vector< RunRequest > & runRequest() const
       {
           return M_run_request;
@@ -700,7 +727,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取跑位请求信息的听到时间。
     GameTime & runRequestTime() const
       {
           return M_run_request_time;
@@ -711,7 +737,6 @@ public:
       \return stamina info container
     */
     const
-// 【中文】获取听到的体力信息。
     std::vector< Stamina > & stamina() const
       {
           return M_stamina;
@@ -722,7 +747,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取体力信息的听到时间。
     GameTime & staminaTime() const
       {
           return M_stamina_time;
@@ -733,7 +757,6 @@ public:
       \return recovery info container
     */
     const
-// 【中文】获取听到的恢复信息。
     std::vector< Recovery > & recovery() const
       {
           return M_recovery;
@@ -744,7 +767,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取恢复信息的听到时间。
     GameTime & recoveryTime() const
       {
           return M_recovery_time;
@@ -755,7 +777,6 @@ public:
       \return dribble info container
     */
     const
-// 【中文】获取听到的带球信息。
     std::vector< Dribble > & dribble() const
       {
           return M_dribble;
@@ -766,7 +787,6 @@ public:
       \return time value
     */
     const
-// 【中文】获取带球信息的听到时间。
     GameTime & dribbleTime() const
       {
           return M_dribble_time;
@@ -777,7 +797,6 @@ public:
       \return free message container
      */
     const
-// 【中文】获取听到的自由格式消息。
     std::vector< FreeMessage > & freeMessage() const
       {
           return M_free_message;
@@ -788,7 +807,6 @@ public:
       \return time value
      */
     const
-// 【中文】获取自由格式消息的听到时间。
     GameTime & freeMessageTime() const
       {
           return M_free_message_time;
@@ -796,6 +814,7 @@ public:
 
 
     // setter methods
+    // 中文：设置方法
 
     /*!
       \brief set heard ball status
@@ -805,7 +824,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的球状态。
     void setBall( const int sender,
                   const Vector2D & pos,
                   const Vector2D & vel,
@@ -819,7 +837,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的传球信息。
     void setPass( const int sender,
                   const int receiver,
                   const Vector2D & pos,
@@ -833,7 +850,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的拦截信息。
     void setIntercept( const int sender,
                        const int interceptor,
                        const int cycle,
@@ -847,7 +863,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的对方门将信息。
     void setOpponentGoalie( const int sender,
                             const Vector2D & pos,
                             const AngleDeg & body,
@@ -861,7 +876,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的球员信息（基础版：号码与位置）。
     void setPlayer( const int sender,
                     const int unum,
                     const Vector2D & pos,
@@ -877,7 +891,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的球员信息（含身体角度与体力版）。
     void setPlayer( const int sender,
                     const int unum,
                     const Vector2D & pos,
@@ -892,7 +905,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的越位线信息。
     void setOffsideLine( const int sender,
                          const double & offside_line_x,
                          const GameTime & current );
@@ -904,7 +916,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的防守线信息。
     void setDefenseLine( const int sender,
                          const double & defense_line_x,
                          const GameTime & current );
@@ -915,7 +926,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的等待请求信息。
     void setWaitRequest( const int sender,
                          const GameTime & current );
 
@@ -926,7 +936,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的传球请求信息。
     void setPassRequest( const int sender,
                          const Vector2D & request_pos,
                          const GameTime & current );
@@ -939,7 +948,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的跑位请求信息。
     void setRunRequest( const int sender,
                         const int runner,
                         const Vector2D & request_pos,
@@ -952,7 +960,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的体力信息。
     void setStamina( const int sender,
                      const double & rate,
                      const GameTime & current );
@@ -964,7 +971,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的恢复信息。
     void setRecovery( const int sender,
                       const double & rate,
                       const GameTime & current );
@@ -977,7 +983,6 @@ public:
       \param current current game time
     */
     virtual
-// 【中文】设置听到的带球目标点。
     void setDribbleTarget( const int sender,
                            const Vector2D & pos,
                            const int queue_count,
@@ -990,13 +995,11 @@ public:
       \param current current game time
      */
     virtual
-// 【中文】设置听到的自由格式消息。
     void setFreeMessage( const int sender,
                          const std::string & msg,
                          const GameTime & current );
 
     virtual
-// 【中文】调试输出（可重载的虚函数）。
     std::ostream & printDebug( std::ostream & os ) const;
 };
 

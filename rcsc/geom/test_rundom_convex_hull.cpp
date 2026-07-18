@@ -39,6 +39,7 @@
 #include <ctime>
 
 #include <sys/time.h> // struct timeval, gettimeofday()
+// 中文：struct timeval, gettimeofday()
 
 void
 print_elapsed( const timeval & start,
@@ -75,6 +76,7 @@ main()
     //const double max_y = +10.0;
     //boost::variate_generator< boost::mt19937&, boost::uniform_real<> > x_rng( eng, boost::uniform_real<>( min_x, max_x ) );
     //boost::variate_generator< boost::mt19937&, boost::uniform_real<> > y_rng( eng, boost::uniform_real<>( min_y, max_y ) );
+    // 中文：获取旁心坐标（BOU-SIN）
 
     boost::variate_generator< boost::mt19937&, boost::normal_distribution<> > x_rng( eng, boost::normal_distribution<>( 0.0, 5.0 ) );
     boost::variate_generator< boost::mt19937&, boost::normal_distribution<> > y_rng( eng, boost::normal_distribution<>( 0.0, 5.0 ) );

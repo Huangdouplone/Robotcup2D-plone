@@ -50,13 +50,15 @@ private:
     typedef std::vector< std::pair< std::string, std::string > > StrPairVec;
 
     //! parameter type name (server_param, player_param ...)
+    // 中文：参数类型名（server_param、player_param 等）
     std::string M_param_name;
 
     //! container of string pair(parameter name and value)
+    // 中文：字符串对（参数名与值）的容器
     StrPairVec M_str_pairs;
 
     //! not used
-// 中文：未使用
+    // 中文：未使用
     RCSSParamParser();
 public:
     /*!

@@ -50,6 +50,7 @@ class FormationBPN
 public:
 
     static const std::string NAME; //!< type name
+    // 中文：类型名称
 
     /*!
       \class Param
@@ -59,19 +60,30 @@ public:
     class Param {
     public:
         static const double PITCH_LENGTH; //!< field length
+        // 中文：球场长度
         static const double PITCH_WIDTH; //!< field width
+        // 中文：球场宽度
 
         //typedef BPNetwork1< 2, 4, 2 > Net;  // bad
+        // 中文：typedef BPNetwork1< 2, 4, 2 > Net;  // 差
         //typedef BPNetwork1< 2, 5, 2 > Net;  // not bad
+        // 中文：typedef BPNetwork1< 2, 5, 2 > Net;  // 不算差
         //typedef BPNetwork1< 2, 6, 2 > Net;   // not bad
+        // 中文：typedef BPNetwork1< 2, 6, 2 > Net;   // 不算差
         //typedef BPNetwork1< 2, 7, 2 > Net;   // good?
+        // 中文：typedef BPNetwork1< 2, 7, 2 > Net;   // 好？
         //typedef BPNetwork1< 2, 8, 2 > Net;   // good?
+        // 中文：typedef BPNetwork1< 2, 8, 2 > Net;   // 好？
         typedef BPNetwork1< 2, 10, 2 > Net; //!< alias for convenience // good
+        // 中文：为方便起见的别名 // good
         //typedef BPNetwork1< 2, 12, 2 > Net;   // good
+        // 中文：typedef BPNetwork1< 2, 12, 2 > Net;   // 好
     private:
 
         std::string M_role_name; //!< player's role name.
+        // 中文：球员角色名
         Net M_net; //!< bpn object.
+        // 中文：bpn 对象。
 
     public:
 
@@ -181,6 +193,7 @@ public:
 private:
 
     //! key: unum. but size is not always 11 if symmetric player exists.
+    // 中文：键：球员号码。若存在对称球员，大小不一定为 11。
     std::map< int, boost::shared_ptr< Param > > M_param_map;
 
 public:

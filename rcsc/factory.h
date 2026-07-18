@@ -128,8 +128,11 @@ class AutoReger
     : public RegHolderImpl {
 public:
     typedef OF Factory; //!< factory type
+    // 中文：工厂类型
     typedef typename Factory::Creator Creator; //!< creator type
+    // 中文：创建器类型
     typedef typename Factory::Index Index; //!< index type
+    // 中文：索引类型
 
     /*!
       \brief register creator with index
@@ -158,15 +161,17 @@ public:
 private:
     template< class OF2 >
     AutoReger( const AutoReger< OF2 > & ); // not used
-// 中文：未使用
+    // 中文：未使用
 
     template< class OF2 >
     AutoReger & operator=( const AutoReger< OF2 > & ); // not used
-// 中文：未使用
+    // 中文：未使用
 
 private:
     Factory & M_fact; //!< reference to the factory
+    // 中文：对工厂的引用
     const Index & M_idx; //!< const reference to the index variable
+    // 中文：对索引变量的常量引用
 };
 
 
@@ -180,12 +185,17 @@ template< class Cre,
 class Factory {
 public:
     typedef Cre Creator; //!< creator type
+    // 中文：创建器类型
     typedef I Index; //!< index type
+    // 中文：索引类型
     typedef Com Compare; //!< compare function type
+    // 中文：比较函数类型
 private:
     typedef std::map< Index, std::stack< Creator >, Compare > Map; //!< map container type
+    // 中文：映射容器类型
 private:
     Map M_creators; //!< creator container
+    // 中文：创建器容器
 
 public:
     /*!
@@ -218,6 +228,7 @@ public:
     void dereg( const Index & idx )
       {
           //std::cerr << "dereg [" << idx << "]" << std::endl;
+          // 中文：std::cerr << "注销 [" << idx << "]" << std::endl;
           typename Map::iterator i = M_creators.find( idx );
           if ( i != M_creators.end() )
           {

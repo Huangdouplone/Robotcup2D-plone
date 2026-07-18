@@ -49,14 +49,14 @@ class Triangle2D
     : public Region2D {
 private:
     Vector2D M_a; //!< first vertex point
-// 中文：!< 第一个 顶点 点
+    // 中文：首个顶点
     Vector2D M_b; //!< second vertex point
-// 中文：!< 第二 顶点 点
+    // 中文：第二个顶点
     Vector2D M_c; //!< third vertex point
-// 中文：!< 第三 顶点 点
+    // 中文：第三个顶点
 
     //! not used
-// 中文：! 不 已使用
+    // 中文：未使用
     Triangle2D();
 public:
     /*!
@@ -171,9 +171,9 @@ public:
     double area() const
       {
           // outer product == area of parallelogram(Heikou Shihenkei)
-// 中文：outer product == area 的 parallelogram(Heikou Shihenkei)
+          // 中文：外积等于平行四边形的面积
           // triangle area is a half of parallelogram area
-// 中文：三角形 area 是 一个 half 的 parallelogram area
+          // 中文：三角形面积为平行四边形面积的一半
           return std::fabs( ( b() - a() ).outerProduct( c() - a() ) ) * 0.5;
       }
 
@@ -258,9 +258,8 @@ public:
       }
 
     //brief get the excenter coordinates(BOU-SIN)
-// 中文：brief get 该 excenter 坐标(BOU-SIN)
     //return coordinates of excenter
-// 中文：return 坐标 的 excenter
+    // 中文：返回旁心坐标
     //Vector2D excenter() const;
 
     /*!
@@ -299,7 +298,7 @@ public:
 
     //
     // static methods
-// 中文：静态 methods
+    // 中文：静态方法
     //
 
     /*!

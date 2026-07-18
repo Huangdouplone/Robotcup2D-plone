@@ -68,6 +68,7 @@ Triangle2DTest::testSignedArea()
 {
     //
     // basic checks
+    // 中文：基本检查
     //
     {
         const rcsc::Vector2D p1( 0.0, 0.0 );
@@ -87,7 +88,7 @@ Triangle2DTest::testSignedArea()
 
     //
     // points on a line
-// 中文：points 在 一个 行
+    // 中文：共线的点
     //
     {
         const rcsc::Vector2D p1( -100, 200 );
@@ -97,13 +98,14 @@ Triangle2DTest::testSignedArea()
         const rcsc::Triangle2D tri( p1, p2, p3 );
 
         // should be EXACTRY equal to 0
-// 中文：should 为 EXACTRY equal 到 0
+        // 中文：应当精确等于 0
         CPPUNIT_ASSERT_DOUBLES_EQUAL( tri.doubleSignedArea(), 0.0, EPS );
     }
 
 
     //
     // same 2 points
+    // 中文：相同的两个点
     //
     {
         const rcsc::Vector2D p1( -100, 200 );
@@ -114,7 +116,7 @@ Triangle2DTest::testSignedArea()
         const rcsc::Triangle2D tri3( p2, p1, p1 );
 
         // should be EXACTRY equal to 0
-// 中文：should 为 EXACTRY equal 到 0
+        // 中文：应当精确等于 0
         CPPUNIT_ASSERT_DOUBLES_EQUAL( tri1.doubleSignedArea(), 0.0, EPS );
         CPPUNIT_ASSERT_DOUBLES_EQUAL( tri2.doubleSignedArea(), 0.0, EPS );
         CPPUNIT_ASSERT_DOUBLES_EQUAL( tri3.doubleSignedArea(), 0.0, EPS );
@@ -123,6 +125,7 @@ Triangle2DTest::testSignedArea()
 
     //
     // same 3 points
+    // 中文：相同的三个点
     //
     {
         const rcsc::Vector2D p( -100, 200 );
@@ -130,7 +133,7 @@ Triangle2DTest::testSignedArea()
         const rcsc::Triangle2D tri( p, p, p );
 
         // should be EXACTRY equal to 0
-// 中文：should 为 EXACTRY equal 到 0
+        // 中文：应当精确等于 0
         CPPUNIT_ASSERT_DOUBLES_EQUAL( tri.doubleSignedArea(), 0.0, EPS );
     }
 }
@@ -176,16 +179,16 @@ int
 main( int, char ** )
 {
     // create the event manager and test controller
-// 中文：创建 该 event manager 与 test controller
+    // 中文：创建事件管理器与测试控制器
     CPPUNIT_NS::TestResult controller;
 
     // add a listner that collects test results
-// 中文：添加 一个 listner 该 collects test results
+    // 中文：添加一个收集测试结果的监听器。
     CPPUNIT_NS::TestResultCollector result;
     controller.addListener( &result );
 
     // add a listener that prints dots as test run.
-// 中文：添加 一个 监听器 该 prints dots 作为 test 运行.
+    // 中文：添加一个在测试运行时打印点的监听器。
     CPPUNIT_NS::BriefTestProgressListener progress;
     controller.addListener( &progress );
 
@@ -193,13 +196,13 @@ main( int, char ** )
     //controller.addListener( &textprog );
 
     // add the top suite to the test runner.
-// 中文：添加 该 上 suite 到 该 test runner.
+    // 中文：将顶层测试套件加入测试运行器。
     CPPUNIT_NS::TestRunner runner;
     runner.addTest( CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest() );
     runner.run( controller );
 
     // output results in a compiler compatible format
-// 中文：输出 results 在 一个 compiler compatible 格式
+    // 中文：以与编译器兼容的格式输出结果
     CPPUNIT_NS::CompilerOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     //CPPUNIT_NS::TextOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     //CPPUNIT_NS::XmlOutputter outputter( &result, CPPUNIT_NS::stdCOut() );

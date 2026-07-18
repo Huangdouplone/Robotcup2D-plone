@@ -165,6 +165,7 @@ bool
 FormationNGNet::Param::read( std::istream & is )
 {
     // read role name
+    // 中文：读取角色名称
     if ( ! readRoleName( is ) )
     {
         std::cerr << __FILE__ << ":" << __LINE__
@@ -246,16 +247,27 @@ void
 FormationNGNet::createDefaultData()
 {
     // 1: goalie
+    // 中文：1：守门员
     // 2: left center back
+    // 中文：2：左中后卫
     // 3(2): right center back
+    // 中文：3(2)：右中后卫
     // 4: left side back
+    // 中文：4：左后卫
     // 5(4): right side back
+    // 中文：5(4)：右后卫
     // 6: defensive half
+    // 中文：6：防守半场
     // 7: left offensive half
+    // 中文：7：左进攻半场
     // 8(7): left side half
+    // 中文：8(7)：左中场
     // 9(8): right side half
+    // 中文：9(8)：右中场
     // 10: left forward
+    // 中文：10：左边锋
     // 11(10): right forward
+    // 中文：11(10)：右边锋
     createNewRole( 1, "Goalie", Formation::CENTER );
     createNewRole( 2, "CenterBack", Formation::SIDE );
     setSymmetryType( 3, 2, "CenterBack" );
@@ -357,9 +369,11 @@ FormationNGNet::createNewRole( const int unum,
     else
     {
         // symmetry
+        // 中文：对称性
     }
 
     // erase old parameter, if exist
+    // 中文：若存在则擦除旧参数
     std::map< int, boost::shared_ptr< FormationNGNet::Param > >::iterator it
         = M_param_map.find( unum );
     if ( it != M_param_map.end() )
@@ -550,6 +564,7 @@ FormationNGNet::train()
         {
             std::cerr << "  *** Failed to converge *** " << std::endl;
             //printMessageWithTime( "train. Failed to converge. player %d", unum );
+            // 中文：向后冲刺
         }
         std::cerr << "  ----> " << loop
                   << " loop. last average err=" << ave_err
@@ -649,6 +664,7 @@ FormationNGNet::readPlayers( std::istream & is )
 
     //---------------------------------------------------
     // read each player's parameter set
+    // 中文：读取每名球员的参数集
     for ( int i = 0; i < 11; ++i )
     {
         if ( ! std::getline( is, line_buf ) )
@@ -657,6 +673,7 @@ FormationNGNet::readPlayers( std::istream & is )
         }
 
         // check id
+        // 中文：检查 id
         int unum = 0;
         int symmetry = 0;
         int n_read = 0;
@@ -708,6 +725,7 @@ FormationNGNet::readPlayers( std::istream & is )
         M_symmetry_number[i] = symmetry;
 
         // this player is symmetry type
+        // 中文：该球员为对称类型
         /*
           if ( symmetry > 0 )
           {
@@ -717,6 +735,7 @@ FormationNGNet::readPlayers( std::istream & is )
         */
 
         // read parameters
+        // 中文：读取参数
         boost::shared_ptr< FormationNGNet::Param > param( new FormationNGNet::Param );
         if ( ! param->read( is ) )
         {

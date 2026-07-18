@@ -146,6 +146,7 @@ AudioSensor::parsePlayerMessage( const char * msg,
     /*
       球员之间的通信听觉消息格式
       // 来自其他球员
+      // 中文：来自其他球员
       v7 及以前: (hear <TIME> <DIR> <MSG>)
       v7:  (hear <TIME> <DIR> "<MSG>")
       v8 及以后: (hear <TIME> <DIR> our <UNUM> "<MSG>")
@@ -161,6 +162,7 @@ AudioSensor::parsePlayerMessage( const char * msg,
     int n_read = 0;
 
     // v8 及以后 完整消息格式
+    // 中文：v8 及以后 完整消息格式
     if ( std::sscanf( msg, " (hear %ld %lf %7[^ ] %d %n ",
                       &cycle, &dir, sender, &unum, &n_read ) != 4 )
     {
@@ -198,6 +200,7 @@ AudioSensor::parsePlayerMessage( const char * msg,
     if ( message.str_.empty() )
     {
         // 空消息
+        // 中文：空消息
         return;
     }
 
@@ -240,20 +243,24 @@ AudioSensor::parseCoachMessage( const char * msg,
     // (hear <time> online_coach_{left,right} <clang>)   ：v7 及以后
 
     // 跳过 "(hear "
+    // 中文：跳过 "(hear "
     while ( *msg != ' ' && *msg != '\0' ) ++msg;
     while ( *msg == ' ' ) ++msg;
 
     // 跳过 "<time> "
+    // 中文：跳过 "<time> "
     while ( *msg != ' ' && *msg != '\0' ) ++msg;
     while ( *msg == ' ' ) ++msg;
 
     // 跳过发送者
+    // 中文：跳过发送者
     while ( *msg != ' ' && *msg != '\0' ) ++msg;
     while ( *msg == ' ' ) ++msg;
 
     if ( *msg != '(' )
     {
         // 不是 clang 消息
+        // 中文：不是 clang 消息
         M_freeform_message_time = current;
         M_freeform_message.assign( msg );
         if ( ! M_freeform_message.empty()
@@ -271,6 +278,7 @@ AudioSensor::parseCoachMessage( const char * msg,
     }
 
     // clang 消息
+    // 中文：clang 消息
 
     char msg_type[32];
     int n_read = 0;
@@ -288,6 +296,7 @@ AudioSensor::parseCoachMessage( const char * msg,
     if ( std::strcmp( msg_type, "freeform" ) != 0 )
     {
         // not a freeform message
+        // 中文：不是自由格式消息
         std::cerr << current << ": "
                   << "recv unsupported clang message. type = "
                   << msg_type
@@ -308,6 +317,7 @@ AudioSensor::parseCoachMessage( const char * msg,
     M_freeform_message = msg;
 
     // 去除引号或括号
+    // 中文：去除引号或括号
     if ( quated )
     {
         std::string::size_type pos = M_freeform_message.find_last_of( '\"' );
@@ -337,6 +347,7 @@ AudioSensor::parseCoachMessage( const char * msg,
 
     //std::cerr << current << ": "
     //          << "recv freeform message. ["
+    // 中文：<< "收到自由格式消息。[ "
     //          << M_freeform_message.str_ << ']'
     //          << std::endl;
 
@@ -388,6 +399,7 @@ AudioSensor::parseTrainerMessage( const char * msg,
     M_trainer_message = msg;
 
     // 去除引号或括号
+    // 中文：去除引号或括号
     std::string::size_type pos = M_trainer_message.rfind( end_char );
     if ( pos == std::string::npos )
     {

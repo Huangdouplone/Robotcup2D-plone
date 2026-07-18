@@ -53,55 +53,61 @@ class CoachDebugClient {
 public:
 
     static const std::size_t MAX_LINE = 50; //!< maximum number of lines in one message.
+    // 中文：单条消息中直线的最大数量
     static const std::size_t MAX_TRIANGLE = 50; //!< maximum number of triangles in one message.
+    // 中文：单条消息中三角形的最大数量
     static const std::size_t MAX_RECT = 50; //!< maximum number of rectangles in one message.
+    // 中文：单条消息中矩形的最大数量
     static const std::size_t MAX_CIRCLE = 50; //!< maximum number of circles in one message.
+    // 中文：单条消息中圆形的最大数量
 
 private:
 
     //! if false, all debug info are not created.
+    // 中文：若为 false，则不创建任何调试信息。
     bool M_on;
 
     //! flag to check connection.
-// 中文：! 标志 到 检查 连接.
+    // 中文：用于检查连接的标志。
     bool M_connected;
 
     //! connection to a debug server
-// 中文：! 连接 到 一个 调试 服务器
+    // 中文：与调试服务器的连接
     boost::shared_ptr< UDPSocket > M_socket;
 
     //! output file stream
+    // 中文：输出文件流
     std::ofstream M_server_log;
 
     //! flag to check write mode
-// 中文：! 标志 到 检查 write 模式
+    // 中文：用于检查写入模式的标志
     bool M_write_mode;
 
     //! main buffer to output all
-// 中文：! main buffer 到 output 所有
+    // 中文：用于输出所有信息的主缓冲区
     std::string M_main_buffer;
 
     //! target number shown in display
-// 中文：! target 号码 shown 在 display
+    // 中文：显示中显示的目标编号
     int M_target_unum;
     //! target point shown in display
-// 中文：! target point shown 在 display
+    // 中文：显示中显示的目标点
     Vector2D M_target_point;
     //! message shown in display
-// 中文：! 消息 shown 在 display
+    // 中文：显示中显示的消息
     std::string M_message;
 
     //! lines drawin in display
-// 中文：! lines drawin 在 display
+    // 中文：显示中绘制的线条
     std::vector< Segment2D > M_lines;
     //! triangles drawin in display
-// 中文：! triangles drawin 在 display
+    // 中文：显示中绘制的三角形
     std::vector< Triangle2D > M_triangles;
     //! rectanbles drawin in display
-// 中文：! rectanbles drawin 在 display
+    // 中文：显示中绘制的矩形
     std::vector< Rect2D > M_rectangles;
     //! circles drawin in display
-// 中文：! circles drawin 在 display
+    // 中文：显示中绘制的圆形
     std::vector< Circle2D > M_circles;
 
 public:

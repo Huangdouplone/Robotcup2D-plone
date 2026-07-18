@@ -74,17 +74,21 @@
 namespace rcsc {
 
 // 仅本文件可访问
+// 中文：仅本文件可访问
 namespace {
 
 //! 调试客户端发送缓冲区的最大尺寸
+// 中文：调试客户端发送缓冲区的最大尺寸
 #define G_BUFFER_SIZE 8192*4
 
 //! 全局变量
+// 中文：全局变量
 static char g_buffer[G_BUFFER_SIZE];
 
 /*-------------------------------------------------------------------*/
 
 //! 取整辅助函数
+// 中文：取整辅助函数
 inline
 double
 ROUND( const double & val,
@@ -247,6 +251,7 @@ public:
 
 
 } // 匿名命名空间结束
+// 中文：匿名命名空间结束
 
 
 /*-------------------------------------------------------------------*/
@@ -407,6 +412,7 @@ DebugClient::toStr( const WorldModel & world,
 
 
     // 自机
+    // 中文：自机
     /*
       SELF ::=  (s SIDE PLAYER_NUMBER POS_X POS_Y VEL_X VEL_Y
       BODY_DIRECTION FACE_DIRECTION  [(c "COMMENT")])
@@ -441,6 +447,7 @@ DebugClient::toStr( const WorldModel & world,
     }
 
     // 球
+    // 中文：球
     /*
       BALL_INFO ::=  (b POS_X POS_Y [VEL_X VEL_Y] [(c "COMMENT")])
     */
@@ -465,6 +472,7 @@ DebugClient::toStr( const WorldModel & world,
     }
 
     // 球员
+    // 中文：球员
     /*
       PLAYER_INFO ::=  (TEAM [PLAYER_NUMBER] POS_X POS_Y
       [(bd BODY_DIRECTION)] [(c "COMMENT")])
@@ -489,6 +497,7 @@ DebugClient::toStr( const WorldModel & world,
                    PlayerPrinter( ostr, 'u' ) );
 
     // 喊话消息
+    // 中文：喊话消息
     if ( ! effector.getSayMessage().empty() )
     {
         ostr << " (say \"";
@@ -502,6 +511,7 @@ DebugClient::toStr( const WorldModel & world,
     }
 
     // 听到的信息
+    // 中文：听到的信息
     if ( world.audioMemory().time() == world.time() )
     {
         ostr << " (hear ";
@@ -510,12 +520,14 @@ DebugClient::toStr( const WorldModel & world,
     }
 
     // 目标球员号
+    // 中文：目标球员号
     if ( M_target_unum != Unum_Unknown )
     {
         ostr << " (target-teammate " << M_target_unum << ")";
     }
 
     // 目标点
+    // 中文：目标点
     if ( M_target_point.isValid() )
     {
         ostr << " (target-point "
@@ -524,21 +536,26 @@ DebugClient::toStr( const WorldModel & world,
     }
 
     // 消息
+    // 中文：消息
     if ( ! M_message.empty() )
     {
         ostr << " (message \"" << M_message << "\")";
     }
 
     // 线
+    // 中文：线
     std::for_each( M_lines.begin(), M_lines.end(),
                    LinePrinter( ostr ) );
     // triangles
+    // 中文：三角形
     std::for_each( M_triangles.begin(), M_triangles.end(),
                    TrianglePrinter( ostr ) );
     // rectangles
+    // 中文：矩形
     std::for_each( M_rectangles.begin(), M_rectangles.end(),
                    RectPrinter( ostr ) );
     // circles
+    // 中文：圆
     std::for_each( M_circles.begin(), M_circles.end(),
                    CirclePrinter( ostr ) );
 

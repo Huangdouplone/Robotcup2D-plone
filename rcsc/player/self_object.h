@@ -48,71 +48,111 @@ class ActionEffector;
 class BallObject;
 
 //! self object class
+// 中文：自机对象类
 class SelfObject
     : public AbstractPlayerObject {
 private:
     //! validation count threshold value for M_pos
+    // 中文：M_pos 的校验计数阈值
     static int S_pos_count_thr;
     //! validation count threshold value for M_vel
+    // 中文：M_vel 的校验计数阈值
     static int S_vel_count_thr;
     //! validation count threshold value for M_body and M_face
+    // 中文：M_body 与 M_face 的校验计数阈值
     static int S_face_count_thr;
 
     //! latest update time
+    // 中文：最新更新时间
     GameTime M_time;
     //! time updated by sense_body
+    // 中文：由 sense_body 更新的时间
     GameTime M_sense_body_time;
 
 
     // status on field
+    // 中文：场上状态
     Vector2D M_pos_error; //!< estimated error of global position
+    // 中文：全局位置的估计误差
     Vector2D M_pos_prev; //!< global position at previous cycle
+    // 中文：上一周期的全局位置
 
     Vector2D M_vel_error; //!< estimated error of velocity
+    // 中文：速度的估计误差
 
     AngleDeg M_neck; //!< relative neck angle
+    // 中文：相对颈部角度
     double M_face_error; //!< estimated error of angle info
+    // 中文：角度信息的估计误差
 
     ViewWidth M_view_width; //!< current view width type
+    // 中文：当前视野宽度类型
     ViewQuality M_view_quality; //!< current view quality type
+    // 中文：当前视野质量类型
 
     StaminaModel M_stamina; //!< current stamina info
+    // 中文：当前体力信息
 
     // some action effect
+    // 中文：某些动作效果
     GameTime M_last_catch_time; //!< last goalie catch time
+    // 中文：守门员上一次接球时间
 
     int M_tackle_expires; //!< tackle expires. if positive, agent cannot perfome any body action.
+    // 中文：抢断到期时间。若为正值，智能体无法执行任何身体动作。
     int M_charged_expires; //!< foul charged expires. if positive, agent cannot perfome any body action.
+    // 中文：犯规判罚剩余时间。若为正值，则智能体无法执行任何身体动作。
 
     int M_arm_movable; //!< cycles till arm movable
+    // 中文：距手臂可动所需的周期数
     Vector2D M_pointto_rpos; //!< estimated pointing position relative to the neck
+    // 中文：相对颈部的估计指向位置
     Vector2D M_pointto_pos; //!< estimated pointing position
+    // 中文：估计的指向位置
     GameTime M_last_pointto_time; //!< action performed time
+    // 中文：动作执行时间
 
     SideID M_attentionto_side; //!< attentioned player's side
+    // 中文：被关注球员的队伍
     int M_attentionto_unum; //!< attentioned player's uniform number
+    // 中文：被关注球员的球衣号码
 
     //! last move vector (transformation from previous to current)
+    // 中文：上一次移动向量（从上一位置到当前位置的变换）
     Vector2D M_last_move;
     //! last 3 move vectors
+    // 中文：最近 3 个移动向量
     Vector2D  M_last_moves[4];
 
     bool M_collision_estimated; //!< collision estimation result
+    // 中文：碰撞估计结果
     bool M_collides_with_none; //!< true if agent does not collide
+    // 中文：若智能体未发生碰撞则为 true
     bool M_collides_with_ball; //!< true if collided with ball
+    // 中文：若与球发生碰撞则为 true
     bool M_collides_with_player; //!< true if collided with player
+    // 中文：若与球员发生碰撞则为 true
     bool M_collides_with_post; //!< true if collided with post
+    // 中文：若与门柱发生碰撞则为 true
 
     // status values for action
+    // 中文：动作状态值
     bool M_kickable; //!< ball kickable flag
+    // 中文：球可被踢标志
     double M_kick_rate; //!< current kick power rate
+    // 中文：当前踢球功率率
     double M_catch_probability; //!< estimated catch success probability
+    // 中文：估计的接球成功概率
     double M_tackle_probability; //!< estimated tackle success probability
+    // 中文：估计的抢断成功概率
     double M_foul_probability; //!< estimated tackle success probability
+    // 中文：估计的抢断成功概率
 
     //! not used
+    // 中文：未使用
     SelfObject( const SelfObject & self );
     //! not used
+    // 中文：未使用
     SelfObject & operator=( const SelfObject & self );
 
 public:
@@ -645,6 +685,7 @@ public:
 
     /////////////////////////////////////////////////////////////
     // used for direct update
+    // 中文：用于直接更新
 
     /*!
       \brief set view mode
@@ -690,6 +731,7 @@ public:
 
     ///////////////////////////////////////////////////////////////
     // utilities
+    // 中文：工具函数
 
     /*!
       \brief get dash power to save recovery decay.

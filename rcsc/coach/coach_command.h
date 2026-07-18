@@ -140,8 +140,11 @@ class CoachInitCommand
     : public CoachCommand {
 private:
     std::string M_team_name; //!< coach's team name
+    // 中文：教练所属队名
     double M_version; //!< coach client version
+    // 中文：教练客户端版本
     std::string M_coach_name; //!< the name of coach
+    // 中文：教练名称
 public:
     /*!
       \brief construct with init parameters
@@ -391,6 +394,7 @@ class CoachEyeCommand
     : public CoachCommand {
 private:
     bool M_on; //!< if true, coach's eye is enabled
+    // 中文：若为 true，则启用教练之眼
 public:
     /*!
       \brief construct with eye mode switch
@@ -450,7 +454,9 @@ class CoachChangePlayerTypeCommand
     : public CoachCommand {
 private:
     int M_unum; //!< target player's uniform number
+    // 中文：目标球员球衣号码
     int M_type; //!< changed player type id
+    // 中文：已更改的球员类型 id
 public:
     /*!
       \brief construct with target number and type id
@@ -513,7 +519,7 @@ class CoachChangePlayerTypesCommand
     : public CoachCommand {
 private:
     //! the set of player number & type id
-// 中文：! 该 设置 的 球员 号码 & 类型 id
+    // 中文：球员编号与类型 ID 的集合
     std::vector< std::pair< int, int > > M_types;
 
 public:
@@ -584,7 +590,7 @@ class CoachSayCommand
     : public CoachCommand {
 private:
     //! clang message string. ***const reference***
-// 中文：! clang语言 消息 字符串. ***const reference***
+    // 中文：clang 消息字符串。***常量引用***
     const std::string & M_clang_msg;
 public:
     /*!
@@ -642,8 +648,11 @@ class CoachTeamGraphicCommand
     : public CoachCommand {
 private:
     unsigned int M_x; //!< x coordinate of this tile in xpm image
+    // 中文：该图块在 xpm 图像中的 x 坐标
     unsigned int M_y; //!< y coordinate of this tile in xpm image
+    // 中文：该图块在 xpm 图像中的 y 坐标
     std::vector< std::string > M_xpm_lines; //!< a tile of xpm
+    // 中文：xpm 的一个图块
 
 public:
     /*!
@@ -700,6 +709,7 @@ class CoachCompressionCommand
     : public CoachCommand {
 private:
     int M_level; //!< gzip compression level
+    // 中文：gzip 压缩级别
 public:
     /*!
       \brief construct with compression level
@@ -886,6 +896,7 @@ else if illegal command
     }
   }
   else // version < 7.0, CLang is not supported
+  // 中文：版本 < 7.0 时，不支持 CLang
   {
     if playmode is PlayOn
       -> "(warning cannot_say_while_playon)"

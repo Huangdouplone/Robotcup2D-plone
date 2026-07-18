@@ -47,24 +47,24 @@ class Body_KickOneStep
     : public BodyAction {
 private:
     //! target point where ball should readh or pass through
-// 中文：! 目标 点 where 球 应 readh 或 传球 直塞
+    // 中文：球应到达或穿过的目标点
     Vector2D M_target_point;
     //! ball first speed when ball is released
-// 中文：! 球 第一个 速度 当 球 是 released
+    // 中文：球被释放时的初始速度
     double M_first_speed;
 
     //! force mode flag
-// 中文：! 力 模式 标志
+    // 中文：强制模式标志
     bool M_force_mode;
 
     //! result ball position
-// 中文：! 结果 球 位置
+    // 中文：结果球位置
     Vector2D M_ball_result_pos;
     //! result ball velocity
-// 中文：! 结果 球 速度
+    // 中文：结果球速度
     Vector2D M_ball_result_vel;
     //! estimated kick step
-// 中文：! estimated 踢球 步
+    // 中文：估算的踢球步数
     int M_kick_step;
 public:
     /*!

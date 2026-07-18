@@ -52,13 +52,17 @@ class Matrix2D {
 private:
 
     double M_11; //!< element (1,1): the horizontal scaling factor.
+    // 中文：元素 (1,1)：水平缩放因子。
     double M_12; //!< element (1,2): the vertical shearing factor.
+    // 中文：元素 (1,2)：垂直错切因子。
     double M_21; //!< element (2,1): the horizontal shearing factor.
+    // 中文：元素 (2,1)：水平错切因子。
     double M_22; //!< element (2,2): the vertical scaling factor.
+    // 中文：元素 (2,2)：垂直缩放因子。
     double M_dx; //!< dx: the horizontal translation factor.
-// 中文：!< dx: 该 horizontal translation factor.
+    // 中文：dx：水平平移因子。
     double M_dy; //!< dy: the vertical translation factor.
-// 中文：!< dy: 该 vertical translation factor.
+    // 中文：dy：垂直平移因子。
 
 public:
 
@@ -266,18 +270,21 @@ public:
                           const double & dy )
       {
           // translation matrix
-// 中文：translation 矩阵
+          // 中文：平移矩阵
           // T = ( 1, 0, dx )
+          // 中文：T = ( 1, 0, dx )
           //     ( 0, 1, dy )
           //     ( 0, 0,  1 )
 
           /*
           // this = this * T
+          // 中文：this = this * T
           M_dx += M_11*dx + M_12*dy;
           M_dy += M_21*dx + M_22*dy;
           */
 
           // this = T * this
+          // 中文：this = T * this
           // *this = make_translation(dx,dy) * *this;
 
           M_dx += dx;
@@ -298,7 +305,9 @@ public:
                       const double & sy )
       {
           // scaling matrixa
+          // 中文：缩放矩阵
           // S = ( Sx,  0, 0 )
+          // 中文：S = ( Sx, 0, 0 )
           //     (  0, Sy, 0 )
           //     (  0,  0, 1 )
 
@@ -310,6 +319,7 @@ public:
           */
 
           // this = S * this
+          // 中文：this = S * this
           // *this = make_scaling(sx,sy) * *this;
 
           M_11 *= sx; M_12 *= sx; M_dx *= sx;

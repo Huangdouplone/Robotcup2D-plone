@@ -44,7 +44,7 @@ class Bhv_NeckBodyToBall
     : public SoccerBehavior {
 private:
     //! angle buffer for view cone
-// 中文：! 角度 buffer 为了 视野 cone
+    // 中文：视野锥的角度缓冲
     const double M_angle_buf;
 
 public:

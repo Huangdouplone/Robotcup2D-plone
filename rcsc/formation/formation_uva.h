@@ -49,6 +49,7 @@ class FormationUvA
 public:
 
     static const std::string NAME; //!< type name
+    // 中文：类型名称
 
     /*!
       \class RoleParam
@@ -56,11 +57,17 @@ public:
     */
     class RoleParam {
         std::string M_name; //!< role name
+        // 中文：角色名
         double M_attr_x; //!< x attraction to the ball
+        // 中文：对球的 x 方向吸引力
         double M_attr_y; //!< y attraction to the ball
+        // 中文：对球的 y 方向吸引力
         bool M_behind_ball; //!< should player always stay behind the ball
+        // 中文：球员是否应始终位于球后
         double M_min_x; //!< minimal x coordinate for this player type
+        // 中文：该球员类型的最小 x 坐标
         double M_max_x; //!< maximal x coordinate for this player type
+        // 中文：该球员类型的最大 x 坐标
 
     public:
 
@@ -173,9 +180,13 @@ public:
 
 private:
     std::string M_role_names[11]; //!< role names
+    // 中文：角色名集合
     Vector2D M_home_pos[11]; //!< home position for roles
+    // 中文：角色的主位置
     std::map< std::string, RoleParam > M_role_params; //! key: role name, value role parameter
+    // 中文：键：角色名；值：角色参数
     double M_max_y_percentage; //!< the rate of maximum y coordinate in the field coordinate system
+    // 中文：场地坐标系中最大 y 坐标的比例
 public:
     /*!
       \brief just call the base class constructor

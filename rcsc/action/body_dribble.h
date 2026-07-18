@@ -37,7 +37,7 @@
 namespace rcsc {
 
 //! alias of the default action.
-// 中文：! alias 的 该 默认 动作.
+// 中文：默认动作的别名。
 typedef Body_Dribble2008 Body_Dribble;
 
 }

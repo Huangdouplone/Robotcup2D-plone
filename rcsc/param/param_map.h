@@ -49,6 +49,7 @@ namespace rcsc {
  */
 struct NegateBool {
     bool * ptr_; //!< raw pointer to the parameter variable
+    // 中文：指向参数变量的原始指针
 
     /*!
       \brief constructor
@@ -63,7 +64,7 @@ struct NegateBool {
 
 private:
     // not used
-// 中文：未使用
+    // 中文：未使用
     NegateBool();
 };
 
@@ -73,6 +74,7 @@ private:
  */
 struct BoolSwitch {
     bool * ptr_; //!< raw pointer to the parameter variable
+    // 中文：指向参数变量的原始指针
 
     /*!
       \brief constructor
@@ -87,7 +89,7 @@ struct BoolSwitch {
 
 private:
     // not used
-// 中文：未使用
+    // 中文：未使用
     BoolSwitch();
 };
 
@@ -98,6 +100,7 @@ private:
 */
 struct NegateSwitch {
     bool * ptr_; //!< pointer to the parameter variable.
+    // 中文：指向参数变量的指针
 
     /*!
       \brief constructor
@@ -123,7 +126,7 @@ struct NegateSwitch {
 
 private:
     // not used
-// 中文：未使用
+    // 中文：未使用
     NegateSwitch();
 };
 
@@ -135,17 +138,17 @@ private:
 class ParamEntity {
 private:
     //! long parameter name
-// 中文：long 参数 名称
+    // 中文：长参数名
     std::string M_long_name;
     //! short parameter name
-// 中文：short 参数 名称
+    // 中文：短参数名
     std::string M_short_name;
     //! parameter description
-// 中文：参数 description
+    // 中文：参数描述
     std::string M_description;
 
     //! not used
-// 中文：未使用
+    // 中文：未使用
     ParamEntity();
 
 protected:
@@ -251,15 +254,23 @@ typedef boost::shared_ptr< ParamEntity > ParamPtr;
 // /*!
 //   \class ParamPrinter
 //   \brief template value printer
+// 中文：\brief 模板数值打印器
 //  */
 // template < typename T >
+// 中文：template < typename T >
 // class ParamPrinter {
+// 中文：class ParamPrinter {
 // public:
 //     /*!
+// 中文：检查消息长度
 //       \brief print value to the output stream
+// 中文：\brief 将数值打印到输出流
 //       \param os reference to the output stream
+// 中文：\param os 输出流的引用
 //       \param value output value
+// 中文：\param value 输出数值
 //       \return reference to the output stream
+// 中文：\return 输出流的引用
 //      */
 //     std::ostream & operator()( std::ostream & os,
 //                                const T & value ) const
@@ -271,15 +282,23 @@ typedef boost::shared_ptr< ParamEntity > ParamPtr;
 // /*!
 //   \class ParamPrinter< std::string >
 //   \brief std::string specialized value printer
+// 中文：\brief std::string 专用数值打印器
 //  */
 // template <>
+// 中文：template <>
 // class ParamPrinter< std::string > {
+// 中文：class ParamPrinter< std::string > {
 // public:
 //     /*!
+// 中文：检查消息长度
 //       \brief print value to the output stream
+// 中文：\brief 将数值打印到输出流
 //       \param os reference to the output stream
+// 中文：\param os 输出流的引用
 //       \param value output value
+// 中文：\param value 输出数值
 //       \return reference to the output stream
+// 中文：\return 输出流的引用
 //      */
 //     std::ostream & operator()( std::ostream & os,
 //                                const std::string & value ) const
@@ -299,10 +318,11 @@ class ParamGeneric
     : public ParamEntity {
 public:
     typedef ValueType Type; //!< value type alias
+    // 中文：值类型别名
 
 private:
     //! pointer to parameter variable instance
-// 中文：pointer 到 参数 variable instance
+    // 中文：指向参数变量实例的指针
     Type * M_value_ptr;
 
 public:
@@ -396,7 +416,7 @@ private:
     const bool M_negate;
 
     //! pointer to parameter variable instance
-// 中文：pointer 到 参数 variable instance
+    // 中文：指向参数变量实例的指针
     bool * M_value_ptr;
 
 public:
@@ -464,7 +484,7 @@ private:
     const bool M_negate;
 
     //! pointer to parameter variable instance
-// 中文：pointer 到 参数 variable instance
+    // 中文：指向参数变量实例的指针
     bool * M_value_ptr;
 
 public:
@@ -555,10 +575,10 @@ private:
     class Registrar {
     private:
         //! reference to parameter container
-// 中文：reference 到 参数 container
+        // 中文：对参数容器的引用
         ParamMap & M_param_map;
         //! not used
-// 中文：未使用
+        // 中文：未使用
         Registrar();
     public:
         /*!
@@ -640,23 +660,23 @@ private:
     };
 
     //! parameter registrar
-// 中文：参数 registrar
+    // 中文：参数注册器
     Registrar M_registrar;
 
     //! option group name: output before help messages
-// 中文：option group 名称: 输出 before help messages
+    // 中文：选项组名称：在帮助信息之前输出
     std::string M_group_name;
 
     //! parameter container
-// 中文：参数 container
+    // 中文：参数容器
     std::vector< ParamPtr > M_parameters;
 
     //! long name option map
-// 中文：long 名称 option map
+    // 中文：长名称选项映射
     std::map< std::string, ParamPtr > M_long_name_map;
 
     //! short name option map
-// 中文：short 名称 option map
+    // 中文：短名称选项映射
     std::map< std::string, ParamPtr > M_short_name_map;
 
 public:
@@ -726,7 +746,9 @@ public:
 
 //     /*
 //       \brief copy parameter map from argument
+// 中文：\brief 从参数复制参数映射表
 //       \param param_map reference to the parameter map
+// 中文：\param param_map 参数映射表的引用
 //      */
 //     ParamMap & add( ParamMap & param_map );
 

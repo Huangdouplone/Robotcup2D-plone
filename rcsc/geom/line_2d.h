@@ -48,21 +48,21 @@ class Line2D {
 public:
 
     static const double EPSILON; //!< tolerance threshold
-// 中文：!< 容差阈值
+    // 中文：容差阈值
     static const double ERROR_VALUE; //!< error value
-// 中文：!< error 值
+    // 中文：误差值
 
 private:
 
     double M_a; //!< line fomula A, coefficient for x
-// 中文：!< 直线 公式 一个, coefficient 用于 x
+    // 中文：直线方程系数 A（x 的系数）
     double M_b; //!< line fomula B, coefficient for y
-// 中文：!< 直线 公式 B, coefficient 用于 y
+    // 中文：直线方程系数 B（y 的系数）
     double M_c; //!< line fomula constant C
-// 中文：!< 直线 公式 constant C
+    // 中文：直线方程常数 C
 
     // never used
-// 中文：never 已使用
+    // 中文：从不使用
     Line2D();
 
 public:
@@ -291,7 +291,7 @@ public:
       }
 
     // static utility
-// 中文：静态工具
+    // 中文：静态工具
 
     /*!
       \brief get the intersection point of 2 lines

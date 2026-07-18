@@ -220,6 +220,7 @@ GoalieMessage::toStr( std::string & to ) const
     {
 //         std::cerr << __FILE__ << ":" << __LINE__
 //                   << " ***ERROR*** GoalieMessage. over the position range. "
+// 中文：<< " ***错误*** 守门员信息：超出位置范围。 "
 //                   << M_goalie_pos
 //                   << std::endl;
         dlog.addText( Logger::SENSOR,
@@ -1609,6 +1610,7 @@ BallPlayerMessage::toStr( std::string & to ) const
 
     //
     // ball info (5 characters)
+    // 中文：球信息（5 个字符）
     //
     if ( ! AudioCodec::i().encodePosVelToStr5( M_ball_pos,
                                                M_ball_vel,
@@ -1629,6 +1631,7 @@ BallPlayerMessage::toStr( std::string & to ) const
 
     //
     // player info (4 characters)
+    // 中文：球员信息（4 个字符）
     //   74^4 = 29986576
     //   22 * 106 * 69 * 180 = 28963400
     //

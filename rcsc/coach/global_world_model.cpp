@@ -117,7 +117,7 @@ GlobalWorldModel::setPlayerParam()
 
     //
     // default type
-// 中文：默认 类型
+    // 中文：默认类型
     //
     if ( ! PlayerParam::i().allowMultDefaultType() )
     {
@@ -129,6 +129,7 @@ GlobalWorldModel::setPlayerParam()
 
     //
     // other types
+    // 中文：其他类型
     //
     for ( int id = 1; id < player_types; ++id )
     {
@@ -262,6 +263,7 @@ GlobalWorldModel::setPlayerType( const SideID side,
 
     //
     // if the player is a teammate, erase that type from available types.
+    // 中文：若该球员为队友，则从可用类型中移除该类型。
     //
     if ( side == ourSide() )
     {
@@ -278,6 +280,7 @@ GlobalWorldModel::setPlayerType( const SideID side,
 
     //
     // if the player is their team's player, reset analyzed result.
+    // 中文：若该球员为对方球队球员，则重置分析结果。
     //
     if ( side != ourSide()
          && type == Hetero_Unknown )
@@ -401,7 +404,7 @@ GlobalWorldModel::updateGameMode( const GameMode & game_mode,
 
     //
     // update freeform capacity
-// 中文：更新 自由格式 capacity
+    // 中文：更新自由格式容量
     //
     if ( game_mode.type() != GameMode::BeforeKickOff
          && game_mode.type() != GameMode::TimeOver
@@ -438,13 +441,13 @@ GlobalWorldModel::updateAfterSeeGlobal( const GlobalVisualSensor & see_global,
          && M_see_time.stopped() != current.stopped() - 1 )
     {
         // missed cycles??
-// 中文：遗漏的周期？
+        // 中文：丢失的周期？？
         if ( M_see_time.cycle() == current.cycle()
              && M_see_time.stopped() > 0
              && current.stopped() == 0 )
         {
             // back from the stopped mode
-// 中文：back 从 该 停止 模式
+            // 中文：从停止模式返回
         }
         else
         {
@@ -511,7 +514,7 @@ GlobalWorldModel::updatePlayers( const GlobalVisualSensor & see_global )
 {
     //
     // update player instance container
-// 中文：更新 球员 instance container
+    // 中文：更新球员实例容器
     //
 
     std::list< GlobalPlayerObject > new_players;
@@ -550,7 +553,7 @@ GlobalWorldModel::updatePlayers( const GlobalVisualSensor & see_global )
 
     //
     // update player object pointer array
-// 中文：更新 球员 对象 pointer array
+    // 中文：更新球员对象指针数组
     //
 
     M_players_left.clear();
@@ -581,13 +584,13 @@ GlobalWorldModel::updatePlayerType()
 {
     //
     // analyze
-// 中文：分析
+    // 中文：分析
     //
     M_player_type_analyzer.update();
 
     //
     // update analyzed opponent player type id array
-// 中文：更新 analyzed 对手 球员 类型 id array
+    // 中文：更新已分析的对手球员类型标识数组
     //
     for ( int unum = 1; unum <= 11; ++unum )
     {
@@ -607,7 +610,7 @@ GlobalWorldModel::updatePlayerType()
 
     //
     // update used count array
-// 中文：更新 used count array
+    // 中文：更新使用计数数组
     //
     if ( ourSide() == RIGHT )
     {
@@ -636,7 +639,7 @@ GlobalWorldModel::updatePlayerType()
 
     //
     // set to player object instance
-// 中文：设置 到 球员 对象 instance
+    // 中文：设置为球员对象实例
     //
     for ( std::list< GlobalPlayerObject >::iterator p = M_players.begin(),
               end = M_players.end();
@@ -695,11 +698,13 @@ GlobalWorldModel::updateTeammateStamina()
     {
         // dlog.addText( Logger::WORLD,
         //               __FILE__":(updateTeammateStamina) No heard recovery info" );
+        // 中文：__FILE__":(updateTeammateStamina) 未收到体力恢复信息" );
         return;
     }
 
     // dlog.addText( Logger::WORLD,
     //               __FILE__":(updateTeammateStamina) heard recovery info" );
+    // 中文：__FILE__":(updateTeammateStamina) 已收到体力恢复信息" );
 
     for ( std::vector< AudioMemory::Recovery >::const_iterator
               it = audioMemory().recovery().begin(),
@@ -745,7 +750,7 @@ GlobalWorldModel::canSubstitute( const int unum,
     if ( ourSide() == NEUTRAL )
     {
         // trainer can always substitute any player to any type.
-// 中文：训练器 can always substitute any 球员 到 any 类型.
+        // 中文：教练随时可将任意球员替换为任意类型。
         return true;
     }
 
@@ -1016,13 +1021,14 @@ GlobalWorldModel::canSendFreeform() const
     }
 
     // if playmode is not playon, coach can send the message anytime.
+    // 中文：若比赛模式不是 playon，教练可随时发送消息。
     if ( gameMode().type() != GameMode::PlayOn )
     {
         return true;
     }
 
     // the period that coach can sent the freeform message is very restricted.
-// 中文：该 period 该 教练 can 已发送 该 自由格式 消息 是 very restricted.
+    // 中文：教练可发送自由格式消息的时间段非常受限。
 
     long playon_period = time().cycle() - M_last_playon_start;
 

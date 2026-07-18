@@ -70,6 +70,7 @@ public:
     enum FlushType {
         NO_FLUSH = 0,
         PARTIAL_FLUSH  = 1, // will be removed, use SYNC_FLUSH instead
+        // 中文：将被移除，请改用 SYNC_FLUSH
         SYNC_FLUSH = 2,
         FULL_FLUSH = 3,
         FINISH = 4
@@ -77,27 +78,32 @@ public:
 
 private:
     //! filtered stream buffer
-// 中文：filtered 流 缓冲区
+    // 中文：经过滤的流缓冲区
     std::streambuf & M_strmbuf;
     //! used for writing to M_strmbuf
+    // 中文：用于写入 M_strmbuf
     std::ostream * M_output_stream;
     //! used for reading from M_strmbuf
+    // 中文：用于从 M_strmbuf 读取
     std::istream * M_input_stream;
     //! size of the following buffers
-// 中文：尺寸 的 该 following buffers
+    // 中文：后续缓冲区的大小
     std::streamsize M_buf_size;
     //! used to read compressed data from M_strmbuf
+    // 中文：用于从 M_strmbuf 读取压缩数据
     char_type * M_read_buf;
     //! used to buffer uncompressed input to this stream
-// 中文：已使用 到 缓冲区 uncompressed 输入 到 此 流
+    // 中文：用于缓存流入该流的解压前输入
     char_type * M_input_buf;
     //! used to buffer uncompressed output from this stream
-// 中文：已使用 到 缓冲区 uncompressed 输出 从 此 流
+    // 中文：用于缓存该流输出的解压前输出
     char_type * M_output_buf;
     //! used to write compressed data to M_strmbuf
+    // 中文：用于向 M_strmbuf 写入压缩数据
     char_type * M_write_buf;
 
     //! Pimpl ideom.
+    // 中文：Pimpl 惯用法。
     boost::scoped_ptr< gzfilterstreambuf_impl > M_impl;
     /*!
       current level of compression/decompression.
@@ -106,10 +112,10 @@ private:
     int M_level;
 
     //! not used
-// 中文：未使用
+    // 中文：未使用
     gzfilterstreambuf( const gzfilterstreambuf & );
     //! not used
-// 中文：未使用
+    // 中文：未使用
     gzfilterstreambuf & operator=( const gzfilterstreambuf & );
 
 public:
@@ -199,14 +205,14 @@ class gzfilterstream
     : public std::iostream {
 private:
     //! buffer for this steram
-// 中文：缓冲区 用于 此 steram
+    // 中文：此流的缓冲区
     gzfilterstreambuf M_filter_buf;
 
     //! not used
-// 中文：未使用
+    // 中文：未使用
     gzfilterstream( const gzfilterstream & );
     //! not used
-// 中文：未使用
+    // 中文：未使用
     gzfilterstream & operator=( const gzfilterstream & );
 
 public:
@@ -256,14 +262,14 @@ class gzifilterstream
     : public std::istream {
 private:
     //! buffer for this steram
-// 中文：缓冲区 用于 此 steram
+    // 中文：此流的缓冲区
     gzfilterstreambuf M_filter_buf;
 
     //! not used
-// 中文：未使用
+    // 中文：未使用
     gzifilterstream( const gzifilterstream & );
     //! not used
-// 中文：未使用
+    // 中文：未使用
     gzifilterstream & operator=( const gzifilterstream & );
 
 public:
@@ -313,14 +319,14 @@ class gzofilterstream
     : public std::ostream {
 private:
     //! buffer for this steram
-// 中文：缓冲区 用于 此 steram
+    // 中文：此流的缓冲区
     gzfilterstreambuf M_filter_buf;
 
     //! not used.
-// 中文：未使用
+    // 中文：未使用。
     gzofilterstream( const gzofilterstream & );
     //! not used.
-// 中文：未使用
+    // 中文：未使用。
     gzofilterstream & operator=( const gzofilterstream & );
 public:
 

@@ -37,7 +37,9 @@
 
 #include <iostream>
 #include <cstdio> // perror
+// 中文：perror
 #include <sys/time.h> // struct timeval, gettimeofday()
+// 中文：struct timeval, gettimeofday()
 
 namespace rcsc {
 
@@ -49,13 +51,17 @@ void
 TimeStamp::setCurrent()
 {
     // in <sys/time.h>
+    // 中文：定义于 <sys/time.h>
     // struct timeval {
+    // 中文：struct timeval {
     //   long tv_sec;  // seconds
+    // 中文：long tv_sec;  // 秒
     //   long tv_usec; // microseconds
+    // 中文：long tv_usec; // 微秒
     // };
 
     struct timeval current; // has long tv_sec and long tv_usec
-// 中文：has long tv_sec 与 long tv_usec
+    // 中文：拥有 long 类型的 tv_sec 与 tv_usec
 
     if ( ::gettimeofday( &current, NULL ) == -1 )
     {
@@ -124,7 +130,7 @@ TimeStamp::calc_time_diff( const TimeStamp & new_time,
     }
 
     // error check
-// 中文：误差 检查
+    // 中文：错误检查
     if ( usec_diff < 0 )
     {
         std::cerr << "TimeStmap::calc_time_diff usec must be >=0 "
@@ -168,6 +174,7 @@ MSecTimer::elapsedReal() const
 
 */
 // std::ostream &
+// 中文：std::ostream &
 // MSecTimer::print( std::ostream & os ) const
 // {
 //     os << "elapsed: " << elapsedReal() << " [msec]"

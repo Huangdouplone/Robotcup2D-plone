@@ -131,13 +131,13 @@ PlayerTypeAnalyzer::update()
 
 #if 0
         // heterogeneous goalie is available in v14 or later
-// 中文：异构门将自 v14 起可用
+        // 中文：异质守门员在 v14 及以后版本可用
         if ( ! PlayerParam::i().allowMultDefaultType()
              && PlayerParam::i().ptMax() == 1
              && max_types > 0 )
         {
             // goalie is always default type.
-// 中文：门将始终为默认类型
+            // 中文：守门员始终为默认类型。
             M_teammate_data[i].invalid_flags_[0] = 1;
             M_opponent_data[i].invalid_flags_[0] = 1;
         }
@@ -149,11 +149,11 @@ PlayerTypeAnalyzer::update()
         M_opponent_type_used_count.resize( max_types, 0 );
 #if 0
         // heterogeneous goalie is available in v14 or later
-// 中文：异构门将自 v14 起可用
+        // 中文：异质守门员在 v14 及以后版本可用
         if ( max_types > 0 )
         {
             M_opponent_type_used_count[0] = 1; // goalie is always default type.
-// 中文：门将始终为默认类型
+            // 中文：守门员始终为默认类型。
         }
 #endif
     }
@@ -162,12 +162,14 @@ PlayerTypeAnalyzer::update()
          && M_updated_time.stopped() != M_world.time().stopped() - 1 )
     {
         // missed cycles??
-// 中文：遗漏的周期？
+        // 中文：丢失的周期？？
 //         if ( M_world.time().stopped() != 1 )
 //         {
 //             std::cerr << __FILE__ << ' ' << __LINE__
 //                       << " missed cycles? last updated time = " << M_updated_time
+// 中文：<< " 遗漏的周期？上次更新时间 = " << M_updated_time
 //                       << " current = " << M_world.time()
+// 中文：<< " 当前 = " << M_world.time()
 //                       << std::endl;
 //         }
 
@@ -181,7 +183,7 @@ PlayerTypeAnalyzer::update()
     const PlayMode pm = M_world.gameMode().getServerPlayMode();
 
     // just after the playmode change
-// 中文：仅 之后 该 playmode change
+    // 中文：比赛模式切换之后
     if ( M_playmode != pm )
     {
         M_playmode = pm;
@@ -199,12 +201,12 @@ PlayerTypeAnalyzer::update()
     default:
         updateLastData();
         return; // not analyzed in other playmode
-// 中文：不 analyzed 在 other playmode
+        // 中文：在其他比赛模式中未分析
         break;
     }
 
     // analyzer player container
-// 中文：分析器 球员 container
+    // 中文：分析球员容器
 
     analyze();
 
@@ -231,6 +233,7 @@ PlayerTypeAnalyzer::reset( const int unum )
     //    std::cout << M_world.time()
     //              << ' ' << M_world.ourTeamName()
     //              << " Coach: opponent " << unum << " changed."
+    // 中文：<< " Coach: 对方球员 " << unum << " 已变更。"
     //              << std::endl;
     //}
 
@@ -314,9 +317,9 @@ PlayerTypeAnalyzer::analyze()
 
 #if 0
         // heterogeneous goalie is available in v14 or later
-// 中文：异构门将自 v14 起可用
+        // 中文：异质守门员在 v14 及以后版本可用
         // goalie is always the default type in v13 or previous.
-// 中文：门将 是 always 该 默认 类型 在 v13 或 previous.
+        // 中文：在 v13 及更早版本中，守门员始终为默认类型。
         if ( (*p)->goalie() )
         {
             data.type_ = Hetero_Default;
@@ -325,10 +328,13 @@ PlayerTypeAnalyzer::analyze()
 #endif
 
         // if player type is not changed, not need to analyze
+        // 中文：若球员类型未改变，则无需分析
         if ( data.type_ == Hetero_Default ) continue;
         // if player type has already been determined, not need to analyze
+        // 中文：若球员类型已确定，则无需分析
         if ( data.type_ != Hetero_Unknown ) continue;
         // if player might be moved by referee, we must not analyze
+        // 中文：若球员可能被裁判移动，则不得进行分析
         if ( data.maybe_referee_ ) continue;
 
         int invalid_count = 0;
@@ -349,7 +355,7 @@ PlayerTypeAnalyzer::analyze()
         if ( invalid_count == max_types )
         {
             // no candidate
-// 中文：无 candidate
+            // 中文：无候选
             std::cout <<  M_world.time()
                       << ' ' << M_world.ourTeamName()
                       << " Coach: no player type for opponent " << (*p)->unum()
@@ -365,7 +371,7 @@ PlayerTypeAnalyzer::analyze()
         else if ( invalid_count == max_types - 1 )
         {
             // success! only 1 candidate.
-// 中文：success! 仅 1 candidate.
+            // 中文：成功！仅 1 个候选。
             for ( int t = 0; t < max_types; ++t )
             {
                 if ( data.invalid_flags_[t] == 0 )
@@ -400,6 +406,7 @@ PlayerTypeAnalyzer::analyze()
         else
         {
             // several candidates
+            // 中文：多个候选
 #ifdef DEBUG_PRINT
             dlog.addText( Logger::ANALYZER,
                           __FILE__" (analyze) opponent %d. several player type candidates = %d.",
@@ -566,7 +573,7 @@ PlayerTypeAnalyzer::checkReferee()
         Data & data = M_opponent_data[(*p)->unum() - 1];
 
         // player may be moved by referee
-// 中文：球员 may 为 moved 用 裁判
+        // 中文：球员可能被裁判移动
         if ( our_set_play )
         {
             if ( (*p)->pos().dist2( M_world.ball().pos() ) < 12.0 * 12.0
@@ -585,7 +592,7 @@ PlayerTypeAnalyzer::checkReferee()
         }
 
         // player may be moved by simulator
-// 中文：球员 may 为 moved 用 simulator
+        // 中文：球员可能被仿真器移动
         if ( (*p)->pos().absX() > ServerParam::i().pitchHalfLength() + 3.0
              || (*p)->pos().absY() > ServerParam::i().pitchHalfWidth() + 3.0 )
         {
@@ -643,7 +650,7 @@ PlayerTypeAnalyzer::checkCollisions()
         Data & data = M_opponent_data[(*p)->unum() - 1];
 
         // check ball
-// 中文：检查 球
+        // 中文：检查球
         if ( (*p)->pos().dist2( M_world.ball().pos() ) < ball_collide_dist2 )
         {
             data.maybe_collide_ = true;
@@ -656,7 +663,7 @@ PlayerTypeAnalyzer::checkCollisions()
     }
 
     // check other opponent players
-// 中文：检查 other 对手 球员
+    // 中文：检查其他对手球员
     for ( std::vector< const GlobalPlayerObject * >::const_iterator p = opponents.begin();
           p != o_end;
           ++p )
@@ -689,7 +696,7 @@ PlayerTypeAnalyzer::checkCollisions()
     }
 
     // check teammate players
-// 中文：检查 队友 球员
+    // 中文：检查队友球员
     const std::vector< const GlobalPlayerObject * > & teammates = M_world.teammates();
     const std::vector< const GlobalPlayerObject * >::const_iterator t_end = teammates.end();
 
@@ -721,7 +728,7 @@ PlayerTypeAnalyzer::checkCollisions()
     }
 
     // check goal post
-// 中文：检查 球门 post
+    // 中文：检查门柱
     for ( std::vector< const GlobalPlayerObject * >::const_iterator p = opponents.begin();
           p != o_end;
           ++p )
@@ -860,7 +867,7 @@ PlayerTypeAnalyzer::checkKick()
     else
     {
         // v12 or older client cannot receive any kicking state information.
-// 中文：v12 或 older 客户端 cannot 接收 any kicking state 信息.
+        // 中文：v12 或更早版本的客户端无法接收任何踢球状态信息。
 
         for ( int i = 0; i < 11; ++i )
         {
@@ -894,7 +901,7 @@ PlayerTypeAnalyzer::checkKick()
     if ( ! ball_kicked )
     {
         // do nothing
-// 中文：不做任何事
+        // 中文：不执行任何操作
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::ANALYZER,
                       __FILE__" (checkKick) ball is not kicked." );
@@ -905,7 +912,7 @@ PlayerTypeAnalyzer::checkKick()
     if ( count == 0 )
     {
         // ball may be tackled
-// 中文：球 may 为 tackled
+        // 中文：球可能被抢断
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::ANALYZER,
                       __FILE__" (checkKick) no kicker. ball is tackled?" );
@@ -918,7 +925,7 @@ PlayerTypeAnalyzer::checkKick()
         if ( data.maybe_collide_ )
         {
             // cannot determine kick or collide.
-// 中文：cannot determine kick 或 collide.
+            // 中文：无法判定是踢球还是碰撞。
 #ifdef DEBUG_PRINT
             dlog.addText( Logger::ANALYZER,
                           __FILE__" (checkKick) opponent kicker candidate = %d. but maybe collide",
@@ -961,6 +968,7 @@ PlayerTypeAnalyzer::checkKick()
     else
     {
         // several kickers
+        // 中文：多个踢球者
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::ANALYZER,
                       __FILE__" (checkKick) several kickers" );
@@ -1015,7 +1023,7 @@ PlayerTypeAnalyzer::checkPlayerDecay()
 
 #if 0
             // old noise model
-// 中文：旧 noise 模型
+            // 中文：旧噪声模型
             double rand_x
                 = std::fabs( ( (*p)->vel().x
                                - data.vel_.x * player_type->playerDecay() )
@@ -1033,13 +1041,15 @@ PlayerTypeAnalyzer::checkPlayerDecay()
                 //std::cout << M_world.time()
                 //          << ' ' << M_world.ourTeamName()
                 //          << " Coach: opponent " << (*p)->unum()
+                // 中文：<< " 教练：对方球员 " << (*p)->unum()
                 //          << "  detect invalid decay. type = "
+                // 中文：<< "  检测到无效衰减。类型 = "
                 //          << t
                 //          << std::endl;
             }
 #else
             // rcssserver-13 or lator
-// 中文：rcssserver-13 或 lator
+            // 中文：rcssserver-13 或更高版本
             Vector2D rand_vec
                 = ( (*p)->vel() - data.vel_ * player_type->playerDecay() )
                 / player_type->playerDecay();
@@ -1101,7 +1111,7 @@ PlayerTypeAnalyzer::checkPlayerSpeedMax()
 
             //
             // accel range check
-// 中文：accel 范围 检查
+            // 中文：加速度范围检查
             //
             const double max_accel = ServerParam::i().maxDashPower() * ptype->dashRate( ptype->effortMax() );
             const double last_max_noise = ( current_speed / ptype->playerDecay()
@@ -1131,10 +1141,11 @@ PlayerTypeAnalyzer::checkPlayerSpeedMax()
 
             //
             // speed range check
-// 中文：speed 范围 检查
+            // 中文：速度范围检查
             //
 
             // XXX
+            // 中文：待修改
             double max_move = ptype->realSpeedMax() * ( 1.0 + ServerParam::i().playerRand() );
             max_move *= ptype->playerDecay();
             max_move += ServerParam::i().maxDashPower() * ptype->dashRate( ptype->effortMax() );

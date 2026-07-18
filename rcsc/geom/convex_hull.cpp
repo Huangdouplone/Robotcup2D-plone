@@ -54,7 +54,7 @@ struct AngleSortPredicate {
                      const Vector2D & rhs ) const
       {
           // check if "base_ - lhs - rhs" is clockwise order or not.
-// 中文：检查 if "base_ - lhs - rhs" 是 时针 order 或 不.
+          // 中文：检查 "base_ - lhs - rhs" 是否为顺时针顺序。
 
           double area = Triangle2D::double_signed_area( base_, lhs, rhs );
 
@@ -135,7 +135,7 @@ ConvexHull::clearResults()
 
  */
 // void
-// 中文：空
+// 中文：void
 // ConvexHull::compute()
 // {
 //     //computeDirectMethod();
@@ -206,11 +206,11 @@ ConvexHull::computeDirectMethod()
                 if ( std::fabs( outer_prod ) < 1.0e-6 )
                 {
                     // point is on the line
-// 中文：点在直线上
+                    // 中文：点在直线上
                     if ( ( r - p ).r2() < rel.r2() )
                     {
                         // point is on the segment
-// 中文：点在线段上
+                        // 中文：点在线段上
                         valid = false;
                         break;
                     }
@@ -220,7 +220,7 @@ ConvexHull::computeDirectMethod()
                      || ( outer_prod < 0.0 && last_value > 0.0 ) )
                 {
                     // point exists in the opposite side
-// 中文：点在相反一侧
+                    // 中文：点位于相反的一侧
                     valid = false;
                     break;
                 }
@@ -246,7 +246,7 @@ ConvexHull::computeDirectMethod()
     }
 
     // sort vertices by counter clockwise order
-// 中文：按逆时针顺序排序顶点
+    // 中文：按逆时针顺序对顶点排序
 
     if ( ! M_vertices.empty() )
     {
@@ -286,7 +286,7 @@ ConvexHull::computeWrappingMethod()
 #endif
 
     std::set< size_t > vertices; // temporal set for checking already used vertices.
-// 中文：用于检查已用顶点的临时集合
+    // 中文：用于检查已使用顶点的临时集合。
 
     M_vertices.push_back( M_input_points[min_index] );
 
@@ -294,9 +294,12 @@ ConvexHull::computeWrappingMethod()
     Vector2D current_point = M_input_points[min_index];
 
     for ( size_t loop_count = 0; loop_count <= point_size; ++loop_count ) // while ( 1 )
+    // 中文：while ( 1 )
     {
         //std::cerr << "loop " << loop_count
+        // 中文：std::cerr << "循环 " << loop_count
         //          << " base=" << current_index << ':' << current_point << std::endl;
+        // 中文：<< " 基准=" << current_index << ':' << current_point << std::endl;
 
         size_t candidate = 0;
         for ( size_t i = 0; i < point_size; ++i )
@@ -342,6 +345,7 @@ ConvexHull::computeWrappingMethod()
         }
 
         //std::cerr << "updated to " << current_index << ":" << M_input_points[current_index] << std::endl;
+        // 中文：std::cerr << "更新为 " << current_index << ":" << M_input_points[current_index] << std::endl;
     }
 
     VertexCont::iterator p = M_vertices.begin();
@@ -435,7 +439,7 @@ ConvexHull::computeGrahamScan()
 
  */
 // void
-// 中文：空
+// 中文：void
 // ConvexHull::computeIncrementalMethod()
 // {
 // }
@@ -445,7 +449,7 @@ ConvexHull::computeGrahamScan()
 
  */
 // void
-// 中文：空
+// 中文：void
 // ConvexHull::computeDivideAndConquer()
 // {
 // }
@@ -455,7 +459,7 @@ ConvexHull::computeGrahamScan()
 
  */
 // void
-// 中文：空
+// 中文：void
 // ConvexHull::computeQuickMethod()
 // {
 // }
@@ -465,7 +469,7 @@ ConvexHull::computeGrahamScan()
 
  */
 // void
-// 中文：空
+// 中文：void
 // ConvexHull::computeInnerPointsElimination()
 // {
 // }

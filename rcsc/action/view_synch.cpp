@@ -114,7 +114,7 @@ View_Synch::doTimerSynchView( PlayerAgent * agent )
     if ( agent->bodyTimeStamp().sec() <= 0 )
     {
         // have not received sense_body.
-// 中文：have 不 received sense_body.
+        // 中文：尚未收到 sense_body。
         dlog.addText( Logger::SYSTEM,
                       "%s:%d: View_Synch. no sense_body"
                       ,__FILE__, __LINE__ );
@@ -146,7 +146,7 @@ View_Synch::doTimerSynchView( PlayerAgent * agent )
         = static_cast< long >( rint( msec_diff_real ) );
 
     // adjust see step depending on time diffrence between sense_body & see
-// 中文：调整 see 步 depending 在 时间 diffrence 之间 sense_body & see
+    // 中文：根据 sense_body 与 see 之间的时间差调整观察步长
     //if ( msec_diff < 15 ) // msec + 150 + 10 < 100 * 2 - 25
     //if ( msec_diff < 17 ) // msec + 150 -> 100 + 67
     //if ( msec_diff < 20 ) // msec + 150 -> 100 + 70
@@ -165,7 +165,7 @@ View_Synch::doTimerSynchView( PlayerAgent * agent )
                   ,__FILE__, __LINE__,
                   msec_diff );
     // nothing to do
-// 中文：nothing 到 执行
+    // 中文：无事可做
     return true;
 }
 

@@ -123,7 +123,7 @@ public:
           dest.clear();
 #ifdef HAVE_LIBZ
           // allocate output buffer
-// 中文：allocate 输出 缓冲区
+          // 中文：分配输出缓冲区
           if ( M_out_buffer == NULL )
           {
               M_out_avail = static_cast< int >( src_size * 1.01 + 12 );
@@ -173,7 +173,7 @@ public:
           M_out_size = M_stream.total_out - bytes_out;
 
           // copy to the destination buffer
-// 中文：copy 到 该 destination 缓冲区
+          // 中文：复制到目标缓冲区
 
           dest.assign( M_out_buffer, M_out_size );
 
@@ -243,7 +243,7 @@ public:
           dest.clear();
 #ifdef HAVE_LIBZ
           // allocate output buffer
-// 中文：allocate 输出 缓冲区
+          // 中文：分配输出缓冲区
           if ( M_out_buffer == NULL )
           {
               M_out_avail = src_size * 2;
@@ -294,7 +294,7 @@ public:
           M_out_size = M_stream.total_out - bytes_out;
 
           // copy to the destination buffer
-// 中文：copy 到 该 destination 缓冲区
+          // 中文：复制到目标缓冲区
 
           dest.assign( M_out_buffer, M_out_size );
 

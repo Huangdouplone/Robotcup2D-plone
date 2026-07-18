@@ -73,40 +73,66 @@ class AbstractPlayerObject {
 protected:
 
     SideID M_side; //!< 队伍（左/右/中立）
+    // 中文：< 队伍（左/右/中立）
     int  M_unum; //!< 球衣号码
+    // 中文：< 球衣号码
     int M_unum_count; //!< 号码识别准确度计数
+    // 中文：< 号码识别准确度计数
     bool M_goalie; //!< 是否为守门员
+    // 中文：< 是否为守门员
 
     int M_type; //!< 异质球员类型编号
+    // 中文：< 异质球员类型编号
     const PlayerType * M_player_type; //!< 球员类型指针
+    // 中文：< 球员类型指针
     Card M_card; //!< 红黄牌信息
+    // 中文：< 红黄牌信息
 
     Vector2D M_pos; //!< 全局坐标
+    // 中文：< 全局坐标
     int M_pos_count; //!< 主准确度计数器
+    // 中文：< 主准确度计数器
 
     Vector2D M_seen_pos; //!< 最近一次视觉观测到的全局坐标
+    // 中文：< 最近一次视觉观测到的全局坐标
     int M_seen_pos_count; //!< 距上次观测的周期计数
+    // 中文：< 距上次观测的周期计数
 
     Vector2D M_heard_pos; //!< 最近一次听觉得到的全局坐标
+    // 中文：< 最近一次听觉得到的全局坐标
     int M_heard_pos_count; //!< 距上次观测的周期计数
+    // 中文：< 距上次观测的周期计数
 
     Vector2D M_vel; //!< 速度
+    // 中文：< 速度
     int M_vel_count; //!< 准确度计数
+    // 中文：< 准确度计数
 
     Vector2D M_seen_vel; //!< 最近一次视觉观测到的速度
+    // 中文：< 最近一次视觉观测到的速度
     int M_seen_vel_count; //!< 距上次观测的周期计数
+    // 中文：< 距上次观测的周期计数
 
     AngleDeg M_body; //!< 全局身体朝向角
+    // 中文：< 全局身体朝向角
     int M_body_count; //!< 身体朝向准确度
+    // 中文：< 身体朝向准确度
     AngleDeg M_face; //!< 全局脖子（视线）朝向角
+    // 中文：< 全局脖子（视线）朝向角
     int M_face_count; //!< 脖子朝向准确度
+    // 中文：< 脖子朝向准确度
 
     bool M_kicked; //!< 是否执行了踢球
+    // 中文：< 是否执行了踢球
 
     double M_dist_from_ball; //!< 到球的距离
+    // 中文：< 到球的距离
     AngleDeg M_angle_from_ball; //!< 到球的角度
+    // 中文：< 到球的角度
     double M_dist_from_self; //!< 到自身的距离
+    // 中文：< 到自身的距离
     AngleDeg M_angle_from_self; //!< 到自身的角度
+    // 中文：< 到自身的角度
 
 public:
 
@@ -354,6 +380,7 @@ public:
     AngleDeg & body() const
       {
           return M_body; // 全局身体朝向角
+          // 中文：全局身体朝向角
       }
 
     /*!
@@ -373,6 +400,7 @@ public:
     AngleDeg & face() const
       {
           return M_face; // 全局脖子（视线）朝向角
+          // 中文：全局脖子（视线）朝向角
       }
 
     /*!

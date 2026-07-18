@@ -625,7 +625,9 @@ ObjectTable::createTable()
     M_movable_table.push_back( DataEntry( 181.30, 181.498879, 9.067389 ) );
 
     // sort(M_static_table.begin(), M_static_table.end( ) );
+    // 中文：sort(M_static_table.begin(), M_static_table.end( ) );
     // sort(M_movable_table.begin(), M_dunamic_table.end( ) );
+    // 中文：sort(M_movable_table.begin(), M_dunamic_table.end( ) );
 }
 
 /*-------------------------------------------------------------------*/
@@ -747,6 +749,7 @@ ObjectTable::createTable( const double & qstep,
         double min_dist, max_dist;
 
         // unquantize min
+        // 中文：反量化最小值
         min_dist = see_dist - 0.05;
         if ( min_dist < SERVER_EPS ) min_dist = SERVER_EPS;
         min_dist = std::log( min_dist );
@@ -755,6 +758,7 @@ ObjectTable::createTable( const double & qstep,
         if ( min_dist < 0.0 ) min_dist = 0.0;
 
         // unquantize max
+        // 中文：反量化最大值
         max_dist = see_dist + 0.049999;
         max_dist = std::log( max_dist );
         max_dist = ( rint( max_dist / qstep ) + 0.49999 ) * qstep;
@@ -764,8 +768,11 @@ ObjectTable::createTable( const double & qstep,
         //double err_dist = (max_dist - min_dist) * 0.5;
 
         table.push_back( DataEntry( see_dist, // quantized dist
+        // 中文：量化距离
                                    (max_dist + min_dist) * 0.5,   // average
+                                   // 中文：平均值
                                    (max_dist - min_dist) * 0.5 ) ); // error
+                                   // 中文：错误
     }
 }
 

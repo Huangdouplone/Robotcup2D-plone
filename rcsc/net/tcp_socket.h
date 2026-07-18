@@ -46,7 +46,7 @@ class TCPSocket
     : public BasicSocket {
 private:
     //! not used
-// 中文：未使用
+    // 中文：未使用
     TCPSocket();
 
 public:

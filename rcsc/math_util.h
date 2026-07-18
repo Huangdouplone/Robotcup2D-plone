@@ -38,7 +38,7 @@
 namespace rcsc {
 
 //! epsilon value
-// 中文：探索率 值
+// 中文：epsilon 值
 static const double EPS = 1.0e-10;
 
 /*-------------------------------------------------------------------*/
@@ -133,6 +133,7 @@ quadratic_formula( const double & a,
     double d = b * b - 4.0 * a * c;
 
     // ignore small noise
+    // 中文：忽略微小噪声
     if ( std::fabs( d ) < 0.001 )
     {
         if ( sol1 ) *sol1 = -b / ( 2.0 * a );
@@ -168,9 +169,13 @@ calc_sum_geom_series( const double & first_term,
                       const int len )
 {
     // sum     = f + fr + fr^2 + ... + fr^(n-1)
+    // 中文：sum     = f + fr + fr^2 + ... + fr^(n-1)
     // sum * r =     fr + fr^2 + ... + fr^(n-1) + fr^n
+    // 中文：sum * r =     fr + fr^2 + ... + fr^(n-1) + fr^n
     // sum * ( r - 1 ) = fr^n - f
+    // 中文：sum * ( r - 1 ) = fr^n - f
     // sum = f * ( r^n - 1.0 ) / ( r - 1 )
+    // 中文：sum = f * ( r^n - 1.0 ) / ( r - 1 )
     return first_term * ( ( std::pow( r, len ) - 1.0 ) / ( r - 1.0 ) );
 }
 
@@ -216,6 +221,7 @@ calc_first_term_geom_series( const double & sum,
                              const int len )
 {
     // sum = f * ( 1 - r^n ) / ( 1 - r )
+    // 中文：sum = f * ( 1 - r^n ) / ( 1 - r )
     // f   = sum * ( 1 - r ) / ( 1 - r^n )
     return sum * ( 1.0 - r ) / ( 1.0 - std::pow( r, len ) );
 }
@@ -300,18 +306,18 @@ calc_length_geom_series( const double & first_term,
          || r <= EPS )
     {
         // cannot take the zero first term
-// 中文：cannot take 该 零 第一个 term
+        // 中文：不能取零首项
         // cannot take the negative sum
-// 中文：cannot take 该 negative sum
+        // 中文：不能取负和
         // cannot take the negative ratio
-// 中文：cannot take 该 negative ratio
+        // 中文：不能取负比值
         return -1.0;
     }
 
     if ( sum <= EPS )
     {
         // already there
-// 中文：已 there
+        // 中文：已就位
         return 0.0;
     }
 

@@ -53,9 +53,13 @@ class Formation {
 public:
 
     typedef boost::shared_ptr< Formation > Ptr; //<! pointer type
+    // 中文：<! 指针类型
     typedef boost::shared_ptr< const Formation > ConstPtr; //<! const pointer type
+    // 中文：<! 常量指针类型
     typedef Ptr (*Creator)(); //!< creator function
+    // 中文：创建函数
     typedef rcss::Factory< Creator, std::string > Creators; //!< creator function holder
+    // 中文：创建函数持有者
 
 
     /*!
@@ -64,8 +68,11 @@ public:
      */
     enum SideType {
         SIDE = -1, //!< original type, consider all region
+        // 中文：原始类型，考虑全部区域
         SYMMETRY = 1, //!< symmetry type, this type refers SIDE
+        // 中文：对称类型，该类型引用 SIDE
         CENTER = 0, //!< original type, consider half region
+        // 中文：原始类型，考虑半场区域
     };
 
     /*!
@@ -334,6 +341,7 @@ protected:
 
     //
     // read
+    // 中文：读取
     //
 
 
@@ -364,6 +372,7 @@ protected:
 
     //
     // print
+    // 中文：打印
     //
 
     /*!

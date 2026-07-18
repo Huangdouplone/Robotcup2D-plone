@@ -51,6 +51,7 @@ public:
     */
     enum Type {
         INIT, //!< connection command
+        // 中文：连接指令
 
         CHECK_BALL,
         LOOK,
@@ -127,6 +128,7 @@ class TrainerInitCommand
     : public TrainerCommand {
 private:
     double M_version; //!< client version
+    // 中文：客户端版本
 
 public:
     /*!
@@ -329,6 +331,7 @@ class TrainerEarCommand
     : public TrainerCommand {
 private:
     bool M_on; //!< switch to specify whether ear is enable
+    // 中文：指定是否启用听觉（ear）的开关
 public:
     /*!
       \brief construct with ear mode flag
@@ -382,6 +385,7 @@ class TrainerEyeCommand
     : public TrainerCommand {
 private:
     bool M_on; //!< switch to specify whether ear is enable
+    // 中文：指定是否启用听觉（ear）的开关
 public:
     /*!
       \brief construct with eye mode flag
@@ -486,6 +490,7 @@ class TrainerChangeModeCommand
     : public TrainerCommand {
 private:
     PlayMode M_playmode; //!< playmode type
+    // 中文：比赛模式类型
 
 public:
     /*!
@@ -540,7 +545,9 @@ class TrainerMoveBallCommand
     : public TrainerCommand {
 private:
     Vector2D M_pos; //!< move target point
+    // 中文：移动目标点
     Vector2D M_vel; //!< velocity after move
+    // 中文：移动后的速度
 
 public:
     /*!
@@ -621,10 +628,15 @@ class TrainerMovePlayerCommand
     : public TrainerCommand {
 private:
     std::string M_team_name; //!< target player's team name string
+    // 中文：目标球员所属队伍名字符串
     int M_unum; //!< target player's uniform number
+    // 中文：目标球员球衣号码
     Vector2D M_pos; //!< move target point
+    // 中文：移动目标点
     double M_angle; //!< player's body angle after move. if -360.0, no body angle
+    // 中文：球员移动后的身体角度；若为 -360.0 则表示无身体角度
     Vector2D M_vel; //!< player's velocity after move
+    // 中文：球员移动后速度
 
     /*!
       \brief check if target player's uniform number is valid.
@@ -823,8 +835,11 @@ class TrainerChangePlayerTypeCommand
     : public TrainerCommand {
 private:
     std::string M_team_name; //!< target player's team name
+    // 中文：目标球员所属队伍名
     int M_unum; //!< target player's uniform number
+    // 中文：目标球员球衣号码
     int M_type; //!< player type Id
+    // 中文：球员类型 ID
 public:
     /*!
       \brief construct with target player and type id
@@ -878,6 +893,7 @@ class TrainerSayCommand
     : public TrainerCommand {
 private:
     std::string M_message; //!< message string
+    // 中文：消息字符串
 public:
     /*!
       \brief construct with message string
@@ -931,6 +947,7 @@ class TrainerCompressionCommand
     : public TrainerCommand {
 private:
     int M_level; //!< gzip compression level
+    // 中文：gzip 压缩级别
 
 public:
     /*!
@@ -1133,6 +1150,7 @@ else
 */
 
 // void Coach::parse_command(const char *command)
+// 中文：void Coach::parse_command(const char *command)
 // //			  unsigned long host, int port)
 // {
 //   // client.host = host;

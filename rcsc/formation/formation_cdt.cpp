@@ -84,16 +84,27 @@ FormationCDT::createDefaultData()
     // 4-3-3
 
     // 1: goalie
+    // 中文：1：守门员
     // 2: left center back
+    // 中文：2：左中后卫
     // 3(2): right center back
+    // 中文：3(2)：右中后卫
     // 4: left side back
+    // 中文：4：左后卫
     // 5(4): right side back
+    // 中文：5(4)：右后卫
     // 6: defensive half
+    // 中文：6：防守半场
     // 7: left offensive half
+    // 中文：7：左进攻半场
     // 8(7): left side half
+    // 中文：8(7)：左中场
     // 9(8): right side half
+    // 中文：9(8)：右中场
     // 10: left forward
+    // 中文：10：左边锋
     // 11(10): right forward
+    // 中文：11(10)：右边锋
     createNewRole( 1, "Goalie", Formation::CENTER );
     createNewRole( 2, "CenterBack", Formation::SIDE );
     setSymmetryType( 3, 2, "CenterBack" );
@@ -217,6 +228,7 @@ FormationCDT::getPosition( const int unum,
         = M_triangulation.findTriangleContains( focus_point );
 
     // linear interpolation
+    // 中文：线性插值
     return interpolate( unum, focus_point, tri );
 }
 
@@ -264,6 +276,7 @@ FormationCDT::interpolate( const int unum,
         try
         {
             //std::cerr << "found nearest vertex id= " << v->id() << std::endl;
+            // 中文：std::cerr << "找到最近顶点 id= " << v->id() << std::endl;
             return M_sample_vector.at( v_index ).getPosition( unum );
         }
         catch ( std::exception & e )
@@ -309,20 +322,25 @@ FormationCDT::interpolate( const int unum,
         }
 
         // distance from vertex_? to interxection_12
+        // 中文：从 vertex_? 到 interxection_12 的距离
         double dist_1i = vertex_1.dist( intersection_12 );
         double dist_2i = vertex_2.dist( intersection_12 );
 
         // interpolation result of vertex_1 & vertex_2
+        // 中文：vertex_1 与 vertex_2 的插值结果
         Vector2D result_12
             = result_1
             + ( result_2 - result_1 ) * ( dist_1i / ( dist_1i + dist_2i ) );
 
         // distance from vertex_0 to ball
+        // 中文：从 vertex_0 到球的距离
         double dist_0b = vertex_0.dist( focus_point );
         // distance from interxectin_12 to ball
+        // 中文：从 interxectin_12 到球的距离
         double dist_ib = intersection_12.dist( focus_point );
 
         // interpolation result of vertex_0 & intersection_12
+        // 中文：vertex_0 与 intersection_12 的插值结果
         Vector2D result_012
             = result_0
             + ( result_12 - result_0 ) * ( dist_0b / ( dist_0b + dist_ib ) );
@@ -397,6 +415,7 @@ FormationCDT::readConf( std::istream & is )
 
     //
     // read End tag
+    // 中文：读取 End 标记
     //
 
     std::string line_buf;
@@ -452,6 +471,7 @@ FormationCDT::readRoles( std::istream & is )
 
     //
     // read Begin tag
+    // 中文：读取 Begin 标记
     //
 
     while ( std::getline( is, line_buf ) )
@@ -477,6 +497,7 @@ FormationCDT::readRoles( std::istream & is )
 
     //
     // read role data
+    // 中文：读取角色数据
     //
 
     for ( int unum = 1; unum <= 11; ++unum )
@@ -511,6 +532,7 @@ FormationCDT::readRoles( std::istream & is )
 
         //
         // create role or set symmetry.
+        // 中文：创建角色或设置对称性。
         //
         const Formation::SideType type = ( symmetry_number == 0
                                            ? Formation::CENTER
@@ -533,6 +555,7 @@ FormationCDT::readRoles( std::istream & is )
 
     //
     // read End tag
+    // 中文：读取 End 标记
     //
 
     while ( std::getline( is, line_buf ) )

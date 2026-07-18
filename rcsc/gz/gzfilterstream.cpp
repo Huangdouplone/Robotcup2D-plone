@@ -47,7 +47,9 @@ namespace rcsc {
 struct gzfilterstreambuf_impl {
 #ifdef HAVE_LIBZ
     z_stream * comp_stream_; //!< compressin buffer
+    // 中文：压缩缓冲区
     z_stream * decomp_stream_; //!< decompression buffer
+    // 中文：解压缓冲区
 #endif
 
     /*!
@@ -156,18 +158,20 @@ gzfilterstreambuf::setLevel( const int level )
          )
     {
         //std::cerr << "set compression level = " << level << std::endl;
+        // 中文：std::cerr << "设置压缩级别 = " << level << std::endl;
         // make sure there is room for the deflate to flush
-// 中文：生成 sure there 是 room 用于 该 压缩 到 刷新
+        // 中文：确保为 deflate 刷新预留空间
         this->sync();
         deflateParams( M_impl->comp_stream_,
                        level, Z_DEFAULT_STRATEGY );
         // write data flushed by deflateParams
-// 中文：写入 数据 flushed 用 deflateParams
+        // 中文：写入由 deflateParams 刷出的数据
         this->sync();
         M_level = level;
         ret = true;
     }
     // Without zlib, this class cannot handle any compression level.
+    // 中文：若无 zlib，此类无法处理任何压缩级别。
 #endif
     return ret;
 }
@@ -180,7 +184,7 @@ bool
 gzfilterstreambuf::writeData( int flush_type )
 {
     // size of data to write
-// 中文：尺寸 的 数据 到 写入
+    // 中文：待写入数据的大小
     int size = ( pptr() - pbase() ) * sizeof( char_type );
     if ( size == 0 )
     {
@@ -190,6 +194,7 @@ gzfilterstreambuf::writeData( int flush_type )
     if ( M_output_stream == NULL )
     {
         //std::cerr << "create stream" << std::endl;
+        // 中文：std::cerr << "创建流" << std::endl;
         M_output_stream = new std::ostream( &M_strmbuf );
     }
 
@@ -220,6 +225,7 @@ gzfilterstreambuf::writeData( int flush_type )
             if ( M_write_buf == NULL )
             {
                 //std::cerr << "create write buf" << std::endl;
+                // 中文：std::cerr << "创建写缓冲" << std::endl;
                 M_write_buf = new char[ M_buf_size ];
             }
 
@@ -238,6 +244,7 @@ gzfilterstreambuf::writeData( int flush_type )
             if ( err != Z_OK && err != Z_STREAM_END )
             {
                 //std::cerr << "error deflating ["
+                // 中文：std::cerr << "压缩出错 ["
                 //          << M_impl->comp_stream_->msg << "]"
                 //          << std::endl;
                 return false;
@@ -245,6 +252,7 @@ gzfilterstreambuf::writeData( int flush_type )
 
             bytes_out += M_impl->comp_stream_->total_out;
             //std::cerr << "compress loop size = " << bytes_out << std::endl;
+            // 中文：std::cerr << "压缩循环大小 = " << bytes_out << std::endl;
 
             M_output_stream->write( M_write_buf, bytes_out );
             M_impl->comp_stream_->next_out = (Bytef*)M_write_buf;
@@ -252,9 +260,9 @@ gzfilterstreambuf::writeData( int flush_type )
         }
         while ( M_impl->comp_stream_->avail_in != 0 );
         // we want to keep writing until all the data has been
-// 中文：we want 到 keep writing until 所有 该 数据 has been
+        // 中文：我们希望持续写入，直到所有数据都已
         // consumed by the compression stream
-// 中文：consumed 用 该 compression 流
+        // 中文：被压缩流消耗
 
         deflateReset( M_impl->comp_stream_ );
     }
@@ -263,9 +271,10 @@ gzfilterstreambuf::writeData( int flush_type )
 #endif
 
     if ( flush_type != NO_FLUSH ) // == Z_NO_FLUSH
+    // 中文：等于 Z_NO_FLUSH
     {
         // flush the underlying stream if a flush has been used
-// 中文：刷新 该 underlying 流 若 一个 刷新 has been 已使用
+        // 中文：若已使用刷新，则刷新底层流
         M_output_stream->flush();
     }
 
@@ -295,29 +304,29 @@ gzfilterstreambuf::readData( char * dest,
     }
 
     // get number of characters available in input buffer
-// 中文：获取 号码 的 characters available 在 输入 缓冲区
+    // 中文：获取输入缓冲区中可用的字符数量
     int readable_bytes = M_strmbuf.in_avail();
 
     if ( readable_bytes < 0 )
     {
         // no more readable data
-// 中文：无 more readable 数据
+        // 中文：没有更多可读数据
         M_input_stream->setstate( std::istream::eofbit );
     }
     else if ( readable_bytes == 0 )
     {
         // read new data from stream
-// 中文：读取 新 数据 从 流
+        // 中文：从流中读取新数据
         ret = M_input_stream->read( dest, 1 ).gcount();
         // set new size
-// 中文：设置 新 尺寸
+        // 中文：设置新大小
         readable_bytes = M_strmbuf.in_avail();
         if ( readable_bytes > dest_size - 1 )
         {
             // readable size is larger than buffer size.
-// 中文：readable 尺寸 是 larger 于 缓冲区 尺寸.
+            // 中文：可读数据量大于缓冲区大小
             // adjust readable data size.
-// 中文：调整 readable 数据 尺寸.
+            // 中文：调整可读数据大小。
             readable_bytes = dest_size - 1;
         }
         ret += M_input_stream->read( dest + 1, readable_bytes ).gcount();
@@ -328,9 +337,9 @@ gzfilterstreambuf::readData( char * dest,
         if ( readable_bytes > dest_size )
         {
             // readable size is larger than buffer size.
-// 中文：readable 尺寸 是 larger 于 缓冲区 尺寸.
+            // 中文：可读数据量大于缓冲区大小
             // adjust readable data size.
-// 中文：调整 readable 数据 尺寸.
+            // 中文：调整可读数据大小。
             readable_bytes = dest_size;
         }
         ret = M_input_stream->read( dest, readable_bytes ).gcount();
@@ -348,8 +357,9 @@ gzfilterstreambuf::int_type
 gzfilterstreambuf::overflow( int_type c )
 {
     // if the buffer was not already allocated nor set by user,
+    // 中文：若缓冲区尚未被分配且未被用户设置，
     // do it just now
-// 中文：执行 it 仅 当前
+    // 中文：立即执行
     if ( pptr() == NULL )
     {
         M_output_buf = new char_type[ M_buf_size ];
@@ -363,7 +373,7 @@ gzfilterstreambuf::overflow( int_type c )
     }
 
     // reset putting buffer pointer
-// 中文：重置 putting 缓冲区 pointer
+    // 中文：重置写入缓冲指针
     this->setp( M_output_buf, M_output_buf + M_buf_size );
 
     if ( c != traits_type::eof() )
@@ -384,14 +394,15 @@ gzfilterstreambuf::sync()
     if ( pptr() != NULL )
     {
         // just flush the put area
-// 中文：仅 刷新 该 put area
+        // 中文：仅刷新 put 区域
         if ( ! writeData( SYNC_FLUSH ) ) // == Z_SYNC_FLUSH
+        // 中文：等于 Z_SYNC_FLUSH
         {
             return -1;
         }
 
         // reset putting buffer pointer
-// 中文：重置 putting 缓冲区 pointer
+        // 中文：重置写入缓冲指针
         this->setp( M_output_buf, M_output_buf + M_buf_size );
     }
 
@@ -406,13 +417,16 @@ gzfilterstreambuf::int_type
 gzfilterstreambuf::underflow()
 {
     static int s_remained = 0; // number of bytes remaining in M_output_buffer
+    // 中文：M_output_buffer 中剩余的字节数
     static char_type s_remained_char; // remained character in M_output_buffer
+    // 中文：M_output_buffer 中剩余的字符
 
     //std::cerr << "underflow" << std::endl;
 
     // if the buffer was not already allocated nor set by user,
+    // 中文：若缓冲区尚未被分配且未被用户设置，
     // do it just now
-// 中文：执行 it 仅 当前
+    // 中文：立即执行
     if ( gptr() == NULL )
     {
         M_input_buf = new char_type[ M_buf_size ];
@@ -517,11 +531,11 @@ gzfilterstreambuf::underflow()
 #endif
     // if (readn == 0 && remained_ != 0)
     // error - there is not enough bytes for completing
-// 中文：误差 - there 是 不 enough bytes 用于 completing
+    // 中文：错误——没有足够的字节来完成
     // the last character before the end of the stream
-// 中文：该 最后 character before 该 结束 的 该 流
+    // 中文：流结束前的最后一个字符
     // - this can mean error on the remote end
-// 中文：- 此 can mean 误差 在 该 remote 结束
+    // 中文：这可能表示远端出现了错误
     if ( readn == 0 )
     {
         return traits_type::eof();
@@ -543,6 +557,7 @@ gzfilterstream::gzfilterstream( std::streambuf & strmbuf,
     , M_filter_buf( strmbuf, level, buf_size )
 {
     // std::basic_ios::init( basic_streambuf<charT,traits>* sb );
+    // 中文：std::basic_ios::init( basic_streambuf<charT,traits>* sb );
     this->init( &M_filter_buf );
 }
 
@@ -558,6 +573,7 @@ gzfilterstream::gzfilterstream( std::iostream & strm,
 
 {
     // std::basic_ios::init( basic_streambuf<charT,traits>* sb );
+    // 中文：std::basic_ios::init( basic_streambuf<charT,traits>* sb );
     this->init( &M_filter_buf );
 }
 
@@ -574,6 +590,7 @@ gzifilterstream::gzifilterstream( std::streambuf & src,
     , M_filter_buf( src, level, buf_size )
 {
     // std::basic_ios::init( basic_streambuf<charT,traits>* sb );
+    // 中文：std::basic_ios::init( basic_streambuf<charT,traits>* sb );
     this->init( &M_filter_buf );
 }
 
@@ -588,6 +605,7 @@ gzifilterstream::gzifilterstream( std::istream & src,
     , M_filter_buf( *(src.rdbuf()), level, buf_size )
 {
     // std::basic_ios::init( basic_streambuf<charT,traits>* sb );
+    // 中文：std::basic_ios::init( basic_streambuf<charT,traits>* sb );
     this->init( &M_filter_buf );
 }
 
@@ -604,6 +622,7 @@ gzofilterstream::gzofilterstream( std::streambuf & dest,
     , M_filter_buf( dest, level, buf_size )
 {
     // std::basic_ios::init( basic_streambuf<charT,traits>* sb );
+    // 中文：std::basic_ios::init( basic_streambuf<charT,traits>* sb );
     this->init( &M_filter_buf );
 }
 
@@ -619,6 +638,7 @@ gzofilterstream::gzofilterstream( std::ostream & dest,
 
 {
     // std::basic_ios::init( basic_streambuf<charT,traits>* sb );
+    // 中文：std::basic_ios::init( basic_streambuf<charT,traits>* sb );
     this->init( &M_filter_buf );
 }
 

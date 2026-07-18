@@ -133,7 +133,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
     if ( M_team_name.empty() )
     {
         // no team name
-// 中文：无队名
+        // 中文：无队伍名称
         return;
     }
 
@@ -144,7 +144,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
     int n_read = 0;
 
     // complete message
-// 中文：完整消息
+    // 中文：完整消息
     if ( std::sscanf( msg, " ( hear %ld ( %7s %31s %d %n ",
                       &cycle, player, teamname, &unum, &n_read ) != 4
          || player[0] != 'p'
@@ -161,7 +161,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
     if ( unum < 1 || 11 < unum )
     {
         // unsupported uniform number range
-// 中文：不支持的队服号码范围
+        // 中文：不支持的球衣号码范围
         std::cerr << current
                   << " ***ERROR*** CoachAudioSensor::parsePlayerMessage."
                   << " Illegal player number = " << unum
@@ -170,6 +170,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
     }
 
     while ( *msg != ' ' ) ++msg; // skip "goalie)"
+    // 中文：跳过 "goalie)"
     while ( *msg == ' ' ) ++msg;
 
     char end_char = ')';
@@ -198,6 +199,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
     if ( message.str_.empty() )
     {
         // empty message;
+        // 中文：空消息；
         return;
     }
 
@@ -216,6 +218,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
 
         //     std::cerr << "coach " << current
         //               << " hear sender=" << unum
+        // 中文：<< " 收到发送者=" << unum
         //               << " msg=[" << message.str_
         //               << "]" << std::endl;
 
@@ -224,7 +227,7 @@ CoachAudioSensor::parsePlayerMessage( const char * msg,
     else
     {
         // opponent audio
-// 中文：对手音频
+        // 中文：对方语音
     }
 }
 
@@ -270,7 +273,7 @@ CoachAudioSensor::parseTrainerMessage( const char * msg,
     M_trainer_message.assign( msg );
 
     // remove quotation or parenthesis
-// 中文：移除引号或括号
+    // 中文：移除引号或括号
     std::string::size_type pos = M_trainer_message.rfind( end_char );
     if ( pos == std::string::npos )
     {

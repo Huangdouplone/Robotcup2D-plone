@@ -49,7 +49,6 @@ namespace rcsc {
 /*!
 
 */
-// 构造函数：初始化体力、努力值、恢复值与容量
 StaminaModel:: StaminaModel()
     : M_stamina( ServerParam::DEFAULT_STAMINA_MAX ),
       M_effort( ServerParam::DEFAULT_EFFORT_INIT ),
@@ -64,7 +63,6 @@ StaminaModel:: StaminaModel()
 
 */
 void
-// 使用球员类型与服务器参数初始化体力模型
 StaminaModel::init( const PlayerType & player_type )
 {
     M_stamina = ServerParam::i().staminaMax();
@@ -83,6 +81,7 @@ StaminaModel::update( const PlayerType & player_type,
                       const double & dash_power )
 {
     // substitute dash power from stamina value
+    // 中文：根据体力值替换冲刺功率
     if ( dash_power >= 0.0 )
     {
         M_stamina -= dash_power;
@@ -93,6 +92,7 @@ StaminaModel::update( const PlayerType & player_type,
     }
 
     // update recovery value
+    // 中文：更新恢复值
     if ( M_stamina <= ServerParam::i().recoverDecThrValue() )
     {
         if ( M_recovery > ServerParam::i().recoverMin() )
@@ -104,7 +104,9 @@ StaminaModel::update( const PlayerType & player_type,
     }
 
     // update effort value
+    // 中文：更新体力消耗值
     // !!! using HETERO PLAYER PARAMS !!!
+    // 中文：需使用异质球员参数！！！
     if ( M_stamina <= ServerParam::i().effortDecThrValue() )
     {
         if ( M_effort > player_type.effortMin() )
@@ -123,6 +125,7 @@ StaminaModel::update( const PlayerType & player_type,
     }
 
     // recover stamina value & update stamina capacity
+    // 中文：恢复耐力值并更新耐力上限
 
     double stamina_inc = std::min( player_type.staminaIncMax() * M_recovery,
                                    ServerParam::i().staminaMax() - M_stamina );
@@ -145,7 +148,6 @@ StaminaModel::update( const PlayerType & player_type,
 
 */
 void
-// 根据 sense_body 观测更新体力/努力/容量，并在开球后重置恢复值
 StaminaModel::updateBySenseBody( const double & sensed_stamina,
                                  const double & sensed_effort,
                                  const double & sensed_capacity,
@@ -158,17 +160,17 @@ StaminaModel::updateBySenseBody( const double & sensed_stamina,
     const ServerParam & SP = ServerParam::i();
 
     // reset recover value, when new harf start
-// 新半场（开球后）重置恢复值
+    // 中文：新半场开始时重置恢复值
 
     const int half_time = SP.actualHalfTime();
     const int normal_time = half_time * SP.nrNormalHalfs();
 
-// 服务器设置为正常比赛模式时
     if ( half_time >= 0 // server setting is normal game mode
+    // 中文：服务器设置为普通比赛模式
          && SP.nrNormalHalfs() >= 0
          && current.cycle() < normal_time
          && current.cycle() % half_time == 1 ) // just after kickoff
-// 恰好在开球之后的那个周期
+         // 中文：开球刚结束
     {
         M_recovery = SP.recoverInit();
     }
@@ -179,7 +181,6 @@ StaminaModel::updateBySenseBody( const double & sensed_stamina,
 
 */
 void
-// 根据全状态（fullstate）信息直接更新各体力相关量
 StaminaModel::updateByFullstate( const double & fullstate_stamina,
                                  const double & fullstate_effort,
                                  const double & fullstate_recovery,
@@ -197,13 +198,12 @@ StaminaModel::updateByFullstate( const double & fullstate_stamina,
 
 */
 void
-// 模拟等待一个周期对体力、努力值、恢复值的影响
 StaminaModel::simulateWait( const PlayerType & player_type )
 {
     const ServerParam & SP = ServerParam::i();
 
     // check recovery
-// 检查并更新恢复值
+    // 中文：检查恢复
     if ( M_stamina <= SP.recoverDecThrValue() )
     {
         if ( M_recovery > SP.recoverMin() )
@@ -214,7 +214,7 @@ StaminaModel::simulateWait( const PlayerType & player_type )
     }
 
     // check effort
-// 检查并更新努力值
+    // 中文：检查体力消耗
     if ( M_stamina <= SP.effortDecThrValue() )
     {
         if ( M_effort > player_type.effortMin() )
@@ -252,7 +252,6 @@ StaminaModel::simulateWait( const PlayerType & player_type )
 
 */
 void
-// 模拟连续等待 n_wait 个周期
 StaminaModel::simulateWaits( const PlayerType & player_type,
                              const int n_wait )
 {
@@ -267,7 +266,6 @@ StaminaModel::simulateWaits( const PlayerType & player_type,
 
 */
 void
-// 模拟一次 dash 动作的体力消耗
 StaminaModel::simulateDash( const PlayerType & player_type,
                             const double & dash_power )
 {
@@ -284,7 +282,6 @@ StaminaModel::simulateDash( const PlayerType & player_type,
 
 */
 void
-// 模拟连续 n_dash 次 dash 动作的体力消耗
 StaminaModel::simulateDashes( const PlayerType & player_type,
                               const int n_dash,
                               const double & dash_power )
@@ -307,7 +304,6 @@ StaminaModel::simulateDashes( const PlayerType & player_type,
 
 */
 void
-// 组合模拟：先等待 n_wait 个周期，再执行 n_dash 次 dash
 StaminaModel::simulate( const PlayerType & player_type,
                         const int n_wait,
                         const int n_dash,
@@ -322,7 +318,6 @@ StaminaModel::simulate( const PlayerType & player_type,
 
 */
 double
-// 计算不会跌破安全阈值的最大可行 dash 功率
 StaminaModel::getSafetyDashPower( const PlayerType & player_type,
                                   const double & dash_power ) const
 {
@@ -358,7 +353,7 @@ StaminaModel::getSafetyDashPower( const PlayerType & player_type,
     double result_power = std::min( required_stamina, available_stamina );
 
     // backward dash case
-// 后退 dash 的情形
+    // 中文：向后冲刺情形
     if ( normalized_power < 0.0 )
     {
         result_power *= -0.5;

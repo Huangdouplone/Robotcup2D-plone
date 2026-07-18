@@ -50,10 +50,10 @@ class RBFNetwork {
 public:
 
     //! typedef of the input value container
-// 中文：类型定义 的 该 输入 值 container
+    // 中文：输入值容器的类型定义
     typedef std::vector< double > input_vector;
     //! typedef of the output value container
-// 中文：类型定义 的 该 输出 值 container
+    // 中文：输出值容器的类型定义
     typedef std::vector< double > output_vector;
 
     /*!
@@ -62,16 +62,21 @@ public:
      */
     struct Unit {
         input_vector center_; //!< center point of this unit
+        // 中文：该单元的中心点
 
         output_vector weights_; //!< weights to output
+        // 中文：输出的权重
         output_vector delta_weights_; //!< delta of weights
+        // 中文：权重增量
 
         double sigma_; //!< function parameter. this value must be >0
+        // 中文：函数参数。该值必须大于 0。
         double delta_sigma_; //!< delta of sigma
+        // 中文：sigma 增量
 
     private:
         // not used
-// 中文：未使用
+        // 中文：未使用
         Unit();
 
     public:
@@ -137,18 +142,26 @@ public:
 private:
 
     const std::size_t M_input_dim; //!< input dimension
+    // 中文：输入维度
     const std::size_t M_output_dim; //!< output dimension
+    // 中文：输出维度
 
     double M_eta; //!< learning rate parameter
+    // 中文：学习率参数
     double M_alpha; //!< learning rate parameter
+    // 中文：学习率参数
     double M_min_weight; //!< minimum connection weight
+    // 中文：最小连接权重
     double M_max_weight; //!< maximum connection weight
+    // 中文：最大连接权重
     double M_initial_sigma; //!< basis fucntion's initial sigma
+    // 中文：基函数的初始 sigma
 
     std::vector< Unit > M_units; //!< all units
+    // 中文：所有单元
 
     // not used
-// 中文：未使用
+    // 中文：未使用
     RBFNetwork();
 
 public:

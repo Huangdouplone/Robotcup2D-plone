@@ -53,8 +53,11 @@ class Parser {
 public:
 
     typedef boost::shared_ptr< Parser > Ptr; //!< rcg parser pointer type
+    // 中文：RCG 解析器指针类型
     typedef Ptr (*Creator)(); //!< rcg parser creator function
+    // 中文：RCG 解析器创建函数
     typedef rcss::Factory< Creator, int > Creators; //!< creator function holder
+    // 中文：创建函数持有者
 
     /*!
       \brief factory holder singleton

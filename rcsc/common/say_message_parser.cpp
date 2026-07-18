@@ -1,5 +1,4 @@
 // -*-c++-*-
-// 【中文】本文件为各类 say 消息解析器（Ball/Pass/Intercept/Goalie/...）的实现源文件。
 
 /*!
   \file say_message_parser.cpp
@@ -51,7 +50,6 @@ namespace rcsc {
 /*!
 
 */
-// 【中文】BallMessageParser 构造函数。
 BallMessageParser::BallMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -64,15 +62,16 @@ BallMessageParser::BallMessageParser( boost::shared_ptr< AudioMemory > memory )
 
 */
 int
-// 【中文】解析球信息消息：格式 "b<pos_vel:5>"（长度 6），解码球的位置与速度。
 BallMessageParser::parse( const int sender ,
                           const double & ,
                           const char * msg,
                           const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "b<pos_vel:5>"
     // the length of message == 6
+    // 中文：消息长度等于 6
 
     if ( *msg != sheader() )
     {
@@ -120,7 +119,6 @@ BallMessageParser::parse( const int sender ,
 /*!
 
 */
-// 【中文】PassMessageParser 构造函数。
 PassMessageParser::PassMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -132,15 +130,16 @@ PassMessageParser::PassMessageParser( boost::shared_ptr< AudioMemory > memory )
 
 */
 int
-// 【中文】解析传球消息：格式 "p<unum_pos:4><pos_vel:5>"（长度 10），解码接球者编号/位置与球的位置/速度。
 PassMessageParser::parse( const int sender,
                           const double & ,
                           const char * msg,
                           const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "p<unum_pos:4><pos_vel:5>"
     // the length of message == 10
+    // 中文：消息长度等于 10
 
     if ( *msg != sheader() )
     {
@@ -214,7 +213,6 @@ PassMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】InterceptMessageParser 构造函数。
 InterceptMessageParser::InterceptMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -226,15 +224,16 @@ InterceptMessageParser::InterceptMessageParser( boost::shared_ptr< AudioMemory >
 
 */
 int
-// 【中文】解析拦截消息：格式 "i<unum:1><cycle:1>"（长度 3），解码拦截球员编号与周期。
 InterceptMessageParser::parse( const int sender,
                                const double & ,
                                const char * msg,
                                const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "i<unum:1><cycle:1>"
     // the length of message == 3
+    // 中文：消息长度等于 3
 
     if ( *msg != sheader() )
     {
@@ -295,7 +294,6 @@ InterceptMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】GoalieMessageParser 构造函数。
 GoalieMessageParser::GoalieMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -307,15 +305,16 @@ GoalieMessageParser::GoalieMessageParser( boost::shared_ptr< AudioMemory > memor
 
 */
 int
-// 【中文】解析守门员消息：格式 "g<pos_body:4>"（长度 5），解码守门员位置与身体朝向。
 GoalieMessageParser::parse( const int sender,
                             const double & ,
                             const char * msg,
                             const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "g<pos_body:4>"
     // the length of message == 5
+    // 中文：消息长度等于 5
 
     if ( *msg != sheader() )
     {
@@ -373,7 +372,6 @@ GoalieMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】GoalieAndPlayerMessageParser 构造函数。
 GoalieAndPlayerMessageParser::GoalieAndPlayerMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -385,15 +383,16 @@ GoalieAndPlayerMessageParser::GoalieAndPlayerMessageParser( boost::shared_ptr< A
 
 */
 int
-// 【中文】解析守门员+球员消息：格式 "g<pos_body:4,unum_pos:3>"（长度 8），同时解码守门员与一名球员。
 GoalieAndPlayerMessageParser::parse( const int sender,
                                    const double & ,
                                    const char * msg,
                                    const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "g<pos_body:4,unm_pos:3>"
     // the length of message == 8
+    // 中文：消息长度等于 8
 
     // ( 22 * 105/0.63 * 68/0.63 ) * ( 16.0/0.1 * 40.0/0.1 * 360 )
     // -> (22 * 168 * 109) * (160 * 400 * 360) = 9281986560000
@@ -490,7 +489,6 @@ GoalieAndPlayerMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】OffsideLineMessageParser 构造函数。
 OffsideLineMessageParser::OffsideLineMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -502,15 +500,16 @@ OffsideLineMessageParser::OffsideLineMessageParser( boost::shared_ptr< AudioMemo
 
 */
 int
-// 【中文】解析越位线消息：格式 "o<x_rate:1>"（长度 2），解码越位线 x 坐标比例并换算。
 OffsideLineMessageParser::parse( const int sender,
                                  const double & ,
                                  const char * msg,
                                  const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "o<x_rate:1>"
     // the length of message == 2
+    // 中文：消息长度等于 2
 
     if ( *msg != sheader() )
     {
@@ -558,7 +557,6 @@ OffsideLineMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】DefenseLineMessageParser 构造函数。
 DefenseLineMessageParser::DefenseLineMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -570,15 +568,16 @@ DefenseLineMessageParser::DefenseLineMessageParser( boost::shared_ptr< AudioMemo
 
 */
 int
-// 【中文】解析防守线消息：格式 "d<x_rate:1>"（长度 2），解码防守线 x 坐标比例并换算。
 DefenseLineMessageParser::parse( const int sender,
                                  const double & ,
                                  const char * msg,
                                  const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "d<x_rate:1>"
     // the length of message == 2
+    // 中文：消息长度等于 2
 
     if ( *msg != sheader() )
     {
@@ -626,7 +625,6 @@ DefenseLineMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】WaitRequestMessageParser 构造函数。
 WaitRequestMessageParser::WaitRequestMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -638,7 +636,6 @@ WaitRequestMessageParser::WaitRequestMessageParser( boost::shared_ptr< AudioMemo
 
 */
 int
-// 【中文】解析等待请求消息：记录发送者发出的等待请求（无附加数据）。
 WaitRequestMessageParser::parse( const int sender,
                                  const double & ,
                                  const char * msg,
@@ -657,7 +654,6 @@ WaitRequestMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】PassRequestMessageParser 构造函数。
 PassRequestMessageParser::PassRequestMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -669,15 +665,16 @@ PassRequestMessageParser::PassRequestMessageParser( boost::shared_ptr< AudioMemo
 
 */
 int
-// 【中文】解析要球请求消息：格式 "h<pos:3>"（长度 4），解码请求传球的位置。
 PassRequestMessageParser::parse( const int sender,
                                  const double & ,
                                  const char * msg,
                                  const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "h<pos:3>"
     // the length of message == 4
+    // 中文：消息长度等于 4
 
     if ( *msg != sheader() )
     {
@@ -722,7 +719,6 @@ PassRequestMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】StaminaMessageParser 构造函数。
 StaminaMessageParser::StaminaMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -734,15 +730,16 @@ StaminaMessageParser::StaminaMessageParser( boost::shared_ptr< AudioMemory > mem
 
 */
 int
-// 【中文】解析体力消息：格式 "s<rate:1>"（长度 2），解码体力比例并换算为体力值。
 StaminaMessageParser::parse( const int sender,
                              const double & ,
                              const char * msg,
                              const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "s<rate:1>"
     // the length of message == 2
+    // 中文：消息长度等于 2
 
     if ( *msg != sheader() )
     {
@@ -788,7 +785,6 @@ StaminaMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】RecoveryMessageParser 构造函数。
 RecoveryMessageParser::RecoveryMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -800,15 +796,16 @@ RecoveryMessageParser::RecoveryMessageParser( boost::shared_ptr< AudioMemory > m
 
 */
 int
-// 【中文】解析恢复消息：格式 "r<rate:1>"（长度 2），解码恢复比例并换算为恢复值。
 RecoveryMessageParser::parse( const int sender,
                               const double & ,
                               const char * msg,
                               const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "r<rate:1>"
     // the length of message == 2
+    // 中文：消息长度等于 2
 
     if ( *msg != sheader() )
     {
@@ -856,7 +853,6 @@ RecoveryMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】DribbleMessageParser 构造函数。
 DribbleMessageParser::DribbleMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -868,15 +864,16 @@ DribbleMessageParser::DribbleMessageParser( boost::shared_ptr< AudioMemory > mem
 
 */
 int
-// 【中文】解析带球消息：格式 "D<count_pos:3>"（长度 4），解码目标位置与带球计数。
 DribbleMessageParser::parse( const int sender,
                                    const double & ,
                                    const char * msg,
                                    const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "D<count_pos:3>"
     // the length of message == 4
+    // 中文：消息长度等于 4
 
     if ( *msg != sheader() )
     {
@@ -936,7 +933,6 @@ DribbleMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】BallGoalieMessageParser 构造函数。
 BallGoalieMessageParser::BallGoalieMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -948,15 +944,16 @@ BallGoalieMessageParser::BallGoalieMessageParser( boost::shared_ptr< AudioMemory
 
 */
 int
-// 【中文】解析球+守门员消息：格式 "G<bpos_bvel_gpos_gbody:9>"（长度 10），同时解码球与守门员。
 BallGoalieMessageParser::parse( const int sender,
                                 const double & ,
                                 const char * msg,
                                 const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "G<bpos_bvel_gpos_gbody:9>"
     // the length of message == 10
+    // 中文：消息长度等于 10
 
     if ( *msg != sheader() )
     {
@@ -1039,7 +1036,6 @@ BallGoalieMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】OnePlayerMessageParser 构造函数。
 OnePlayerMessageParser::OnePlayerMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -1051,15 +1047,16 @@ OnePlayerMessageParser::OnePlayerMessageParser( boost::shared_ptr< AudioMemory >
 
 */
 int
-// 【中文】解析单球员消息：格式 "P<unum_pos:3>"（长度 4），解码一名球员的位置与编号。
 OnePlayerMessageParser::parse( const int sender,
                                const double & ,
                                const char * msg,
                                const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "P<unum_pos:3>"
     // the length of message == 4
+    // 中文：消息长度等于 4
 
     // ( 22 * 105/0.63 * 68/0.63 ) = 395767.195767196 < 74^3(=405224)
     //  -> 22 * 168 * 109 = 402864
@@ -1127,7 +1124,6 @@ OnePlayerMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】TwoPlayerMessageParser 构造函数。
 TwoPlayerMessageParser::TwoPlayerMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -1139,15 +1135,16 @@ TwoPlayerMessageParser::TwoPlayerMessageParser( boost::shared_ptr< AudioMemory >
 
 */
 int
-// 【中文】解析双球员消息：格式 "Q<unum_pos:3,unum_pos:3>"（长度 7），解码两名球员。
 TwoPlayerMessageParser::parse( const int sender,
                                const double & ,
                                const char * msg,
                                const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "Q<unum_pos:3,unum_pos3>"
     // the length of message == 7
+    // 中文：消息长度等于 7
 
     // ( 22 * 105/0.63 * 68/0.63 ) = 395767.195767196 < 74^3(=405224)
     //  -> 22 * 168 * 109 = 402864
@@ -1238,7 +1235,6 @@ TwoPlayerMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】ThreePlayerMessageParser 构造函数。
 ThreePlayerMessageParser::ThreePlayerMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -1250,15 +1246,16 @@ ThreePlayerMessageParser::ThreePlayerMessageParser( boost::shared_ptr< AudioMemo
 
 */
 int
-// 【中文】解析三球员消息：格式 "R<unum_pos:3,unum_pos:3,unum_pos:3>"（长度 10），解码三名球员。
 ThreePlayerMessageParser::parse( const int sender,
                                  const double & ,
                                  const char * msg,
                                  const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "R<unum_pos:3,unum_pos:3,unm_pos:3>"
     // the length of message == 10
+    // 中文：消息长度等于 10
 
     // ( 22 * 105/0.63 * 68/0.63 ) = 395767.195767196 < 74^3(=405224)
     //  -> 22 * 168 * 109 = 402864
@@ -1368,7 +1365,6 @@ ThreePlayerMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】SelfMessageParser 构造函数。
 SelfMessageParser::SelfMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -1380,15 +1376,16 @@ SelfMessageParser::SelfMessageParser( boost::shared_ptr< AudioMemory > memory )
 
 */
 int
-// 【中文】解析自身消息：格式 "S<pos_body_stamina:4>"（长度 5），解码自身位置、身体朝向与体力。
 SelfMessageParser::parse( const int sender,
                           const double & ,
                           const char * msg,
                           const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "S<pos_body_stamina:4>"
     // the length of message == 5
+    // 中文：消息长度等于 5
 
     if ( *msg != sheader() )
     {
@@ -1461,7 +1458,6 @@ SelfMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】TeammateMessageParser 构造函数。
 TeammateMessageParser::TeammateMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -1473,15 +1469,16 @@ TeammateMessageParser::TeammateMessageParser( boost::shared_ptr< AudioMemory > m
 
 */
 int
-// 【中文】解析队友消息：格式 "T<unum_pos_body:4>"（长度 5），解码队友位置、身体朝向与编号。
 TeammateMessageParser::parse( const int sender,
                               const double & ,
                               const char * msg,
                               const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "T<unum_pos_body:4>"
     // the length of message == 5
+    // 中文：消息长度等于 5
 
     //11 * 105/0.7 * 68/0.7 * 360/2
     // -> 11 * 151 * 98 * 180
@@ -1547,7 +1544,7 @@ TeammateMessageParser::parse( const int sender,
                          player_pos,
                          player_body.degree(),
                          -1.0, // unknown stamina
-// 中文：体力未知。
+                         // 中文：未知体力
                          current );
 
     return slength();
@@ -1558,7 +1555,6 @@ TeammateMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】OpponentMessageParser 构造函数。
 OpponentMessageParser::OpponentMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -1570,15 +1566,16 @@ OpponentMessageParser::OpponentMessageParser( boost::shared_ptr< AudioMemory > m
 
 */
 int
-// 【中文】解析对手消息：格式 "O<unum_pos_body:4>"（长度 5），解码对手位置、身体朝向与编号（编号+11）。
 OpponentMessageParser::parse( const int sender,
                               const double & ,
                               const char * msg,
                               const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "O<unum_pos_body:4>"
     // the length of message == 5
+    // 中文：消息长度等于 5
 
     //11 * 105/0.7 * 68/0.7 * 360/2
     // -> 11 * 151 * 98 * 180
@@ -1644,7 +1641,7 @@ OpponentMessageParser::parse( const int sender,
                          player_pos,
                          player_body.degree(),
                          -1.0, // unknown stamina
-// 中文：体力未知。
+                         // 中文：未知体力
                          current );
 
     return slength();
@@ -1654,7 +1651,6 @@ OpponentMessageParser::parse( const int sender,
 /*!
 
 */
-// 【中文】BallPlayerMessageParser 构造函数。
 BallPlayerMessageParser::BallPlayerMessageParser( boost::shared_ptr< AudioMemory > memory )
     : M_memory( memory )
 {
@@ -1666,15 +1662,16 @@ BallPlayerMessageParser::BallPlayerMessageParser( boost::shared_ptr< AudioMemory
 
 */
 int
-// 【中文】解析球+球员消息：格式 "P<bpos_bvel_unum_pos_body:9>"（长度 10），同时解码球与一名球员。
 BallPlayerMessageParser::parse( const int sender,
                                 const double & ,
                                 const char * msg,
                                 const GameTime & current )
 {
     // format:
+    // 中文：格式：
     //    "P<bpos_bvel_unum_pos_body:9>"
     // the length of message == 10
+    // 中文：消息长度等于 10
 
 
     if ( *msg != sheader() )
@@ -1756,10 +1753,11 @@ BallPlayerMessageParser::parse( const int sender,
                          player_pos,
                          player_body.degree(),
                          -1.0, // unknown stamina
-// 中文：体力未知。
+                         // 中文：未知体力
                          current );
 
     return slength();
 }
 
 } // end namespace rcsc
+// 中文：rcsc 命名空间结束

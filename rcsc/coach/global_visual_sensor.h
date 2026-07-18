@@ -48,14 +48,18 @@ namespace rcsc {
 class GlobalVisualSensor {
 private:
     //! last updated time
-// 中文：! 最后 updated 时间
+    // 中文：上一次更新的时间
     GameTime M_time;
 
     std::string M_team_name_left; //!< analyzed left team name string
+    // 中文：已分析的左队队名字符串
     std::string M_team_name_right; //!< analyzed right team name string
+    // 中文：已分析的右队队名字符串
 
     GlobalBallObject M_ball; //!< analyzed ball info
+    // 中文：已分析的球信息
     std::vector< GlobalPlayerObject > M_players; //!< analyzed all players
+    // 中文：已分析的全部球员
 
 public:
     /*!

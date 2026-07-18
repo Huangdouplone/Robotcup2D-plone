@@ -98,13 +98,18 @@ PenaltyKickState::update( const GameMode & game_mode,
         break;
     case GameMode::PenaltyOnfield_:
         // NOT a real playmode
+        // 中文：并非真实的比赛模式
         // used only at first.
+        // 中文：仅在首次使用。
         // playmode is changed to PenaltySetup_ immediately.
+        // 中文：比赛模式立即切换为 PenaltySetup_
         M_onfield_side = game_mode.side();
         break;
     case GameMode::PenaltyFoul_:
         // NOT a real playmode
+        // 中文：并非真实的比赛模式
         // playmode is changed to PenaltyMiss_ or PenaltyScore_ immediately.
+        // 中文：比赛模式立即切换为 PenaltyMiss_ 或 PenaltyScore_
         break;
     default:
         break;
@@ -112,6 +117,7 @@ PenaltyKickState::update( const GameMode & game_mode,
 
     //
     // default kick taker assignment
+    // 中文：默认的踢球者分配
     //
 
     if ( ourTakerCounter() > 0

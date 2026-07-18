@@ -47,17 +47,17 @@ class Segment2D {
 private:
 
     static const double EPSILON; //!< threshold value
-// 中文：!< 阈值 值
+    // 中文：阈值
     static const double CALC_ERROR; //!< calculation error threshold value
-// 中文：!< calculation error 阈值 值
+    // 中文：计算误差阈值
 
     Vector2D M_origin; //!< origin point
-// 中文：!< origin 点
+    // 中文：原点
     Vector2D M_terminal; //!< terminal point
-// 中文：!< terminal 点
+    // 中文：终点
 
     //! not used
-// 中文：! 不 已使用
+    // 中文：未使用
     Segment2D();
 
     bool checkIntersectsOnLine( const Vector2D & p ) const;
@@ -220,6 +220,7 @@ public:
     Segment2D & swap()
       {
           // std::swap( M_origin, M_terminal );
+          // 中文：std::swap( M_origin, M_terminal );
           Vector2D tmp = M_origin;
           M_origin = M_terminal;
           M_terminal = tmp;

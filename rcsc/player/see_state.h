@@ -48,11 +48,17 @@ public:
      */
     enum SynchType {
         SYNCH_NO, //! no sync.
+        // 中文：无同步。
         SYNCH_EVERY, //! Normal - Narrow - Narrow
+        // 中文：普通 - 窄视野 - 窄视野
         SYNCH_NARROW, //! only Narrow
+        // 中文：仅窄视野
         SYNCH_NORMAL, //! only Normal
+        // 中文：仅普通视野
         SYNCH_WIDE, //! only Wide
+        // 中文：仅宽视野
         SYNCH_SYNC, //!< rcssserver sync view mode
+        // 中文：RCSS 服务器同步视角模式
     };
 
     /*!
@@ -60,15 +66,19 @@ public:
      */
     enum Timing {
         TIME_0_00 = 0, //! synch0 0ms from sense_body
+        // 中文：synch0：距 sense_body 0 毫秒
         TIME_37_5 = 375,
         TIME_75_0 = 750,
         TIME_12_5 = 125,
         TIME_50_0 = 500, //! synch1 50ms from sense_body
+        // 中文：synch1：距 sense_body 50 毫秒
         TIME_87_5 = 875,
         TIME_22_5 = 225, //! synch2 about 30ms from sense_body
+        // 中文：synch2：距 sense_body 约 30 毫秒
         TIME_62_5 = 625,
         TIME_SYNC = 999,
         TIME_NOSYNCH = 1000, //! no synchronization
+        // 中文：无同步
     };
 
 private:
@@ -80,22 +90,33 @@ private:
     static bool S_synch_see_mode;
 
     GameTime M_current_time; //!< update when new cycle detected
+    // 中文：检测到新周期时更新
     GameTime M_last_see_time; //!< last see arrival game time
+    // 中文：上一次视觉到达的比赛时间
 
     SynchType M_synch_type; //!< see synchronization type
+    // 中文：视觉同步类型
 
     Timing M_last_timing; //!< last see timing from sensebody
+    // 中文：来自感知身体的上一次视觉时刻
     int M_current_see_count; //!< previous cycle's see count
+    // 中文：上一周期的视觉计数
     int M_see_count_history[HISTORY_SIZE]; //!< last 3 see counts
+    // 中文：最近 3 次视觉计数
 
     int M_cycles_till_next_see; //!< count till next see arrival time
+    // 中文：距下一次 see 到达时间的计数
 
     ViewWidth M_view_width; //!< current view width
+    // 中文：当前视野宽度
     ViewQuality M_view_quality; //!< current view quality
+    // 中文：当前视野质量
 
     //! not used
+    // 中文：未使用
     SeeState( const SeeState & );
     //! not used
+    // 中文：未使用
     SeeState & operator=( const SeeState & );
 public:
     /*!
@@ -144,6 +165,7 @@ private:
 public:
     ///////////////////////////////////////////////////////
     // used when server messages are received
+    // 中文：用于接收到服务器消息时
 
     /*!
       \brief update time & view mode
@@ -222,6 +244,7 @@ public:
 
     ///////////////////////////////////////////////////////
     // used when decision making
+    // 中文：用于决策时
 
     /*!
       \brief check if player can change view width to 'next_width'

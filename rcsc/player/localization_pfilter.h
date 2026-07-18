@@ -49,10 +49,12 @@ private:
     class Impl;
 
     //! implemantion
+    // 中文：实现
     boost::scoped_ptr< Impl > M_impl;
 
 
     // not used
+    // 中文：未使用
     LocalizationPFilter( const LocalizationPFilter & );
     LocalizationPFilter & operator=( const LocalizationPFilter & );
 

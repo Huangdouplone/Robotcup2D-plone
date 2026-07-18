@@ -74,75 +74,113 @@ class ServerParam;
 class ActionEffector {
 private:
     //! 对 PlayerAgent 实例的常量引用
+    // 中文：对 PlayerAgent 实例的常量引用
     const PlayerAgent & M_agent;
 
     //! 用于动态分配的 body 动作命令指针
+    // 中文：用于动态分配的 body 动作命令指针
     PlayerBodyCommand * M_command_body;
 
     //! 用于动态分配的 turn_neck 命令指针
+    // 中文：用于动态分配的 turn_neck 命令指针
     PlayerTurnNeckCommand * M_command_turn_neck;
     //! 用于动态分配的 change_view 命令指针
+    // 中文：用于动态分配的 change_view 命令指针
     PlayerChangeViewCommand * M_command_change_view;
     //! 用于动态分配的 say 命令指针
+    // 中文：用于动态分配的 say 命令指针
     PlayerSayCommand * M_command_say;
     //! 用于动态分配的 pointto 命令指针
+    // 中文：用于动态分配的 pointto 命令指针
     PlayerPointtoCommand * M_command_pointto;
     //! 用于动态分配的 attentionto 命令指针
+    // 中文：用于动态分配的 attentionto 命令指针
     PlayerAttentiontoCommand * M_command_attentionto;
 
 
     //! 命令计数数组
+    // 中文：命令计数数组
     int M_command_counter[PlayerCommand::ILLEGAL + 1];
 
     //! 命令拼装完成时刻，仅用于核对动作计数
+    // 中文：命令拼装完成时刻，仅用于核对动作计数
     GameTime M_last_action_time;
 
     //! 上一次 body 命令类型
+    // 中文：上一次 body 命令类型
     PlayerCommand::Type M_last_body_command_type;
     //! turn_neck 检查器：上一周期执行过 turn_neck 则为 true
+    // 中文：turn_neck 检查器：上一周期执行过 turn_neck 则为 true
     bool M_done_turn_neck;
 
     // 保存的“上一次动作效果”变量
+    // 中文：保存的“上一次动作效果”变量
 
     // 踢球效果
+    // 中文：踢球效果
     Vector2D M_kick_accel;       //!< 估算的上一次踢球加速度
+    // 中文：< 估算的上一次踢球加速度
     Vector2D M_kick_accel_error; //!< 估算的上一次踢球加速度误差
+    // 中文：< 估算的上一次踢球加速度误差
 
     // 转身效果
+    // 中文：转身效果
     double M_turn_actual; //!< 估算的上一次“真实”转身角度
+    // 中文：< 估算的上一次“真实”转身角度
     double M_turn_error;  //!< 估算的转身角度误差
+    // 中文：< 估算的转身角度误差
 
     // 冲刺效果
+    // 中文：冲刺效果
     Vector2D M_dash_accel; //!< 估算的上一次冲刺加速度
+    // 中文：< 估算的上一次冲刺加速度
     //Vector2D M_dash_accel_error;
     double M_dash_power; //!< 上一次冲刺力量（用于更新体力）
+    // 中文：< 上一次冲刺力量（用于更新体力）
     double M_dash_dir; //!< 上一次冲刺方向（相对身体或反方向）
+    // 中文：< 上一次冲刺方向（相对身体或反方向）
 
     // 移动效果
+    // 中文：移动效果
     Vector2D M_move_pos; //!< 上一次 move 坐标
+    // 中文：< 上一次 move 坐标
 
     // 接球效果
+    // 中文：接球效果
     GameTime M_catch_time; //!< 上一次接球时刻
+    // 中文：< 上一次接球时刻
 
     // 铲球效果
+    // 中文：铲球效果
     double M_tackle_power; //!< 上一次铲球力量
+    // 中文：< 上一次铲球力量
     double M_tackle_dir;   //!< 上一次铲球方向（== 身体方向）
+    // 中文：< 上一次铲球方向（== 身体方向）
     bool M_tackle_foul;    //!< 上一次铲球“恶意犯规”开关
+    // 中文：< 上一次铲球“恶意犯规”开关
 
     // 转颈效果
+    // 中文：转颈效果
     double M_turn_neck_moment; //!< 上一次 turn_neck 角度
+    // 中文：< 上一次 turn_neck 角度
 
     // 喊话效果
+    // 中文：喊话效果
     std::string M_say_message; //!< 上一次 say 消息字符串
+    // 中文：< 上一次 say 消息字符串
     std::vector< const SayMessage * > M_say_messages;
 
     // 指向效果
+    // 中文：指向效果
     Vector2D M_pointto_pos;  //!< 上一次 pointto 坐标
+    // 中文：< 上一次 pointto 坐标
 
 
     // 未使用
+    // 中文：未使用
     ActionEffector();
     // 禁止拷贝
+    // 中文：禁止拷贝
     ActionEffector( const ActionEffector & );
     ActionEffector operator=( const ActionEffector & );
 public:
@@ -255,6 +293,7 @@ public:
 
     ///////////////////////////////////////////////////////////////
     // 注册基础命令
+    // 中文：注册基础命令
 
     /*!
       \brief 用踢球参数创建 kick 命令及其效果
@@ -323,6 +362,7 @@ public:
 
     ///////////////////////////////////////////////////////////////
     // 注册“支持类”命令
+    // 中文：注册“支持类”命令
 
     /*!
       \brief 用 turn_neck 参数创建 turn_neck 命令及其效果
@@ -390,7 +430,9 @@ public:
     ///////////////////////////////////////////////////////////////
 
     // 访问器方法
+    // 中文：访问器方法
     // 用于动作效果估算
+    // 中文：用于动作效果估算
 
     /*!
       \brief 获取上一次命令拼装时刻
@@ -423,6 +465,7 @@ public:
     //////////////////////////////////////////////////////////////
 
     // stored action effect getter method
+    // 中文：已存储动作效果的获取方法
 
     //////////////////////////////////////////
     /*!
@@ -564,6 +607,7 @@ public:
 
     /////////////////////////////////////////
     // 获取“已排队动作”的前瞻信息
+    // 中文：获取“已排队动作”的前瞻信息
     /*!
       \brief 用已排队（queued）的动作效果，估算下一周期的自身身体角度
       \return 估算的身体角度

@@ -72,11 +72,11 @@ RCSSParamParser::parse( ParamMap & param_map )
           ++it )
     {
         // get parameter entry from map
-// 中文：获取 参数 entry 从 map
+        // 中文：从映射表中获取参数条目
         ParamPtr param_ptr = param_map.findLongName( it->first );
 
         // analyze value string
-// 中文：analyze 值 字符串
+        // 中文：分析数值字符串
         if ( param_ptr
              && param_ptr->analyze( it->second ) )
         {
@@ -123,12 +123,13 @@ RCSSParamParser::cleanString( std::string str )
         }
 
         // replace escape character
+        // 中文：替换转义字符
         for ( std::string::size_type escape_pos = str.find( "\\'" );
               escape_pos != std::string::npos;
               escape_pos = str.find( "\\'" ) )
 				{
             // replace "\'" with "'"
-// 中文：replace "\'" 带有 "'"
+            // 中文：将转义的单引号替换为普通单引号
             str.replace( escape_pos, 2, "'" );
 				}
     }
@@ -144,12 +145,13 @@ RCSSParamParser::cleanString( std::string str )
         }
 
         // replace escape character
+        // 中文：替换转义字符
         for ( std::string::size_type escape_pos = str.find( "\\\"" );
               escape_pos != std::string::npos;
               escape_pos = str.find( "\\\"" ) )
 				{
             // replace "\"" with """
-// 中文：replace "\"" 带有 """
+            // 中文：将转义的双引号替换为普通双引号
             str.replace( escape_pos, 2, "\"" );
 				}
     }
@@ -199,7 +201,7 @@ RCSSParamParser::init( const char * msg )
 
         pos = end_pos;
         // search end paren or double quatation
-// 中文：搜索 结束 paren 或 double quatation
+        // 中文：搜索右括号或双引号
         end_pos = msg_str.find_first_of( ")\"", end_pos ); //"
         if ( end_pos == std::string::npos )
         {
@@ -212,7 +214,7 @@ RCSSParamParser::init( const char * msg )
         }
 
         // found string type value
-// 中文：found 字符串 类型 值
+        // 中文：找到字符串类型的值
         if ( msg_str[end_pos] == '\"' ) // "
         {
             pos = end_pos;
@@ -227,12 +229,12 @@ RCSSParamParser::init( const char * msg )
                 return false;
             }
             end_pos += 1; // skip double quatation
-// 中文：跳过 double quatation
+            // 中文：跳过双引号
         }
         else
         {
             pos += 1; // skip white space
-// 中文：跳过 white space
+            // 中文：跳过空白符
         }
 
         std::string value_str( msg_str, pos, end_pos - pos );

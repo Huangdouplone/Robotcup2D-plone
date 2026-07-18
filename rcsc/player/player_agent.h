@@ -72,36 +72,45 @@ class PlayerAgent
 private:
 
     struct Impl; //!< pimpl idiom
+    // 中文：pimpl 惯用法
     friend struct Impl;
 
     //! internal implementation object
+    // 中文：内部实现对象
     boost::scoped_ptr< Impl > M_impl;
 
 protected:
 
     //! configuration parameter set
+    // 中文：配置参数集合
     PlayerConfig M_config;
 
     //! debug client interface
+    // 中文：调试客户端接口
     DebugClient M_debug_client;
 
     ///////////////////////////////
 
     //! mental memory of world status
+    // 中文：世界状态的心理记忆
     WorldModel M_worldmodel;
 
     //! mental memory of fullstate world status
+    // 中文：全场状态的心理记忆
     WorldModel M_fullstate_worldmodel;
 
     //! action info manager
+    // 中文：动作信息管理器
     ActionEffector M_effector;
 
 private:
 
     //! callback functions called just before decision making
+    // 中文：决策前调用的回调函数
     PeriodicCallback::Cont M_pre_action_callbacks;
 
     //! callback functions called just after command sending
+    // 中文：命令发送后立即调用的回调函数
     PeriodicCallback::Cont M_post_action_callbacks;
 
 public:

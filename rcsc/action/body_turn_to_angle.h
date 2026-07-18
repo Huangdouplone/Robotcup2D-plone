@@ -45,7 +45,7 @@ class Body_TurnToAngle
     : public BodyAction {
 private:
     //! body facing target angle
-// 中文：! 身体动作 面向 目标 角度
+    // 中文：身体朝向目标的角度
     const AngleDeg M_angle;
 public:
     /*!

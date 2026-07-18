@@ -94,6 +94,7 @@ SeeState::getNextTiming( const ViewWidth & vw,
             break;
         case ViewWidth::NARROW:
             // no synch
+            // 中文：无同步
             break;
         default:
             break;
@@ -121,6 +122,7 @@ SeeState::getNextTiming( const ViewWidth & vw,
             break;
         case ViewWidth::NORMAL:
             // no synch
+            // 中文：无同步
             break;
         case ViewWidth::NARROW:
             timing = TIME_0_00;
@@ -184,6 +186,7 @@ SeeState::updateBySee( const GameTime & see_time,
                        const ViewQuality & vq )
 {
     // update counter
+    // 中文：更新计数器
     if ( see_time == M_last_see_time )
     {
         M_current_see_count += 1;
@@ -205,6 +208,7 @@ SeeState::updateBySee( const GameTime & see_time,
     }
 
     // check view quality
+    // 中文：检查视野质量
     if ( vq == ViewQuality::LOW )
     {
         M_last_timing = TIME_NOSYNCH;
@@ -220,6 +224,7 @@ SeeState::updateBySee( const GameTime & see_time,
 
     //
     // see timing is synchronized.
+    // 中文：see 时序已同步。
     //
 
     if ( M_cycles_till_next_see > 0 )
@@ -229,6 +234,7 @@ SeeState::updateBySee( const GameTime & see_time,
     }
 
     // update current see arrival timing.
+    // 中文：更新当前 see 到达时序。
     Timing new_timing = getNextTiming( vw, vq );
     if ( new_timing == TIME_NOSYNCH )
     {
@@ -262,6 +268,7 @@ SeeState::setNewCycle( const GameTime & new_time )
     }
 
     // std::rotate( [0], [1], [SIZE] );
+    // 中文：std::rotate( [0], [1], [SIZE] );
     for ( int i = HISTORY_SIZE - 1; i > 0; --i )
     {
         M_see_count_history[i] = M_see_count_history[i-1];
@@ -321,10 +328,13 @@ bool
 SeeState::isSynchedSeeCountNormalMode() const
 {
     return ( M_see_count_history[0] == 2 // previous cycle
+    // 中文：上一周期
              && M_see_count_history[1] == 3 // 2 cycles before
+             // 中文：之前 2 个周期
              // && M_see_count_history[2] == 3 // 3 cycles before
              );
     // this condition means last see timing is TIME_0_00
+    // 中文：该条件表示上次 see 时序为 TIME_0_00
 }
 
 /*-------------------------------------------------------------------*/
@@ -335,12 +345,17 @@ bool
 SeeState::isSynchedSeeCountSynchMode() const
 {
     if ( M_current_see_count == 2 // current cycle
+    // 中文：当前周期
          && M_see_count_history[0] == 3 // previous cycle
+         // 中文：上一周期
          && M_see_count_history[1] == 2 // 2 cycles before
+         // 中文：之前 2 个周期
          && M_see_count_history[2] == 3 // 3 cycles before
+         // 中文：之前 3 个周期
          )
     {
         // this means last see timing is TIME_50_0
+        // 中文：这表示上次 see 时序为 TIME_50_0
         return true;
     }
     return false;
@@ -461,6 +476,7 @@ SeeState::setViewMode( const ViewWidth & new_width,
     }
 
     // case 1
+    // 中文：情形 1
     if ( lastTiming() == TIME_0_00 )
     {
         switch ( new_width.type() ) {
@@ -496,6 +512,7 @@ SeeState::setViewMode( const ViewWidth & new_width,
     }
 
     // case 2
+    // 中文：情形 2
     if ( lastTiming() == TIME_50_0 )
     {
         switch ( new_width.type() ) {
@@ -534,6 +551,7 @@ SeeState::setViewMode( const ViewWidth & new_width,
     }
 
     // case 3
+    // 中文：情形 3
     if ( lastTiming() == TIME_22_5 )
     {
         switch ( new_width.type() ) {
@@ -557,6 +575,7 @@ SeeState::setViewMode( const ViewWidth & new_width,
     }
 
     // case no synchronization...
+    // 中文：情形：未同步……
     M_synch_type = SYNCH_NO;
     switch ( new_width.type() ) {
     case ViewWidth::WIDE:

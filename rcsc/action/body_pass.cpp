@@ -94,10 +94,11 @@ Body_Pass::execute( PlayerAgent * agent )
 
 
     // evaluation
-// 中文：评估
+    // 中文：评估
     //   judge situation
+    // 中文：判断场上局势
     //   decide max kick step
-// 中文：决定 最大 踢球 步
+    // 中文：确定最大踢球步长
     //
 
     agent->debugClient().addMessage( "pass" );
@@ -189,7 +190,7 @@ Body_Pass::get_best_pass( const WorldModel & world,
     S_last_calc_valid = false;
 
     // create route
-// 中文：创建 路线
+    // 中文：创建路径
     create_routes( world );
 
     if ( ! S_cached_pass_route.empty() )
@@ -245,11 +246,11 @@ void
 Body_Pass::create_routes( const WorldModel & world )
 {
     // reset old info
-// 中文：重置 旧 信息
+    // 中文：重置旧信息
     S_cached_pass_route.clear();
 
     // loop candidate teammates
-// 中文：循环 候选 队友
+    // 中文：遍历候选队友
     const PlayerPtrCont::const_iterator
         t_end = world.teammatesFromSelf().end();
     for ( PlayerPtrCont::const_iterator
@@ -260,30 +261,30 @@ Body_Pass::create_routes( const WorldModel & world )
         if ( (*it)->goalie() && (*it)->pos().x < -22.0 )
         {
             // goalie is rejected.
-// 中文：门将 是 已排除.
+            // 中文：守门员被拒绝。
             continue;
         }
         if ( (*it)->posCount() > 3 )
         {
             // low confidence players are rejected.
-// 中文：低 置信度 球员 是 已排除.
+            // 中文：低置信度的球员被剔除
             continue;
         }
         if ( (*it)->pos().x > world.offsideLineX() + 1.0 )
         {
             // offside players are rejected.
-// 中文：越位 球员 是 已排除.
+            // 中文：越位球员被剔除
             continue;
         }
         if ( (*it)->pos().x < world.ball().pos().x - 25.0 )
         {
             // too back
-// 中文：也 后
+            // 中文：位置太后
             continue;
         }
 
         // create & verify each route
-// 中文：创建 & 验证 每个 路线
+        // 中文：创建并验证每条路径
         create_direct_pass( world, *it );
         create_lead_pass( world, *it );
         if ( world.self().pos().x > world.offsideLineX() - 20.0 )
@@ -294,7 +295,7 @@ Body_Pass::create_routes( const WorldModel & world )
 
     ////////////////////////////////////////////////////////////////
     // evaluation
-// 中文：评估
+    // 中文：评估
     evaluate_routes( world );
 }
 
@@ -317,7 +318,7 @@ Body_Pass::create_direct_pass( const WorldModel & world,
 #endif
 
     // out of pitch?
-// 中文：出界?
+    // 中文：在球场之外？
     if ( receiver->pos().absX() > ServerParam::i().pitchHalfLength() - 3.0
          || receiver->pos().absY() > ServerParam::i().pitchHalfWidth() - 3.0 )
     {
@@ -330,7 +331,7 @@ Body_Pass::create_direct_pass( const WorldModel & world,
 
     /////////////////////////////////////////////////////////////////
     // too far
-// 中文：过远
+    // 中文：太远
     if ( receiver->distFromSelf() > MAX_DIRECT_PASS_DIST )
     {
 #ifdef DEBUG
@@ -342,7 +343,7 @@ Body_Pass::create_direct_pass( const WorldModel & world,
         return;
     }
     // too close
-// 中文：过近
+    // 中文：太近
     if ( receiver->distFromSelf() < 6.0 )
     {
 #ifdef DEBUG
@@ -375,13 +376,13 @@ Body_Pass::create_direct_pass( const WorldModel & world,
     }
 
     // not safety area
-// 中文：非安全区域
+    // 中文：非安全区域
     if ( receiver->pos().x < -20.0 )
     {
         if ( receiver->pos().x > world.self().pos().x + 13.0 )
         {
             // safety clear??
-// 中文：安全 解围??
+            // 中文：安全清除？？
         }
         else if ( receiver->pos().x > world.self().pos().x + 5.0
                   && receiver->pos().absY() > 20.0
@@ -389,13 +390,13 @@ Body_Pass::create_direct_pass( const WorldModel & world,
                   )
         {
             // safety area
-// 中文：安全区域
+            // 中文：安全区域
         }
 
         else
         {
             // dangerous
-// 中文：危险
+            // 中文：危险
 #ifdef DEBUG
             dlog.addText( Logger::PASS,
                           "__ receiver is in dangerous area. canceled" );
@@ -407,7 +408,7 @@ Body_Pass::create_direct_pass( const WorldModel & world,
     /////////////////////////////////////////////////////////////////
 
     // set base target
-// 中文：设置 基础 目标
+    // 中文：设置基础目标
     Vector2D base_player_pos = receiver->pos();
     if ( receiver->velCount() < 3 )
     {
@@ -465,7 +466,7 @@ Body_Pass::create_direct_pass( const WorldModel & world,
 
 
     // add strictly direct pass
-// 中文：添加 严格 直接 传球
+    // 中文：添加严格直线传球
     if ( verify_direct_pass( world,
                              receiver,
                              base_player_pos,
@@ -486,13 +487,13 @@ Body_Pass::create_direct_pass( const WorldModel & world,
     }
 
     // add kickable edge points
-// 中文：添加 可踢 边 points
+    // 中文：添加可踢区边缘点
     double kickable_angle_buf = 360.0 * ( ServerParam::i().defaultKickableArea()
                                           / (2.0 * M_PI * receiver_dist) );
     first_speed *= ServerParam::i().ballDecay();
 
     // right side
-// 中文：右 侧
+    // 中文：右侧
     Vector2D target_new = world.ball().pos();
     AngleDeg angle_new = receiver_angle;
     angle_new += kickable_angle_buf;
@@ -518,7 +519,7 @@ Body_Pass::create_direct_pass( const WorldModel & world,
 
     }
     // left side
-// 中文：左 侧
+    // 中文：左侧
     target_new = world.ball().pos();
     angle_new = receiver_angle;
     angle_new -= kickable_angle_buf;
@@ -590,7 +591,7 @@ Body_Pass::create_lead_pass( const WorldModel & world,
 
     /////////////////////////////////////////////////////////////////
     // too far
-// 中文：过远
+    // 中文：太远
     if ( receiver->distFromSelf() > MAX_LEAD_PASS_DIST )
     {
 #ifdef DEBUG
@@ -601,7 +602,7 @@ Body_Pass::create_lead_pass( const WorldModel & world,
         return;
     }
     // too close
-// 中文：过近
+    // 中文：太近
     if ( receiver->distFromSelf() < 2.0 )
     {
 #ifdef DEBUG
@@ -638,7 +639,7 @@ Body_Pass::create_lead_pass( const WorldModel & world,
     const double circum = 2.0 * receiver_dist * M_PI;
     const double angle_step_abs = std::max( 5.0, 360.0 * ( 2.0 / circum ));
     /// angle loop
-// 中文：/ 角度循环
+    // 中文：角度循环
     double total_add_angle_abs;
     int count;
     for ( total_add_angle_abs = angle_step_abs, count = 0;
@@ -647,12 +648,12 @@ Body_Pass::create_lead_pass( const WorldModel & world,
     {
         /////////////////////////////////////////////////////////////
         // estimate required first ball speed
-// 中文：估计 所需 第一个 球 速度
+        // 中文：估计所需的首球速度
         const double dash_step
             = ( (angle_step_abs / 360.0) * circum ) / receiver_dash_speed + 2.0;
 
         double end_speed = 1.2 - 0.11 * count; // Magic Number
-// 中文：魔法 数
+        // 中文：魔数
         double first_speed = 100.0;
         double ball_steps_to_target = 100.0;
         do
@@ -692,7 +693,7 @@ Body_Pass::create_lead_pass( const WorldModel & world,
 
         /////////////////////////////////////////////////////////////
         // angle plus minus loop
-// 中文：角度 增减 循环
+        // 中文：角度正负循环
         for ( int i = 0; i < 2; i++ )
         {
             AngleDeg target_angle = receiver_angle;
@@ -706,7 +707,7 @@ Body_Pass::create_lead_pass( const WorldModel & world,
             }
 
             // check dir confidence
-// 中文：检查 方向 置信度
+            // 中文：检查方向置信度
             int max_count = 100, ave_count = 100;
             world.dirRangeCount( target_angle, 20.0,
                                  &max_count, NULL, &ave_count );
@@ -721,7 +722,7 @@ Body_Pass::create_lead_pass( const WorldModel & world,
 
             /////////////////////////////////////////////////////////////////
             // ignore back pass
-// 中文：ignore 后 传球
+            // 中文：忽略回传
             if ( target_point.x < 0.0
                  && target_point.x <  world.self().pos().x )
             {
@@ -738,13 +739,13 @@ Body_Pass::create_lead_pass( const WorldModel & world,
                 continue;
             }
             // out of pitch
-// 中文：出界
+            // 中文：在球场之外
             if ( ! shrinked_pitch.contains( target_point ) )
             {
                 continue;
             }
             // not safety area
-// 中文：非安全区域
+            // 中文：非安全区域
             if ( target_point.x < -10.0 )
             {
                 if ( target_point.x < world.ourDefenseLineX() + 10.0 )
@@ -755,26 +756,26 @@ Body_Pass::create_lead_pass( const WorldModel & world,
                           && fabs(target_point.y - world.self().pos().y) < 20.0 )
                 {
                     // safety clear ??
-// 中文：安全 解围 ??
+                    // 中文：安全清除？？
                 }
                 else if ( target_point.x > world.self().pos().x + 5.0 // forward than me
-// 中文：前锋 于 me
+                // 中文：比我靠前
                           && std::fabs( target_point.y - world.self().pos().y ) < 20.0
                           ) // out side of me
-// 中文：out 侧 的 me
+                          // 中文：在我身外
                 {
                     // safety area
-// 中文：安全区域
+                    // 中文：安全区域
                 }
                 else if ( target_point.x > world.ourDefenseLineX() + 20.0 )
                 {
                     // safety area
-// 中文：安全区域
+                    // 中文：安全区域
                 }
                 else
                 {
                     // dangerous
-// 中文：危险
+                    // 中文：危险
                     continue;
                 }
             }
@@ -787,9 +788,9 @@ Body_Pass::create_lead_pass( const WorldModel & world,
                           first_speed, target_angle.degree() );
 #endif
             // add lead pass route
-// 中文：添加 前插 传球 路线
+            // 中文：添加前导传球路线
             // this methid is same as through pass verification method.
-// 中文：此 方法 是 相同 作为 直塞 传球 验证 方法.
+            // 中文：此方法与直线传球验证方法相同。
             if ( verify_through_pass( world,
                                       receiver,
                                       receiver->pos(),
@@ -877,7 +878,7 @@ Body_Pass::create_through_pass(const WorldModel & world,
 
     /////////////////////////////////////////////////////////////////
     // check receiver position
-// 中文：检查 接球者 位置
+    // 中文：检查接球者位置
     if ( receiver->pos().x > world.offsideLineX() - 0.5 )
     {
 #ifdef DEBUG
@@ -930,14 +931,14 @@ Body_Pass::create_through_pass(const WorldModel & world,
     }
 
     // angle loop
-// 中文：角度循环
+    // 中文：角度循环
     AngleDeg dash_angle = S_min_angle;
     for ( int i = 0; i < S_angle_loop; ++i, dash_angle += S_angle_inc )
     {
         const Vector2D base_dash = Vector2D::polar2vector( 1.0, dash_angle );
 
         // dash dist loop
-// 中文：冲刺 距离 循环
+        // 中文：dash 距离循环
         double dash_dist = S_min_dash;
         for ( int j = 0; j < S_dash_loop; ++j, dash_dist += S_dash_inc )
         {
@@ -948,7 +949,7 @@ Body_Pass::create_through_pass(const WorldModel & world,
             if ( ! shrinked_pitch.contains( target_point ) )
             {
                 // out of pitch
-// 中文：出界
+                // 中文：在球场之外
                 continue;
             }
 
@@ -962,7 +963,7 @@ Body_Pass::create_through_pass(const WorldModel & world,
             const AngleDeg target_angle = target_rel.th();
 
             // check dir confidence
-// 中文：检查 方向 置信度
+            // 中文：检查方向置信度
             int max_count = 100, ave_count = 100;
             world.dirRangeCount( target_angle, 20.0,
                                  &max_count, NULL, &ave_count );
@@ -972,13 +973,13 @@ Body_Pass::create_through_pass(const WorldModel & world,
             }
 
             if ( target_dist > MAX_THROUGH_PASS_DIST ) // dist range over
-// 中文：距离 范围 超过
+            // 中文：距离超出范围
             {
                 continue;
             }
 
             if ( target_dist < dash_dist ) // I am closer than receiver
-// 中文：I am closer 于 接球者
+            // 中文：我比接球者更近
             {
                 continue;
             }
@@ -1122,6 +1123,7 @@ Body_Pass::verify_direct_pass( const WorldModel & world,
 // #ifdef DEBUG
 //             dlog.addText( Logger::PASS,
 //                           "______ opp%d(%.1f %.1f) is too far. not calculated.",
+// 中文："______ opp%d(%.1f %.1f) 距离过远，未计算。",
 //                           (*it)->unum(),
 //                           (*it)->pos().x, (*it)->pos().y );
 // #endif
@@ -1134,6 +1136,7 @@ Body_Pass::verify_direct_pass( const WorldModel & world,
 // #ifdef DEBUG
 //             dlog.addText( Logger::PASS,
 //                           "______ opp%d(%.1f %.1f) is back of target dir. not calculated.",
+// 中文："______ opp%d(%.1f %.1f) 处于目标方向后方，未计算。",
 //                           (*it)->unum(),
 //                           (*it)->pos().x, (*it)->pos().y );
 //#endif
@@ -1394,7 +1397,7 @@ Body_Pass::evaluate_routes( const WorldModel & world )
                                      min_angle, max_angle );
 
         // opponent check with goalie
-// 中文：对手 检查 带有 门将
+        // 中文：结合守门员判断对方
         double front_space_rate = 1.0;
         if ( world.existOpponentIn( sector, 10, true ) )
         {

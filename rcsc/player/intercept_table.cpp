@@ -136,9 +136,11 @@ InterceptTable::update()
                   __FILE__" (update)" );
 
     // 清除所有数据
+    // 中文：清除所有数据
     this->clear();
 
     // 比赛模式检查
+    // 中文：比赛模式检查
     if ( M_world.gameMode().type() == GameMode::TimeOver
          || M_world.gameMode().type() == GameMode::BeforeKickOff )
     {
@@ -377,6 +379,7 @@ InterceptTable::createBallCache()
              && bvel.r2() < 0.01*0.01 )
         {
             // 球已停止
+            // 中文：球已停止
             break;
         }
 
@@ -384,6 +387,7 @@ InterceptTable::createBallCache()
              || bpos.absY() > pitch_y_max )
         {
             // 出界
+            // 中文：出界
             break;
         }
     }
@@ -424,7 +428,9 @@ InterceptTable::predictSelf()
         dlog.addText( Logger::INTERCEPT,
                       "Intercept Self. Self cache is empty!" );
         // 若自机缓存为空，
+        // 中文：若自机缓存为空，
         // 到达点应为球的惯性终止点
+        // 中文：到达点应为球的惯性终止点
         return;
     }
 

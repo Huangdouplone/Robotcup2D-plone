@@ -172,6 +172,7 @@ struct ViewGridMap::Impl {
       {
 #ifdef USE_VECTOR
           // do nothing
+          // 中文：不执行任何操作
 #elif defined (USE_MULTI_ARRAY)
           for ( int x = 0; x < ViewGridMap::GRID_X_SIZE; ++x )
           {
@@ -218,6 +219,7 @@ ViewGridMap::ViewGridMap()
     : M_impl( new ViewGridMap::Impl() )
 {
     // std::cerr << __FILE__"create ViewGridMap size=" << M_impl->grid_map_.size()
+    // 中文：std::cerr << __FILE__"create ViewGridMap size=" << M_impl->grid_map_.size()
     //           << std::endl;
 }
 
@@ -404,10 +406,12 @@ ViewGridMap::seenCount( const Vector2D & pos )
 #ifdef USE_VECTOR
     return M_impl->grid_map_.at( grid_index( pos ) );
     // try
+    // 中文：尝试
     // {
     //     return M_impl->grid_map_.at( grid_index( pos ) );
     // }
     // catch ( std::exception & e )
+    // 中文：catch ( std::exception & e )
     // {
     //     std::cerr << __FILE__ ": exception caught! " << e.what()
     //               << std::endl;

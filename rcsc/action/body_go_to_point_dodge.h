@@ -45,10 +45,10 @@ class Body_GoToPointDodge
     : public BodyAction {
 private:
     //! target point to be reached
-// 中文：! 目标 点 到 为 reached
+    // 中文：待到达的目标点
     const Vector2D M_point;
     //! power parameter for dash command
-// 中文：! 力量 parameter 为了 冲刺 指令
+    // 中文：dash 命令的力量参数
     const double M_dash_power;
 
 public:

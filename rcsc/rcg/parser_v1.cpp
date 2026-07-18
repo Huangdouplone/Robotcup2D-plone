@@ -51,7 +51,7 @@ ParserV1::parse( std::istream & is,
                  Handler & handler ) const
 {
     // streampos must be the first point!!!
-// 中文：流位置必须是第一个点！！！
+    // 中文：streampos 必须是第一个点！！！
     is.seekg( 0 );
 
     if ( ! is.good() )
@@ -60,10 +60,11 @@ ParserV1::parse( std::istream & is,
     }
 
     // register log version
-// 中文：登记日志版本
+    // 中文：注册日志版本
     // Because rcg v1 does not contain version information,
+    // 中文：因为 rcg v1 不包含版本信息，
     // REC_OLD_VERSION is set without reading.
-// 中文：REC_OLD_VERSION 在未读取时即被设置
+    // 中文：REC_OLD_VERSION 在未读取的情况下被设置。
     if ( ! handler.handleLogVersion( REC_OLD_VERSION ) )
     {
         return false;
@@ -80,11 +81,12 @@ ParserV1::parse( std::istream & is,
                 break;
             }
             //std::cerr << "failed to read dispinfo " << std::endl;
+            // 中文：std::cerr << "读取 dispinfo 失败 " << std::endl;
             return false;
         }
 
         // check cycle order and so on.
-// 中文：检查周期顺序等
+        // 中文：检查周期顺序等。
         if ( ! handler.handleDispInfo( info ) )
         {
             return false;

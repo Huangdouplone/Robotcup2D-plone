@@ -51,7 +51,7 @@ class Neck_ScanField
 private:
 
     //! invalid angle value
-// 中文：! 无效 角度 值
+    // 中文：无效角度值
     static const double INVALID_ANGLE;
 
 public:

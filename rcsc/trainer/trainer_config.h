@@ -46,29 +46,34 @@ class TrainerConfig {
 private:
 
     // basic setting
+    // 中文：基本设置
 
     std::string M_team_name; //!< our team name string
+    // 中文：我方队名字符串
     double      M_version; //!< client version
+    // 中文：客户端版本
 
     //! max server message wait time by second
-// 中文：max 服务器 消息 wait 时间 用 秒
+    // 中文：等待服务器消息的最大时长（秒）
     int M_server_wait_seconds;
 
     //! server host name
-// 中文：服务器 主机 名称
+    // 中文：服务器主机名
     std::string M_rcssserver_host;
     //! server port number
-// 中文：服务器 端口 号码
+    // 中文：服务器端口号
     int         M_rcssserver_port;
 
     //! zlib compression level for the compression command
-// 中文：ZLIB compression 级别 用于 该 compression command
+    // 中文：压缩命令的 zlib 压缩级别
     int M_compression;
 
     //! if true trainer will send (eye on) command
+    // 中文：若为真，训练器将发送 (eye on) 命令
     bool M_use_eye;
 
     //! if true trainer will send (ear on) command
+    // 中文：若为真，训练器将发送 (ear on) 命令
     bool M_use_ear;
 
 public:
@@ -98,6 +103,7 @@ private:
 public:
 
     // basic settings
+    // 中文：基本设置
 
     /*!
       \brief get the team name string

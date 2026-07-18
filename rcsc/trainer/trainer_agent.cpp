@@ -63,30 +63,31 @@ namespace rcsc {
 struct TrainerAgent::Impl {
 
     //! reference to the agent instance
-// 中文：reference 到 该 智能体 instance
+    // 中文：对智能体实例的引用
     TrainerAgent & agent_;
 
     //! flag to check if (think) message was received or not.
+    // 中文：用于检查是否收到 (think) 消息的标志。
     bool think_received_;
 
     //! flag to check if server cycle is stopped or not.
-// 中文：flag 到 检查 若 服务器 周期 是 stopped 或 不.
+    // 中文：用于检查服务器周期是否停止的标志。
     bool server_cycle_stopped_;
 
     //! last action decision game time
-// 中文：最后 动作 decision game 时间
+    // 中文：上一次动作决策的比赛时刻
     GameTime last_decision_time_;
 
     //! current game time
-// 中文：当前 game 时间
+    // 中文：当前比赛时间
     GameTime current_time_;
 
     //! referee info
-// 中文：referee 信息
+    // 中文：裁判信息
     GameMode game_mode_;
 
     //! visual sensor data
-// 中文：visual sensor 数据
+    // 中文：视觉传感器数据
     GlobalVisualSensor visual_;
 
     /*!
@@ -249,7 +250,7 @@ TrainerAgent::Impl::updateCurrentTime( const long & new_time,
         }
     }
     // normal case
-// 中文：常规 case
+    // 中文：常规情况
     else
     {
         current_time_.assign( new_time, 0 );
@@ -265,10 +266,12 @@ TrainerAgent::Impl::updateServerStatus()
 {
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     //  called just after referee.parse()
+    // 中文：在 referee.parse() 之后立即调用
 
     // if current mode is stopped mode,
+    // 中文：若当前模式为停止模式，
     // stopped flag is cleared.
-// 中文：stopped flag 是 cleared.
+    // 中文：停止标志已清除。
     if ( server_cycle_stopped_ )
     {
         server_cycle_stopped_ = false;
@@ -337,7 +340,7 @@ TrainerAgent::initImpl( CmdLineParser & cmd_parser )
     M_config.createParamMap( trainer_param_map );
 
     // analyze command line for system options.
-// 中文：analyze command 行 用于 system options.
+    // 中文：解析系统选项的命令行
     cmd_parser.parse( system_param_map );
     if ( help )
     {
@@ -348,7 +351,7 @@ TrainerAgent::initImpl( CmdLineParser & cmd_parser )
     }
 
     // analyze config file for trainer config options
-// 中文：analyze 配置 文件 用于 训练器 配置 options
+    // 中文：解析训练器配置选项的配置文件
     if ( ! trainer_config_file.empty() )
     {
         ConfFileParser conf_parser( trainer_config_file.c_str() );
@@ -356,7 +359,7 @@ TrainerAgent::initImpl( CmdLineParser & cmd_parser )
     }
 
     // analyze command line for trainer options.
-// 中文：analyze command 行 用于 训练器 options.
+    // 中文：解析训练器选项的命令行
     cmd_parser.parse( trainer_param_map );
 
     if ( config().version() < 1.0
@@ -391,8 +394,9 @@ TrainerAgent::handleStart()
     }
 
     // just create a connection. init command is automaticcaly sent
-// 中文：仅 创建 一个 连接. 初始化 command 是 automaticcaly sent
+    // 中文：仅建立连接，init 命令会自动发送
     // by BasicClient's run() method.
+    // 中文：通过 BasicClient 的 run() 方法。
     if ( ! M_client->connectTo( config().host().c_str(),
                                 config().port(),
                                 static_cast< long >( ServerParam::i().simulatorStep() ) ) )
@@ -421,7 +425,7 @@ TrainerAgent::handleMessage()
     }
 
     // start parse process
-// 中文：起始 解析 处理
+    // 中文：开始解析过程
 
     while ( M_client->recvMessage() > 0 )
     {
@@ -512,10 +516,12 @@ TrainerAgent::parse( const char * msg )
         M_impl->analyzeChangePlayerType( msg );
     }
     else if ( ! std::strncmp( msg, "(player_type ", 13 ) )  // hetero param
+    // 中文：异构参数
     {
         M_impl->analyzePlayerType( msg );
     }
     else if ( ! std::strncmp( msg, "(player_param ", 14 ) ) // tradeoff param
+    // 中文：权衡参数
     {
         M_impl->analyzePlayerParam( msg );
     }
@@ -572,6 +578,7 @@ TrainerAgent::Impl::analyzeInit( const char * msg )
     }
 
     // initialization commands....
+    // 中文：初始化命令……
     if ( agent_.config().useEye() )
     {
         agent_.doEye( true );
@@ -583,7 +590,7 @@ TrainerAgent::Impl::analyzeInit( const char * msg )
     }
 
     // set compression level
-// 中文：设置 compression 级别
+    // 中文：设置压缩级别
     if ( 0 < agent_.config().compression()
          && agent_.config().compression() <= 9 )
     {
@@ -639,7 +646,7 @@ TrainerAgent::Impl::analyzeSeeGlobal( const char * msg )
                    current_time_ );
 
     // update world model
-// 中文：更新 世界 model
+    // 中文：更新世界模型
     if ( visual_.time() == current_time_
          && agent_.world().time() != current_time_ )
     {
@@ -656,6 +663,7 @@ void
 TrainerAgent::Impl::analyzeHear( const char * msg )
 {
     //std::cerr << "Trainer hear " << msg << std::endl;
+    // 中文：std::cerr << "教练听到 " << msg << std::endl;
     if ( ! analyzeCycle( msg, false ) )
     {
         return;
@@ -681,7 +689,7 @@ TrainerAgent::Impl::analyzeHear( const char * msg )
     }
 
     // check sender name
-// 中文：检查 sender 名称
+    // 中文：检查发送者名称
     if ( ! std::strcmp( sender, "referee" ) )
     {
         analyzeHearReferee( msg );
@@ -689,7 +697,7 @@ TrainerAgent::Impl::analyzeHear( const char * msg )
     else
     {
         // player message
-// 中文：球员 消息
+        // 中文：球员消息
     }
 }
 
@@ -758,6 +766,7 @@ TrainerAgent::Impl::analyzeHearReferee( const char * msg )
         else if ( ! std::strncmp( mode, "training", std::strlen( "training" ) ) )
         {
             // end keepaway (or some training) episode
+            // 中文：结束 keepaway（或某项训练）回合
             agent_.M_worldmodel.setTrainingTime( current_time_ );
             return;
         }
@@ -791,8 +800,10 @@ void
 TrainerAgent::Impl::analyzeHearPlayer( const char * )
 {
     //std::cerr << "trainer: "
+    // 中文：std::cerr << "教练： "
     //          << current_time_
     //          << " recv player message [" << msg << "]"
+    // 中文：<< " 收到球员消息 [" << msg << "]"
     //          << std::endl;
 }
 
@@ -853,6 +864,7 @@ void
 TrainerAgent::Impl::analyzePlayerType( const char * msg )
 {
     //std::cerr << "trainer: parsed player_type " << std::endl;
+    // 中文：std::cerr << "教练：已解析 player_type " << std::endl;
 
     PlayerType player_type( msg, agent_.config().version() );
     PlayerTypeSet::instance().insert( player_type );
@@ -879,7 +891,7 @@ TrainerAgent::Impl::analyzeServerParam( const char * msg )
     PlayerTypeSet::instance().resetDefaultType();
 
     // update alarm interval
-// 中文：更新 alarm 间隔
+    // 中文：更新报警间隔
     if ( ! ServerParam::i().synchMode()
          && ServerParam::i().slowDownFactor() > 1 )
     {
@@ -1042,7 +1054,7 @@ TrainerAgent::Impl::sendInitCommand()
     }
 
     // make command string
-// 中文：生成 command 字符串
+    // 中文：生成命令字符串
     TrainerInitCommand com( agent_.config().version() );
     if ( ! agent_.sendCommand( com ) )
     {
@@ -1062,7 +1074,7 @@ void
 TrainerAgent::Impl::sendByeCommand()
 {
     // trainer has no bye type command
-// 中文：训练器 has 无 bye 类型 command
+    // 中文：训练器没有轮空类型命令
     agent_.M_client->setServerAlive( false );
 }
 

@@ -79,6 +79,7 @@ FreeformParser::parse( const char * msg )
     if ( std::strncmp( msg, "(player_types ", 14 ) != 0 )
     {
         // 不支持的消息类型
+        // 中文：不支持的消息类型
         return 0;
     }
 
@@ -146,3 +147,4 @@ FreeformParser::parse( const char * msg )
 
 
 } // 命名空间 rcsc 结束
+// 中文：命名空间 rcsc 结束

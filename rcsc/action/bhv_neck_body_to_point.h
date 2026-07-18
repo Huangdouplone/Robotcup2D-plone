@@ -46,10 +46,10 @@ class Bhv_NeckBodyToPoint
 private:
 
     //! face target point
-// 中文：! 面向 目标 点
+    // 中文：面向的目标点
     const Vector2D M_point;
     //! angle buffer threshold
-// 中文：! 角度 buffer 阈值
+    // 中文：角度缓冲阈值
     const double M_angle_buf;
 
 public:

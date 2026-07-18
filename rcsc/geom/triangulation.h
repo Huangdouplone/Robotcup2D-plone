@@ -49,11 +49,11 @@ public:
      */
     struct Triangle {
         size_t v0_; //!< index of first vertex
-// 中文：!< 索引 的 第一个 顶点
+        // 中文：首个顶点的索引
         size_t v1_; //!< index of second vertex
-// 中文：!< 索引 的 第二 顶点
+        // 中文：第二个顶点的索引
         size_t v2_; //!< index of third vertex
-// 中文：!< 索引 的 第三 顶点
+        // 中文：第三个顶点的索引
 
         /*!
           \brief construct with all indices
@@ -71,37 +71,37 @@ public:
     };
 
     typedef std::vector< Vector2D > PointCont; //!< point container type.
-// 中文：!< 点 容器 类型.
+    // 中文：点容器类型
     typedef std::vector< Triangle > TriangleCont; //!< triangle container type.
-// 中文：!< 三角形 容器 类型.
+    // 中文：三角形容器类型。
     typedef std::pair< size_t, size_t > Segment; //!< segment edge type.
-// 中文：!< 线段 边 类型.
+    // 中文：线段边类型
     typedef std::set< Segment > SegmentSet; //!< segment edge set type.
-// 中文：!< 线段 边 设置 类型.
+    // 中文：线段边集合类型
     typedef std::vector< Segment > SegmentCont; //!< segment edge container type.
-// 中文：!< 线段 边 容器 类型.
+    // 中文：线段边容器类型
 
 private:
 
     bool M_use_triangles; //!< switch to determine whether result triangules are stored or not (default: true).
-// 中文：!< switch 到 determine 是否 结果 triangules 是 stored 或 不 (default: true).
+    // 中文：是否存储结果三角形的开关（默认值：true）。
     bool M_use_edges; //!< switch to determine whether result edges are stored or not (default: true).
-// 中文：!< switch 到 determine 是否 结果边s 是 stored 或 不 (default: true).
+    // 中文：是否存储结果边的开关（默认值：true）。
 
 #ifdef TRIANGULATION_STRICT_POINT_SET
     std::set< Vector2D, Vector2D::XYCmp > M_point_set; //!< input point set
-// 中文：!< 输入点 设置
+    // 中文：输入点集合
 #endif
 
     PointCont M_points; //! input points
-// 中文：! 输入点s
+    // 中文：输入点
     SegmentSet M_constraints; //!< input constraint segments
-// 中文：!< 输入 constraint 线段
+    // 中文：输入约束线段
 
     TriangleCont M_triangles; //!< result triangles
-// 中文：!< 结果 三角形
+    // 中文：结果三角形
     SegmentCont M_edges; //!< result triangle edges
-// 中文：!< 结果 三角形 边
+    // 中文：结果三角形边
 
 public:
     /*!

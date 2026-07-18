@@ -46,12 +46,15 @@ class FormationStatic
 public:
 
     static const std::string NAME; //!< type name
+    // 中文：类型名称
 
 private:
 
     //! role names for all players
+    // 中文：所有球员的角色名称
     std::string M_role_names[11];
     //! home position for all players
+    // 中文：所有球员的初始位置
     Vector2D M_pos[11];
 
 public:

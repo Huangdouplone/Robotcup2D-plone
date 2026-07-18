@@ -71,19 +71,29 @@ public:
      */
     enum Mode {
         NORMAL = 0, //!< 不消耗体力即可触球
+        // 中文：< 不消耗体力即可触球
         EXHAUST = 100, //!< 最快触球，但可能消耗恢复值
+        // 中文：< 最快触球，但可能消耗恢复值
     };
 
 private:
     bool M_valid;
     Mode M_mode; //!< 截球模式，NORMAL 或 EXHAUST
+    // 中文：< 截球模式，NORMAL 或 EXHAUST
     int M_turn_cycle; //!< 预计转向周期数
+    // 中文：< 预计转向周期数
     int M_dash_cycle; //!< 预计冲刺周期数
+    // 中文：< 预计冲刺周期数
     double M_dash_power; //!< 冲刺功率
+    // 中文：< 冲刺功率
     AngleDeg M_dash_angle; //!< 首次冲刺角度
+    // 中文：< 首次冲刺角度
     Vector2D M_self_pos; //!< 最终自机位置
+    // 中文：< 最终自机位置
     double M_ball_dist; //!< 最终到球距离的平方
+    // 中文：< 最终到球距离的平方
     double M_stamina; //!< 最终体力值
+    // 中文：< 最终体力值
 
 public:
 
@@ -283,49 +293,67 @@ class InterceptTable {
 private:
 
     //! 最大估计周期
+    // 中文：最大估计周期
     static const std::size_t MAX_CYCLE;
 
     //! 对 WorldModel 实例的常量引用
+    // 中文：对 WorldModel 实例的常量引用
     const WorldModel & M_world;
 
     //! 上次更新时刻
+    // 中文：上次更新时刻
     GameTime M_update_time;
 
     //! 预测的未来球位置缓存
+    // 中文：预测的未来球位置缓存
     std::vector< Vector2D > M_ball_pos_cache;
     //std::vector< Vector2D > M_ball_vel_cache;
 
     //! 自机不消耗体力时预测的最小到达周期
+    // 中文：自机不消耗体力时预测的最小到达周期
     int M_self_reach_cycle;
     //! 自机消耗体力时预测的最小到达周期
+    // 中文：自机消耗体力时预测的最小到达周期
     int M_self_exhaust_reach_cycle;
     //! 队友预测的最小到达周期
+    // 中文：队友预测的最小到达周期
     int M_teammate_reach_cycle;
     //! 第二快队友的预测到达周期
+    // 中文：第二快队友的预测到达周期
     int M_second_teammate_reach_cycle;
     //! 队友门将预测的最小到达周期
+    // 中文：队友门将预测的最小到达周期
     int M_goalie_reach_cycle;
     //! 对手预测的最小到达周期
+    // 中文：对手预测的最小到达周期
     int M_opponent_reach_cycle;
     //! 第二快对手的预测到达周期
+    // 中文：第二快对手的预测到达周期
     int M_second_opponent_reach_cycle;
 
     //! 指向最快可触球队友球员对象的常量指针
+    // 中文：指向最快可触球队友球员对象的常量指针
     const PlayerObject * M_fastest_teammate;
     //! 指向第二快可触球队友球员对象的常量指针
+    // 中文：指向第二快可触球队友球员对象的常量指针
     const PlayerObject * M_second_teammate;
     //! 指向最快可触球对手球员对象的常量指针
+    // 中文：指向最快可触球对手球员对象的常量指针
     const PlayerObject * M_fastest_opponent;
     //! 指向第二快可触球对手球员对象的常量指针
+    // 中文：指向第二快可触球对手球员对象的常量指针
     const PlayerObject * M_second_opponent;
 
     //! 用于智能截球方案的截球信息缓存
+    // 中文：用于智能截球方案的截球信息缓存
     std::vector< InterceptInfo > M_self_cache;
 
 
     //! 不使用
+    // 中文：不使用
     InterceptTable();
     // 不可拷贝
+    // 中文：不可拷贝
     InterceptTable( const InterceptTable & );
     InterceptTable & operator=( const InterceptTable & );
 public:

@@ -55,14 +55,14 @@ public:
      */
     struct KeepDribbleInfo {
         Vector2D first_ball_vel_; //!< first ball velocity
-// 中文：!< 首个球速
+        // 中文：球的初始速度
         Vector2D last_ball_rel_;
         double ball_forward_travel_; //!< ball travel distance for the dribble target dir
-// 中文：!< 球 行进 距离 为了 该 带球 目标 方向
+        // 中文：带球目标方向的球行进距离
         int dash_count_; //!< queued dash count
-// 中文：!< queued 冲刺 计数
+        // 中文：队列中的冲刺计数
         double min_opp_dist_; //!< estimated distance to the nearest opponent while dribbling
-// 中文：!< estimated 距离 到 该 nearest 对手 当 dribbling
+        // 中文：带球时到最近对方球员的估计距离
 
         KeepDribbleInfo()
             : first_ball_vel_( 0.0, 0.0 )
@@ -75,19 +75,19 @@ public:
 
 private:
     //! target point to be reached
-// 中文：! 目标 点 到 为 reached
+    // 中文：待到达的目标点
     const Vector2D M_target_point;
     //! distance threshond to the target point
-// 中文：! 距离 threshond 到 该 目标 点
+    // 中文：到目标点的距离阈值
     const double M_dist_thr;
     //! power parameter for dash command
-// 中文：! 力量 parameter 为了 冲刺 指令
+    // 中文：dash 命令的力量参数
     double M_dash_power;
     //! the number of dash command after kick
-// 中文：! 该 数 的 冲刺 指令 之后 踢球
+    // 中文：踢球后的 dash 命令数量
     int M_dash_count;
     //! switch that determines whether player agent avoid opponents or not
-// 中文：! switch 该 determines whether 球员 agent 避免 对手 或 不
+    // 中文：决定是否让球员智能体躲避对手的开关
     const bool M_dodge_mode;
 public:
     /*!

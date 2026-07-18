@@ -203,12 +203,14 @@ Formation::setSymmetryType( const int unum,
 
 
     // check if unum is already assigned as original side type player.
+    // 中文：检查球衣号码是否已分配为原始阵营类型的球员。
     for ( int i = 0; i < 11; ++i )
     {
         if ( i + 1 == unum ) continue;
         if ( M_symmetry_number[i] == symmetry_unum )
         {
             // refered by other player.
+            // 中文：被其他球员引用
             std::cerr << __FILE__ << ":" << __LINE__
                       << " *** ERROR *** player " << unum
                       << " has already refered by player " << i + 1
@@ -304,6 +306,7 @@ Formation::read( std::istream & is )
     if ( ! readSamples( is ) ) return false;
 
     // check symmetry number circuration reference
+    // 中文：检查对称数循环引用
     for ( int i = 0; i < 11; ++i )
     {
         int refered_unum = M_symmetry_number[i];

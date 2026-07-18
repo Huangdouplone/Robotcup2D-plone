@@ -60,7 +60,7 @@ ParserV3::parse( std::istream & is,
                  Handler & handler ) const
 {
     // streampos must be the first point!!!
-// 中文：流位置必须是第一个点！！！
+    // 中文：streampos 必须是第一个点！！！
     is.seekg( 0 );
 
     if ( ! is.good() )
@@ -69,9 +69,10 @@ ParserV3::parse( std::istream & is,
     }
 
     // skip header
-// 中文：跳过头部
+    // 中文：跳过文件头
     char header[4];
     is.read( header, 4 ); // read 'U', 'L', 'G', <version>
+    // 中文：读取 'U'、'L'、'G'、<version>
 
     if ( static_cast< int >( header[3] ) != REC_VERSION_3
          || ! handler.handleLogVersion( REC_VERSION_3 ) )
@@ -82,8 +83,9 @@ ParserV3::parse( std::istream & is,
     while ( is.good() )
     {
         //std::cerr << "loop... " << std::endl;
+        // 中文：std::cerr << "循环... " << std::endl;
         // read data
-// 中文：读取数据
+        // 中文：读取数据
         if ( ! parseData( is, handler ) )
         {
             return false;
@@ -107,13 +109,14 @@ ParserV3::parseData( std::istream & is,
                      Handler & handler ) const
 {
     // chedk data mode.
-// 中文：检查数据模式
+    // 中文：检查数据模式。
     Int16 mode;
     is.read( reinterpret_cast< char* >( &mode ), sizeof( Int16 ) );
 
     if ( ! is.good() )
     {
         //std::cerr << "istream become bad " << std::endl;
+        // 中文：std::cerr << "istream 变为无效 " << std::endl;
         if ( is.eof() )
         {
             return true;
@@ -122,8 +125,9 @@ ParserV3::parseData( std::istream & is,
     }
 
     //std::cerr << "read mode = " << (int)ntohs( mode ) << std::endl;
+    // 中文：std::cerr << "读取模式 = " << (int)ntohs( mode ) << std::endl;
     // read each data block
-// 中文：读取每个数据块
+    // 中文：读取每个数据块
     switch ( ntohs( mode ) ) {
     case NO_INFO:
         return true;

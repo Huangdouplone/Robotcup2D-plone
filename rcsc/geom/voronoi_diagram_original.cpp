@@ -133,7 +133,7 @@ VoronoiDiagramOriginal::compute()
 
     //
     // check enough points exist or not
-// 中文：检查是否存在足够多的点
+    // 中文：检查是否存在足够的点
     //
     if ( input_points_size < 3 )
     {
@@ -168,9 +168,13 @@ VoronoiDiagramOriginal::compute()
     M_triangulation.updateVoronoiVertex();
 
     // std::cerr << __FILE__" compute() triangulation \n"
+    // 中文：std::cerr << __FILE__" compute() triangulation \n"
     //           << "  vertex size = " << M_triangulation.vertices().size() << '\n'
+    // 中文：<< "  vertex 尺寸 = " << M_triangulation.vertices().size() << '\n'
     //           << "  edge size = " << M_triangulation.edges().size() << '\n'
+    // 中文：<< "  edge 尺寸 = " << M_triangulation.edges().size() << '\n'
     //           << "  triangle size = " << M_triangulation.triangles().size() << '\n'
+    // 中文：<< "  triangle 尺寸 = " << M_triangulation.triangles().size() << '\n'
     //           << std::endl;
 
     for ( DelaunayTriangulation::EdgeCont::const_iterator e = M_triangulation.edges().begin(),
@@ -221,7 +225,9 @@ VoronoiDiagramOriginal::compute()
                     else
                     {
                         // std::cerr << __FILE__ << ':' << __LINE__ << ':'
+                        // 中文：std::cerr << __FILE__ << ':' << __LINE__ << ':'
                         //          << "Unexpected reach." << std::endl;
+                        // 中文：<< "意外到达。" << std::endl;
                         continue;
                     }
                 }
@@ -311,14 +317,14 @@ VoronoiDiagramOriginal::getPointsOnSegments( const double min_length,
 {
     //
     // add points
-// 中文：添加 点
+    // 中文：添加点
     //
     result->insert( result->end(),
                     M_vertices.begin(), M_vertices.end() );
 
     //
     // add points on segment
-// 中文：在段上添加点
+    // 中文：在线段上添加点
     //
     for ( Segment2DCont::const_iterator it = M_segments.begin(),
               end = M_segments.end();

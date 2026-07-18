@@ -70,17 +70,29 @@ public:
     */
     struct PlayerT {
         int unum_; //!< 球衣号
+        // 中文：< 球衣号
         bool goalie_; //!< 若为门将则为 true
+        // 中文：< 若为门将则为 true
         Vector2D pos_; //!< 全局坐标
+        // 中文：< 全局坐标
         Vector2D rpos_; //!< 相对坐标
+        // 中文：< 相对坐标
         Vector2D vel_; //!< 全局速度
+        // 中文：< 全局速度
         double body_; //!< 身体角度
+        // 中文：< 身体角度
         double face_; //!< 面向角度
+        // 中文：< 面向角度
         bool has_face_; //!< 若观测到面向角则为 true
+        // 中文：< 若观测到面向角则为 true
         double arm_; //!< 全局指向角度
+        // 中文：< 全局指向角度
         bool pointto_; //!< 若观测到指向则为 true
+        // 中文：< 若观测到指向则为 true
         bool kicked_; //!< 若该球员执行过踢球则为 true
+        // 中文：< 若该球员执行过踢球则为 true
         bool tackle_; //!< 若观测到抢断则为 true
+        // 中文：< 若观测到抢断则为 true
 
         /*!
           \brief 用错误值初始化成员变量
@@ -160,6 +172,7 @@ public:
 private:
 
     // 不使用
+    // 中文：不使用
     Localization( const Localization & );
     Localization & operator=( const Localization & );
 

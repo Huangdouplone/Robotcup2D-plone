@@ -46,6 +46,7 @@ class SerializerV4
 protected:
 
     Int32 M_time; //!< temporal time holder
+    // 中文：临时的时间持有者
 
 public:
 
@@ -239,8 +240,8 @@ public:
 };
 
 } // end of namespace rcg
-// 中文：命名空间 rcg 结束
+// 中文：rcg 命名空间结束
 } // end of namespace rcsc
-// 中文：命名空间 rcsc 结束
+// 中文：rcsc 命名空间结束
 
 #endif

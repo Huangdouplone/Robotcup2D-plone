@@ -120,7 +120,7 @@ RBFNetwork::addCenter( const input_vector & center )
     M_units.back().randomize( M_min_weight, M_max_weight, M_initial_sigma );
 
     // adjust the deviation of gaussian function
-// 中文：调整高斯函数的偏差
+    // 中文：调整高斯函数的偏差
 
     const std::size_t MAX = M_units.size();
 
@@ -134,7 +134,7 @@ RBFNetwork::addCenter( const input_vector & center )
     for ( std::size_t i = 0; i < MAX; ++i )
     {
         // get the length to the nearest unit
-// 中文：获取 该 长度 到 该 nearest 单元
+        // 中文：获取到最近单位的距离
         double min_dist2 = std::numeric_limits< double >::max();
         for ( std::size_t j = 0; j < MAX; ++j )
         {
@@ -176,7 +176,7 @@ RBFNetwork::propagate( const input_vector & input,
     }
 
     // clear all value
-// 中文：清除所有值
+    // 中文：清除所有值
     output.resize( M_output_dim, 0.0 );
     std::fill( output.begin(), output.end(), 0.0 );
 
@@ -229,14 +229,14 @@ RBFNetwork::train( const input_vector & input,
     output_vector output_back( OUTPUT, 0.0 );
 
     // calculate output error back
-// 中文：反向计算输出误差
+    // 中文：反向计算输出误差
     for ( std::size_t i = 0; i < OUTPUT; ++i )
     {
         output_back[i] = teacher[i] - output[i];
     }
 
     // update each unit
-// 中文：更新每个单元
+    // 中文：更新每个单元
     const std::vector< Unit >::iterator end = M_units.end();
     for ( std::vector< Unit >::iterator it = M_units.begin();
           it != end;
@@ -254,13 +254,14 @@ RBFNetwork::train( const input_vector & input,
         }
 
         // update sigma (d_gaussian)
+        // 中文：更新 sigma（高斯分布 d_gaussian）
         it->delta_sigma_
             = M_eta * back_sum * ( dist2 / sigma3 ) * unit_value
             + M_alpha * it->delta_sigma_;
         it->sigma_ += it->delta_sigma_;
 #endif
         // update weights
-// 中文：更新权重
+        // 中文：更新权重
         for ( std::size_t i = 0; i < OUTPUT; ++i )
         {
             it->delta_weights_[i]
@@ -327,24 +328,24 @@ RBFNetwork::print( std::ostream & os ) const
     os << M_units.size() << " ";
 
     // update each unit
-// 中文：更新每个单元
+    // 中文：更新每个单元
     const std::vector< Unit >::const_iterator end = M_units.end();
     for ( std::vector< Unit >::const_iterator it = M_units.begin();
           it != end;
           ++it )
     {
         // center
-// 中文：中心
+        // 中文：中心
         std::copy( it->center_.begin(),
                    it->center_.end(),
                    std::ostream_iterator< double >( os, " " ) );
         // weights
-// 中文：权重
+        // 中文：权重
         std::copy( it->weights_.begin(),
                    it->weights_.end(),
                    std::ostream_iterator< double >( os, " " ) );
         // sigma
-// 中文：方差
+        // 中文：sigma
         os << it->sigma_ << " ";
     }
 
@@ -359,7 +360,7 @@ std::ostream &
 RBFNetwork::printUnits( std::ostream & os ) const
 {
     // update each unit
-// 中文：更新每个单元
+    // 中文：更新每个单元
     int count = 0;
     const std::vector< Unit >::const_iterator end = M_units.end();
     for ( std::vector< Unit >::const_iterator it = M_units.begin();

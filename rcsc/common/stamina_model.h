@@ -29,7 +29,6 @@
 
 /////////////////////////////////////////////////////////////////////
 
-// 【中文】本文件定义球员体力模型 StaminaModel 的头文件。
 #ifndef RCSC_PLAYER_STAMINA_MODEL_H
 #define RCSC_PLAYER_STAMINA_MODEL_H
 
@@ -42,39 +41,37 @@ class GameTime;
   \class StaminaModel
   \brief stamina management class
 */
-// 【中文】StaminaModel —— 体力管理类，维护并更新球员的体力、努力、恢复与剩余容量等变量，并提供预测模拟接口。
 class StaminaModel {
 private:
 
     //! stamina value
-// 中文：体力值。
+    // 中文：体力值
     double M_stamina;
     //! effort rate
-// 中文：努力值（effort rate）。
+    // 中文：体力参数
     double M_effort;
     //! recover rate
-// 中文：恢复值（recovery rate）。
+    // 中文：恢复速率
     double M_recovery;
     //! remained stamina capacity
-// 中文：剩余体力容量。
+    // 中文：剩余体力上限
     double M_capacity;
 
 public:
     /*!
       \brief init members by built-in values
     */
-// 【中文】构造函数：用内置默认值初始化各成员。
     StaminaModel();
 
     /*!
       \brief initialize internal variables with server settings
       \param player_type heterogeneous player type
     */
-// 【中文】用服务器设置的球员类型初始化内部变量。
     void init( const PlayerType & player_type );
 
     //
     // accessor method
+    // 中文：访问器方法
     //
 
     /*!
@@ -82,7 +79,6 @@ public:
       \return const reference to the current stamina value
     */
     const
-// 【中文】获取当前体力值。
     double & stamina() const
       {
           return M_stamina;
@@ -93,7 +89,6 @@ public:
       \return const reference to the current recovery value
     */
     const
-// 【中文】获取当前恢复值。
     double & recovery() const
       {
           return M_recovery;
@@ -104,7 +99,6 @@ public:
       \return const reference to the current effort value
     */
     const
-// 【中文】获取当前努力值。
     double & effort() const
       {
           return M_effort;
@@ -115,7 +109,6 @@ public:
       \return stamina capacity value
      */
     const
-// 【中文】获取当前剩余体力容量。
     double & capacity() const
       {
           return M_capacity;
@@ -125,7 +118,6 @@ public:
       \brief check if stamina capacity is empty.
       \return checked result.
      */
-// 【中文】判断体力容量是否为空。
     bool capacityIsEmpty() const
       {
           return M_capacity <= 1.0e-5
@@ -134,6 +126,7 @@ public:
 
     //
     // interface for update
+    // 中文：用于更新的接口
     //
 
     /*!
@@ -143,7 +136,6 @@ public:
       \param sensed_capacity stamina capacity value informed by sense_body
       \param current game time that sense_body was received
     */
-// 【中文】根据 sense_body 信息更新体力、努力与容量。
     void updateBySenseBody( const double & sensed_stamina,
                             const double & sensed_effort,
                             const double & sensed_capacity,
@@ -156,7 +148,6 @@ public:
       \param fullstate_recovery recovery value informed by fullstate
       \param fullstate_capacity stamina capacity value informed by fullstate
      */
-// 【中文】根据 fullstate 信息更新体力、努力、恢复与容量。
     void updateByFullstate( const double & fullstate_stamina,
                             const double & fullstate_effort,
                             const double & fullstate_recovery,
@@ -164,13 +155,13 @@ public:
 
     //
     // utility for prediction
+    // 中文：用于预测的工具
     //
 
     /*!
       \brief simulate stamina variables after one wait.
       \param player_type heterogeneous player type
      */
-// 【中文】模拟一次等待后的体力变量。
     void simulateWait( const PlayerType & player_type );
 
     /*!
@@ -178,7 +169,6 @@ public:
       \param player_type heterogeneous player type
       \param n_wait number of wait cycles (kick, turn, tackle...)
      */
-// 【中文】模拟 n 次等待后的体力变量。
     void simulateWaits( const PlayerType & player_type,
                         const int n_wait );
 
@@ -187,7 +177,6 @@ public:
       \param player_type heterogeneous player type
       \param dash_power dash power for simulation
      */
-// 【中文】模拟一次 dash 后的体力变量。
     void simulateDash( const PlayerType & player_type,
                        const double & dash_power );
 
@@ -197,7 +186,6 @@ public:
       \param n_dash number of dash cycles
       \param dash_power dash power for simulation
      */
-// 【中文】模拟 n 次 dash 后的体力变量。
     void simulateDashes( const PlayerType & player_type,
                          const int n_dash,
                          const double & dash_power );
@@ -209,7 +197,6 @@ public:
       \param n_dash number of dash cycles
       \param dash_power dash power for simulation
      */
-// 【中文】综合模拟：给定等待次数、dash 次数与 dash 功率。
     void simulate( const PlayerType & player_type,
                    const int n_wait,
                    const int n_dash,
@@ -221,7 +208,6 @@ public:
       \param dash_power desired dash power
       \return result dash power
     */
-// 【中文】获取兼顾恢复安全的 dash 功率。
     double getSafetyDashPower( const PlayerType & player_type,
                                const double & dash_power ) const;
 };

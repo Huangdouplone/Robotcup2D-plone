@@ -46,12 +46,12 @@ struct AddrImpl;
 class BasicSocket {
 private:
     //! socket file descriptor
-// 中文：套接字 文件 descriptor
+    // 中文：套接字文件描述符
     int M_fd;
 
 protected:
     //! destination address
-// 中文：destination 地址
+    // 中文：目标地址
     boost::scoped_ptr< AddrImpl > M_dest;
 
 public:

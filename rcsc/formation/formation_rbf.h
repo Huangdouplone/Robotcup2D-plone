@@ -50,6 +50,7 @@ class FormationRBF
 public:
 
     static const std::string NAME; //!< type name
+    // 中文：类型名称
 
     /*!
       \brief formation parameter using RBF network.
@@ -58,11 +59,15 @@ public:
     class Param {
     public:
         static const double PITCH_LENGTH; //!< field length
+        // 中文：球场长度
         static const double PITCH_WIDTH; //!< field width
+        // 中文：球场宽度
 
     private:
         std::string M_role_name; //!< role name string
+        // 中文：角色名字符串
         RBFNetwork M_net; //!< RBFnetwork instance
+        // 中文：RBFnetwork 实例
 
     public:
 
@@ -167,6 +172,7 @@ public:
 private:
 
     //! key: unum. but size is not always 11 if symmetric player exists.
+    // 中文：键：球员号码。若存在对称球员，大小不一定为 11。
     std::map< int, boost::shared_ptr< Param > > M_param_map;
 
 public:

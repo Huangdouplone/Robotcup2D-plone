@@ -50,20 +50,26 @@ class WorldModel;
 class SelfInterceptV13 {
 public:
     //! max short step
+    // 中文：最大短步长
     static const int MAX_SHORT_STEP;
     //! turn margin threshold
+    // 中文：转向余量阈值
     static const double MIN_TURN_THR;
     //! back dasn angle diff threshold
+    // 中文：后撤冲刺角度差阈值
     static const double BACK_DASH_THR_ANGLE;
 
 private:
     //! const reference to the WorldModel instance
+    // 中文：对 WorldModel 实例的常量引用
     const WorldModel & M_world;
 
     //! const reference to the ball position cache
+    // 中文：对球位置缓存的常量引用
     const std::vector< Vector2D > & M_ball_pos_cache;
 
     // noncopyable
+    // 中文：不可复制
     SelfInterceptV13();
     SelfInterceptV13( const SelfInterceptV13 & );
     SelfInterceptV13 & operator=( const SelfInterceptV13 & );
@@ -92,6 +98,7 @@ public:
 private:
     /////////////////////////////////////////////////////
     // one dash
+    // 中文：一次冲刺
 
     /*!
       \brief predict one step action result
@@ -143,6 +150,7 @@ private:
 
     /////////////////////////////////////////////////////
     // short step prediction
+    // 中文：短步预测
     /*!
       \brief predict short term interception
       \param max_cycle max estimation cycle
@@ -192,6 +200,7 @@ private:
 
     /////////////////////////////////////////////////////
     // long step prediction
+    // 中文：长步预测
 
     /*!
       \brief predict long term interception

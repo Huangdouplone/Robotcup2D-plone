@@ -50,7 +50,9 @@ namespace rcsc {
 class VisualSensor {
 public:
     static const double DIST_ERR; //!< error value
+    // 中文：误差值
     static const double DIR_ERR; //!< error value
+    // 中文：误差值
 
     /*!
       \brief seen object type
@@ -85,7 +87,9 @@ public:
     */
     struct PolarT {
         double dist_; //!< seen distance
+        // 中文：已观测到的距离
         double dir_; //!< seen dir
+        // 中文：已观测到的方向
 
         /*!
           \brief init member variables by error value
@@ -110,8 +114,11 @@ public:
     struct MovableT
         : public PolarT {
         bool has_vel_; //!< true if velocity is seen
+        // 中文：若观测到速度则为 true
         double dist_chng_; //!< seen dist change
+        // 中文：已观测到的距离变化
         double dir_chng_; //!< seen dir change
+        // 中文：已观测到的方向变化
 
         /*!
           \brief init member variables by error value
@@ -140,6 +147,7 @@ public:
     struct LineT
         : public PolarT {
         //! line Id
+        // 中文：线条 ID
         LineID id_;
 
         /*!
@@ -165,8 +173,10 @@ public:
     struct MarkerT
         : public PolarT {
         //! behind or not. for close marker estimation
+        // 中文：是否在身后。用于近距离盯人估算
         ObjectType object_type_;
         //! marker flag Id
+        // 中文：标记标志 ID
         MarkerID id_;
 
         /*!
@@ -215,12 +225,19 @@ public:
     struct PlayerT
         : public MovableT {
         int    unum_; //!< seen uniform number
+        // 中文：已观测到的球衣号码
         bool   goalie_; //!< true if goalie seen
+        // 中文：若观测到守门员则为 true
         double body_; //!< seen body dir. (relative to self face)
+        // 中文：已观测到的身体方向（相对自身朝向）
         double face_; //!< seen face dir. (relative to self face)
+        // 中文：已观测到的朝向方向（相对自身朝向）
         double arm_; //!< seen pointing dir. (relative to self face)
+        // 中文：已观测到的指向方向（相对自身朝向）
         bool   kicked_; //!< true if kicked
+        // 中文：若执行了踢球则为 true
         bool   tackle_; //!< true if tackling
+        // 中文：若正在抢断则为 true
 
         /*!
           \brief init member variables by error value
@@ -255,37 +272,58 @@ public:
 
 #ifdef USE_LIST_VISUAL_OBJECT
     typedef std::vector< BallT > BallCont; //!< observed ball container
+    // 中文：观测到的球容器
     typedef std::list< MarkerT > MarkerCont; //!< observed marker container
+    // 中文：观测到的标记物容器
     typedef std::list< LineT > LineCont; //!< observed line container
+    // 中文：观测到的线容器
     typedef std::list< PlayerT > PlayerCont; //!< observed player container
+    // 中文：观测到的球员容器
 #else
     typedef std::vector< BallT > BallCont; //!< observed ball container
+    // 中文：观测到的球容器
     typedef std::vector< MarkerT > MarkerCont; //!< observed marker container
+    // 中文：观测到的标记物容器
     typedef std::vector< LineT > LineCont; //!< observed line container
+    // 中文：观测到的线容器
     typedef std::vector< PlayerT > PlayerCont; //!< observed player container
+    // 中文：观测到的球员容器
 #endif
 
 private:
 
     GameTime M_time; //!< last updated time
+    // 中文：上一次更新时间
 
     std::string M_opponent_team_name; //!< seen opponent team name
+    // 中文：已观测到的对手队名
 
     //! marker ID map
+    // 中文：标记 ID 映射
     std::map< std::string, MarkerID > M_marker_map;
     //! marker ID map, old name
+    // 中文：标记 ID 映射（旧名称）
     std::map< std::string, MarkerID > M_marker_map_old;
 
     BallCont M_balls; //!< seen ball
+    // 中文：已观测到的球
     MarkerCont M_markers; //!< seen markers
+    // 中文：已观测到的标记物
     MarkerCont M_behind_markers; //!< seen behind markers
+    // 中文：已观测到的身后标记物
     LineCont M_lines; //!< seen lines
+    // 中文：已观测到的线
 
     PlayerCont M_teammates; //!< seen teammates
+    // 中文：已观测到的队友
     PlayerCont M_unknown_teammates; //!< seen unknown teammates
+    // 中文：已观测到的未知队友
     PlayerCont M_opponents; //!< seen opponents
+    // 中文：已观测到的对手
     PlayerCont M_unknown_opponents; //!< seen unknown opponents
+    // 中文：已观测到的未知对手
     PlayerCont M_unknown_players; //!< unknown players
+    // 中文：身份未知的球员
 
 public:
 
@@ -303,7 +341,9 @@ public:
     */
     void parse( const char * msg,
                 const char * team_name, // self team name
+                // 中文：本队队名
                 const double & version, // client version
+                // 中文：客户端版本
                 const GameTime & current );
 
     /*!
@@ -425,6 +465,7 @@ public:
 
 private:
     //! get object type from identifire character.
+    // 中文：根据标识字符获取对象类型。
     ObjectType getObjectTypeOf( const char c )
       {
           switch ( c ) {

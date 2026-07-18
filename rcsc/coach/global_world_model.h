@@ -56,104 +56,123 @@ class GlobalWorldModel {
 private:
 
     //! client protocol version
-// 中文：! 客户端 protocol version
+    // 中文：客户端协议版本
     int M_client_version;
 
     //! heard info memory
+    // 中文：已听到信息的记忆
     boost::shared_ptr< AudioMemory > M_audio_memory;
 
     //
     // game info
+    // 中文：比赛信息
     //
 
     //! last updated time
-// 中文：! 最后 updated 时间
+    // 中文：上一次更新的时间
     GameTime M_time;
     //! last see_global(look) received time
+    // 中文：上一次收到 see_global（look）的时刻
     GameTime M_see_time;
 
     //! team side id. if agent is a trainer, the team side becomes NEUTRAL.
+    // 中文：球队阵营 ID。若智能体为训练员，则阵营为 NEUTRAL（中立）。
     SideID M_our_side;
 
     std::string M_team_name_left; //!< left team name string
+    // 中文：左队队名字符串
     std::string M_team_name_right; //!< right teamname string
+    // 中文：右队队名字符串
 
     //! last updated playmode
-// 中文：! 最后 updated playmode
+    // 中文：上一次更新的比赛模式
     GameMode M_game_mode;
 
     GameTime M_training_time; //!< training start/end time for keepaway
+    // 中文：keepaway 训练的开始/结束时间
 
     //
     // objects
-// 中文：对象
+    // 中文：对象
     //
 
     GlobalBallObject M_ball; //!< ball instance
+    // 中文：球实例
     std::list< GlobalPlayerObject > M_players; //!< container of player instance
+    // 中文：球员实例容器
     std::vector< const GlobalPlayerObject * > M_players_left; //!< pointer array of left team players
+    // 中文：左队球员指针数组
     std::vector< const GlobalPlayerObject * > M_players_right; //!< pointer array of right team players
+    // 中文：右队球员指针数组
 
 
     //
     // player type management
-// 中文：球员 类型 management
+    // 中文：球员类型管理
     //
 
     //! player type analyzer instance
-// 中文：! 球员 类型 分析器 instance
+    // 中文：球员类型分析器实例
     PlayerTypeAnalyzer M_player_type_analyzer;
 
     //! available player type set for player substitution by online coach
-// 中文：! 可用 球员 类型 设置 用于 球员 substitution 用 在线 教练
+    // 中文：在线教练可用于换人的球员类型集合
     std::vector< int > M_available_player_type_id;
 
     int M_substitute_count_left; //!< number of player substitution in left team
+    // 中文：左队球员替换次数
     int M_substitute_count_right; //!< number of player substitution in right team
+    // 中文：右队球员替换次数
 
     int M_player_type_id_left[11]; //!< left team player type id
+    // 中文：左队球员类型 ID
     int M_player_type_id_right[11]; //!< right team player type id
+    // 中文：右队球员类型 ID
 
     //! counter of each used player type for left team
-// 中文：! counter 的 每个 used 球员 类型 用于 左 队伍
+    // 中文：左队各使用球员类型的计数器
     std::vector< int > M_player_type_used_count_left;
     //! counter of each used player type for right team
-// 中文：! counter 的 每个 used 球员 类型 用于 右 队伍
+    // 中文：右队各使用球员类型的计数器
     std::vector< int > M_player_type_used_count_right;
 
     //
     // card information
-// 中文：红黄牌信息
+    // 中文：牌信息
     //
 
     bool M_yellow_card_left[11]; //!< left team's yellow card
+    // 中文：左队黄牌数
     bool M_yellow_card_right[11]; //!< right team's yellow card
+    // 中文：右队黄牌数
     bool M_red_card_left[11]; //!< left team's red card
+    // 中文：左队红牌数
     bool M_red_card_right[11]; //!< right team's red card
+    // 中文：右队红牌数
 
     //
     // coach language management
-// 中文：教练 language management
+    // 中文：教练语言管理
     //
 
     //! last play_on start cycle
-// 中文：! 最后 play_on 起始 cycle
+    // 中文：上一次 play_on 开始的周期
     long M_last_playon_start;
 
     //! the number of allowd freeform message
-// 中文：! 该 号码 的 允许 自由格式 消息
+    // 中文：允许的 freeform 消息数量
     int M_freeform_allowed_count;
 
     //! the number of send out freeform message
-// 中文：! 该 号码 的 发送 out 自由格式 消息
+    // 中文：发送的 freeform 消息数量
     int M_freeform_send_count;
 
 
     //! not used
-// 中文：! 不 used
+    // 中文：未使用
     GlobalWorldModel( const GlobalWorldModel & );
     //! not used
-// 中文：! 不 used
+    // 中文：未使用
     GlobalWorldModel & operator=( const GlobalWorldModel & );
 public:
     /*!
@@ -484,7 +503,7 @@ public:
 
     //
     // player type information
-// 中文：球员 类型 信息
+    // 中文：球员类型信息
     //
 
     /*!
@@ -597,7 +616,7 @@ public:
 
     //
     // card information
-// 中文：红黄牌信息
+    // 中文：牌信息
     //
 
     /*!
@@ -663,7 +682,7 @@ public:
 
     //
     // coach language info
-// 中文：教练 language info
+    // 中文：教练语言信息
     //
 
     /*!

@@ -107,29 +107,36 @@ BodySensor::parse1( const char * msg,
                     const GameTime & current )
 {
     // 以下为各版本 sense_body 消息格式示例
+    // 中文：以下为各版本 sense_body 消息格式示例
     // ver.4 及以下版本
+    // 中文：ver.4 及以下版本
     // (sense_body 0 (view_mode high normal) (stamina 4000 1) (speed 0)
     //  (kick 0) (dash 0) (turn 0) (say 0))
 
     // 版本 5
+    // 中文：版本 5
     // (sense_body 0 (view_mode high normal) (stamina 4000 1) (speed 0) (head_angle 0)
     //  (kick 0) (dash 0) (turn 0) (say 0) (turn_neck 0))
 
     // 版本 6
+    // 中文：版本 6
     // (sense_body 0 (view_mode high normal) (stamina 4000 1) (speed 0 0) (head_angle 0)
     //  (kick 0) (dash 0) (turn 0) (say 0) (turn_neck 0))
 
     // 版本 7
+    // 中文：版本 7
     // (sense_body 0 (view_mode high normal) (stamina 4000 1) (speed 0 0) (head_angle 0)
     //  (kick 0) (dash 0) (turn 0) (say 0) (turn_neck 0) (catch 0) (move 1) (change_view 0))
 
     // 版本 8
+    // 中文：版本 8
     // (sense_body 66 (view_mode high normal) (stamina 3503.4 1) (speed 0.06 -79)
     //  (head_angle 89) (kick 4) (dash 20) (turn 24) (say 0) (turn_neck 28) (catch 0)
     //  (move 1) (change_view 16) (arm (movable 0) (expires 0) (target 0 0) (count 0))
     //  (focus (target none) (count 0)) (tackle (expires 0) (count 0)))
 
     // 版本 12
+    // 中文：版本 12
     // (sense_body 66 (view_mode high normal) (stamina 3503.4 1) (speed 0.06 -79)
     //  (head_angle 89) (kick 4) (dash 20) (turn 24) (say 0) (turn_neck 28) (catch 0)
     //  (move 1) (change_view 16) (arm (movable 0) (expires 0) (target 0 0) (count 0))
@@ -137,6 +144,7 @@ BodySensor::parse1( const char * msg,
     //  (collision {none|[(ball)][player][post]}))
 
     // 版本 13
+    // 中文：版本 13
     // (sense_body 66 (view_mode high normal) (stamina 3503.4 1 124000) (speed 0.06 -79)
     //  (head_angle 89) (kick 4) (dash 20) (turn 24) (say 0) (turn_neck 28) (catch 0)
     //  (move 1) (change_view 16) (arm (movable 0) (expires 0) (target 0 0) (count 0))
@@ -144,6 +152,7 @@ BodySensor::parse1( const char * msg,
     //  (collision {none|[(ball)][player][post]}))
 
     // 版本 14
+    // 中文：版本 14
     // (sense_body 66 (view_mode high normal) (stamina 3503.4 1 124000) (speed 0.06 -79)
     //  (head_angle 89) (kick 4) (dash 20) (turn 24) (say 0) (turn_neck 28) (catch 0)
     //  (move 1) (change_view 16) (arm (movable 0) (expires 0) (target 0 0) (count 0))
@@ -156,16 +165,23 @@ BodySensor::parse1( const char * msg,
     M_time = current;
 
     ++msg; // 跳过左括号
+    // 中文：跳过左括号
     while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳过 "sense_body <time> "
+    // 中文：跳过 "sense_body <time> "
 
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(view_mode"
+    // 中文：跳过 "(view_mode"
     ++msg; // 跳过空格
+    // 中文：跳过空格
     // 解析视野质量
+    // 中文：解析视野质量
     switch ( *msg ) {
     case 'h':  // high（高）
+    // 中文：high（高）
         M_view_quality = ViewQuality::HIGH;
         break;
     case 'l':  // low（低）
+    // 中文：low（低）
         M_view_quality = ViewQuality::LOW;
         break;
     default:
@@ -174,17 +190,23 @@ BodySensor::parse1( const char * msg,
     }
 
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过视野质量字符串
+    // 中文：跳过视野质量字符串
     ++msg; // 跳过空格
+    // 中文：跳过空格
 
     // 解析视野宽度
+    // 中文：解析视野宽度
     switch ( *( msg + 1 ) ) {
     case 'o':  // "normal"（普通）
+    // 中文："normal"（普通）
         M_view_width = ViewWidth::NORMAL;
         break;
     case 'a':  // "narrow"（窄）
+    // 中文："narrow"（窄）
         M_view_width = ViewWidth::NARROW;
         break;
     case 'i':  // "wide"（宽）
+    // 中文："wide"（宽）
         M_view_width = ViewWidth::WIDE;
         break;
     default:
@@ -195,8 +217,10 @@ BodySensor::parse1( const char * msg,
     char *next;
 
     // 读取体力值
+    // 中文：读取体力值
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(stamina"
+    // 中文：跳过 "(stamina"
     M_stamina = std::strtod( msg, &next ); msg = next;
     M_effort = std::strtod( msg, &next ); msg = next;
     if ( version >= 13.0 )
@@ -208,14 +232,19 @@ BodySensor::parse1( const char * msg,
     }
 
     // read speed values
+    // 中文：读取速度值
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(speed"
+    // 中文：跳过 "(speed"
     M_speed_mag = std::strtod( msg, &next );
     msg = next; // 该值按 0.01 量化
+    // 中文：该值按 0.01 量化
     if ( version >= 6.0 )
     {
         // 感知到的 speed_dir 是相对球员身体朝向的速度方向
+        // 中文：感知到的 speed_dir 是相对球员身体朝向的速度方向
         // 全局速度方向 = (感知速度方向 + 我的全局脖颈角度)
+        // 中文：全局速度方向 = (感知速度方向 + 我的全局脖颈角度)
         M_speed_dir_relative = std::strtod( msg, &next );
         msg = next;
     }
@@ -224,27 +253,32 @@ BodySensor::parse1( const char * msg,
     {
         while ( *msg != '(' ) ++msg;
         while ( *msg != ' ' ) ++msg; // 跳过 "(head_angle"
+        // 中文：跳过 "(head_angle"
         M_neck_relative = std::strtod( msg, &next );
         msg = next;
     }
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(kick"
+    // 中文：跳过 "(kick"
     M_kick_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(dash"
+    // 中文：跳过 "(dash"
     M_dash_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(turn"
+    // 中文：跳过 "(turn"
     M_turn_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(say"
+    // 中文：跳过 "(say"
     M_say_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
@@ -255,6 +289,7 @@ BodySensor::parse1( const char * msg,
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(turn_neck"
+    // 中文：跳过 "(turn_neck"
     M_turn_neck_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
@@ -265,16 +300,19 @@ BodySensor::parse1( const char * msg,
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(catch"
+    // 中文：跳过 "(catch"
     M_catch_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(move"
+    // 中文：跳过 "(move"
     M_move_count  = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '(' ) ++msg;
     while ( *msg != ' ' ) ++msg; // 跳过 "(chage_view"
+    // 中文：跳过 "(chage_view"
     M_change_view_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
@@ -287,18 +325,22 @@ BodySensor::parse1( const char * msg,
     //   (target <DIST> <DIR>) (count <COUNT>))'
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(arm"
+    // 中文：跳过 "(arm"
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(movable"
+    // 中文：跳过 "(movable"
     M_arm_movable = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(expires"
+    // 中文：跳过 "(expires"
     M_arm_expires = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(target"
+    // 中文：跳过 "(target"
     ++msg;
     M_pointto_dist = std::strtod( msg, &next );
     msg = next;
@@ -307,6 +349,7 @@ BodySensor::parse1( const char * msg,
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(count"
+    // 中文：跳过 "(count"
     M_pointto_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
@@ -314,10 +357,14 @@ BodySensor::parse1( const char * msg,
     // <SIDE> := "none" | "l" | "r"
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(focus"
+    // 中文：跳过 "(focus"
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(target"
+    // 中文：跳过 "(target"
     ++msg; // 跳过空格
+    // 中文：跳过空格
     if ( *msg == 'n' ) // "none"（未注意任何球员）
+    // 中文："none"（未注意任何球员）
     {
         M_attentionto_side = NEUTRAL;
         M_attentionto_unum = Unum_Unknown;
@@ -343,19 +390,23 @@ BodySensor::parse1( const char * msg,
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(count"
+    // 中文：跳过 "(count"
     M_attentionto_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     // `(tackle (expires <EXPIRES>) (count <COUNT>))'
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(tackle"
+    // 中文：跳过 "(tackle"
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(expires"
+    // 中文：跳过 "(expires"
     M_tackle_expires = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(count"
+    // 中文：跳过 "(count"
     M_tackle_count = static_cast< int >( std::strtol( msg, &next, 10 ) );
     msg = next;
 
@@ -535,6 +586,7 @@ BodySensor::parse2( const char * msg,
     case 'l':
         M_view_quality = ViewQuality::LOW;
         //std::cerr << "CAUTION!! sense_body: view quality is LOW" << std::endl;
+        // 中文：std::cerr << "注意!! sense_body: 视野质量较低" << std::endl;
         break;
     default:
         std::cerr << "sense_body: Unknown View Quality" << std::endl;
@@ -543,12 +595,15 @@ BodySensor::parse2( const char * msg,
 
     switch ( vwidth[1] ) {
     case 'o':  // "normal"（普通）
+    // 中文："normal"（普通）
         M_view_width = ViewWidth::NORMAL;
         break;
     case 'a':  // "narrow"（窄）
+    // 中文："narrow"（窄）
         M_view_width = ViewWidth::NARROW;
         break;
     case 'i':  // "wide"（宽）
+    // 中文："wide"（宽）
         M_view_width = ViewWidth::WIDE;
         break;
     default:
@@ -582,7 +637,9 @@ BodySensor::parseCollision( const char * msg,
     msg += 11;
     //while ( *msg != '\0' && *msg != '(' ) ++msg;
     //while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(collision"
+    // 中文：while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(collision"
     while ( *msg == ' ' ) ++msg; // 跳过空格
+    // 中文：跳过空格
 
     if ( ! std::strncmp( msg, "none", 4 ) )
     {
@@ -650,6 +707,7 @@ BodySensor::parseFoul( const char * msg,
 
     while ( *msg != '\0' && *msg != '(' ) ++msg;
     while ( *msg != '\0' && *msg != ' ' ) ++msg; // 跳过 "(foul"
+    // 中文：跳过 "(foul"
 
     int cycles = 0;
 

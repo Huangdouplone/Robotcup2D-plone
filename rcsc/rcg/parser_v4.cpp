@@ -57,7 +57,7 @@ ParserV4::parse( std::istream & is,
                  Handler & handler ) const
 {
     // streampos must be the first point!!!
-// 中文：流位置必须是第一个点！！！
+    // 中文：streampos 必须是第一个点！！！
     is.seekg( 0 );
 
     if ( ! is.good() )
@@ -69,7 +69,7 @@ ParserV4::parse( std::istream & is,
     line.reserve( 8192 );
 
     // skip header line
-// 中文：跳过头部行
+    // 中文：跳过文件头行
     if ( ! std::getline( is, line )
          || line != "ULG4" )
     {
@@ -175,7 +175,7 @@ ParserV4::parseShow( const int n_line,
         int n_read = 0;
 
         // time
-// 中文：时间
+        // 中文：时间
         int time = 0;
 
         if ( std::sscanf( buf, " ( show %d %n ",
@@ -189,7 +189,7 @@ ParserV4::parseShow( const int n_line,
 
         //
         // playmode
-// 中文：比赛模式
+        // 中文：比赛模式
         //
         if ( *(buf + 1) == 'p' )
         {
@@ -205,7 +205,7 @@ ParserV4::parseShow( const int n_line,
 
         //
         // team
-// 中文：队伍
+        // 中文：队伍
         //
         if ( *(buf + 1) == 't' )
         {
@@ -240,7 +240,7 @@ ParserV4::parseShow( const int n_line,
 
         //
         // show main
-// 中文：显示主
+        // 中文：显示 main
         //
 
         ShowInfoT show;
@@ -249,7 +249,7 @@ ParserV4::parseShow( const int n_line,
 
         //
         // ball
-// 中文：球
+        // 中文：球
         //
 
         if ( std::sscanf( buf, " ((b) %f %f %f %f) %n",
@@ -265,7 +265,7 @@ ParserV4::parseShow( const int n_line,
 
         //
         // players
-// 中文：球员
+        // 中文：球员们
         //
 
         char side;
@@ -377,7 +377,7 @@ ParserV4::parseShow( const int n_line,
         char * next;
 
         // time
-// 中文：时间
+        // 中文：时间
         while ( *buf == ' ' ) ++buf;
         while ( *buf != '\0' && *buf != ' ' ) ++buf;
         long time = std::strtol( buf, &next, 10 ); buf = next;
@@ -397,7 +397,7 @@ ParserV4::parseShow( const int n_line,
 
         //
         // playmode
-// 中文：比赛模式
+        // 中文：比赛模式
         //
         if ( ! std::strncmp( buf, "(pm", 3 ) )
         {
@@ -414,7 +414,7 @@ ParserV4::parseShow( const int n_line,
 
         //
         // team
-// 中文：队伍
+        // 中文：队伍
         //
         if ( ! std::strncmp( buf, "(tm", 3 ) )
         {
@@ -448,7 +448,7 @@ ParserV4::parseShow( const int n_line,
         }
 
         // ball
-// 中文：球
+        // 中文：球
         {
             // ((b) x y vx vy)
             while ( *buf == ' ' ) ++buf;
@@ -473,7 +473,7 @@ ParserV4::parseShow( const int n_line,
         }
 
         // players
-// 中文：球员
+        // 中文：球员们
         // ((side unum) type state x y vx vy body neck [pointx pointy] (v h 90) (s 4000 1 1)[(f side unum)])
         //              (c 1 1 1 1 1 1 1 1 1 1 1))
         for ( int i = 0; i < MAX_PLAYER*2; ++i )
@@ -513,7 +513,7 @@ ParserV4::parseShow( const int n_line,
             p.unum_ = static_cast< Int16 >( unum );
 
             // x y vx vy body neck
-// 中文：X Y 速度X 速度Y 身体 颈部
+            // 中文：x y vx vy 身体 脖颈
             p.type_ = static_cast< Int16 >( std::strtol( buf, &next, 10 ) ); buf = next;
             p.state_ = static_cast< Int32 >( std::strtol( buf, &next, 16 ) ); buf = next;
             p.x_ = strtof( buf, &next ); buf = next;
@@ -525,7 +525,7 @@ ParserV4::parseShow( const int n_line,
             while ( *buf == ' ' ) ++buf;
 
             // x y vx vy body neck
-// 中文：X Y 速度X 速度Y 身体 颈部
+            // 中文：x y vx vy 身体 脖颈
             if ( *buf != '\0' && *buf != '(' )
             {
                 p.point_x_ = strtof( buf, &next ); buf = next;
@@ -535,7 +535,7 @@ ParserV4::parseShow( const int n_line,
             // (v quality width)
             while ( *buf != '\0' && *buf != 'v' ) ++buf;
             ++buf; // skip 'v'
-// 中文：跳过 'v'
+            // 中文：跳过 'v'
             while ( *buf == ' ' ) ++buf;
             p.view_quality_ = *buf; ++buf;
             p.view_width_ = strtof( buf, &next ); buf = next;
@@ -543,6 +543,7 @@ ParserV4::parseShow( const int n_line,
             // (s stamina effort recovery)
             while ( *buf != '\0' && *buf != 's' ) ++buf;
             ++buf; // skip 's' //while ( *buf != '\0' && *buf != ' ' ) ++buf;
+            // 中文：跳过 's' //while ( *buf != '\0' && *buf != ' ' ) ++buf;
             p.stamina_ = strtof( buf, &next ); buf = next;
             p.effort_ = strtof( buf, &next ); buf = next;
             p.recovery_ = strtof( buf, &next ); buf = next;
@@ -566,6 +567,7 @@ ParserV4::parseShow( const int n_line,
             // (c kick dash turn catch move tneck cview say tackle pointto atttention)
             while ( *buf == '(' ) ++buf;
             ++buf; // skip 'c' //while ( *buf != '\0' && *buf != ' ' ) ++buf;
+            // 中文：跳过 'c' //while ( *buf != '\0' && *buf != ' ' ) ++buf;
             p.kick_count_ = static_cast< UInt16 >( std::strtol( buf, &next, 10 ) ); buf = next;
             p.dash_count_ = static_cast< UInt16 >( std::strtol( buf, &next, 10 ) ); buf = next;
             p.turn_count_ = static_cast< UInt16 >( std::strtol( buf, &next, 10 ) ); buf = next;
@@ -624,6 +626,7 @@ ParserV4::parseMsg( const int n_line,
 
     std::string msg( line, n_read, std::string::npos );
     if ( msg.length() <= 2 ) // at least, [")] + 1 char
+    // 中文：至少，[")] + 1 个字符
     {
         return false;
     }

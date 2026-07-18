@@ -47,8 +47,10 @@ class Body_Intercept2009
     : public BodyAction {
 private:
     //! if true, agent must save recovery parameter
+    // 中文：若为真，智能体必须保存恢复参数
     const bool M_save_recovery;
     //! facing target target point. if specified this, plaeyr try to turn neck to this point.
+    // 中文：朝向的目标点。若指定此点，球员会尝试将脖颈转向该点。
     const Vector2D M_face_point;
 public:
     /*!

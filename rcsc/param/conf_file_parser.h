@@ -46,19 +46,19 @@ class ConfFileParser
     : public ParamParser {
 private:
     //! file path string
-// 中文：文件 path 字符串
+    // 中文：文件路径字符串
     const std::string M_file_path;
 
     //! delimiter character set
-// 中文：delimiter character 设置
+    // 中文：分隔符字符集
     const std::string M_delimiters;
 
     //! parameter's namespace
-// 中文：参数's namespace
+    // 中文：参数的命名空间
     const std::string M_namespace;
 
     //! not used
-// 中文：未使用
+    // 中文：未使用
     ConfFileParser();
 public:
     /*!

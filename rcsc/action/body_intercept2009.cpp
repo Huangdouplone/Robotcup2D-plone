@@ -130,7 +130,7 @@ Body_Intercept2009::execute( PlayerAgent * agent )
         if ( best_intercept.dashPower() < 0.0 )
         {
             // back dash
-// 中文：后撤冲刺
+            // 中文：向后冲刺
             target_angle -= 180.0;
         }
 
@@ -207,11 +207,13 @@ Body_Intercept2009::doKickableOpponentCheck( PlayerAgent * agent )
                                 0.1,
                                 ServerParam::i().maxDashPower(),
                                 -1.0, // dash speed
-// 中文：冲刺 速度
+                                // 中文：冲刺速度
                                 1, // cycle
+                                // 中文：周期
                                 true, // save recovery
+                                // 中文：保存恢复值
                                 15.0  // dir thr
-// 中文：方向 thr
+                                // 中文：方向阈值
                                 ).execute( agent );
                 return true;
             }
@@ -402,7 +404,7 @@ Body_Intercept2009::getBestIntercept( const WorldModel & wm,
         }
 
         // attacker type
-// 中文：attacker 类型
+        // 中文：进攻者类型
 
         if ( attacker )
         {
@@ -435,7 +437,7 @@ Body_Intercept2009::getBestIntercept( const WorldModel & wm,
         }
 
         // no turn type
-// 中文：无 转身 类型
+        // 中文：无转身类型
 
         if ( cache[i].turnCycle() == 0 )
         {
@@ -470,7 +472,7 @@ Body_Intercept2009::getBestIntercept( const WorldModel & wm,
         }
 
         // forward type
-// 中文：前锋 类型
+        // 中文：前锋类型
 
 //         if ( ball_vel.x > 0.5
 //              && ball_pos.x > wm.offsideLineX() - 15.0
@@ -506,7 +508,7 @@ Body_Intercept2009::getBestIntercept( const WorldModel & wm,
         }
 
         // other: select nearest one
-// 中文：其他: 选择 nearest 一
+        // 中文：其他：选择最近的
 
         {
             //double d = wm.self().pos().dist2( ball_pos );

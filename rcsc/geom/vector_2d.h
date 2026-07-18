@@ -48,27 +48,26 @@ class Vector2D {
     // : public boost::addable< Vector2D >
     // , public boost::subtractable< Vector2D >
     // , public multipliable2< Vector2D, double >
-// 中文：, public multipliable2< Vector2D, 两倍 >
     // , public dividable2< Vector2D, double >
-// 中文：, public dividable2< Vector2D, 两倍 >
 
 public:
 
     //! constant threshold value for calculation error
-// 中文：! constant 阈值 值 用于 calculation error
+    // 中文：计算误差的常量阈值
     static const double EPSILON;
 
     //! constant error value for XY (= std::numeric_limits< doulble >::max()).
+    // 中文：XY 的常量错误值（= std::numeric_limits< doulble >::max()）。
     static const double ERROR_VALUE;
 
     //! invalidated value vector
-// 中文：! invalidated 值 向量
+    // 中文：已失效的值向量
     static const Vector2D INVALIDATED;
 
     double x; //!< X coordinate
-// 中文：!< X 坐标
+    // 中文：X 坐标
     double y; //!< Y coordinate
-// 中文：!< Y 坐标
+    // 中文：Y 坐标
 
     /*!
       \brief default constructor.
@@ -522,6 +521,7 @@ public:
            * For the time being, Input Vector's Z-coordinate is set to ZERO.
            *---------------------*/
           // Normal 3D outer product
+          // 中文：标准三维外积
           //   xn = this->y * v.z - this->z * v.y;
           //   yn = this->z * v.x - this->x * v.z;
           // # zn = this->x * v.y - this->y * v.x;
@@ -554,7 +554,7 @@ public:
 
     //////////////////////////////////////////////
     // static utility
-// 中文：静态工具
+    // 中文：静态工具
 
     /*!
       \brief get new Vector created by POLAR value.
@@ -614,7 +614,7 @@ public:
 
     //////////////////////////////////////////////
     // stream utility
-// 中文：stream 工具
+    // 中文：流工具
 
     /*!
       \brief output XY values to ostream.
@@ -643,7 +643,7 @@ public:
 
     //////////////////////////////////////////////
     // functors for comparison
-// 中文：functors 用于 comparison
+    // 中文：用于比较的仿函数
 
     /*!
       \class XCmp
@@ -796,7 +796,7 @@ public:
 
     //////////////////////////////////////////////
     // functor for region
-// 中文：functor 用于 区域
+    // 中文：用于区域的仿函数
 
     /*!
       \class IsWithin
@@ -807,15 +807,16 @@ public:
         : public std::unary_function< Vector2D, bool > {
     private:
         const REGION M_region; //!< considered region.
-// 中文：!< considered 区域.
+        // 中文：考虑的区域。
     public:
         //! constructor
+        // 中文：构造函数
         explicit
         IsWithin( const REGION & region )
             : M_region( region )
           { }
         //! functional operator
-// 中文：! functional 运算符
+        // 中文：函数式操作符
         result_type operator()( const argument_type & position ) const
           {
               return M_region.contains( position );
@@ -829,7 +830,7 @@ public:
 
 ////////////////////////////////////////////////////////
 // comparison operators
-// 中文：comparison 运算符
+// 中文：比较运算符
 /*!
   \brief check vectors are strictly same or not.
   \param lhs left hand side parameter
@@ -863,7 +864,7 @@ operator!=( const rcsc::Vector2D & lhs,
 
 ////////////////////////////////////////////////////////
 // arithmetic operators
-// 中文：arithmetic 运算符
+// 中文：算术运算符
 
 /*!
   \brief operator add(T, T)

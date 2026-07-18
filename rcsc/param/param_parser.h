@@ -44,6 +44,7 @@ class ParamParser {
 private:
 
     // non copyable
+    // 中文：不可复制
     ParamParser( const ParamParser & );
     ParamParser & operator=( const ParamParser & );
 

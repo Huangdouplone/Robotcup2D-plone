@@ -139,7 +139,7 @@ get_clear_course_recursive( const WorldModel & wm,
     }
 
     // search from 30 degree to 75 degree
-// 中文：搜索 从 30 degree 到 75 degree
+    // 中文：从 30 度搜索到 75 度
     for ( double dir = 30.0; dir <= 75.0 + EPS; dir += 1.0 )
     {
         if ( get_free_angle( wm, y_sign * dir ) >= safe_angle )
@@ -156,7 +156,7 @@ get_clear_course_recursive( const WorldModel & wm,
     }
 
     // search from 30 degree to -30 degree
-// 中文：搜索 从 30 degree 到 -30 degree
+    // 中文：从 30 度搜索到 -30 度
     for ( double dir = 30.0; dir >= -30.0 - EPS; dir -= 1.0 )
     {
         if ( get_free_angle( wm, y_sign * dir ) >= safe_angle )
@@ -191,7 +191,7 @@ get_clear_course_recursive( const WorldModel & wm,
              < param.pitchHalfWidth() )
         {
             // goal away
-// 中文：球门 away
+            // 中文：远离球门
 #ifdef DEBUG_PRINT_RECURSIVE
             dlog.addText( Logger::CLEAR,
                           __FILE__" (get_clear_course_recursive) goal_away" );
@@ -201,6 +201,7 @@ get_clear_course_recursive( const WorldModel & wm,
         else
         {
             // beside line
+            // 中文：线旁
 #ifdef DEBUG_PRINT_RECURSIVE
             dlog.addText( Logger::CLEAR,
                           __FILE__" (get_clear_course_recursive) beside line" );
@@ -270,16 +271,18 @@ bool
 Body_ClearBall2009::execute( PlayerAgent * agent )
 {
     // TODO:
+    // 中文：待办：
     // . if result free cycles will be same steps, choice by free angle width
+    // 中文：如果得到的自由周期步数相同，则依据自由角度宽度进行选择
     // . check tackle
-// 中文：. 检查 抢断
+    // 中文：检查抢断
 
     const WorldModel & wm = agent->world();
     const ServerParam & param = ServerParam::i();
 
 
     // enforce kick
-// 中文：enforce 踢球
+    // 中文：强制执行踢球
     if ( wm.existKickableOpponent() )
     {
         agent->debugClient().addMessage( "ClearEnforce" );

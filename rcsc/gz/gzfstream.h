@@ -77,7 +77,7 @@ public:
       - Z_FILTERED
       - Z_HUFFMAN_ONLY
       - Z_RLE  // run-length
-// 中文：运行-长度
+      // 中文：游程长度
 
       For more details, see deflateInit2 in zlib.h.
     */
@@ -91,28 +91,29 @@ public:
 private:
 
     //! Pimpl ideom. the instance of a file buffer.
-// 中文：Pimpl ideom. 该 instance 的 一个 文件 缓冲区.
+    // 中文：Pimpl 惯用法。文件缓冲区的实例。
     boost::scoped_ptr< gzfilebuf_impl > M_impl;
 
     //! buffer size (default: 8192)
+    // 中文：缓冲区大小（默认：8192）
     std::size_t M_buf_size;
     //! pointer to the stream buffer. This is used as array.
-// 中文：pointer 到 该 流 缓冲区. 此 是 已使用 作为 array.
+    // 中文：指向流缓冲区的指针。该指针作为数组使用。
     char_type * M_buf;
 
     //! used in underflow
-// 中文：已使用 在 underflow
+    // 中文：用于 underflow 中
     int M_remained_size;
     //! used in underflow
-// 中文：已使用 在 underflow
+    // 中文：用于 underflow 中
     char_type M_remained_char;
 
 
     //! not used
-// 中文：未使用
+    // 中文：未使用
     gzfilebuf( const gzfilebuf & );
     //! not used
-// 中文：未使用
+    // 中文：未使用
     gzfilebuf & operator=( const gzfilebuf & );
 
 public:
@@ -258,7 +259,7 @@ protected:
     std::streambuf::int_type overflow( std::streambuf::int_type c );
 
     // Not need to override because super class works sufficiently.
-// 中文：不 need 到 override because super class works sufficiently.
+    // 中文：无需重写，因为超类已足够实现功能。
     //virtual
     //int_type uflow();
 
@@ -270,17 +271,18 @@ protected:
     std::streambuf::int_type underflow();
 
     // Not need to override because super class works sufficiently.
-// 中文：不 need 到 override because super class works sufficiently.
+    // 中文：无需重写，因为超类已足够实现功能。
     //virtual
     //std::streamsize xsgetn( char_type* s, std::streamsize n );
 
     // Not need to override because super class works sufficiently.
-// 中文：不 need 到 override because super class works sufficiently.
+    // 中文：无需重写，因为超类已足够实现功能。
     //virtual
     //std::streamsize xsputn( char_type * s, std::streamsize n );
 
     /*   All virtual methods defined in std::streambuf.
          See: http://www.cplusplus.com/ref/iostream/
+         // 中文：www.cplusplus.com/ref/iostream/
       XXX imbue Imbue locale [virtual]
       OK overflow Put character at current position [virtual]
       XXX pbackfail Put character back [virtual]
@@ -313,7 +315,7 @@ class gzifstream
     : public std::istream {
 private:
     //! underlying stream buffer.
-// 中文：underlying 流 缓冲区.
+    // 中文：底层流缓冲区。
     gzfilebuf M_file_buf;
 public:
     /*!
@@ -381,7 +383,7 @@ class gzofstream
     : public std::ostream {
 private:
     //! underlying stream buffer.
-// 中文：underlying 流 缓冲区.
+    // 中文：底层流缓冲区。
     gzfilebuf M_file_buf;
 
 public:
@@ -453,3 +455,4 @@ public:
 // 中文：命名空间结束
 
 #endif // include guard
+// 中文：头文件包含保护

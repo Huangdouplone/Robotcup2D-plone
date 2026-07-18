@@ -258,27 +258,31 @@ Triangle2D::circumcenter( const Vector2D & a,
     }
 
     // Following algorithm seems faster than above method.
-// 中文：Following algorithm seems faster 于 above 方法.
+    // 中文：以下算法似乎比上述方法更快。
     // However, result is as:
-// 中文：However, 结果 是 as:
+    // 中文：然而，结果如下所示：
     //   above method     10000000times 730 [ms]
+    // 中文：上述方法执行 10000000 次耗时 730 [毫秒]
     //   following method 10000000times 934 [ms]
-// 中文：following 方法 10000000times 934 [ms]
+    // 中文：下述方法执行 10000000 次耗时 934 [毫秒]
     // So, I choose above method.
-// 中文：So, I choose above 方法.
+    // 中文：因此，我选择了上述方法。
 
     ////////////////////////////////////////////////////////////////
     // Q : curcumcenter
+    // 中文：Q：外心
     // M : center of AB
-// 中文：M : center 的 AB
+    // 中文：M：AB 的中点
     // N : center of AC
-// 中文：N : center 的 AC
+    // 中文：N：AC 的中点
     // s, t : parameter
+    // 中文：s、t：参数
     // <,> : inner product operator
-// 中文：<,> : inner product 运算符
+    // 中文：<,>：内积运算符
     // S : area of triangle
-// 中文：S : area 的 三角形
+    // 中文：S：三角形面积
     // a = |BC|, b = |CA|, c = |AB|
+    // 中文：a = |BC|, b = |CA|, c = |AB|
 
     // AQ = s*AB + t*AC
 
@@ -290,10 +294,13 @@ Triangle2D::circumcenter( const Vector2D & a,
     // <NQ, AC> = s*b*c*cosA + (t-1/2)*b^2 = 0
 
     // c^2 * s + (b*c*cosA)*t = c^2 / 2
+    // 中文：c^2 * s + (b*c*cosA)*t = c^2 / 2
     // (b*c*cosA)*s + b^2 * t = b^2 / 2
 
     // s = b^2 * (c^2 + a^2 - b^2) / (16S^2)
+    // 中文：s = b^2 * (c^2 + a^2 - b^2) / (16S^2)
     // t = c^2 * (a^2 + b^2 - c^2) / (16S^2)
+    // 中文：t = c^2 * (a^2 + b^2 - c^2) / (16S^2)
 
     // AQ = {b^2 * (c^2 + a^2 - b^2) * AB + c^2 * (a^2 + b^2 - c^2)) * AC} /(16S^2)
 
@@ -304,7 +311,7 @@ Triangle2D::circumcenter( const Vector2D & a,
     if( std::fabs( tmp ) < 1.0e-10 )
     {
         // The area of parallelogram is 0.
-// 中文：该 area 的 parallelogram 是 0.
+        // 中文：平行四边形面积为 0。
         std::cerr << "Triangle2D::circumcenter()"
                   << " ***ERROR*** at least, two vertex points have same coordiante.\n"
                   << a << '\n'
@@ -322,6 +329,7 @@ Triangle2D::circumcenter( const Vector2D & a,
 
 
     // circle radius = xcc*xcc + ycc*ycc
+    // 中文：圆半径 = xcc*xcc + ycc*ycc
     return Vector2D( a.x + xcc, a.y + ycc );
 }
 

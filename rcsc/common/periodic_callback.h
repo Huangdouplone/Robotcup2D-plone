@@ -24,10 +24,6 @@
 
 /////////////////////////////////////////////////////////////////////
 
-// 【中文说明】本文件定义 PeriodicCallback 抽象回调类。
-// 它作为周期性回调的接口：每个仿真周期都会调用 execute()，
-// 直到在 execute() 内部调用 setFinished() 来结束该回调的生命周期。
-
 #ifndef RCSC_COMMON_PERIODIC_CALLBACK_H
 #define RCSC_COMMON_PERIODIC_CALLBACK_H
 
@@ -41,7 +37,6 @@ namespace rcsc {
   \class PeriodicCallback
   \brief abstract callback which are called every cycle periodically
 */
-// 【中文】PeriodicCallback：每个仿真周期被周期性调用的抽象回调类。
 class PeriodicCallback {
 public:
 
@@ -56,6 +51,7 @@ public:
 private:
 
     //! flag variable to determine the callback lifetime.
+    // 中文：决定回调生命周期的标志变量。
     bool M_finished;
 
 protected:
@@ -81,14 +77,12 @@ protected:
     /*!
       \brief this method will be called every cycle unless setFinished() is called in this method.
     */
-    // 中文：每个周期都会调用此方法，除非在本方法内调用了 setFinished()。
     virtual
     void execute() = 0;
 
     /*!
       \brief kill the callback lifetime.
      */
-    // 中文：结束回调的生命周期（标记 finished）。
     void setFinished()
       {
           M_finished = true;
@@ -100,7 +94,6 @@ private:
       \brief get the lifetime status flag.
       \return callback's lifetime status.
      */
-    // 中文：获取生命周期状态标记；返回回调是否仍存活。
     bool isFinished() const
       {
           return M_finished;

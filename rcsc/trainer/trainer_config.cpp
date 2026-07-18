@@ -56,6 +56,7 @@ TrainerConfig::~TrainerConfig()
 {
 
     // std::cerr << "delete TrainerConfig" << std::endl;
+    // 中文：std::cerr << "delete TrainerConfig" << std::endl;
 }
 
 /*-------------------------------------------------------------------*/
@@ -66,6 +67,7 @@ void
 TrainerConfig::setDefaultParam()
 {
     // basic setting
+    // 中文：基本设置
     M_team_name = "HELIOS_base";
     M_version = 14;
 

@@ -35,11 +35,11 @@
 namespace rcsc {
 
 //! max player number in one team
-// 中文：max 球员 号码 在 一 队伍
+// 中文：单队最大球员数
 const int MAX_PLAYER = 11;
 
 //! uniform number that represents the unknown player
-// 中文：uniform 号码 该 represents 该 unknown 球员
+// 中文：表示未知球员的球衣号码
 const int Unum_Unknown = -1;
 
 /*!
@@ -99,10 +99,10 @@ enum LineID {
 };
 
 //! Id of the unknown player type
-// 中文：标识 的 该 unknown 球员 类型
+// 中文：未知球员类型的 Id
 const int Hetero_Unknown = -1;
 //! Id of the default player type
-// 中文：标识 的 该 默认 球员 类型
+// 中文：默认球员类型的 Id
 const int Hetero_Default = 0;
 
 /*!
@@ -129,7 +129,9 @@ enum PlayMode {
     PM_Drop_Ball, // - sserver-3.29
     PM_OffSide_Left,
     PM_OffSide_Right, // untill sserver-5.27
+    // 中文：直至 sserver-5.27
     // [I.Noda:00/05/13] added for 3D viewer/commentator/small league
+    // 中文：[I.Noda:00/05/13] 为 3D 观众/解说/小型联赛而添加
     PM_PK_Left,
     PM_PK_Right,
     PM_FirstHalfOver,
@@ -143,15 +145,19 @@ enum PlayMode {
     PM_Foul_MultipleAttacker_Right,
     PM_Foul_BallOut_Left,
     PM_Foul_BallOut_Right, // until sserver-7.11
+    // 中文：直至 sserver-7.11
     PM_Back_Pass_Left, // after rcssserver-8.05-rel
+    // 中文：rcssserver-8.05-rel 之后
     PM_Back_Pass_Right,
     PM_Free_Kick_Fault_Left,
     PM_Free_Kick_Fault_Right,
     PM_CatchFault_Left,
     PM_CatchFault_Right,
     PM_IndFreeKick_Left, // after rcssserver-9.2.0
+    // 中文：rcssserver-9.2.0 之后
     PM_IndFreeKick_Right,
     PM_PenaltySetup_Left,  // after rcssserver-9.3.0
+    // 中文：rcssserver-9.3.0 之后
     PM_PenaltySetup_Right,
     PM_PenaltyReady_Left,
     PM_PenaltyReady_Right,
@@ -165,7 +171,7 @@ enum PlayMode {
 };
 
 //! playmode string table defined in rcssserver.
-// 中文：比赛模式 字符串 table defined 在 rcssserver.
+// 中文：rcssserver 中定义的比赛模式字符串表。
 #define PLAYMODE_STRINGS {"",\
 			"before_kick_off",\
 			"time_over",\
@@ -224,12 +230,13 @@ enum PlayMode {
 }
 
 // available characters in player's say or coach's freeform message
-// 中文：available characters 在 球员's say 或 教练's freeform 消息
+// 中文：球员 say 或教练自由消息中可用的字符
 // [-0-9a-zA-Z ().+*/?<>_]
 // 74 characters
+// 中文：74 个字符
 
 //! character set that player can say.
-// 中文：character 设置 该 球员 can say.
+// 中文：球员可以喊话的字符集。
 #define SAY_CHARACTERS \
 "0123456789"\
 "abcdefghijklmnopqrstuvwxyz"\
@@ -251,7 +258,7 @@ enum BallStatus {
 } ;
 
 //! ball status string table for trainer.
-// 中文：球 status 字符串 table 用于 训练器.
+// 中文：训练器用球状态字符串表。
 #define BALL_STATUS_STRINGS { "",\
     "in_field",\
     "goal_l",\

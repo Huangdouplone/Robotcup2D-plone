@@ -44,9 +44,11 @@ namespace rcsc {
 class Size2D {
 private:
     //! x range
+    // 中文：x 范围
     double M_length;
 
     //! y range
+    // 中文：y 范围
     double M_width;
 
 public:

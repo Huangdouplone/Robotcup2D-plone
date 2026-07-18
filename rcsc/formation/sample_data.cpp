@@ -248,6 +248,7 @@ SampleDataSet::existIntersectedConstraints() const
                  || c0.second == c1.second )
             {
                 // shares same sample data
+                // 中文：共享同一采样数据
                 continue;
             }
 
@@ -283,6 +284,7 @@ SampleDataSet::addData( const Formation & formation,
 
     //
     // check intersection with existing constraints
+    // 中文：检查与现有约束的相交
     //
     if ( existIntersectedConstraint( data.ball_ ) )
     {
@@ -291,6 +293,7 @@ SampleDataSet::addData( const Formation & formation,
 
     //
     // add data
+    // 中文：添加数据
     //
     M_data_cont.push_back( data );
 
@@ -299,6 +302,7 @@ SampleDataSet::addData( const Formation & formation,
 
     //
     // add symmetry data
+    // 中文：添加对称数据
     //
     if ( symmetry )
     {
@@ -347,6 +351,7 @@ SampleDataSet::insertData( const Formation & formation,
 
     //
     // check intersection with existing constraints
+    // 中文：检查与现有约束的相交
     //
     if ( existIntersectedConstraint( data.ball_ ) )
     {
@@ -355,6 +360,7 @@ SampleDataSet::insertData( const Formation & formation,
 
     //
     // insert data
+    // 中文：插入数据
     //
     DataCont::iterator it = M_data_cont.begin();
     std::advance( it, idx );
@@ -369,6 +375,7 @@ SampleDataSet::insertData( const Formation & formation,
 
     //
     // insert symmetry data
+    // 中文：插入对称性数据
     //
     if ( symmetry )
     {
@@ -410,6 +417,7 @@ SampleDataSet::replaceData( const Formation & formation,
 
     //
     // check near adata
+    // 中文：检查邻近数据
     //
     {
         const double dist_thr2 = NEAR_DIST_THR * NEAR_DIST_THR;
@@ -431,6 +439,7 @@ SampleDataSet::replaceData( const Formation & formation,
 
     //
     // check intersection
+    // 中文：检查相交
     //
     if ( existIntersectedConstraints() )
     {
@@ -443,6 +452,7 @@ SampleDataSet::replaceData( const Formation & formation,
 
     //
     // replace symmetry data
+    // 中文：替换对称数据
     //
     if ( symmetry )
     {
@@ -460,6 +470,7 @@ SampleDataSet::replaceData( const Formation & formation,
 
     //
     // update index value
+    // 中文：更新索引值
     //
     updateDataIndex();
 
@@ -482,6 +493,7 @@ SampleDataSet::replaceSymmetryData( const Formation & formation,
 
     //
     // check near data.
+    // 中文：检查邻近数据。
     //
 
     DataCont::iterator replaced = M_data_cont.end();
@@ -507,15 +519,18 @@ SampleDataSet::replaceSymmetryData( const Formation & formation,
 
     //
     // not found
+    // 中文：未找到
     //
     if ( replaced == M_data_cont.end() )
     {
         // try to add new data
+        // 中文：尝试添加新数据
         return addData( formation, reversed_data, false );
     }
 
     //
     // found
+    // 中文：已找到
     //
 
     SampleData tmp = *replaced;
@@ -523,6 +538,7 @@ SampleDataSet::replaceSymmetryData( const Formation & formation,
 
     //
     // check intersection
+    // 中文：检查相交
     //
     if ( existIntersectedConstraints() )
     {
@@ -554,6 +570,7 @@ SampleDataSet::removeData( const size_t idx )
 
     //
     // remove constraints connected to the sample
+    // 中文：移除与该样本相连的约束
     //
     const SampleData * d = &(*it);
 
@@ -573,6 +590,7 @@ SampleDataSet::removeData( const size_t idx )
 
     //
     // remove sample
+    // 中文：移除样本
     //
     M_data_cont.erase( it );
 
@@ -622,6 +640,7 @@ SampleDataSet::addConstraint( const size_t origin_idx,
 {
     //
     // validate index value
+    // 中文：校验索引值
     //
     if ( origin_idx == terminal_idx )
     {
@@ -651,6 +670,7 @@ SampleDataSet::addConstraint( const size_t origin_idx,
 
     //
     // check existing indices
+    // 中文：检查现有索引
     //
     {
         Constraints::value_type value( &(*origin), &(*terminal) );
@@ -679,6 +699,7 @@ SampleDataSet::addConstraint( const size_t origin_idx,
 
     //
     // check intersection with existing constraints
+    // 中文：检查与现有约束的相交
     //
 
     const Segment2D constraint( origin->ball_, terminal->ball_ );
@@ -701,6 +722,7 @@ SampleDataSet::addConstraint( const size_t origin_idx,
 
     //
     // check intersection with existing samples
+    // 中文：检查与现有样本的相交
     //
     for ( DataCont::const_iterator d = M_data_cont.begin();
           d != M_data_cont.end();
@@ -725,6 +747,7 @@ SampleDataSet::addConstraint( const size_t origin_idx,
 
     //
     // add to the container
+    // 中文：加入容器
     //
     M_constraints.push_back( Constraints::value_type( &(*origin), &(*terminal) ) );
 
@@ -928,6 +951,7 @@ SampleDataSet::read( std::istream & is )
 
     //
     // check header line.
+    // 中文：检查标题行。
     //
 
     int version = 0;
@@ -965,6 +989,7 @@ SampleDataSet::read( std::istream & is )
 
     //
     // read data.
+    // 中文：读取数据
     //
     bool success = true;
 
@@ -975,6 +1000,7 @@ SampleDataSet::read( std::istream & is )
     else
     {
         // reset stream position.
+        // 中文：重置流位置。
         is.seekg( 0 );
         success = readOld( is );
     }
@@ -1062,6 +1088,7 @@ SampleDataSet::readV2( std::istream & is,
 
     //
     // read End tag
+    // 中文：读取 End 标记
     //
 
     if ( ! std::getline( is, line_buf ) )
@@ -1084,6 +1111,7 @@ SampleDataSet::readV2( std::istream & is,
 
     //
     // read Constraints
+    // 中文：读取约束
     //
 
     if ( ! readConstraints( is ) )
@@ -1107,6 +1135,7 @@ SampleDataSet::readSample( std::istream & is,
 
     //
     // read index
+    // 中文：读取索引
     //
     while ( std::getline( is, line_buf ) )
     {
@@ -1137,6 +1166,7 @@ SampleDataSet::readSample( std::istream & is,
 
     //
     // read new sample data.
+    // 中文：读取新的样本数据
     //
 
     SampleData new_data;
@@ -1146,6 +1176,7 @@ SampleDataSet::readSample( std::istream & is,
 
     //
     // read ball data
+    // 中文：读取球数据
     //
     if ( ! std::getline( is, line_buf ) )
     {
@@ -1171,6 +1202,7 @@ SampleDataSet::readSample( std::istream & is,
 
     //
     // read player data
+    // 中文：读取球员数据
     //
 
     int read_unum = 0;
@@ -1220,12 +1252,14 @@ SampleDataSet::readConstraints( std::istream & is )
 
     //
     // read begin tag
+    // 中文：读取 begin 标记
     //
     std::streampos start_pos = is.tellg();
 
     if ( ! std::getline( is, line_buf ) )
     {
         // no constraint data
+        // 中文：无约束数据
         return true;
     }
     stripCR( line_buf );
@@ -1250,6 +1284,7 @@ SampleDataSet::readConstraints( std::istream & is )
 
     //
     // read constraints
+    // 中文：读取约束
     //
     for ( int i = 0; i < constraints_size; ++i )
     {
@@ -1280,6 +1315,7 @@ SampleDataSet::readConstraints( std::istream & is )
 
     //
     // read end tag
+    // 中文：读取 end 标记
     //
     if ( ! std::getline( is, line_buf ) )
     {
@@ -1350,6 +1386,7 @@ std::ostream &
 SampleDataSet::printOld( std::ostream & os ) const
 {
     // put data to the stream
+    // 中文：将数据写入流
     for ( DataCont::const_iterator it = M_data_cont.begin();
           it != M_data_cont.end();
           ++it )
@@ -1378,6 +1415,7 @@ SampleDataSet::printV2( std::ostream & os ) const
    os << "Begin Samples 2 " << M_data_cont.size() << '\n';
 
     // put data to the stream
+    // 中文：将数据写入流
     int idx = 0;
     for ( DataCont::const_iterator it = M_data_cont.begin();
           it != M_data_cont.end();
@@ -1411,6 +1449,7 @@ SampleDataSet::printConstraints( std::ostream & os ) const
     if ( M_constraints.empty() )
     {
         // no output
+        // 中文：无输出
         return os;
     }
 

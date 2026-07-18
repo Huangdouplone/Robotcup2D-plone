@@ -46,7 +46,7 @@ class Bhv_Shoot2008
     : public SoccerBehavior {
 private:
     //! cached shoot table
-// 中文：! cached 射门 table
+    // 中文：缓存的射门表
     static ShootTable2008 S_shoot_table;
 
 public:

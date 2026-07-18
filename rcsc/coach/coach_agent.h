@@ -59,31 +59,32 @@ class CoachAgent
 private:
 
     struct Impl; //!< pimpl idiom
+    // 中文：pimpl 惯用法
     friend struct Impl;
 
 
     //! internal implementation object
-// 中文：! internal implementation 对象
+    // 中文：内部实现对象
     boost::scoped_ptr< Impl > M_impl;
 
 protected:
 
     //! configuration parameter set
-// 中文：! 配置 parameter 设置
+    // 中文：配置参数集合
     CoachConfig M_config;
 
     //! debug client interface
-// 中文：! 调试 客户端 interface
+    // 中文：调试客户端接口
     CoachDebugClient M_debug_client;
 
     //! internal memory of field status
-// 中文：! internal memory 的 field status
+    // 中文：场地状态的内部记忆
     GlobalWorldModel M_worldmodel;
 
 private:
 
     //! the flags for team_graphic ok message
-// 中文：! 该 flags 用于 队伍图形 成功 消息
+    // 中文：team_graphic ok 消息的标志
     std::set< TeamGraphic::Index > M_team_graphic_ok_set;
 
 public:

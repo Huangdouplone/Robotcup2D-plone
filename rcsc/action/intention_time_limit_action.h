@@ -50,19 +50,19 @@ class IntentionTimeLimitAction
     : public SoccerIntention {
 private:
     boost::shared_ptr< BodyAction > M_body_action; //!< intended body action
-// 中文：!< intended 身体动作 动作
+    // 中文：预定的身体动作
 
     boost::shared_ptr< NeckAction > M_neck_action; //!< intended neck action
-// 中文：!< intended 颈部 动作
+    // 中文：预定的颈部动作
 
     boost::shared_ptr< ViewAction > M_view_action; //!< intended view action
-// 中文：!< intended 视野 动作
+    // 中文：预定的视角动作
 
     long M_timer_count; //!< the size of remained queue
-// 中文：!< 该 尺寸 的 remained 队列
+    // 中文：剩余队列的大小
 
     GameTime M_last_execute_time; //!< last executed time
-// 中文：!< 上次执行时间
+    // 中文：上一次执行时间
 
 public:
     /*!

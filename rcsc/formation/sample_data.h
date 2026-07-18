@@ -55,11 +55,15 @@ namespace formation {
 struct SampleData {
 
     static const double PRECISION; //!< coordinates value precision
+    // 中文：坐标值精度
     typedef std::vector< Vector2D > PlayerCont; //!< player data container type
+    // 中文：球员数据容器类型
 
     int index_;
     Vector2D ball_; //!< ball position
+    // 中文：球的位置
     PlayerCont players_; //!< players' position
+    // 中文：球员们的位置
 
     /*!
       \brief default constructor
@@ -102,12 +106,18 @@ class SampleDataSet {
 public:
 
     typedef boost::shared_ptr< SampleDataSet > Ptr; //!< shared pointer type.
+    // 中文：共享指针类型。
     typedef boost::shared_ptr< const SampleDataSet > ConstPtr; //!< shared const pointer type.
+    // 中文：共享常量指针类型。
 
     typedef std::list< SampleData > DataCont; //!< data container type.
+    // 中文：数据容器类型。
     typedef std::pair< size_t, const SampleData * > IndexData; //!< index & data pair type.
+    // 中文：索引与数据配对类型。
     typedef std::pair< const SampleData *, const SampleData * > Constraint; //!< constraint type
+    // 中文：约束类型
     typedef std::vector< Constraint > Constraints; //!< constraint container type.
+    // 中文：约束容器类型。
 
     /*!
       \enum ErrorType
@@ -128,12 +138,16 @@ public:
     };
 
     static const size_t MAX_DATA_SIZE; //!< max data size
+    // 中文：最大数据大小
     static const double NEAR_DIST_THR; //!< data distance threshold
+    // 中文：数据距离阈值
 
 private:
 
     DataCont M_data_cont; //!< data container.
+    // 中文：数据容器。
     Constraints M_constraints; //!< constraint container.
+    // 中文：约束容器。
 
 public:
 
