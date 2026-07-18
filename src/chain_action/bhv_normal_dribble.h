@@ -56,20 +56,42 @@
 class Bhv_NormalDribble
     : public rcsc::SoccerBehavior {
 private:
-    rcsc::Vector2D M_target_point; //!< 带球推进目标点
+    rcsc::Vector2D M_target_point;
+    //!< !< dribble advance target point
+    //!< 中文：带球推进目标点
 
-    double M_first_ball_speed; //!< 首拍球速
-    double M_first_turn_moment; //!< 首拍转向力矩
-    double M_first_dash_power; //!< 首拍冲刺力量
-    rcsc::AngleDeg M_first_dash_angle; //!< 首拍冲刺角度（相对身体）
+    double M_first_ball_speed;
+    //!< !< ball speed after first kick
+    //!< 中文：首拍球速
+    double M_first_turn_moment;
+    //!< !< first-turn moment (torque)
+    //!< 中文：首拍转向力矩
+    double M_first_dash_power;
+    //!< !< first-dash power
+    //!< 中文：首拍冲刺力量
+    rcsc::AngleDeg M_first_dash_angle;
+    //!< !< first-dash angle (relative to body)
+    //!< 中文：首拍冲刺角度（相对身体）
 
-    int M_total_step; //!< 总步数
-    int M_kick_step; //!< 踢球步数
-    int M_turn_step; //!< 转向步数
-    int M_dash_step; //!< 冲刺步数
+    int M_total_step;
+    //!< !< total number of steps
+    //!< 中文：总步数
+    int M_kick_step;
+    //!< !< number of kick steps
+    //!< 中文：踢球步数
+    int M_turn_step;
+    //!< !< number of turn steps
+    //!< 中文：转向步数
+    int M_dash_step;
+    //!< !< Number of dash steps
+    //!< 中文：冲刺步数
 
-    rcsc::NeckAction::Ptr M_neck_action; //!< 附带颈部动作（可空）
-    rcsc::ViewAction::Ptr M_view_action; //!< 附带视角动作（可空）
+    rcsc::NeckAction::Ptr M_neck_action;
+    //!< !< attached neck action (nullable)
+    //!< 中文：附带颈部动作（可空）
+    rcsc::ViewAction::Ptr M_view_action;
+    //!< !< attached view action (nullable)
+    //!< 中文：附带视角动作（可空）
 
 public:
 

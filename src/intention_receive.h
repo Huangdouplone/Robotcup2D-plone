@@ -53,17 +53,28 @@
 class IntentionReceive
     : public rcsc::SoccerIntention {
 private:
-    const rcsc::Vector2D M_target_point;       // 原始传球目标点（全局坐标）
-    const rcsc::Vector2D M_ball_vel;           // 球速（用于到达时间估算）
-    const double M_dash_power;                 // 基准冲刺力度（若智能模块不可用）
+    const rcsc::Vector2D M_target_point;
+    // Original pass target point (global coordinates)
+    // 中文：原始传球目标点（全局坐标）
+    const rcsc::Vector2D M_ball_vel;
+    // Ball velocity (for arrival time estimate)
+    // 中文：球速（用于到达时间估算）
+    const double M_dash_power;
+    // Baseline dash power (used if the smart module is unavailable)
+    // 中文：基准冲刺力度（若智能模块不可用）
     const double M_buffer;
     int M_step;
 
     rcsc::GameTime M_last_execute_time;
 
-    // ─── 智能模块集成 ───
-    ReceivePlan M_plan;                        // 智能规划结果
-    bool M_plan_computed_;                     // 是否已完成智能规划
+    // --- Intelligent module integration ---
+    // 中文：─── 智能模块集成 ───
+    ReceivePlan M_plan;
+    // Smart planning result
+    // 中文：智能规划结果
+    bool M_plan_computed_;
+    // Smart planning already done?
+    // 中文：是否已完成智能规划
 
 public:
     /*!

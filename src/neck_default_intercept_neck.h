@@ -59,10 +59,12 @@ class ActionChainGraph;
 class Neck_DefaultInterceptNeck
     : public rcsc::NeckAction {
 private:
-    // 决策层提供的动作链图（用于判断首个动作是否为传球）
+    // Action-chain graph from decision layer (used to check if first action is a pass)
+    // 中文：决策层提供的动作链图（用于判断首个动作是否为传球）
     const ActionChainGraph & M_chain_graph;
 
-    // 可选的默认视角动作与默认视线动作（为空则使用回退逻辑）
+    // Optional default view and look actions (fall back to default logic if empty)
+    // 中文：可选的默认视角动作与默认视线动作（为空则使用回退逻辑）
     rcsc::ViewAction * M_default_view_act;
     rcsc::NeckAction * M_default_neck_act;
 

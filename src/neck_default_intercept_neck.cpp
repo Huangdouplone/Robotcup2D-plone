@@ -94,7 +94,8 @@ Neck_DefaultInterceptNeck::~Neck_DefaultInterceptNeck()
 bool
 Neck_DefaultInterceptNeck::execute( PlayerAgent * agent )
 {
-    // 若本周期动作链首个动作为传球，则优先把视线对准接球队友
+    // if first action in this cycle's chain is pass, prioritize viewing receiver
+    // 中文：若本周期动作链首个动作为传球，则优先把视线对准接球队友
     if ( doTurnToReceiver( agent ) )
     {
         return true;
@@ -104,14 +105,16 @@ Neck_DefaultInterceptNeck::execute( PlayerAgent * agent )
                         __FILE__": Neck_DefaultInterceptNeck. default action" );
     agent->debugClient().addMessage( "InterceptNeck" );
 
-    // 执行默认视角动作（如 View_Wide / View_Normal）
+    // Execute default view action (e.g. View_Wide / View_Normal)
+    // 中文：执行默认视角动作（如 View_Wide / View_Normal）
     if ( M_default_view_act )
     {
         M_default_view_act->execute( agent );
         agent->debugClient().addMessage( "IN:DefaultView" );
     }
 
-    // 执行默认视线动作；若未指定，则回退为“转向球或扫描全场”
+    // Execute default look action; if unspecified, fall back to 'turn to ball or scan field'
+    // 中文：执行默认视线动作；若未指定，则回退为“转向球或扫描全场”
     if ( M_default_neck_act )
     {
         agent->debugClient().addMessage( "IN:DefaultNeck" );
@@ -140,7 +143,8 @@ Neck_DefaultInterceptNeck::doTurnToReceiver( PlayerAgent * agent )
 {
     const WorldModel & wm = agent->world();
 
-    // 若自己还需 2 个周期以上才能到球，来不及看了，直接返回
+    // if self needs >2 cycles to reach ball, no time to look, just return
+    // 中文：若自己还需 2 个周期以上才能到球，来不及看了，直接返回
     if ( wm.interceptTable()->selfReachCycle() >= 2 )
     {
         dlog.addText( Logger::TEAM,
@@ -149,10 +153,12 @@ Neck_DefaultInterceptNeck::doTurnToReceiver( PlayerAgent * agent )
     }
 
 
-    // 取本地动作链图的首个动作
+    // Get the first action of the local action-chain graph
+    // 中文：取本地动作链图的首个动作
     const CooperativeAction & first_action = M_chain_graph.getFirstAction();
 
-    // 仅当首动作为“传球”时才需要看接球者
+    // Look at receiver only when first action is a pass
+    // 中文：仅当首动作为“传球”时才需要看接球者
     if ( first_action.category() != CooperativeAction::Pass )
     {
         dlog.addText( Logger::TEAM,
@@ -160,7 +166,8 @@ Neck_DefaultInterceptNeck::doTurnToReceiver( PlayerAgent * agent )
         return false;
     }
 
-    // 从本地 wm 获取接球队友对象
+    // Get receiving teammate object from local wm
+    // 中文：从本地 wm 获取接球队友对象
     const AbstractPlayerObject * receiver = wm.ourPlayer( first_action.targetPlayerUnum() );
 
     if ( ! receiver )
@@ -171,7 +178,8 @@ Neck_DefaultInterceptNeck::doTurnToReceiver( PlayerAgent * agent )
 
     }
 
-    // 若接球者已被看到（posCount<=0），无需专门转头去看
+    // if receiver already seen (posCount<=0), no need to turn head
+    // 中文：若接球者已被看到（posCount<=0），无需专门转头去看
     if ( receiver->posCount() <= 0 )
     {
         dlog.addText( Logger::TEAM,
@@ -182,29 +190,35 @@ Neck_DefaultInterceptNeck::doTurnToReceiver( PlayerAgent * agent )
     }
 
 
-    // 使用同步视角（View_Synch）以获得最宽的可见范围
+    // Use synch view (View_Synch) for widest visible range
+    // 中文：使用同步视角（View_Synch）以获得最宽的可见范围
     View_Synch().execute( agent );
 
-    // 计算接球者的预测位置（当前位置 + 速度），作为视线目标点
+    // Compute receiver's predicted position (pos + velocity) as sight target
+    // 中文：计算接球者的预测位置（当前位置 + 速度），作为视线目标点
     Vector2D face_point = receiver->pos();
     face_point += receiver->vel();
 
-    // 若接球者离球较远且处于前场（x<35），略微前移目标点以提前看清
+    // if receiver far from ball & in front field (x<35), shift target slightly forward to see earlier
+    // 中文：若接球者离球较远且处于前场（x<35），略微前移目标点以提前看清
     if ( receiver->distFromBall() > 5.0
          && receiver->pos().x < 35.0 )
     {
         face_point.x += 3.0;
     }
 
-    // 计算下一周期自身的预测位置、身体朝向与视角半宽
+    // Compute next-cycle predicted position, body angle, and view half-width
+    // 中文：计算下一周期自身的预测位置、身体朝向与视角半宽
     const Vector2D next_pos = agent->effector().queuedNextMyPos();
     const AngleDeg next_body = agent->effector().queuedNextMyBody();
     const double next_view_half_width = agent->effector().queuedNextViewWidth().width() * 0.5;
 
-    // 目标点相对身体的角度
+    // Angle of target point relative to body
+    // 中文：目标点相对身体的角度
     AngleDeg rel_angle = ( face_point - next_pos ).th() - next_body;
 
-    // 若目标点超出“脖子可转动范围 + 视角半宽 - 余量”，则无法看到，放弃
+    // if target beyond 'neck range + view half-width - margin', cannot see, give up
+    // 中文：若目标点超出“脖子可转动范围 + 视角半宽 - 余量”，则无法看到，放弃
     if ( rel_angle.abs() > ServerParam::i().maxNeckAngle() + next_view_half_width - 5.0 )
     {
         dlog.addText( Logger::TEAM,
@@ -225,7 +239,8 @@ Neck_DefaultInterceptNeck::doTurnToReceiver( PlayerAgent * agent )
     agent->debugClient().addLine( wm.self().pos(), face_point );
     agent->debugClient().addCircle( face_point, 3.0 );
 
-    // 执行转头，看向接球者预测位置
+    // Turn head toward receiver's predicted position
+    // 中文：执行转头，看向接球者预测位置
     Neck_TurnToPoint( face_point ).execute( agent );
 
     return true;

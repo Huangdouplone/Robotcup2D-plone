@@ -38,13 +38,15 @@
 
 #include "action_generator.h"
 
-//! 短距离带球（ShortDribble）动作生成器：生成小步带球推进候选
+// ! ShortDribble action generator: generate short-step dribble advance candidates
+// 中文：! 短距离带球（ShortDribble）动作生成器：生成小步带球推进候选
 class ActGen_ShortDribble
     : public ActionGenerator {
 
 public:
     virtual
-    //! 依据本地 wm 与当前预测状态 state，生成短带球候选并追加到 result
+    // ! generate short-dribble candidates from local wm and predicted state, append to result
+    // 中文：! 依据本地 wm 与当前预测状态 state，生成短带球候选并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & wm,

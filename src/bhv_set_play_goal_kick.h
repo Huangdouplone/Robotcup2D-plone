@@ -45,7 +45,8 @@
 #include <rcsc/geom/vector_2d.h>
 #include <rcsc/player/soccer_action.h>
 
-// 我方球门球
+// Our goal kick
+// 中文：我方球门球
 
 class Bhv_SetPlayGoalKick
     : public rcsc::SoccerBehavior {

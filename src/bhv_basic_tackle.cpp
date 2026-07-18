@@ -101,7 +101,8 @@ Bhv_BasicTackle::execute( PlayerAgent * agent )
     const Vector2D self_reach_point = wm.ball().inertiaPoint( self_min );
 
     //
-    // 检查若不抢断、球将去往何处（是否会滚进我方球门）
+    // Check where ball goes if not tackled (whether it rolls into our goal)
+    // 中文：检查若不抢断、球将去往何处（是否会滚进我方球门）
     //
 
     bool ball_will_be_in_our_goal = false;
@@ -133,7 +134,8 @@ Bhv_BasicTackle::execute( PlayerAgent * agent )
               && ( ( SP.theirTeamGoalPos() - wm.self().pos() ).th() - wm.self().body() ).abs() < 45.0 )
          )
     {
-        // 尝试抢断
+        // Attempt tackle
+        // 中文：尝试抢断
     }
     else
     {
@@ -144,17 +146,20 @@ Bhv_BasicTackle::execute( PlayerAgent * agent )
 
     if ( agent->config().version() < 12.0 )
     {
-        // v11 及更早版本：正反身抢断
+        // v11 and earlier: front/back tackle
+        // 中文：v11 及更早版本：正反身抢断
         return executeOld( agent );
 
     }
     else if ( agent->config().version() < 14.0 )
     {
-        // v12–v13：遍历角度求最安全抢断方向
+        // v12-v13: sweep angles for safest tackle direction
+        // 中文：v12–v13：遍历角度求最安全抢断方向
         return executeV12( agent );
     }
 
-    // v14+：调用 TackleGenerator 求最优抢断（可犯规）
+    // v14+: call TackleGenerator for optimal tackle (may foul)
+    // 中文：v14+：调用 TackleGenerator 求最优抢断（可犯规）
     return executeV14( agent, use_foul );
 }
 
@@ -365,7 +370,8 @@ Bhv_BasicTackle::executeV12( PlayerAgent * agent )
 
 
     //
-    // 绝不让球加速（找不到安全的抢断方向则放弃）
+    // never accelerate ball (give up if no safe tackle direction)
+    // 中文：绝不让球加速（找不到安全的抢断方向则放弃）
     //
 
     if ( max_speed < 0.0 )
@@ -377,7 +383,8 @@ Bhv_BasicTackle::executeV12( PlayerAgent * agent )
     }
 
     //
-    // 执行抢断
+    // Execute tackle
+    // 中文：执行抢断
     //
 
     s_result = true;

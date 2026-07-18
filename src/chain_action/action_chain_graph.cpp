@@ -79,12 +79,16 @@ const size_t ActionChainGraph::DEFAULT_MAX_EVALUATE_LIMIT = 500;
 
 std::vector< std::pair< Vector2D, double > > ActionChainGraph::S_evaluated_points;
 
-// 将静态"持球者角色"初始化为 NONE。该值在每次搜索前由 ActionChainGraph
-// 构造函数设置，并被评估函数(SampleFieldEvaluator)读取，用于角色感知打分。
+// Initialize static "ball holder role" to NONE. This value is set by ActionChainGraph before each search
+// 中文：将静态"持球者角色"初始化为 NONE。该值在每次搜索前由 ActionChainGraph
+// Set in constructor and read by evaluator (SampleFieldEvaluator) for role perception scoring.
+// 中文：构造函数设置，并被评估函数(SampleFieldEvaluator)读取，用于角色感知打分。
 TacticalRole ActionChainGraph::S_current_holder_role = TACTICAL_NONE;
 
-// 初始化队友角色数组（下标 0 未用，1-11 对应各号码）。
-// 在构造动作链之前由 ActionChainHolder::update() 填充。
+// Initialize teammate role array (index 0 unused, 1-11 map to each unum).
+// 中文：初始化队友角色数组（下标 0 未用，1-11 对应各号码）。
+// Filled by ActionChainHolder::update() before constructing the action chain.
+// 中文：在构造动作链之前由 ActionChainHolder::update() 填充。
 TacticalRole ActionChainGraph::S_teammate_roles[12] = {
     TACTICAL_NONE, TACTICAL_NONE, TACTICAL_NONE, TACTICAL_NONE,
     TACTICAL_NONE, TACTICAL_NONE, TACTICAL_NONE, TACTICAL_NONE,
@@ -165,7 +169,8 @@ ActionChainGraph::ActionChainGraph( const FieldEvaluator::ConstPtr & evaluator,
       M_result(),
       M_best_evaluation( -std::numeric_limits< double >::max() )
 {
-    // 设置静态持球者角色，供评估函数读取。RoboCup 智能体为单线程，故这样用安全。
+    // Set static ball-holder role for evaluator to read. Single-threaded RoboCup agent makes this safe.
+    // 中文：设置静态持球者角色，供评估函数读取。RoboCup 智能体为单线程，故这样用安全。
     S_current_holder_role = M_holder_role;
 
 #ifdef DEBUG_PAINT_EVALUATED_POINTS
@@ -197,7 +202,8 @@ ActionChainGraph::calculateResult( const WorldModel & wm )
     M_best_chain_count = 0;
 
     //
-    // 采用最佳优先搜索（best first）寻找最优动作链
+    // Use best-first search to find optimal action chain
+    // 中文：采用最佳优先搜索（best first）寻找最优动作链
     //
     calculateResultBestFirstSearch( wm, &n_evaluated );
 
@@ -331,7 +337,8 @@ ActionChainGraph::doSearch( const WorldModel & wm,
 
 
     //
-    // 检查评估次数上限
+    // Check evaluation count limit
+    // 中文：检查评估次数上限
     //
     if ( max_evaluate_limit != -1
          && *n_evaluated >= static_cast< unsigned int >( max_evaluate_limit ) )
@@ -349,7 +356,8 @@ ActionChainGraph::doSearch( const WorldModel & wm,
 
 
     //
-    // 评估当前状态
+    // Evaluate current state
+    // 中文：评估当前状态
     //
     std::vector< ActionStatePair > best_path = path;
     double max_ev = (*M_evaluator)( state, path );
@@ -369,7 +377,8 @@ ActionChainGraph::doSearch( const WorldModel & wm,
 
 
     //
-    // 生成候选动作（仅在路径为空，或上一步非最终动作时）
+    // Generate candidate actions (only when path empty, or last step not a final action)
+    // 中文：生成候选动作（仅在路径为空，或上一步非最终动作时）
     //
     std::vector< ActionStatePair > candidates;
     if ( path.empty()
@@ -380,7 +389,8 @@ ActionChainGraph::doSearch( const WorldModel & wm,
 
 
     //
-    // 逐一测试每个候选动作
+    // Test each candidate action one by one
+    // 中文：逐一测试每个候选动作
     //
     for ( std::vector< ActionStatePair >::const_iterator it = candidates.begin();
           it != candidates.end();
@@ -439,7 +449,8 @@ ActionChainGraph::doSearch( const WorldModel & wm,
     return true;
 }
 
-// 优先队列比较器：使评估值最大的动作链位于队首（最大堆），从而实现按估值优先展开。
+// Priority-queue comparator: highest-evaluated chain at front (max-heap) for value-ordered expansion.
+// 中文：优先队列比较器：使评估值最大的动作链位于队首（最大堆），从而实现按估值优先展开。
 class ChainComparator
 {
 public:
@@ -472,7 +483,8 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 {
     //
-    // 初始化
+    // Initialize
+    // 中文：初始化
     //
     M_result.clear();
     M_best_evaluation = -std::numeric_limits< double >::max();
@@ -481,7 +493,8 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
     //
-    // 创建优先队列
+    // Create priority queue
+    // 中文：创建优先队列
     //
     std::priority_queue< std::pair< std::vector< ActionStatePair >, double >,
         std::vector< std::pair< std::vector< ActionStatePair >, double > >,
@@ -489,7 +502,8 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
     //
-    // 评估当前（初始）状态
+    // Evaluate current (initial) state
+    // 中文：评估当前（初始）状态
     //
     const PredictState current_state( wm );
     const std::vector< ActionStatePair > empty_path;
@@ -511,12 +525,14 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
     //
-    // 主循环
+    // Main loop
+    // 中文：主循环
     //
     for(;;)
     {
         //
-        // 取出估值最高的动作链
+        // Retrieve the highest-valued action chain
+        // 中文：取出估值最高的动作链
         //
         if ( queue.empty() )
         {
@@ -528,7 +544,8 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
         //
-        // 取该动作链对应的预测状态
+        // Get the predicted state for this action chain
+        // 中文：取该动作链对应的预测状态
         //
         const PredictState * state;
         if ( series.empty() )
@@ -542,7 +559,8 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
         //
-        // 生成后续动作候选（未达链长上限且上一步非最终动作时）
+        // Generate subsequent action candidates (when below chain length limit and last step not final action)
+        // 中文：生成后续动作候选（未达链长上限且上一步非最终动作时）
         //
         std::vector< ActionStatePair > candidates;
         if ( series.size() < M_max_chain_length
@@ -561,7 +579,8 @@ ActionChainGraph::calculateResultBestFirstSearch( const WorldModel & wm,
 
 
         //
-        // 评估每个候选，并将候选链压入优先队列
+        // Evaluate each candidate and push candidate chain into priority queue
+        // 中文：评估每个候选，并将候选链压入优先队列
         //
         for ( std::vector< ActionStatePair >::const_iterator it = candidates.begin();
               it != candidates.end();

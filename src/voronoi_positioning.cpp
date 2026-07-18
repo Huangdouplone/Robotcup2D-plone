@@ -41,7 +41,8 @@ VoronoiPositioning::computeOptimalPosition(
     double best_score = evaluatePosition( best, wm, self_unum,
                                           formation_target );
 
-    // 3 级步长: 粗搜索 → 细搜索
+    // 3-level step: coarse search -> fine search
+    // 中文：3 级步长: 粗搜索 → 细搜索
     const double step_sizes[] = { 5.0, 3.0, 1.5 };
 
     for ( int s = 0; s < 3; ++s )
@@ -54,11 +55,13 @@ VoronoiPositioning::computeOptimalPosition(
             Vector2D candidate( best.x + step * std::cos( angle ),
                                 best.y + step * std::sin( angle ) );
 
-            // 场地边界限制
+            // Field boundary limit
+            // 中文：场地边界限制
             candidate.x = std::max( -51.5, std::min( 51.5, candidate.x ) );
             candidate.y = std::max( -33.5, std::min( 33.5, candidate.y ) );
 
-            // Voronoi 约束: 候选点必须在 self 的 Voronoi 单元内
+            // Voronoi constraint: candidate point must lie within self's Voronoi cell
+            // 中文：Voronoi 约束: 候选点必须在 self 的 Voronoi 单元内
             if ( ! isInVoronoiCell( candidate, self_pos, wm ) )
             {
                 continue;
@@ -96,10 +99,12 @@ VoronoiPositioning::evaluatePosition(
 {
     double score = 0.0;
 
-    // 1. 阵型结构保持
+    // 1. maintain formation structure
+    // 中文：1. 阵型结构保持
     score -= candidate.dist( formation_target ) * 1.0;
 
-    // 2. 远离对手（避免压迫）
+    // 2. stay away from opponents (avoid pressure)
+    // 中文：2. 远离对手（避免压迫）
     {
         double min_opp_dist = 1000.0;
         for ( auto it = wm.opponents().begin();
@@ -115,7 +120,8 @@ VoronoiPositioning::evaluatePosition(
         score += std::min( min_opp_dist, 15.0 ) * 2.0;
     }
 
-    // 3. 传球通道质量
+    // 3. pass lane quality
+    // 中文：3. 传球通道质量
     if ( wm.existKickableTeammate()
          && ! wm.teammatesFromBall().empty() )
     {
@@ -155,7 +161,8 @@ VoronoiPositioning::evaluatePosition(
         }
     }
 
-    // 4. 远离队友（避免扎堆）
+    // 4. stay away from teammates (avoid crowding)
+    // 中文：4. 远离队友（避免扎堆）
     for ( auto it = wm.teammates().begin();
           it != wm.teammates().end();
           ++it )
@@ -191,11 +198,15 @@ VoronoiPositioning::isInVoronoiCell(
           it != wm.teammates().end();
           ++it )
     {
-        if ( it->unum() == 1 ) continue; // 跳过门将
+        if ( it->unum() == 1 ) continue;
+        // Skip goalkeeper
+        // 中文：跳过门将
 
         if ( point.dist( it->pos() ) < self_dist - 1.0 )
         {
-            return false; // 更靠近其他队友 → 不在 self 的单元内
+            return false;
+            // Closer to another teammate -> not in self's cell
+            // 中文：更靠近其他队友 → 不在 self 的单元内
         }
     }
 

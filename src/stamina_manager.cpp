@@ -23,12 +23,24 @@ using namespace rcsc;
 /*  常量                                                              */
 /*===================================================================*/
 namespace {
-const int ADRENALINE_COOLDOWN_CYCLES = 50;   // 肾上腺素冷却 50 周期
-const double ADRENALINE_DEBT_COST = 0.5;     // 肾上腺素爆发的疲劳代价
-const int SECOND_WIND_REST_THRESH = 30;      // 触发第二春所需连续休息周期
-const double SECOND_WIND_DEBT_MULT = 1.5;    // 第二春触发债务阈值倍数
-const double SECOND_WIND_BUDGET_BOOST = 0.25;// 第二春恢复量
-const double SECOND_WIND_DEBT_REDUCE = 0.7;  // 第二春债务削减系数
+const int ADRENALINE_COOLDOWN_CYCLES = 50;
+// adrenaline cooldown: 50 cycles
+// 中文：肾上腺素冷却 50 周期
+const double ADRENALINE_DEBT_COST = 0.5;
+// adrenaline burst fatigue cost
+// 中文：肾上腺素爆发的疲劳代价
+const int SECOND_WIND_REST_THRESH = 30;
+// Consecutive rest cycles needed to trigger second wind
+// 中文：触发第二春所需连续休息周期
+const double SECOND_WIND_DEBT_MULT = 1.5;
+// second-wind trigger debt threshold multiplier
+// 中文：第二春触发债务阈值倍数
+const double SECOND_WIND_BUDGET_BOOST = 0.25;
+// second-wind recovery amount
+// 中文：第二春恢复量
+const double SECOND_WIND_DEBT_REDUCE = 0.7;
+// second-wind debt reduction factor
+// 中文：第二春债务削减系数
 }
 
 /*===================================================================*/
@@ -43,7 +55,8 @@ StaminaManager::StaminaManager()
        比赛阶段影响最小（始终保留体力给扑救）。
     */
     M_profiles[0] = {
-        // v3.0 基础
+        // v3.0 base
+        // 中文：v3.0 基础
         /* 冲刺阈值      */ 0.85,
         /* 节能阈值    */ 0.40,
         /* 节能迟滞   */ 0.08,
@@ -57,18 +70,21 @@ StaminaManager::StaminaManager()
         /* 领先保全             */ 0.78,
         /* 落后拼命            */ 1.15,
         /* 角色阈值偏移 */ -0.06,
-        // v4.0 无氧
+        // v4.0 anaerobic
+        // 中文：v4.0 无氧
         /* 冲刺预算上限     */ 0.50,
         /* 每周期冲刺消耗  */ 0.08,
         /* 每周期冲刺恢复  */ 0.020,
         /* 休息时冲刺恢复   */ 0.040,
-        // v4.0 疲劳债务
+        // v4.0 fatigue debt
+        // 中文：v4.0 疲劳债务
         /* 债务累积率       */ 0.002,
         /* 债务衰减率            */ 0.001,
         /* 债务阈值        */ 5.0,
         /* 每单位债务惩罚     */ 0.02,
         /* 债务曲线            */ DEBT_LINEAR,
-        // v4.0 比赛阶段
+        // v4.0 match phase
+        // 中文：v4.0 比赛阶段
         /* 开局阶段倍率         */ 0.90,
         /* 主体阶段倍率            */ 1.00,
         /* 中后段倍率         */ 0.95,
@@ -84,11 +100,14 @@ StaminaManager::StaminaManager()
         // v3.0
         0.70, 0.35, 0.08,  0.95, 0.70, 0.50,
         0.60, 1.30, 1, 1.12, 0.85, 1.20, 0.00,
-        // v4.0 无氧
+        // v4.0 anaerobic
+        // 中文：v4.0 无氧
         0.65, 0.06, 0.030, 0.060,
-        // v4.0 疲劳
+        // v4.0 fatigue
+        // 中文：v4.0 疲劳
         0.003, 0.002, 4.0, 0.03, DEBT_LINEAR,
-        // v4.0 阶段
+        // v4.0 phase
+        // 中文：v4.0 阶段
         0.88, 1.00, 0.93, 0.88,
     };
 
@@ -101,11 +120,14 @@ StaminaManager::StaminaManager()
         // v3.0
         0.65, 0.30, 0.06,  1.00, 0.80, 0.55,
         0.72, 1.25, 0, 1.18, 0.82, 1.25, -0.03,
-        // v4.0 无氧 — 边路球员无氧储备高
+        // v4.0 anaerobic — flank players have high anaerobic reserve
+        // 中文：v4.0 无氧 — 边路球员无氧储备高
         0.80, 0.05, 0.035, 0.070,
-        // v4.0 疲劳 — 指数累积: 反复冲刺越累越快
+        // v4.0 fatigue — exponential accumulation: repeated dashes tire faster
+        // 中文：v4.0 疲劳 — 指数累积: 反复冲刺越累越快
         0.004, 0.002, 5.0, 0.03, DEBT_EXPONENTIAL,
-        // v4.0 阶段
+        // v4.0 phase
+        // 中文：v4.0 阶段
         0.85, 1.00, 0.90, 0.85,
     };
 
@@ -119,11 +141,14 @@ StaminaManager::StaminaManager()
         // v3.0
         0.60, 0.28, 0.05,  1.00, 0.82, 0.60,
         0.68, 1.20, 2, 1.15, 0.88, 1.22, -0.05,
-        // v4.0 无氧 — 最高储备，最低消耗率
+        // v4.0 anaerobic — highest reserve, lowest drain rate
+        // 中文：v4.0 无氧 — 最高储备，最低消耗率
         0.85, 0.04, 0.040, 0.080,
-        // v4.0 疲劳 — 对数累积: 耐力型，越累越慢
+        // v4.0 fatigue — logarithmic accumulation: endurance type, slows as it tires
+        // 中文：v4.0 疲劳 — 对数累积: 耐力型，越累越慢
         0.003, 0.003, 6.0, 0.02, DEBT_LOGARITHMIC,
-        // v4.0 阶段 — 最稳定
+        // v4.0 phase — most stable
+        // 中文：v4.0 阶段 — 最稳定
         0.90, 1.00, 0.95, 0.90,
     };
 
@@ -136,11 +161,14 @@ StaminaManager::StaminaManager()
         // v3.0
         0.68, 0.33, 0.07,  0.95, 0.72, 0.52,
         0.65, 1.15, 1, 1.14, 0.85, 1.22, -0.01,
-        // v4.0 无氧
+        // v4.0 anaerobic
+        // 中文：v4.0 无氧
         0.75, 0.05, 0.035, 0.070,
-        // v4.0 疲劳
+        // v4.0 fatigue
+        // 中文：v4.0 疲劳
         0.004, 0.002, 4.5, 0.03, DEBT_LINEAR,
-        // v4.0 阶段
+        // v4.0 phase
+        // 中文：v4.0 阶段
         0.85, 1.00, 0.90, 0.85,
     };
 
@@ -153,11 +181,14 @@ StaminaManager::StaminaManager()
         // v3.0
         0.65, 0.32, 0.06,  1.00, 0.78, 0.50,
         0.70, 1.10, 0, 1.20, 0.80, 1.28, -0.02,
-        // v4.0 无氧 — 最高储备（和DM并列），但消耗更快
+        // v4.0 anaerobic — highest reserve (tied with DM), but faster drain
+        // 中文：v4.0 无氧 — 最高储备（和DM并列），但消耗更快
         0.85, 0.05, 0.035, 0.070,
-        // v4.0 疲劳 — 指数累积: 反复冲刺代价大
+        // v4.0 fatigue — exponential accumulation: repeated dashes cost more
+        // 中文：v4.0 疲劳 — 指数累积: 反复冲刺代价大
         0.005, 0.002, 5.0, 0.04, DEBT_EXPONENTIAL,
-        // v4.0 阶段 — 开局最保守，终场最拼
+        // v4.0 phase — most conservative at kickoff, most aggressive at end
+        // 中文：v4.0 阶段 — 开局最保守，终场最拼
         0.82, 1.00, 0.88, 0.82,
     };
 
@@ -171,11 +202,14 @@ StaminaManager::StaminaManager()
         // v3.0
         0.72, 0.38, 0.08,  0.95, 0.68, 0.45,
         0.75, 1.10, 0, 1.22, 0.80, 1.30, 0.00,
-        // v4.0 无氧 — 中等储备，但每次冲刺消耗大
+        // v4.0 anaerobic — moderate reserve, but high cost per dash
+        // 中文：v4.0 无氧 — 中等储备，但每次冲刺消耗大
         0.70, 0.06, 0.030, 0.060,
-        // v4.0 疲劳 — 指数累积: 爆发型球员反复冲刺代价大
+        // v4.0 fatigue — exponential accumulation: burst-type players pay heavily for repeated dashes
+        // 中文：v4.0 疲劳 — 指数累积: 爆发型球员反复冲刺代价大
         0.004, 0.002, 4.0, 0.03, DEBT_EXPONENTIAL,
-        // v4.0 阶段 — 开局保守，终场全力
+        // v4.0 phase — conservative at kickoff, all-out at end
+        // 中文：v4.0 阶段 — 开局保守，终场全力
         0.85, 1.00, 0.90, 0.85,
     };
 }
@@ -195,7 +229,9 @@ StaminaManager::instance()
 const StaminaProfile &
 StaminaManager::getProfile( int pos_cat )
 {
-    static const StaminaProfile s_default = {};  // 极端情况下的安全回退
+    static const StaminaProfile s_default = {};
+    // Safe fallback for extreme cases
+    // 中文：极端情况下的安全回退
 
     const int idx = pos_cat;
     if ( idx < 0 || idx > 6 )
@@ -223,7 +259,8 @@ StaminaManager::updatePlayerImpl( const WorldModel & wm )
     const int cycle = wm.time().cycle();
     const double current_stamina = wm.self().stamina();
 
-    // 首次调用
+    // First call
+    // 中文：首次调用
     if ( state.last_cycle < 0 )
     {
         state.last_cycle = cycle;
@@ -234,21 +271,31 @@ StaminaManager::updatePlayerImpl( const WorldModel & wm )
 
     int delta = cycle - state.last_cycle;
     if ( delta <= 0 ) return;
-    if ( delta > 10 ) delta = 1; // 异常跳变，保守处理
+    if ( delta > 10 ) delta = 1;
+    // Abnormal jump, handle conservatively
+    // 中文：异常跳变，保守处理
 
-    // ─── 判断上周期是否在冲刺 ───
-    // 通过体力变化判断: 体力下降 = 冲刺, 体力上升/不变 = 休息
-    // BUG FIX: 原代码 `|| state.was_sprinting` 导致一旦 sprinting 永远
-    // sprinting，sprint_budget 持续耗尽且 fatigue_debt 持续累积，永远
-    // 不走恢复分支。所有球员的 dash power 会逐渐降到极低值。
-    // 修复: 仅根据实际体力变化判断，不继承上周期的 sprinting 状态。
+    // check whether dashing last cycle
+    // 中文：─── 判断上周期是否在冲刺 ───
+    // Judge by stamina change: stamina drop = dash, stamina rise/unchanged = rest
+    // 中文：通过体力变化判断: 体力下降 = 冲刺, 体力上升/不变 = 休息
+    // BUG FIX: original `|| state.was_sprinting` caused permanent sprinting once sprinting
+    // 中文：BUG FIX: 原代码 `|| state.was_sprinting` 导致一旦 sprinting 永远
+    // sprinting, sprint_budget keeps draining and fatigue_debt keeps accumulating, forever
+    // 中文：sprinting，sprint_budget 持续耗尽且 fatigue_debt 持续累积，永远
+    // Do not take the recovery branch. All players' dash power gradually drops to a very low value.
+    // 中文：不走恢复分支。所有球员的 dash power 会逐渐降到极低值。
+    // Fix: judge only by actual stamina change, don't inherit last-cycle sprinting state.
+    // 中文：修复: 仅根据实际体力变化判断，不继承上周期的 sprinting 状态。
     const double stamina_delta = current_stamina - state.last_stamina;
     const bool was_sprinting = ( stamina_delta < -1.0 );
 
-    // ─── 主动休息检测 ───
+    // proactive rest detection
+    // 中文：─── 主动休息检测 ───
     const bool is_active_rest = detectActiveRest( wm );
 
-    // ─── 更新无氧冲刺预算 ───
+    // --- Update anaerobic sprint budget ---
+    // 中文：─── 更新无氧冲刺预算 ───
     if ( was_sprinting )
     {
         state.sprint_budget -= p.sprint_deplete_per_cycle * delta;
@@ -256,7 +303,8 @@ StaminaManager::updatePlayerImpl( const WorldModel & wm )
         state.consecutive_sprints += delta;
         state.consecutive_rests = 0;
 
-        // ─── 疲劳债务累积 (非线性) ───
+        // --- Fatigue debt accumulation (non-linear) ---
+        // 中文：─── 疲劳债务累积 (非线性) ───
         double debt_rate = computeDebtAccumulation( p,
                                                      p.debt_accumulate_rate,
                                                      state.consecutive_sprints );
@@ -273,15 +321,18 @@ StaminaManager::updatePlayerImpl( const WorldModel & wm )
         state.consecutive_sprints = 0;
         state.consecutive_rests += delta;
 
-        // ─── 疲劳债务衰减 ───
-        // 主动休息时衰减更快
+        // --- Fatigue debt decay ---
+        // 中文：─── 疲劳债务衰减 ───
+        // Faster decay during active rest
+        // 中文：主动休息时衰减更快
         double decay = p.debt_decay_rate * delta;
         if ( is_active_rest ) decay *= 1.5;
         state.fatigue_debt -= decay;
         state.fatigue_debt = std::max( 0.0, state.fatigue_debt );
     }
 
-    // ─── 第二春: 重度疲劳后充分休息 → 恢复脉冲 ───
+    // --- Second wind: full rest after heavy fatigue -> recovery pulse ---
+    // 中文：─── 第二春: 重度疲劳后充分休息 → 恢复脉冲 ───
     if ( state.second_wind_available
          && state.fatigue_debt > p.debt_threshold * SECOND_WIND_DEBT_MULT
          && state.consecutive_rests > SECOND_WIND_REST_THRESH
@@ -294,14 +345,17 @@ StaminaManager::updatePlayerImpl( const WorldModel & wm )
                                          state.sprint_budget + SECOND_WIND_BUDGET_BOOST );
         state.fatigue_debt *= SECOND_WIND_DEBT_REDUCE;
         state.consecutive_rests = 0;
-        state.second_wind_available = false; // 每场仅一次
+        state.second_wind_available = false;
+        // Once per match
+        // 中文：每场仅一次
 
         dlog.addText( Logger::TEAM,
                       "Stamina: *** SECOND WIND *** unum=%d budget %.2f→%.2f debt %.2f→%.2f",
                       unum, old_budget, state.sprint_budget, old_debt, state.fatigue_debt );
     }
 
-    // ─── 肾上腺素冷却递减 ───
+    // --- Adrenaline cooldown decay ---
+    // 中文：─── 肾上腺素冷却递减 ───
     if ( state.adrenaline_cooldown > 0 )
     {
         state.adrenaline_cooldown -= delta;
@@ -309,7 +363,8 @@ StaminaManager::updatePlayerImpl( const WorldModel & wm )
             state.adrenaline_cooldown = 0;
     }
 
-    // ─── 保存状态 ───
+    // save state
+    // 中文：─── 保存状态 ───
     state.last_stamina = current_stamina;
     state.last_cycle = cycle;
     state.was_sprinting = was_sprinting;
@@ -319,19 +374,22 @@ StaminaManager::updatePlayerImpl( const WorldModel & wm )
 bool
 StaminaManager::detectActiveRest( const WorldModel & wm ) const
 {
-    // 1. 死球 → 主动休息
+    // 1. dead ball -> active rest
+    // 中文：1. 死球 → 主动休息
     if ( wm.gameMode().type() != GameMode::PlayOn )
     {
         return true;
     }
 
-    // 2. 球很远 → 主动休息
+    // 2. ball far -> active rest
+    // 中文：2. 球很远 → 主动休息
     if ( wm.ball().distFromSelf() > 30.0 )
     {
         return true;
     }
 
-    // 3. 球正在远离自己 → 主动休息
+    // 3. ball moving away from self -> active rest
+    // 中文：3. 球正在远离自己 → 主动休息
     {
         Vector2D ball_to_self = wm.self().pos() - wm.ball().pos();
         double dot = ball_to_self.x * wm.ball().vel().x
@@ -342,7 +400,8 @@ StaminaManager::detectActiveRest( const WorldModel & wm ) const
         }
     }
 
-    // 4. 队友控球在对方半场，自己在己方半场 → 主动休息
+    // 4. teammate possesses ball in opponent half, self in own half -> active rest
+    // 中文：4. 队友控球在对方半场，自己在己方半场 → 主动休息
     if ( wm.existKickableTeammate()
          && wm.ball().pos().x > 0.0
          && wm.self().pos().x < 0.0 )
@@ -350,7 +409,8 @@ StaminaManager::detectActiveRest( const WorldModel & wm ) const
         return true;
     }
 
-    // 5. 队友即将截球，自己不是最近的 → 主动休息
+    // 5. teammate about to intercept, self not nearest -> active rest
+    // 中文：5. 队友即将截球，自己不是最近的 → 主动休息
     if ( ! wm.existKickableTeammate()
          && ! wm.existKickableOpponent() )
     {
@@ -377,11 +437,13 @@ StaminaManager::computeDebtAccumulation( const StaminaProfile & p,
     switch ( p.debt_curve )
     {
     case DEBT_EXPONENTIAL:
-        // 反复冲刺越累越快: 1.0, 1.05, 1.10, 1.16, 1.22, ...
+        // Repeated dashing gets faster while tired: 1.0, 1.05, 1.10, 1.16, 1.22, ...
+        // 中文：反复冲刺越累越快: 1.0, 1.05, 1.10, 1.16, 1.22, ...
         return base_rate * ( 1.0 + consecutive_sprints * 0.05 );
 
     case DEBT_LOGARITHMIC:
-        // 耐力型越累越慢: 1.0, 0.98, 0.96, 0.94, ...
+        // endurance type slows with fatigue: 1.0, 0.98, 0.96, 0.94, ...
+        // 中文：耐力型越累越慢: 1.0, 0.98, 0.96, 0.94, ...
         return base_rate / ( 1.0 + consecutive_sprints * 0.02 );
 
     case DEBT_LINEAR:
@@ -416,7 +478,9 @@ StaminaManager::getMatchPhaseMultiplier( int pos_cat, int cycle ) const
     case PHASE_MAIN:     return p.phase_main_mult;
     case PHASE_MIDLATE:  return p.phase_midlate_mult;
     case PHASE_FATIGUE:  return p.phase_fatigue_mult;
-    case PHASE_ENDGAME:  return 1.0; // 终场由比分逻辑处理
+    case PHASE_ENDGAME:  return 1.0;
+    // end game handled by score logic
+    // 中文：终场由比分逻辑处理
     default:             return 1.0;
     }
 }
@@ -462,20 +526,23 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
     const StaminaProfile & p = getProfile( pos_cat );
     double ratio = 0.0;
 
-    // ─── 物理极限 ───
+    // --- Physical limits ---
+    // 中文：─── 物理极限 ───
     if ( stamina_rate < 0.01 )
     {
         return 0.05;
     }
 
-    // ─── 肾上腺素爆发: 紧急 + 无氧见底 + 冷却就绪 ───
+    // --- Adrenaline burst: emergency + anaerobic depleted + cooldown ready ---
+    // 中文：─── 肾上腺素爆发: 紧急 + 无氧见底 + 冷却就绪 ───
     if ( is_urgent )
     {
         PlayerStaminaState & state = M_states[unum];
 
         if ( state.adrenaline_cooldown <= 0 && sprint_budget < 0.3 )
         {
-            // 肾上腺素触发: 无视一切疲劳，全力爆发
+            // adrenaline trigger: ignore all fatigue, full burst
+            // 中文：肾上腺素触发: 无视一切疲劳，全力爆发
             state.adrenaline_cooldown = ADRENALINE_COOLDOWN_CYCLES;
             state.fatigue_debt += ADRENALINE_DEBT_COST;
             state.was_sprinting = true;
@@ -487,15 +554,18 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
             return 1.0;
         }
 
-        // 普通紧急: 仍全力但无额外透支
+        // Normal urgency: still full effort but no extra overdraft
+        // 中文：普通紧急: 仍全力但无额外透支
         ratio = std::min( 1.0, p.sprint_power * p.emergency_override );
         return ratio;
     }
 
-    // ─── 无氧见底: 不能冲刺，降级到 NORMAL 或 CONSERVE ───
+    // --- Anaerobic depleted: cannot sprint; fall back to NORMAL or CONSERVE ---
+    // 中文：─── 无氧见底: 不能冲刺，降级到 NORMAL 或 CONSERVE ───
     bool can_sprint = ( sprint_budget > 0.15 && stamina_rate > p.sprint_threshold );
 
-    // ─── 疲劳债务影响: 提高冲刺门槛 ───
+    // --- Fatigue debt effect: raise sprint threshold ---
+    // 中文：─── 疲劳债务影响: 提高冲刺门槛 ───
     double effective_sprint_thr = p.sprint_threshold;
     if ( fatigue_debt > p.debt_threshold )
     {
@@ -505,7 +575,8 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
         can_sprint = can_sprint && ( stamina_rate > effective_sprint_thr );
     }
 
-    // ─── 确定体力模式 ───
+    // --- Determine stamina mode ---
+    // 中文：─── 确定体力模式 ───
     StaminaMode mode;
 
     if ( ! can_sprint
@@ -524,11 +595,15 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
     else if ( cycle > 5000 && goal_diff <= 0
               && stamina_rate > effective_sprint_thr - 0.05 )
     {
-        mode = STAMINA_SPRINT; // 终场落后/平局
+        mode = STAMINA_SPRINT;
+        // end game: losing or drawing
+        // 中文：终场落后/平局
     }
     else if ( goal_diff >= 2 && cycle > 4000 )
     {
-        mode = STAMINA_CONSERVE; // 大比分领先
+        mode = STAMINA_CONSERVE;
+        // Large lead
+        // 中文：大比分领先
     }
     else if ( goal_diff >= 1 && cycle > 5500 )
     {
@@ -539,10 +614,12 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
         mode = STAMINA_NORMAL;
     }
 
-    // 保存模式
+    // Save mode
+    // 中文：保存模式
     M_states[unum].current_mode = mode;
 
-    // ─── 模式对应基准功率 ───
+    // --- Mode-specific baseline power ---
+    // 中文：─── 模式对应基准功率 ───
     switch ( mode )
     {
     case STAMINA_SPRINT:   ratio = p.sprint_power;  break;
@@ -550,31 +627,39 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
     case STAMINA_CONSERVE: ratio = p.conserve_power; break;
     }
 
-    // ─── 体力率渐进微调 ───
+    // gradual stamina-rate tuning
+    // 中文：─── 体力率渐进微调 ───
     if ( stamina_rate > 0.80 )      ratio += 0.05;
     else if ( stamina_rate > 0.65 ) { /* 不变 */ }
     else if ( stamina_rate > 0.50 ) ratio -= 0.05;
     else                            ratio -= 0.10;
 
-    // ─── 无氧储备微调 ───
-    // 无氧充足: +3%, 无氧偏低: -5~10%
+    // --- Anaerobic reserve fine-tuning ---
+    // 中文：─── 无氧储备微调 ───
+    // Anaerobic sufficient: +3%, anaerobic low: -5~10%
+    // 中文：无氧充足: +3%, 无氧偏低: -5~10%
     if ( sprint_budget > 0.7 )      ratio += 0.03;
     else if ( sprint_budget < 0.2 ) ratio -= 0.10;
     else if ( sprint_budget < 0.4 ) ratio -= 0.05;
 
-    // ─── 疲劳债务惩罚 ───
+    // --- Fatigue debt penalty ---
+    // 中文：─── 疲劳债务惩罚 ───
     if ( fatigue_debt > p.debt_threshold )
     {
         double excess = fatigue_debt - p.debt_threshold;
         double penalty = excess * p.debt_penalty_per_unit * 0.5;
-        penalty = std::min( 0.40, penalty ); // 最多 -40%
+        penalty = std::min( 0.40, penalty );
+        // Up to -40%
+        // 中文：最多 -40%
         ratio *= ( 1.0 - penalty );
     }
 
-    // ─── 比赛阶段配速 ───
+    // --- Match-phase pacing ---
+    // 中文：─── 比赛阶段配速 ───
     ratio *= getMatchPhaseMultiplier( pos_cat, cycle );
 
-    // ─── 比分感知 ───
+    // --- Score awareness ---
+    // 中文：─── 比分感知 ───
     if ( goal_diff >= 2 )
     {
         ratio *= p.lead_save;
@@ -592,21 +677,26 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
         ratio *= std::min( 1.35, p.trail_burn + 0.08 );
     }
 
-    // ─── 终场加成 ───
+    // --- End-game bonus ---
+    // 中文：─── 终场加成 ───
     if ( cycle > 5500 && goal_diff <= 0 )
     {
         ratio *= p.endgame_boost;
     }
 
-    // ─── FM 镇定效率: 镇定高的球员浪费更少能量 ───
-    // 镇定 1.0 (DM) → ratio *= 0.9925 (省 0.75%)
-    // 镇定 0.70 (GK) → ratio *= 1.0 (不变)
+    // FM composure efficiency: calmer players waste less energy
+    // 中文：─── FM 镇定效率: 镇定高的球员浪费更少能量 ───
+    // Calm 1.0 (DM) → ratio *= 0.9925 (saves 0.75%)
+    // 中文：镇定 1.0 (DM) → ratio *= 0.9925 (省 0.75%)
+    // Calm 0.70 (GK) → ratio *= 1.0 (unchanged)
+    // 中文：镇定 0.70 (GK) → ratio *= 1.0 (不变)
     {
         double composure = fm::composureFactor( pos_cat );
         ratio *= ( 1.0 - ( composure - 0.70 ) * 0.025 );
     }
 
-    // ─── 夹紧 ───
+    // --- Clamp ---
+    // 中文：─── 夹紧 ───
     ratio = std::max( 0.20, std::min( 1.0, ratio ) );
 
     dlog.addText( Logger::TEAM,
@@ -631,19 +721,22 @@ StaminaManager::canExecuteRole( int unum,
 {
     const StaminaProfile & p = getProfile( pos_cat );
 
-    // 极低体力: 只允许 BALL_CHASER
+    // Very low stamina: only BALL_CHASER allowed
+    // 中文：极低体力: 只允许 BALL_CHASER
     if ( stamina_rate < 0.15 )
     {
         return ( tactical_role == 1 );
     }
 
-    // 门将无条件通过
+    // GK passes unconditionally.
+    // 中文：门将无条件通过
     if ( pos_cat == fm::POS_GK )
     {
         return true;
     }
 
-    // 基础门槛
+    // Base threshold
+    // 中文：基础门槛
     const double role_base = fm::roleStaminaThreshold( pos_cat, tactical_role );
     const double threshold = role_base + p.role_threshold_offset;
 
@@ -652,21 +745,26 @@ StaminaManager::canExecuteRole( int unum,
         return false;
     }
 
-    // v4.0: 高强度角色还需检查无氧储备和疲劳债务
-    // 修复：角色常量有误。RUNNER=6（非5），OVERLAP=7
-    // BALL_CHASER 豁免——追球永远不是可选项
+    // v4.0: high-intensity roles must also check anaerobic reserve and fatigue debt
+    // 中文：v4.0: 高强度角色还需检查无氧储备和疲劳债务
+    // Fix: wrong role constants. RUNNER=6 (not 5), OVERLAP=7
+    // 中文：修复：角色常量有误。RUNNER=6（非5），OVERLAP=7
+    // BALL_CHASER exempt -- chasing ball is never optional
+    // 中文：BALL_CHASER 豁免——追球永远不是可选项
     if ( tactical_role == 6 // RUNNER
          || tactical_role == 7 ) // OVERLAP
     {
         const PlayerStaminaState & state = instance().M_states[unum];
 
-        // 无氧见底 → 不能执行冲刺角色
+        // Anaerobic depleted -> cannot perform dash role
+        // 中文：无氧见底 → 不能执行冲刺角色
         if ( state.sprint_budget < 0.10 )
         {
             return false;
         }
 
-        // 疲劳债务过高 → 不能执行冲刺角色
+        // Fatigue debt too high -> cannot perform dash role
+        // 中文：疲劳债务过高 → 不能执行冲刺角色
         if ( state.fatigue_debt > p.debt_threshold * 2.0 )
         {
             return false;
@@ -687,8 +785,10 @@ StaminaManager::getRoleDashModifier( int pos_cat,
 {
     const StaminaProfile & p = getProfile( pos_cat );
 
-    // 修复：角色常量不匹配。正确的映射依据
-    // TacticalRole 枚举：NONE=0, BALL_CHASER=1, PRESSER=2, COVER=3,
+    // Fix: role constants mismatch. Correct mapping based on
+    // 中文：修复：角色常量不匹配。正确的映射依据
+    // TacticalRole enum: NONE=0, BALL_CHASER=1, PRESSER=2, COVER=3,
+    // 中文：TacticalRole 枚举：NONE=0, BALL_CHASER=1, PRESSER=2, COVER=3,
     // HOLD_POSITION=4, SUPPORT=5, RUNNER=6, OVERLAP=7, FINISH=8, MARK=9
     switch ( tactical_role )
     {
@@ -696,8 +796,12 @@ StaminaManager::getRoleDashModifier( int pos_cat,
     case 2:  return std::min( 1.0, p.normal_power + 0.15 ); // PRESSER
     case 3:  return std::min( 0.85, p.normal_power - 0.05 );// COVER
     case 4:  return p.conserve_power + 0.05;                // HOLD_POSITION
-    case 5:  return std::min( 0.90, p.normal_power );       // SUPPORT (energy-saving)
-    case 6:  return std::min( 1.0, p.sprint_power * 0.95 ); // RUNNER (sprint forward)
+    case 5:  return std::min( 0.90, p.normal_power );
+    // SUPPORT (energy-saving)
+    // 中文：SUPPORT(节能)
+    case 6:  return std::min( 1.0, p.sprint_power * 0.95 );
+    // RUNNER (sprint forward)
+    // 中文：RUNNER(向前冲刺)
     case 7:  return std::min( 1.05, p.sprint_power + 0.05 );// OVERLAP
     case 8:  return p.sprint_power;                         // FINISH
     case 9:  return std::min( 0.95, p.normal_power + 0.10 );// MARK
@@ -722,16 +826,19 @@ StaminaManager::getReceiverDashPower( int unum,
     const double max_power = ServerParam::i().maxDashPower();
     const PlayerStaminaState & state = instance().M_states[unum];
 
-    // ─── 非常近 → 不需要冲刺 ───
+    // --- Very close -> no sprint needed ---
+    // 中文：─── 非常近 → 不需要冲刺 ───
     if ( dist_to_target < 2.0 )
     {
         return max_power * 0.35;
     }
 
-    // ─── 因素 1: 距离 ───
+    // --- Factor 1: distance ---
+    // 中文：─── 因素 1: 距离 ───
     double dist_factor = std::max( 0.25, std::min( 1.0, dist_to_target / 15.0 ) );
 
-    // ─── 因素 2: 时间紧迫度 ───
+    // --- Factor 2: time urgency ---
+    // 中文：─── 因素 2: 时间紧迫度 ───
     double time_factor;
     if ( ball_eta < 6.0 )
     {
@@ -746,14 +853,16 @@ StaminaManager::getReceiverDashPower( int unum,
         time_factor = 0.55;
     }
 
-    // ─── 因素 3: 对手压力 ───
+    // --- Factor 3: opponent pressure ---
+    // 中文：─── 因素 3: 对手压力 ───
     double pressure_factor = 1.0;
     if ( near_opp_count > 0 )
     {
         pressure_factor = std::min( 1.6, 1.0 + near_opp_count * 0.12 );
     }
 
-    // ─── 因素 4: 位置体力策略 (含无氧+疲劳) ───
+    // --- Factor 4: positional stamina strategy (incl. anaerobic + fatigue) ---
+    // 中文：─── 因素 4: 位置体力策略 (含无氧+疲劳) ───
     double stamina_factor;
     if ( stamina_rate > p.sprint_threshold
          && state.sprint_budget > 0.4 )
@@ -769,7 +878,8 @@ StaminaManager::getReceiverDashPower( int unum,
         stamina_factor = p.conserve_power;
     }
 
-    // v4.0: 疲劳债务惩罚
+    // v4.0: fatigue debt penalty
+    // 中文：v4.0: 疲劳债务惩罚
     if ( state.fatigue_debt > p.debt_threshold )
     {
         double excess = state.fatigue_debt - p.debt_threshold;
@@ -777,10 +887,12 @@ StaminaManager::getReceiverDashPower( int unum,
         stamina_factor *= ( 1.0 - penalty );
     }
 
-    // ─── 因素 5: 得分机会 ───
+    // --- Factor 5: scoring opportunity ---
+    // 中文：─── 因素 5: 得分机会 ───
     double scoring_factor = is_scoring_chance ? 1.20 : 1.0;
 
-    // ─── 综合 ───
+    // --- Combined ---
+    // 中文：─── 综合 ───
     double optimal = max_power
                      * dist_factor
                      * time_factor
@@ -817,14 +929,16 @@ StaminaManager::getFatigueDecisionModifier( int unum )
 
     const PlayerStaminaState & state = instance().M_states[unum];
 
-    // 位置类别 (统一映射见 fm::posCategory)
+    // Position category (see fm::posCategory for unified mapping)
+    // 中文：位置类别 (统一映射见 fm::posCategory)
     int pos_cat = static_cast< int >( fm::posCategory( unum ) );
 
     const StaminaProfile & p = getProfile( pos_cat );
 
     double modifier = 1.0;
 
-    // 疲劳债务影响决策
+    // Fatigue debt affects decision
+    // 中文：疲劳债务影响决策
     if ( state.fatigue_debt > p.debt_threshold )
     {
         double excess = state.fatigue_debt - p.debt_threshold;
@@ -832,7 +946,8 @@ StaminaManager::getFatigueDecisionModifier( int unum )
         modifier = std::max( 0.50, modifier );
     }
 
-    // 无氧见底 → 更保守
+    // Anaerobic depleted -> more conservative
+    // 中文：无氧见底 → 更保守
     if ( state.sprint_budget < 0.2 )
     {
         modifier *= 0.85;

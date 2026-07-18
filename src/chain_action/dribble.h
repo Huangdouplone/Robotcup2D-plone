@@ -53,21 +53,30 @@
 
 namespace rcsc {
 
-//! 具体的"带球（运球）"协同动作类（Dribble 类别），描述一次带球请求
+// ! concrete Dribble cooperative action class: describes a dribble request
+// 中文：! 具体的"带球（运球）"协同动作类（Dribble 类别），描述一次带球请求
 class Dribble
     : public CooperativeAction {
 private:
 
 public:
 
-    //! 构造一次带球动作
-    //! \param dribbler 带球者（发起者）号码
-    //! \param target_point 带球推进的目标点
-    //! \param ball_speed 首拍球速
-    //! \param kick_count 踢球次数
-    //! \param turn_count 转向次数
-    //! \param dash_count 冲刺次数
-    //! \param description 调试用描述字符串（默认 0）
+    // ! construct a dribble action
+    // 中文：! 构造一次带球动作
+    // ! \param dribbler dribbler (initiator) number
+    // 中文：! \param dribbler 带球者（发起者）号码
+    // ! \param target_point dribble advance target point
+    // 中文：! \param target_point 带球推进的目标点
+    // ! \param ball_speed initial ball speed
+    // 中文：! \param ball_speed 首拍球速
+    // ! \param kick_count number of kicks
+    // 中文：! \param kick_count 踢球次数
+    // ! \param turn_count number of turns
+    // 中文：! \param turn_count 转向次数
+    // ! \param dash_count number of dashes
+    // 中文：! \param dash_count 冲刺次数
+    // ! \param description debug description string (default 0)
+    // 中文：! \param description 调试用描述字符串（默认 0）
     Dribble( const int dribbler,
              const rcsc::Vector2D & target_point,
              const double & ball_speed,

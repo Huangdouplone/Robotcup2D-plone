@@ -38,13 +38,15 @@
 
 #include "action_generator.h"
 
-//! 严格校验传球（StrictCheckPass）动作生成器：生成经严格安全判定的传球候选
+// ! StrictCheckPass action generator: generate pass candidates with strict safety checks
+// 中文：! 严格校验传球（StrictCheckPass）动作生成器：生成经严格安全判定的传球候选
 class ActGen_StrictCheckPass
     : public ActionGenerator {
 
 public:
     virtual
-    //! 依据本地 wm 与当前预测状态 state，生成严格校验传球候选并追加到 result
+    // ! generate strict-check pass candidates from local wm and predicted state, append to result
+    // 中文：! 依据本地 wm 与当前预测状态 state，生成严格校验传球候选并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & wm,

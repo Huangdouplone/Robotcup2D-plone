@@ -56,23 +56,30 @@ class Bhv_ChainAction
     : public rcsc::SoccerBehavior {
 
 private:
-    const ActionChainGraph & M_chain_graph; //!< 已计算的最优动作链图（只读引用）
+    const ActionChainGraph & M_chain_graph;
+    //!< !< computed best action chain graph (read-only reference)
+    //!< 中文：已计算的最优动作链图（只读引用）
 
 public:
-    //! 用指定的动作链图构造行为
+    // ! Construct behavior from the given action-chain graph
+    // 中文：! 用指定的动作链图构造行为
     Bhv_ChainAction( const ActionChainGraph & chain_graph );
-    //! 用 ActionChainHolder 中的默认图构造行为
+    // ! Construct behavior from the default graph in ActionChainHolder
+    // 中文：! 用 ActionChainHolder 中的默认图构造行为
     Bhv_ChainAction();
 
-    //! 行为主入口：执行动作链中的第一个协同动作
+    // ! Behavior main entry: execute the first cooperative action in the action chain
+    // 中文：! 行为主入口：执行动作链中的第一个协同动作
     bool execute( rcsc::PlayerAgent * agent );
 
 private:
 
-    //! 转身使身体朝向进攻方向（前向）
+    // ! Turn the body to face the attacking direction (forward)
+    // 中文：! 转身使身体朝向进攻方向（前向）
     bool doTurnToForward( rcsc::PlayerAgent * agent );
 
-    //! 依据本地 wm 计算"护球"所需的球速度
+    // ! compute ball speed required to hold the ball from local wm
+    // 中文：! 依据本地 wm 计算"护球"所需的球速度
     rcsc::Vector2D getKeepBallVel( const rcsc::WorldModel & wm );
 
 };

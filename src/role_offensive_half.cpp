@@ -126,15 +126,23 @@ void
 RoleOffensiveHalf::doKick( PlayerAgent * agent )
 {
     /*--------------------------------------------------------*/
-    // 1) Chain action —— 统一的射门/直塞/盘带规划
+    // 1) Chain action -- unified shoot/through-pass/dribble planning
+    // 中文：1) Chain action —— 统一的射门/直塞/盘带规划
     //
-    // 已移除：原先硬编码的远射（self_x>20、|ball_y|<15、
-    // dist<35）以及给前锋 9/10/11 的直塞球。
-    // 现在统一交给 chain action 评估：
-    //   - 直接射门（Shoot 最小步数=1）
-    //   - 经 DirectPass 在 step 1+ 的直塞（传→传→射）
-    //   - 经 SimpleDribble 在 step 1+ 的盘带序列
-    // 这样它会选择最优出球，而不再绕过 chain 评估。
+    // Removed: previously hardcoded long shot (self_x>20, |ball_y|<15,
+    // 中文：已移除：原先硬编码的远射（self_x>20、|ball_y|<15、
+    // dist<35) and through passes to forwards 9/10/11.
+    // 中文：dist<35）以及给前锋 9/10/11 的直塞球。
+    // Now unified under chain action evaluation:
+    // 中文：现在统一交给 chain action 评估：
+    // - direct shot (Shoot min steps = 1)
+    // 中文：- 直接射门（Shoot 最小步数=1）
+    // - through pass via DirectPass at step 1+ (pass -> pass -> shoot)
+    // 中文：- 经 DirectPass 在 step 1+ 的直塞（传→传→射）
+    // - dribble sequence via SimpleDribble at step 1+
+    // 中文：- 经 SimpleDribble 在 step 1+ 的盘带序列
+    // This makes it choose the best outlet instead of bypassing chain evaluation.
+    // 中文：这样它会选择最优出球，而不再绕过 chain 评估。
     /*--------------------------------------------------------*/
     if ( Bhv_ChainAction().execute( agent ) )
     {
@@ -145,7 +153,8 @@ RoleOffensiveHalf::doKick( PlayerAgent * agent )
     }
 
     /*--------------------------------------------------------*/
-    // 2) 默认：基础进攻踢
+    // 2) default: basic offensive kick
+    // 中文：2) 默认：基础进攻踢
     /*--------------------------------------------------------*/
     dlog.addText( Logger::TEAM,
                   __FILE__": (doKick) basic offensive kick" );
@@ -163,14 +172,16 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
     const int self_unum = wm.self().unum();
 
-    // === 战术角色评估 ===
+    // === tactical role evaluation ===
+    // 中文：=== 战术角色评估 ===
     const TacticalRole tactical_role = TacticalContext::instance().evaluate(
         wm, self_unum );
     agent->debugClient().addMessage( "OH_%s",
         TacticalContext::roleName( tactical_role ) );
 
     /*--------------------------------------------------------*/
-    // 1) 抢断：FM 导出的前腰抢断概率（0.55）
+    // 1) tackle: FM-exported offensive half tackle probability (0.55)
+    // 中文：1) 抢断：FM 导出的前腰抢断概率（0.55）
     if ( Bhv_BasicTackle( fm::tackleProb( fm::POS_OH ), 85.0 ).execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
@@ -179,12 +190,15 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*--------------------------------------------------------*/
-    // 2) 拦截 —— 仅当自己能在 <= 4 周期到达
-    //    且球在我方半场（ball.x < -20）
+    // 2) intercept -- only if self can reach within <= 4 cycles
+    // 中文：2) 拦截 —— 仅当自己能在 <= 4 周期到达
+    // and the ball is in our half (ball.x < -20)
+    // 中文：且球在我方半场（ball.x < -20）
     const int self_min = wm.interceptTable()->selfReachCycle();
     const Vector2D ball_pos = wm.ball().pos();
 
-    // === BALL_CHASER：激进拦截 ===
+    // === BALL_CHASER: aggressive intercept ===
+    // 中文：=== BALL_CHASER：激进拦截 ===
     if ( tactical_role == TACTICAL_BALL_CHASER
          && ! wm.existKickableTeammate()
          && self_min <= 5
@@ -215,11 +229,15 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*--------------------------------------------------------*/
-    // 3) 动态站位 —— 融合阵型 home 与球的上下文
+    // 3) dynamic positioning -- blends formation home with ball context
+    // 中文：3) 动态站位 —— 融合阵型 home 与球的上下文
     //
-    // 修复：原先防守时直接用 `home_x - 10.0`，导致前腰塌到防线、
-    // 阵型文件失效。现改为 home_x 与小幅度防守偏移融合，
-    // 以保留阵型结构。
+    // Fix: previously used `home_x - 10.0` on defense, collapsing OH into the back line,
+    // 中文：修复：原先防守时直接用 `home_x - 10.0`，导致前腰塌到防线、
+    // Formation file deprecated; now blending home_x with small defensive offset.
+    // 中文：阵型文件失效。现改为 home_x 与小幅度防守偏移融合，
+    // To preserve formation structure.
+    // 中文：以保留阵型结构。
     //
     const Vector2D home_pos = Strategy::i().getPosition( self_unum );
     const double home_x = home_pos.x;
@@ -253,13 +271,15 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
 
     Vector2D base_target( target_x, target_y );
 
-    // ─── 转换为相对阵型位置的偏移(offset) ───
+    // --- Convert to offset relative to formation position (offset) ---
+    // 中文：─── 转换为相对阵型位置的偏移(offset) ───
     Vector2D offset = base_target - home_pos;
 
     double max_offset_x = TacticalContext::getRoleMaxOffsetX( tactical_role );
     double max_offset_y = TacticalContext::getRoleMaxOffsetY( tactical_role );
 
-    // ─── 阵型弹性衰减 ───
+    // --- Formation elasticity decay ---
+    // 中文：─── 阵型弹性衰减 ───
     int role_duration = TacticalContext::instance().getRoleDuration( self_unum );
     double spring_decay = 1.0;
     if ( role_duration > 15 )       spring_decay = 0.75;
@@ -267,7 +287,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     else                            spring_decay = 0.95;
 
     /*--------------------------------------------------------*/
-    // 3.5 战术角色覆盖：SUPPORT / RUNNER / OVERLAP（有界偏移）
+    // 3.5 tactical role override: SUPPORT / RUNNER / OVERLAP (bounded offset)
+    // 中文：3.5 战术角色覆盖：SUPPORT / RUNNER / OVERLAP（有界偏移）
     //
     if ( tactical_role == TACTICAL_RUNNER )
     {
@@ -281,7 +302,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        // RUNNER 进攻跑位不衰减
+        // RUNNER offensive movement does not decay
+        // 中文：RUNNER 进攻跑位不衰减
         offset *= 1.0;
 
         Vector2D final_target = home_pos + offset;
@@ -306,11 +328,15 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     }
     else if ( tactical_role == TACTICAL_FINISH )
     {
-        // OH FINISH：进入射门区时内切到禁区前沿，准备起脚射门
-        // 前压到接近越位线的禁区附近，Y 向中路收缩
+        // OH FINISH: when entering shooting zone, cut inside to penalty-area edge, ready to shoot
+        // 中文：OH FINISH：进入射门区时内切到禁区前沿，准备起脚射门
+        // Push up near the box close to offside line, contract Y toward center
+        // 中文：前压到接近越位线的禁区附近，Y 向中路收缩
         double finish_x = std::min( offside_line - 2.0, 40.0 );
         if ( finish_x < 25.0 ) finish_x = 25.0;
-        double finish_y = target_y * 0.4; // 向中路内切
+        double finish_y = target_y * 0.4;
+        // Cut inside toward the center
+        // 中文：向中路内切
         Vector2D finish_target( finish_x, finish_y );
         offset = finish_target - home_pos;
 
@@ -319,7 +345,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        // FINISH 进攻终结不衰减
+        // FINISH attacking finish no decay
+        // 中文：FINISH 进攻终结不衰减
         offset *= 1.0;
         Vector2D final_target = home_pos + offset;
 
@@ -354,7 +381,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        // OVERLAP 进攻套边不衰减
+        // OVERLAP attacking overlap no decay
+        // 中文：OVERLAP 进攻套边不衰减
         offset *= 1.0;
 
         Vector2D final_target = home_pos + offset;
@@ -379,12 +407,16 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     }
     else if ( tactical_role == TACTICAL_COVER )
     {
-        // COVER: OH 回撤到防线后方, 向中路收缩补位
+        // COVER: OH drops behind defensive line, contracts to center to cover
+        // 中文：COVER: OH 回撤到防线后方, 向中路收缩补位
         const double def_line_x = tactical::getDefensiveLineX( wm, ball_pos.x );
-        double cover_x = def_line_x + 3.0; // 略前于防线
+        double cover_x = def_line_x + 3.0;
+        // Slightly ahead of defensive line
+        // 中文：略前于防线
         if ( cover_x < -30.0 ) cover_x = -30.0;
         if ( cover_x >  5.0 ) cover_x = 5.0;
-        // 向中路收缩 40%
+        // Shift 40% toward the center
+        // 中文：向中路收缩 40%
         double cover_y = home_y * 0.6;
         Vector2D cover_target( cover_x, cover_y );
         offset = cover_target - home_pos;
@@ -432,13 +464,15 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         agent->debugClient().addMessage( "OH_Press" );
     }
 
-    // ─── 应用角色偏移钳制 ───
+    // --- Apply role offset clamp ---
+    // 中文：─── 应用角色偏移钳制 ───
     if ( offset.x >  max_offset_x ) offset.x =  max_offset_x;
     if ( offset.x < -max_offset_x ) offset.x = -max_offset_x;
     if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
     if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-    // ─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
+    // Voronoi spacing optimization extended to SUPPORT / COVER (keep spacing, avoid clustering)
+    // 中文：─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
     if ( tactical_role == TACTICAL_HOLD_POSITION
          || tactical_role == TACTICAL_SUPPORT
          || tactical_role == TACTICAL_COVER )
@@ -448,7 +482,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         offset = voronoi_pos - home_pos;
     }
 
-    // 但对 BALL_CHASER / PRESSER / OVERLAP / FINISH / RUNNER 不衰减
+    // But no decay for BALL_CHASER/PRESSER/OVERLAP/FINISH/RUNNER
+    // 中文：但对 BALL_CHASER / PRESSER / OVERLAP / FINISH / RUNNER 不衰减
     if ( tactical_role != TACTICAL_BALL_CHASER
          && tactical_role != TACTICAL_PRESSER
          && tactical_role != TACTICAL_OVERLAP
@@ -458,10 +493,12 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         offset *= spring_decay;
     }
 
-    // ─── 协同补位偏移（去中心化补空）───
+    // coordinated cover offset (decentralized gap filling)
+    // 中文：─── 协同补位偏移（去中心化补空）───
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, self_unum, tactical_role );
 
-    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    // --- Smart formation coverage (HOLD/SUPPORT/COVER) ---
+    // 中文：─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
     Vector2D target_point;
     if ( tactical_role == TACTICAL_HOLD_POSITION
          || tactical_role == TACTICAL_SUPPORT
@@ -475,8 +512,10 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*--------------------------------------------------------*/
-    // 4) 支援跑位：当队友持球且
-    //    前腰决策因子（0.778）> 0.7 阈值时触发。
+    // 4) support movement: when teammate has ball and
+    // 中文：4) 支援跑位：当队友持球且
+    // OH decision factor (0.778) triggers when above 0.7 threshold.
+    // 中文：前腰决策因子（0.778）> 0.7 阈值时触发。
     if ( wm.existKickableTeammate()
          && fm::decisionFactor( fm::POS_OH ) > 0.7 )
     {
@@ -492,25 +531,30 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
 
             if ( holder_unum == 7 )
             {
-                // 持球者是左路球员 → 从左侧支援
+                // Ball holder is left-side player -> support from left
+                // 中文：持球者是左路球员 → 从左侧支援
                 support_point.y -= 5.0;
             }
             else if ( holder_unum == 8 )
             {
-                // 持球者是右路球员 → 从右侧支援
+                // Ball holder is right-side player -> support from right
+                // 中文：持球者是右路球员 → 从右侧支援
                 support_point.y += 5.0;
             }
             else
             {
-                // 其他持球者 → 默认从左侧支援
+                // Other ball holders -> default support from the left side
+                // 中文：其他持球者 → 默认从左侧支援
                 support_point.y -= 5.0;
             }
 
-            // 仅当支援点足够近（12m 内）才移动过去
+            // Move to support point only if close enough (within 12m)
+            // 中文：仅当支援点足够近（12m 内）才移动过去
             const double support_dist = wm.self().pos().dist( support_point );
             if ( support_dist <= 12.0 )
             {
-                // 支援点同样需遵守越位线
+                // Support point must also respect offside line
+                // 中文：支援点同样需遵守越位线
                 if ( support_point.x > offside_line - 1.0 )
                 {
                     support_point.x = offside_line - 1.0;
@@ -522,7 +566,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
                 agent->debugClient().addMessage( "OH_Support#%d", holder_unum );
                 agent->debugClient().setTarget( support_point );
 
-                // 场地边界钳制
+                // Clamp to field boundary
+                // 中文：场地边界钳制
                 if ( support_point.x < -51.5 ) support_point.x = -51.5;
                 if ( support_point.x >  51.5 ) support_point.x =  51.5;
                 if ( support_point.y < -33.5 ) support_point.y = -33.5;
@@ -540,7 +585,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*--------------------------------------------------------*/
-    // 5) 常规：跑到动态目标点
+    // 5) normal: run to dynamic target point
+    // 中文：5) 常规：跑到动态目标点
     const double dash_power = Strategy::get_normal_dash_power( wm, tactical_role );
 
     dlog.addText( Logger::TEAM,
@@ -550,7 +596,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     agent->debugClient().setTarget( target_point );
     agent->debugClient().addCircle( target_point, 2.0 );
 
-    // 最终场地边界钳制
+    // Final field-boundary clamp
+    // 中文：最终场地边界钳制
     if ( target_point.x < -51.5 ) target_point.x = -51.5;
     if ( target_point.x >  51.5 ) target_point.x =  51.5;
     if ( target_point.y < -33.5 ) target_point.y = -33.5;
@@ -561,7 +608,8 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
         Body_TurnToBall().execute( agent );
     }
 
-    // 颈部动作：对手持球且靠近时盯球，否则扫场观察
+    // Neck: track ball if opponent holds ball & near; else scan field.
+    // 中文：颈部动作：对手持球且靠近时盯球，否则扫场观察
     if ( wm.existKickableOpponent()
          && wm.ball().distFromSelf() < 18.0 )
     {

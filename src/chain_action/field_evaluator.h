@@ -56,8 +56,12 @@
 class FieldEvaluator {
 public:
 
-    typedef boost::shared_ptr< FieldEvaluator > Ptr; //!< 指针类型别名
-    typedef boost::shared_ptr< const FieldEvaluator > ConstPtr; //!< 常量指针类型别名
+    typedef boost::shared_ptr< FieldEvaluator > Ptr;
+    //!< !< pointer type alias
+    //!< 中文：指针类型别名
+    typedef boost::shared_ptr< const FieldEvaluator > ConstPtr;
+    //!< !< const pointer type alias
+    //!< 中文：常量指针类型别名
 
 protected:
     /*!

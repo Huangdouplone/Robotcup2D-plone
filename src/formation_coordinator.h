@@ -33,18 +33,25 @@ enum TacticalRole;
 
   使用方法:
   \code
-    // 在 actionImpl 开头调用
+    // Called at the start of actionImpl
+    // 中文：在 actionImpl 开头调用
     FormationCoordinator::instance().beginCycle( wm );
 
-    // 在 role_*.cpp doMove 中调用
+    // Called in role_*.cpp doMove
+    // 中文：在 role_*.cpp doMove 中调用
     FormationCoordinator::instance().updateSelf( wm, unum, role, formation_pos );
   \endcode
 */
 class FormationCoordinator {
 public:
-    // ─── 常量 ───
-    static constexpr double GAP_THRESHOLD = 8.0;   // 偏移超过此值视为空位
-    static constexpr double MAX_FILL_OFFSET = 8.0;  // 填补偏移上限
+    // --- Constants ---
+    // 中文：─── 常量 ───
+    static constexpr double GAP_THRESHOLD = 8.0;
+    // Offset beyond this counts as open space
+    // 中文：偏移超过此值视为空位
+    static constexpr double MAX_FILL_OFFSET = 8.0;
+    // Max fill offset
+    // 中文：填补偏移上限
 
     static FormationCoordinator & instance();
 
@@ -128,27 +135,38 @@ private:
     struct Slot {
         int unum;
         TacticalRole role;
-        rcsc::Vector2D formation_pos;   // 阵型基准位
-        rcsc::Vector2D actual_pos;      // 当前感知位置
+        rcsc::Vector2D formation_pos;
+        // Formation base position
+        // 中文：阵型基准位
+        rcsc::Vector2D actual_pos;
+        // Current perceived position
+        // 中文：当前感知位置
         rcsc::Vector2D deviation;       // actual - formation
         long last_update_cycle;
-        bool is_valid;                  // 该槽位数据是否有效
+        bool is_valid;
+        // Whether this slot data is valid
+        // 中文：该槽位数据是否有效
     };
 
     Slot M_slots[12];   // [1..11]
 
     long M_current_cycle;
 
-    std::string M_self_role_status;   // 自己的角色状态编码（5字节，阶段B通信）
+    std::string M_self_role_status;
+    // own role-state encoding (5 bytes, phase B communication)
+    // 中文：自己的角色状态编码（5字节，阶段B通信）
 
-    // 内部空位检测
+    // Internal open-space detection
+    // 中文：内部空位检测
     bool isSlotVacated( int unum ) const;
 
-    // 找最佳填补者
+    // Find best filler
+    // 中文：找最佳填补者
     int findBestFiller( int vacated_unum,
                         const rcsc::WorldModel & wm ) const;
 
-    // 计算阵型相邻性 (0.0~1.0)
+    // Compute formation adjacency (0.0~1.0)
+    // 中文：计算阵型相邻性 (0.0~1.0)
     static double formationAdjacency( int unum_a, int unum_b );
 };
 

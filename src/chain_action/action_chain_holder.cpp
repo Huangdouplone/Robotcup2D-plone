@@ -168,8 +168,10 @@ ActionChainHolder::update( const WorldModel & wm )
     s_update_evaluator = M_evaluator;
     s_update_generator = M_generator;
 
-    // 确定持球者的战术角色，用于"角色感知"的评估。
-    // 持球者要么是自身（若可踢球），要么是某个可踢球的队友。
+    // Determine ball holder's tactical role, for 'role perception' evaluation.
+    // 中文：确定持球者的战术角色，用于"角色感知"的评估。
+    // Ball holder is either self (if kickable) or some kickable teammate
+    // 中文：持球者要么是自身（若可踢球），要么是某个可踢球的队友。
     TacticalRole holder_role = TACTICAL_NONE;
     int holder_unum = -1;
 
@@ -180,7 +182,8 @@ ActionChainHolder::update( const WorldModel & wm )
     else if ( wm.existKickableTeammate()
               && ! wm.teammatesFromBall().empty() )
     {
-        // 离球最近的队友即为持球者
+        // nearest teammate to ball is the ball holder
+        // 中文：离球最近的队友即为持球者
         holder_unum = wm.teammatesFromBall().front()->unum();
     }
 
@@ -189,20 +192,28 @@ ActionChainHolder::update( const WorldModel & wm )
         holder_role = TacticalContext::instance().evaluate( wm, holder_unum );
     }
 
-    // 填充队友角色，用于"角色感知"的场地评估。
-    // 每名球员当前的 TacticalContext 角色被缓存到静态数组 S_teammate_roles，
-    // 使 evaluate_state() 能用真实的战术角色分配取代硬编码的"号码-位置"启发式。
-    // 不可见（过期/未观测到）的队友保持 TACTICAL_NONE —— 评估器将其视为中性
-    // （按 TACTICAL_HOLD_POSITION 的权重处理）。
+    // Fill teammate roles for 'role-aware' field evaluation.
+    // 中文：填充队友角色，用于"角色感知"的场地评估。
+    // Each player's current TacticalContext role is cached to static array S_teammate_roles,
+    // 中文：每名球员当前的 TacticalContext 角色被缓存到静态数组 S_teammate_roles，
+    // Lets evaluate_state() replace hardcoded number-position heuristics with real role assignment.
+    // 中文：使 evaluate_state() 能用真实的战术角色分配取代硬编码的"号码-位置"启发式。
+    // Invisible (stale/unobserved) teammates keep TACTICAL_NONE -- the evaluator treats them as neutral
+    // 中文：不可见（过期/未观测到）的队友保持 TACTICAL_NONE —— 评估器将其视为中性
+    // (weighted by TACTICAL_HOLD_POSITION).
+    // 中文：（按 TACTICAL_HOLD_POSITION 的权重处理）。
     //
-    // 注意：与 FormationCoordinator 不同，这里是纯本地查询 ——
-    // 每名球员独立评估 TacticalContext，符合 HELIOS 的去中心化架构。
+    // Note: unlike FormationCoordinator, this is a pure local query --
+    // 中文：注意：与 FormationCoordinator 不同，这里是纯本地查询 ——
+    // Each player evaluates TacticalContext independently, matching HELIOS's decentralized architecture.
+    // 中文：每名球员独立评估 TacticalContext，符合 HELIOS 的去中心化架构。
     {
         for ( int u = 1; u <= 11; ++u )
         {
             ActionChainGraph::S_teammate_roles[u] = TACTICAL_NONE;
 
-            // 仅评估可见队友 + 自身
+            // Evaluate only visible teammates + self
+            // 中文：仅评估可见队友 + 自身
             if ( u == wm.self().unum() )
             {
                 ActionChainGraph::S_teammate_roles[u]
@@ -210,7 +221,8 @@ ActionChainHolder::update( const WorldModel & wm )
             }
             else
             {
-                // 检查该队友是否可见
+                // Check if this teammate is visible
+                // 中文：检查该队友是否可见
                 const AbstractPlayerObject * tm = wm.ourPlayer( u );
                 if ( tm && tm->posCount() < 5 )
                 {

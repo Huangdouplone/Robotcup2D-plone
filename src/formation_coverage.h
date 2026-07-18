@@ -62,7 +62,8 @@ private:
     static rcsc::Vector2D coordinatedGapFill( const rcsc::WorldModel & wm,
                                              int self_unum );
 
-    // 禁止实例化
+    // disallow instantiation
+    // 中文：禁止实例化
     FormationCoverage();
 };
 

@@ -66,68 +66,101 @@
  */
 class PredictState {
 public:
-    static const int VALID_PLAYER_THRESHOLD; //!< 判定球员信息有效的阈值（如置信计数）
+    static const int VALID_PLAYER_THRESHOLD;
+    //!< !< Threshold for valid player info (e.g. confidence count)
+    //!< 中文：判定球员信息有效的阈值（如置信计数）
 
-    typedef boost::shared_ptr< PredictState > Ptr; //!< 指针类型别名
-    typedef boost::shared_ptr< const PredictState > ConstPtr; //!< 常量指针类型别名
+    typedef boost::shared_ptr< PredictState > Ptr;
+    //!< !< pointer type alias
+    //!< 中文：指针类型别名
+    typedef boost::shared_ptr< const PredictState > ConstPtr;
+    //!< !< const pointer type alias
+    //!< 中文：常量指针类型别名
 
 private:
-    const rcsc::WorldModel * M_world; //!< 本地世界模型指针（信息源，来自本机感知）
-    unsigned long M_spend_time; //!< 从初始状态推演到当前状态所花费的周期数
+    const rcsc::WorldModel * M_world;
+    //!< !< local world model pointer (data source, from local perception)
+    //!< 中文：本地世界模型指针（信息源，来自本机感知）
+    unsigned long M_spend_time;
+    //!< !< Cycles spent simulating from the initial state to the current state
+    //!< 中文：从初始状态推演到当前状态所花费的周期数
 
-    int M_ball_holder_unum; //!< 当前持球者的球员号码（未知为 Unum_Unknown）
+    int M_ball_holder_unum;
+    //!< !< player number of current ball holder (Unum_Unknown if unknown)
+    //!< 中文：当前持球者的球员号码（未知为 Unum_Unknown）
 
-    PredictBallObject M_ball; //!< 当前预测的球状态
+    PredictBallObject M_ball;
+    //!< !< current predicted ball state
+    //!< 中文：当前预测的球状态
 
-    int M_self_unum; //!< 自身球员号码
+    int M_self_unum;
+    //!< !< own player number
+    //!< 中文：自身球员号码
 
-    PredictPlayerPtrCont M_our_players; //!< 我方球员预测对象容器
+    PredictPlayerPtrCont M_our_players;
+    //!< !< container of our player predictions
+    //!< 中文：我方球员预测对象容器
 
 
-    double M_our_defense_line_x; //!< 我方防守线 X 坐标
-    double M_our_offense_player_line_x; //!< 我方最靠前进攻球员线 X 坐标
+    double M_our_defense_line_x;
+    //!< !< X coordinate of our defensive line
+    //!< 中文：我方防守线 X 坐标
+    double M_our_offense_player_line_x;
+    //!< !< X coordinate of our most advanced attacking player line
+    //!< 中文：我方最靠前进攻球员线 X 坐标
 
 
 public:
 
-    //! 用本地 WorldModel（wm）构造初始预测状态
+    // ! Construct the initial predicted state with the local WorldModel (wm)
+    // 中文：! 用本地 WorldModel（wm）构造初始预测状态
     PredictState( const rcsc::WorldModel & wm );
 
-    //! 拷贝已有预测状态，并可追加额外的推演花费时间
+    // ! copy existing predicted state, optionally adding extra reasoning cost time
+    // 中文：! 拷贝已有预测状态，并可追加额外的推演花费时间
     PredictState( const PredictState & rhs,
                   unsigned long append_spend_time = 0 );
 
-    //! 拷贝状态，并改变持球者号码与球/持球者位置（模拟一次带球/传球后果）
+    // ! copy state and change ball holder number and ball/holder position (simulate a dribble/pass outcome)
+    // 中文：! 拷贝状态，并改变持球者号码与球/持球者位置（模拟一次带球/传球后果）
     PredictState( const PredictState & rhs,
                   unsigned long append_spend_time,
                   int ball_holder_unum,
                   const rcsc::Vector2D & ball_and_holder_pos );
 
-    //! 拷贝状态，并改变球的位置（模拟一次踢球后球的去向）
+    // ! copy state and change ball position (simulate ball trajectory after a kick)
+    // 中文：! 拷贝状态，并改变球的位置（模拟一次踢球后球的去向）
     PredictState( const PredictState & rhs,
                   unsigned long append_spend_time,
                   const rcsc::Vector2D & ball_pos );
 
 private:
 
-    void init( const rcsc::WorldModel & wm ); //!< 从本地 wm 初始化球员/球/攻防线等
-    void updateLines(); //!< 依据当前球员位置更新防守线与进攻球员线 X 坐标
+    void init( const rcsc::WorldModel & wm );
+    //!< !< Initialize players/ball/attack-defense lines etc. from local wm
+    //!< 中文：从本地 wm 初始化球员/球/攻防线等
+    void updateLines();
+    //!< !< Update defense-line and attacking-player-line X coordinates from current player positions
+    //!< 中文：依据当前球员位置更新防守线与进攻球员线 X 坐标
 
 public:
 
-    //! 获取从初始状态推演到当前状态所花费的周期数
+    // ! Get cycles spent simulating from the initial state to the current state
+    // 中文：! 获取从初始状态推演到当前状态所花费的周期数
     unsigned long spendTime() const
       {
           return M_spend_time;
       }
 
-    //! 获取当前持球者的球员号码
+    // ! Get the current ball holder's player number
+    // 中文：! 获取当前持球者的球员号码
     int ballHolderUnum() const
       {
           return M_ball_holder_unum;
       }
 
-    //! 获取当前持球者对象（无持球者时返回空指针）
+    // ! Get the current ball holder object (returns null if none)
+    // 中文：! 获取当前持球者对象（无持球者时返回空指针）
     const rcsc::AbstractPlayerObject * ballHolder() const
       {
           if ( ballHolderUnum() == rcsc::Unum_Unknown )
@@ -145,7 +178,8 @@ public:
           return M_ball;
       }
 
-    //! 获取"自身"球员对象（号码非法时输出内部错误并返回首个球员）
+    // ! Get the 'self' player object (on invalid number, log internal error and return first player)
+    // 中文：! 获取"自身"球员对象（号码非法时输出内部错误并返回首个球员）
     const rcsc::AbstractPlayerObject & self() const
       {
           if ( M_self_unum < 1 || 11 < M_self_unum )
@@ -159,7 +193,8 @@ public:
           return *(M_our_players[ M_self_unum - 1 ]);
       }
 
-    //! 按号码获取我方球员对象（号码非法时返回空指针）
+    // ! get our player object by number (returns null on invalid number)
+    // 中文：! 按号码获取我方球员对象（号码非法时返回空指针）
     const rcsc::AbstractPlayerObject * ourPlayer( const int unum ) const
       {
           if ( unum < 1 || 11 < unum  )
@@ -173,37 +208,43 @@ public:
           return &( *(M_our_players[ unum - 1 ]) );
       }
 
-    //! 按号码获取对方球员对象（来自本地 wm）
+    // ! get opponent player object by number (from local wm)
+    // 中文：! 按号码获取对方球员对象（来自本地 wm）
     const rcsc::AbstractPlayerObject * theirPlayer( const int unum ) const
       {
           return M_world->theirPlayer( unum );
       }
 
-    //! 获取我方所有球员的预测对象容器
+    // ! Get the predicted-object container for all our players
+    // 中文：! 获取我方所有球员的预测对象容器
     const PredictPlayerPtrCont & ourPlayers() const
       {
           return M_our_players;
       }
 
-    //! 获取对方球员列表（来自本地 wm）
+    // ! Get the opponent player list (from local wm)
+    // 中文：! 获取对方球员列表（来自本地 wm）
     const rcsc::PlayerCont & opponents() const
       {
           return M_world->opponents();
       }
 
-    //! 获取对方球员抽象对象容器（来自本地 wm）
+    // ! Get the opponent abstract-player object container (from local wm)
+    // 中文：! 获取对方球员抽象对象容器（来自本地 wm）
     const rcsc::AbstractPlayerCont & theirPlayers() const
       {
           return M_world->theirPlayers();
       }
 
-    //! 获取从自身视角可见的对方球员（来自本地 wm）
+    // ! Get opponents visible from self's view (from local wm)
+    // 中文：! 获取从自身视角可见的对方球员（来自本地 wm）
     const rcsc::PlayerPtrCont & opponentsFromSelf() const
       {
           return M_world->opponentsFromSelf();
       }
 
-    //! 获取距离给定点最近的对方球员（转发到本地 wm）
+    // ! Get the opponent nearest to a given point (forwarded to local wm)
+    // 中文：! 获取距离给定点最近的对方球员（转发到本地 wm）
     const rcsc::PlayerObject * getOpponentNearestTo( const rcsc::Vector2D & point,
                                                      const int count_thr,
                                                      double * dist_to_point ) const
@@ -211,13 +252,15 @@ public:
           return M_world->getOpponentNearestTo( point, count_thr, dist_to_point );
       }
 
-    //! 获取我方某号码球员的能力类型（PlayerType，来自本地 wm）
+    // ! Get a teammate's player-type ability by number (PlayerType, from local wm)
+    // 中文：! 获取我方某号码球员的能力类型（PlayerType，来自本地 wm）
     const rcsc::PlayerType * ourPlayerType( const int unum ) const
       {
           return M_world->ourPlayerType( unum );
       }
 
-    //! 获取我方守门员对象（无守门员时返回空指针）
+    // ! Get our goalkeeper object (returns null if none)
+    // 中文：! 获取我方守门员对象（无守门员时返回空指针）
     const rcsc::AbstractPlayerObject * getOurGoalie() const
       {
           if ( M_world->ourGoalieUnum() == rcsc::Unum_Unknown )
@@ -228,61 +271,71 @@ public:
           return ourPlayer( M_world->ourGoalieUnum() );
       }
 
-    //! 获取对方守门员对象（来自本地 wm）
+    // ! Get the opponent goalkeeper object (from local wm)
+    // 中文：! 获取对方守门员对象（来自本地 wm）
     const rcsc::PlayerObject * getOpponentGoalie() const
       {
           return M_world->getOpponentGoalie();
       }
 
-    //! 获取当前比赛模式（来自本地 wm）
+    // ! Get the current play mode (from local wm)
+    // 中文：! 获取当前比赛模式（来自本地 wm）
     const rcsc::GameMode & gameMode() const
       {
           return M_world->gameMode();
       }
 
-    //! 获取当前游戏时间（来自本地 wm）
+    // ! Get the current game time (from local wm)
+    // 中文：! 获取当前游戏时间（来自本地 wm）
     const rcsc::GameTime & currentTime() const
       {
           return M_world->time();
       }
 
-    //! 获取我方队伍朝向（左/右半场，来自本地 wm）
+    // ! Get our team's side orientation (left/right half, from local wm)
+    // 中文：! 获取我方队伍朝向（左/右半场，来自本地 wm）
     rcsc::SideID ourSide() const
       {
           return M_world->ourSide();
       }
 
-    //! 获取越位线 X 坐标（取 wm 越位线与球 X 坐标的较大值）
+    // ! Get the offside line X coordinate (max of wm offside line and ball X)
+    // 中文：! 获取越位线 X 坐标（取 wm 越位线与球 X 坐标的较大值）
     double offsideLineX() const
       {
           return std::max( M_world->offsideLineX(), M_ball.pos().x );
       }
 
-    //! 获取我方防守线 X 坐标（来自推演的 M_our_defense_line_x）
+    // ! Get our defense-line X coordinate (from simulated M_our_defense_line_x)
+    // 中文：! 获取我方防守线 X 坐标（来自推演的 M_our_defense_line_x）
     double ourDefenseLineX() const
       {
           return M_our_defense_line_x;
       }
 
-    //! 获取我方最靠前进攻球员线 X 坐标（来自推演）
+    // ! Get our most-advanced attacking player line X coordinate (from simulation)
+    // 中文：! 获取我方最靠前进攻球员线 X 坐标（来自推演）
     double ourOffensePlayerLineX() const
       {
           return M_our_offense_player_line_x;
       }
 
-    //! 获取对方防守球员线 X 坐标（来自本地 wm）
+    // ! Get the opponent defenders' line X coordinate (from local wm)
+    // 中文：! 获取对方防守球员线 X 坐标（来自本地 wm）
     double theirDefensePlayerLineX() const
       {
           return M_world->theirDefensePlayerLineX();
       }
 
-    //! 统计朝某方向可见的队友数量（来自本地 wm）
+    // ! Count visible teammates toward a direction (from local wm)
+    // 中文：! 统计朝某方向可见的队友数量（来自本地 wm）
     int dirCount( const rcsc::AngleDeg & angle )
       {
           return M_world->dirCount( angle );
       }
 
-    //! 统计某角度范围内可见队友的最大/总和/平均数量（来自本地 wm）
+    // ! Count max/total/average visible teammates within an angle range (from local wm)
+    // 中文：! 统计某角度范围内可见队友的最大/总和/平均数量（来自本地 wm）
     int dirRangeCount( const rcsc::AngleDeg & angle,
                        const double & width,
                        int * max_count,
@@ -293,13 +346,15 @@ public:
                                          max_count, sun_count, ave_count );
       }
 
-    //! 获取听觉记忆（来自本地 wm）
+    // ! Get auditory memory (from local wm)
+    // 中文：! 获取听觉记忆（来自本地 wm）
     const rcsc::AudioMemory & audioMemory() const
       {
           return M_world->audioMemory();
       }
 
-    //! 按谓词筛选满足条件的球员集合（实现见 .cpp）
+    // ! filter players by predicate (implementation in .cpp)
+    // 中文：! 按谓词筛选满足条件的球员集合（实现见 .cpp）
     rcsc::AbstractPlayerCont getPlayerCont( const rcsc::PlayerPredicate * predicate ) const;
 };
 

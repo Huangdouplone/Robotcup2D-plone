@@ -76,13 +76,15 @@ ActGen_StrictCheckPass::generate( std::vector< ActionStatePair > * result,
                                   const WorldModel & wm,
                                   const std::vector< ActionStatePair > & path ) const
 {
-    // 仅在动作链第一步生成候选
+    // Generate candidates only at the first step of the action chain
+    // 中文：仅在动作链第一步生成候选
     if ( ! path.empty() )
     {
         return;
     }
 
-    // 防御性修复：ballHolder 可能为 null
+    // Defensive fix: ballHolder may be null.
+    // 中文：防御性修复：ballHolder 可能为 null
     if ( ! state.ballHolder() )
     {
         return;
@@ -92,7 +94,8 @@ ActGen_StrictCheckPass::generate( std::vector< ActionStatePair > * result,
         courses = StrictCheckPassGenerator::instance().courses( wm );
 
     //
-    // 将严格检查后的传球路线候选逐一加入结果
+    // Add strictly-checked pass route candidates to result one by one
+    // 中文：将严格检查后的传球路线候选逐一加入结果
     //
     const std::vector< CooperativeAction::Ptr >::const_iterator end = courses.end();
     for ( std::vector< CooperativeAction::Ptr >::const_iterator act = courses.begin();

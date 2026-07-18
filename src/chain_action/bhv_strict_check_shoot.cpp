@@ -88,7 +88,8 @@ Bhv_StrictCheckShoot::execute( PlayerAgent * agent )
 
     const ShootGenerator::Container & cont = ShootGenerator::instance().courses( wm );
 
-    // 更新：基于本地 wm 计算的射门路线集合
+    // Update: shooting routes computed from local wm
+    // 中文：更新：基于本地 wm 计算的射门路线集合
     if ( cont.empty() )
     {
         dlog.addText( Logger::SHOOT,
@@ -108,7 +109,8 @@ Bhv_StrictCheckShoot::execute( PlayerAgent * agent )
         return false;
     }
 
-    // 必须实际评估射门路线（选出最优后执行）
+    // Must actually evaluate shoot routes (pick best then execute)
+    // 中文：必须实际评估射门路线（选出最优后执行）
 
     agent->debugClient().addMessage( "Shoot" );
     agent->debugClient().setTarget( best_shoot->target_point_ );
@@ -172,7 +174,9 @@ bool
 Bhv_StrictCheckShoot::doTurnNeckToShootPoint( PlayerAgent * agent,
                                               const Vector2D & shoot_point )
 {
-    const double angle_buf = 10.0; // 魔法数字：颈部可见角度缓冲（度）
+    const double angle_buf = 10.0;
+    // Magic number: neck view-angle buffer (deg).
+    // 中文：魔法数字：颈部可见角度缓冲（度）
 
     if ( ! agent->effector().queuedNextCanSeeWithTurnNeck( shoot_point, angle_buf ) )
     {

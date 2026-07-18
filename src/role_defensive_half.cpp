@@ -127,7 +127,8 @@ RoleDefensiveHalf::doKick( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     /*------------------------------------------------------------------*/
-    // 1) Bhv_ChainAction：优先寻找安全传球线路（最高优先级）
+    // 1) Bhv_ChainAction: prioritize finding safe pass lanes (highest priority)
+    // 中文：1) Bhv_ChainAction：优先寻找安全传球线路（最高优先级）
     if ( Bhv_ChainAction().execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
@@ -137,7 +138,8 @@ RoleDefensiveHalf::doKick( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 2) 若最近对手 < 5m，用 Body_HoldBall 护球
+    // 2) if nearest opponent < 5m, use Body_HoldBall to hold ball
+    // 中文：2) 若最近对手 < 5m，用 Body_HoldBall 护球
     if ( ! wm.opponentsFromBall().empty() )
     {
         const double nearest_opp_dist
@@ -158,7 +160,8 @@ RoleDefensiveHalf::doKick( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 3) Bhv_BasicOffensiveKick：默认进攻踢行为
+    // 3) Bhv_BasicOffensiveKick: default offensive kick behavior
+    // 中文：3) Bhv_BasicOffensiveKick：默认进攻踢行为
     if ( Bhv_BasicOffensiveKick().execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
@@ -168,13 +171,16 @@ RoleDefensiveHalf::doKick( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 4) 定向解围：若球在我方半场深处（x < -20），
-    //    以 70% 最大球速踢向最近的边线
+    // 4) directed clearance: if ball deep in our half (x < -20),
+    // 中文：4) 定向解围：若球在我方半场深处（x < -20），
+    // Kick toward nearest sideline at 70% max ball speed
+    // 中文：以 70% 最大球速踢向最近的边线
     const Vector2D ball_pos = wm.ball().pos();
 
     if ( ball_pos.x < -20.0 )
     {
-        // 选择更近的边线（y = +34 或 -34）
+        // Choose nearer sideline (y = +34 or -34)
+        // 中文：选择更近的边线（y = +34 或 -34）
         const double sideline_y
             = ( ball_pos.y >= 0.0 ? 34.0 : -34.0 );
         const Vector2D clear_target( ball_pos.x + 10.0, sideline_y );
@@ -193,7 +199,8 @@ RoleDefensiveHalf::doKick( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 5) Body_ClearBall 兜底：通用清球
+    // 5) Body_ClearBall fallback: generic clearance
+    // 中文：5) Body_ClearBall 兜底：通用清球
     dlog.addText( Logger::TEAM,
                   __FILE__": (doKick) clear ball fallback" );
     agent->debugClient().addMessage( "DM_ClearBall" );
@@ -214,14 +221,16 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     const Vector2D ball_pos = wm.ball().pos();
     const Vector2D home_pos = Strategy::i().getPosition( self_unum );
 
-    // === 战术角色评估 ===
+    // === tactical role evaluation ===
+    // 中文：=== 战术角色评估 ===
     const TacticalRole tactical_role = TacticalContext::instance().evaluate(
         wm, self_unum );
     agent->debugClient().addMessage( "DM_%s",
         TacticalContext::roleName( tactical_role ) );
 
     /*------------------------------------------------------------------*/
-    // 1) 抢断：FM 导出的后腰抢断概率（0.79），身体朝向阈值 85
+    // 1) tackle: FM-exported defensive midfielder tackle probability (0.79), body-angle threshold 85
+    // 中文：1) 抢断：FM 导出的后腰抢断概率（0.79），身体朝向阈值 85
     if ( Bhv_BasicTackle( fm::tackleProb( fm::POS_DM ), 85.0 ).execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
@@ -232,11 +241,14 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 2) 拦截：后腰中拦截最积极的 ——
-    //    需 self_min <= 4 且拦截点在 home 位置 15m 内
+    // 2) intercept: most aggressive interceptor among defensive midfielders --
+    // 中文：2) 拦截：后腰中拦截最积极的 ——
+    // Requires self_min <= 4 and interception within 15m of home.
+    // 中文：需 self_min <= 4 且拦截点在 home 位置 15m 内
     const int self_min = wm.interceptTable()->selfReachCycle();
 
-    // === BALL_CHASER: DM 作为第一道防线，激进拦截（扩大到6 cycles）===
+    // === BALL_CHASER: DM as first line of defense, aggressive intercept (expanded to 6 cycles) ===
+    // 中文：=== BALL_CHASER: DM 作为第一道防线，激进拦截（扩大到6 cycles）===
     if ( tactical_role == TACTICAL_BALL_CHASER
          && ! wm.existKickableTeammate()
          && self_min <= 6
@@ -251,12 +263,14 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
         return;
     }
 
-    // 常规拦截: self_min <= 4, 拦截点在15m内
+    // Normal intercept: self_min <= 4, intercept point within 15m
+    // 中文：常规拦截: self_min <= 4, 拦截点在15m内
     if ( ! wm.existKickableTeammate()
          && self_min <= 4
          && self_min <= wm.interceptTable()->teammateReachCycle() )
     {
-        // 用球的惯性估算拦截点
+        // Estimate intercept point using ball inertia
+        // 中文：用球的惯性估算拦截点
         const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
         const double home_dist = intercept_est.dist( home_pos );
 
@@ -274,69 +288,85 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 3) 统一防线定位 — DM 作为中场屏障
+    // 3) unified defensive line positioning -- DM as midfield shield
+    // 中文：3) 统一防线定位 — DM 作为中场屏障
     //
-    // DM 使用与 CB/SB 同一防线公式, 但前移 5m 形成中场屏障。
-    // Y: 阵型 Y + 横向平移, 区域过载时向中路收缩。
+    // DM uses same defensive-line formula as CB/SB, but shifts 5m forward to form midfield shield.
+    // 中文：DM 使用与 CB/SB 同一防线公式, 但前移 5m 形成中场屏障。
+    // Y: formation Y + lateral shift; collapse toward center when zone overloaded.
+    // 中文：Y: 阵型 Y + 横向平移, 区域过载时向中路收缩。
     //
     const double def_line_x = tactical::getDefensiveLineX( wm, ball_pos.x );
     const double def_shift_y = tactical::getDefensiveShiftY( wm );
 
-    // DM 在防线前方 5m (中场屏障)
+    // DM 5m ahead of defensive line (midfield shield)
+    // 中文：DM 在防线前方 5m (中场屏障)
     double dm_x = def_line_x + 5.0;
 
-    // 钳制 X 范围
+    // Clamp X range
+    // 中文：钳制 X 范围
     if ( dm_x < -38.0 ) dm_x = -38.0;
     if ( dm_x >  12.0 ) dm_x =  12.0;
 
-    // 后腰必须始终在球后方至少 2m
+    // DM must always stay at least 2m behind the ball
+    // 中文：后腰必须始终在球后方至少 2m
     if ( dm_x > ball_pos.x - 2.0 )
     {
         dm_x = ball_pos.x - 2.0;
     }
 
-    // Y: 阵型 Y + 横向平移
+    // Y: formation Y + lateral shift
+    // 中文：Y: 阵型 Y + 横向平移
     const double home_y = home_pos.y;
     double target_y = home_y + def_shift_y;
 
-    // 区域过载检测: DM 周围 15m 内对手过多 → 向中路收缩
+    // Zone overload detection: too many opponents within 15m of DM -> contract to center
+    // 中文：区域过载检测: DM 周围 15m 内对手过多 → 向中路收缩
     if ( tactical::isDefensiveOverload( wm, Vector2D( dm_x, target_y ), 15.0 ) )
     {
-        // 向中路收缩 40%
+        // Shift 40% toward the center
+        // 中文：向中路收缩 40%
         target_y *= 0.6;
         dlog.addText( Logger::TEAM,
                       __FILE__": (doMove) DM overload → contract to center y=%.1f",
                       target_y );
     }
 
-    // 将 Y 钳制在 [-15, 15]
+    // Clamp Y to [-15, 15]
+    // 中文：将 Y 钳制在 [-15, 15]
     if ( target_y < -15.0 ) target_y = -15.0;
     if ( target_y >  15.0 ) target_y =  15.0;
 
     Vector2D base_target( dm_x, target_y );
 
-    // ─── 转换为相对阵型位置的偏移(offset) ───
+    // --- Convert to offset relative to formation position (offset) ---
+    // 中文：─── 转换为相对阵型位置的偏移(offset) ───
     Vector2D offset = base_target - home_pos;
 
     double max_offset_x = TacticalContext::getRoleMaxOffsetX( tactical_role );
     double max_offset_y = TacticalContext::getRoleMaxOffsetY( tactical_role );
 
     /*------------------------------------------------------------------*/
-    // 3.5) 战术角色偏移（有界）
+    // 3.5) tactical role offset (bounded)
+    // 中文：3.5) 战术角色偏移（有界）
     //
     if ( tactical_role == TACTICAL_BALL_CHASER )
     {
-        // 后腰 BALL_CHASER 增强：智能接近角度
-        // 后腰是第一道防线 —— 封堵中路传球线路
+        // Defensive midfielder (DM) BALL_CHASER enhancement: smart approach angle
+        // 中文：后腰 BALL_CHASER 增强：智能接近角度
+        // DM is the first line of defense - block the central passing lane
+        // 中文：后腰是第一道防线 —— 封堵中路传球线路
         if ( wm.existKickableOpponent() )
         {
             const Vector2D our_goal( -52.5, 0.0 );
             Vector2D ball_to_goal = our_goal - ball_pos;
             double bg_dist = ball_to_goal.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;
-            // 在球门侧 4m 处站位（后腰比中后卫更靠后）
+            // Position 4m on the goal side (DM stays deeper than the center back)
+            // 中文：在球门侧 4m 处站位（后腰比中后卫更靠后）
             Vector2D chase_pos = ball_pos + ( ball_to_goal / bg_dist ) * 4.0;
-            // 同时偏向中路 Y 轴
+            // Also bias toward center on the Y axis
+            // 中文：同时偏向中路 Y 轴
             chase_pos.y *= 0.7;
             offset = chase_pos - home_pos;
         }
@@ -352,7 +382,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     }
     else if ( tactical_role == TACTICAL_PRESSER )
     {
-        // PRESSER：朝球移动逼抢，封堵中路线路
+        // PRESSER: move toward ball to press and block central lanes
+        // 中文：PRESSER：朝球移动逼抢，封堵中路线路
         Vector2D press_target = ball_pos;
         if ( wm.existKickableOpponent() )
         {
@@ -361,7 +392,9 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
             double bg_dist = ball_to_goal.r();
             if ( bg_dist < 0.1 ) bg_dist = 0.1;
             press_target = ball_pos + ( ball_to_goal / bg_dist ) * 3.0;
-            press_target.y *= 0.7; // bias toward center
+            press_target.y *= 0.7;
+            // bias toward center
+            // 中文：偏向中心
         }
         offset = press_target - home_pos;
         dlog.addText( Logger::TEAM,
@@ -371,7 +404,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     }
     else if ( tactical_role == TACTICAL_COVER )
     {
-        // 向阵型收缩 —— 减小 X 与 Y 偏移
+        // Shift toward the formation - reduce X and Y offset
+        // 中文：向阵型收缩 —— 减小 X 与 Y 偏移
         offset.x = dm_x * 0.7 + home_pos.x * 0.3 - home_pos.x;
         offset.y *= 0.5;
 
@@ -381,13 +415,15 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
         agent->debugClient().addMessage( "DM_Cover" );
     }
 
-    // ─── 将偏移钳制在本角色允许的最大范围内 ───
+    // --- Clamp offset within this role's max allowed range ---
+    // 中文：─── 将偏移钳制在本角色允许的最大范围内 ───
     if ( offset.x >  max_offset_x ) offset.x =  max_offset_x;
     if ( offset.x < -max_offset_x ) offset.x = -max_offset_x;
     if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
     if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-    // ─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
+    // Voronoi spacing optimization extended to SUPPORT / COVER (keep spacing, avoid clustering)
+    // 中文：─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
     if ( tactical_role == TACTICAL_HOLD_POSITION
          || tactical_role == TACTICAL_SUPPORT
          || tactical_role == TACTICAL_COVER )
@@ -397,8 +433,10 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
         offset = voronoi_pos - home_pos;
     }
 
-    // ─── 阵型弹性衰减 ───
-    // 但对 BALL_CHASER / PRESSER 不衰减——追球偏移必须保持
+    // --- Formation elasticity decay ---
+    // 中文：─── 阵型弹性衰减 ───
+    // But no decay for BALL_CHASER/PRESSER—chase offset must stay
+    // 中文：但对 BALL_CHASER / PRESSER 不衰减——追球偏移必须保持
     int role_duration = TacticalContext::instance().getRoleDuration( self_unum );
     if ( tactical_role != TACTICAL_BALL_CHASER
          && tactical_role != TACTICAL_PRESSER )
@@ -410,11 +448,14 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
         offset *= spring_decay;
     }
 
-    // ─── 协同补位偏移（去中心化补空）───
+    // coordinated cover offset (decentralized gap filling)
+    // 中文：─── 协同补位偏移（去中心化补空）───
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, self_unum, tactical_role );
 
-    // ─── 最终目标点 ───
-    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    // --- Final target point ---
+    // 中文：─── 最终目标点 ───
+    // --- Smart formation coverage (HOLD/SUPPORT/COVER) ---
+    // 中文：─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
     Vector2D target_point;
     if ( tactical_role == TACTICAL_HOLD_POSITION
          || tactical_role == TACTICAL_SUPPORT
@@ -428,7 +469,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 4) 中场逼抢：仅在中场区域逼抢（DM 不能深入对方半场）
+    // 4) midfield press: only press in midfield zone (DM must not push into opponent half)
+    // 中文：4) 中场逼抢：仅在中场区域逼抢（DM 不能深入对方半场）
     if ( ball_pos.x > -15.0 && ball_pos.x < 15.0
          && wm.existKickableOpponent()
          && wm.ball().distFromSelf() < 15.0 )
@@ -448,7 +490,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 5) 支援跑位：队友持球时，站到其身后约 5m
+    // 5) support movement: when teammate has ball, stand ~5m behind them
+    // 中文：5) 支援跑位：队友持球时，站到其身后约 5m
     else if ( wm.existKickableTeammate()
          && ! wm.teammatesFromBall().empty() )
     {
@@ -475,7 +518,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     }
 
     /*------------------------------------------------------------------*/
-    // 6) 常规：Body_GoToPoint 跑到目标点
+    // 6) normal: Body_GoToPoint to target point
+    // 中文：6) 常规：Body_GoToPoint 跑到目标点
     double dash_power = Strategy::get_normal_dash_power( wm, tactical_role );
 
     double dist_thr = 1.5;
@@ -489,7 +533,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     agent->debugClient().setTarget( target_point );
     agent->debugClient().addCircle( target_point, dist_thr );
 
-    // 最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
+    // Final field-boundary clamp (field range: x=[-52.5,52.5] y=[-34,34])
+    // 中文：最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
     if ( target_point.x < -51.5 ) target_point.x = -51.5;
     if ( target_point.x >  51.5 ) target_point.x =  51.5;
     if ( target_point.y < -33.5 ) target_point.y = -33.5;
@@ -498,11 +543,13 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     if ( ! Body_GoToPoint( target_point, dist_thr, dash_power
                            ).execute( agent ) )
     {
-        // 若无法到达目标点，至少转身面向球
+        // if can't reach target, at least turn to face ball
+        // 中文：若无法到达目标点，至少转身面向球
         Body_TurnToBall().execute( agent );
     }
 
-    // 颈部动作：对手持球且靠近时盯球，否则扫场观察
+    // Neck: track ball if opponent holds ball & near; else scan field.
+    // 中文：颈部动作：对手持球且靠近时盯球，否则扫场观察
     if ( wm.existKickableOpponent()
          && wm.ball().distFromSelf() < 20.0 )
     {

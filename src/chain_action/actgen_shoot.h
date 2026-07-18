@@ -38,14 +38,16 @@
 
 #include "action_generator.h"
 
-//! 射门（Shoot）动作生成器：生成射门候选动作（通常为动作链终局）
+// ! Shoot action generator: generate shoot candidate actions (usually action-chain terminal)
+// 中文：! 射门（Shoot）动作生成器：生成射门候选动作（通常为动作链终局）
 class ActGen_Shoot
     : public ActionGenerator {
 
 public:
 
     virtual
-    //! 依据本地 current_wm 与当前预测状态 state，生成射门候选并追加到 result
+    // ! generate shoot candidates from local current_wm and predicted state, append to result
+    // 中文：! 依据本地 current_wm 与当前预测状态 state，生成射门候选并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & current_wm,

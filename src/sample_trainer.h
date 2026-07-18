@@ -68,17 +68,26 @@ protected:
     virtual
     bool initImpl( rcsc::CmdLineParser & cmd_parser );
 
-    //! 主决策（每个训练周期调用）
+    // ! main decision (called every training cycle)
+    // 中文：! 主决策（每个训练周期调用）
     virtual
     void actionImpl();
 
 
 private:
 
-    void sampleAction();      // 示例：摆球与截球训练
-    void recoverForever();    // 示例：持续恢复体能
-    void doSubstitute();     // 示例：换人/更换球员类型
-    void doKeepaway();       // 示例：keepaway 训练
+    void sampleAction();
+    // Example: ball setup and intercept training
+    // 中文：示例：摆球与截球训练
+    void recoverForever();
+    // Example: continuous stamina recovery
+    // 中文：示例：持续恢复体能
+    void doSubstitute();
+    // Example: substitution / change player type
+    // 中文：示例：换人/更换球员类型
+    void doKeepaway();
+    // Example: keepaway training
+    // 中文：示例：keepaway 训练
 
 };
 

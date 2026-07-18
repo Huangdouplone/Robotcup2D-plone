@@ -99,7 +99,8 @@ Bhv_PenaltyKick::execute( PlayerAgent * agent )
                 return doKickerSetup( agent );
             }
         }
-        // 对方开球阶段
+        // Opponent kick-off phase
+        // 中文：对方开球阶段
         else
         {
             if ( wm.self().goalie() )
@@ -116,7 +117,8 @@ Bhv_PenaltyKick::execute( PlayerAgent * agent )
                 return doKickerReady( agent );
             }
         }
-        // 对方开球阶段
+        // Opponent kick-off phase
+        // 中文：对方开球阶段
         else
         {
             if ( wm.self().goalie() )
@@ -133,7 +135,8 @@ Bhv_PenaltyKick::execute( PlayerAgent * agent )
                 return doKicker( agent );
             }
         }
-        // 对方开球阶段
+        // Opponent kick-off phase
+        // 中文：对方开球阶段
         else
         {
             if ( wm.self().goalie() )
@@ -156,7 +159,8 @@ Bhv_PenaltyKick::execute( PlayerAgent * agent )
     case GameMode::PenaltyFoul_:
         break;
     default:
-        // 无需操作。
+        // No action needed.
+        // 中文：无需操作。
         std::cerr << "Current playmode is NOT a Penalty Shootout???" << std::endl;
         return false;
     }
@@ -171,7 +175,8 @@ Bhv_PenaltyKick::execute( PlayerAgent * agent )
         return doKickerWait( agent );
     }
 
-    // 不会执行到这里
+    // Should never reach here
+    // 中文：不会执行到这里
     return false;
 }
 
@@ -189,14 +194,16 @@ Bhv_PenaltyKick::doKickerWait( PlayerAgent * agent )
     double dist_step = ( 9.0 + 9.0 ) / 12;
     Vector2D wait_pos( -2.0, -9.8 + dist_step * agent->world().self().unum() );
 
-    // 已到位
+    // In position
+    // 中文：已到位
     if ( agent->world().self().pos().dist( wait_pos ) < 0.7 )
     {
         Bhv_NeckBodyToBall().execute( agent );
     }
     else
     {
-        // 无需闪避
+        // No evasion needed
+        // 中文：无需闪避
         Body_GoToPoint( wait_pos,
                         0.3,
                         ServerParam::i().maxDashPower()
@@ -224,7 +231,8 @@ Bhv_PenaltyKick::doKickerWait( PlayerAgent * agent )
             continue;
         }
 
-        // TODO: 检查门将
+        // TODO: check the goalkeeper
+        // 中文：TODO: 检查门将
 
         if ( i >= 9 )
         {
@@ -272,7 +280,8 @@ Bhv_PenaltyKick::doKickerSetup( PlayerAgent * agent )
     const PlayerObject * opp_goalie = agent->world().getOpponentGoalie();
     AngleDeg place_angle = 0.0;
 
-    // 球已足够接近（可就位）。
+    // Ball close enough (can take position).
+    // 中文：球已足够接近（可就位）。
     if ( ! Bhv_GoToStaticBall( place_angle ).execute( agent ) )
     {
         Body_TurnToPoint( goal_c ).execute( agent );
@@ -299,7 +308,8 @@ Bhv_PenaltyKick::doKickerReady( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
     const PenaltyKickState * state = wm.penaltyKickState();
 
-    // 体力恢复中……
+    // Recovering stamina...
+    // 中文：体力恢复中……
     if ( wm.self().stamina() < ServerParam::i().staminaMax() - 10.0
          && ( wm.time().cycle() - state->time().cycle() > ServerParam::i().penReadyWait() - 3 ) )
     {
@@ -322,7 +332,8 @@ bool
 Bhv_PenaltyKick::doKicker( PlayerAgent * agent )
 {
     //
-    // 服务器不允许多次触球
+    // Server disallows multiple touches
+    // 中文：服务器不允许多次触球
     //
 
     if ( ! ServerParam::i().penAllowMultKicks() )
@@ -331,12 +342,14 @@ Bhv_PenaltyKick::doKicker( PlayerAgent * agent )
     }
 
     //
-    // 服务器允许多次触球
+    // Server allows multiple touches
+    // 中文：服务器允许多次触球
     //
 
     const WorldModel & wm = agent->world();
 
-    // 取得球权
+    // Win the ball
+    // 中文：取得球权
     if ( ! wm.self().isKickable() )
     {
         if ( ! Body_Intercept().execute( agent ) )
@@ -367,7 +380,8 @@ Bhv_PenaltyKick::doKicker( PlayerAgent * agent )
         return true;
     }
 
-    // 开球决策
+    // Kick-off decision
+    // 中文：开球决策
     if ( doShoot( agent ) )
     {
         return true;
@@ -384,14 +398,16 @@ bool
 Bhv_PenaltyKick::doOneKickShoot( PlayerAgent* agent )
 {
     const double ball_speed = agent->world().ball().vel().r();
-    // 球已运动 --> 说明已踢出。
+    // Ball already moving --> means it has been kicked.
+    // 中文：球已运动 --> 说明已踢出。
     if ( ! ServerParam::i().penAllowMultKicks()
          && ball_speed > 0.3 )
     {
         return false;
     }
 
-    // 移动到球的侧方
+    // move to ball's side
+    // 中文：移动到球的侧方
     if ( ! agent->world().self().isKickable() )
     {
         Body_GoToPoint( agent->world().ball().pos(),
@@ -402,7 +418,8 @@ Bhv_PenaltyKick::doOneKickShoot( PlayerAgent* agent )
         return true;
     }
 
-    // 转身对球以获得最大踢球力度。
+    // Turn to face ball for maximum kick power.
+    // 中文：转身对球以获得最大踢球力度。
     if ( ( agent->world().ball().angleFromSelf() - agent->world().self().body() ).abs()
          > 3.0 )
     {
@@ -420,7 +437,8 @@ Bhv_PenaltyKick::doOneKickShoot( PlayerAgent* agent )
         return true;
     }
 
-    // 确定射门目标点
+    // Determine shoot target point
+    // 中文：确定射门目标点
     Vector2D shoot_point = ServerParam::i().theirTeamGoalPos();
 
     const PlayerObject * opp_goalie = agent->world().getOpponentGoalie();
@@ -443,7 +461,8 @@ Bhv_PenaltyKick::doOneKickShoot( PlayerAgent* agent )
         }
     }
 
-    // 强制执行一步踢球
+    // Enforce one-step kick
+    // 中文：强制执行一步踢球
     Body_KickOneStep( shoot_point,
                       ServerParam::i().ballSpeedMax()
                       ).execute( agent );
@@ -513,7 +532,8 @@ Bhv_PenaltyKick::getShootTarget( const PlayerAgent * agent,
 
     const PlayerObject * opp_goalie = wm.getOpponentGoalie();
 
-    // 未发现对方门将。
+    // Opponent goalkeeper not found.
+    // 中文：未发现对方门将。
     if ( ! opp_goalie )
     {
         Vector2D shot_c = SP.theirTeamGoalPos();
@@ -532,16 +552,19 @@ Bhv_PenaltyKick::getShootTarget( const PlayerAgent * agent,
         + std::min( 2.0,
                     ( SP.pitchHalfLength() - wm.self().pos().absX() ) * 0.1 );
 
-    // 仅考虑左右两个射门角度
+    // Consider only the left/right shooting angles
+    // 中文：仅考虑左右两个射门角度
     Vector2D shot_l( SP.pitchHalfLength(), -SP.goalHalfWidth() + post_buf );
     Vector2D shot_r( SP.pitchHalfLength(), +SP.goalHalfWidth() - post_buf );
 
     const AngleDeg angle_l = ( shot_l - wm.ball().pos() ).th();
     const AngleDeg angle_r = ( shot_r - wm.ball().pos() ).th();
 
-    // !!! 魔法数字 !!!
+    // !!! Magic numbers !!!
+    // 中文：!!! 魔法数字 !!!
     const double goalie_max_speed = 1.0;
-    // 默认球员最大速度 × 置信衰减
+    // Default player max speed x confidence decay.
+    // 中文：默认球员最大速度 × 置信衰减
     const double goalie_dist_buf
         = goalie_max_speed * std::min( 5, opp_goalie->posCount() )
         + SP.catchAreaLength()
@@ -556,7 +579,8 @@ Bhv_PenaltyKick::getShootTarget( const PlayerAgent * agent,
 
         double dist2goal = wm.ball().pos().dist( target );
 
-        // 设定到达球门线所需的最小球速
+        // Set minimum ball speed to reach goal line
+        // 中文：设定到达球门线所需的最小球速
         double tmp_first_speed =  ( dist2goal + 5.0 ) * ( 1.0 - SP.ballDecay() );
         tmp_first_speed = std::max( 1.2, tmp_first_speed );
 
@@ -576,7 +600,8 @@ Bhv_PenaltyKick::getShootTarget( const PlayerAgent * agent,
 
             bool goalie_can_reach = false;
 
-            // 门将第一步移动被忽略（周期置为 0），因为门将必须先观察球速再追球。
+            // GK first move ignored (cycle=0); must observe ball velocity before chase.
+            // 中文：门将第一步移动被忽略（周期置为 0），因为门将必须先观察球速再追球。
             double cycle = 0.0;
             while ( ball_pos.absX() < SP.pitchHalfLength() )
             {
@@ -607,7 +632,9 @@ Bhv_PenaltyKick::getShootTarget( const PlayerAgent * agent,
                     best_l_or_r = i;
                     best_speed = tmp_first_speed;
                 }
-                break; // 该角度处理结束
+                break;
+                // Angle handling done
+                // 中文：该角度处理结束
             }
             tmp_first_speed += 0.4;
         }
@@ -663,7 +690,8 @@ Bhv_PenaltyKick::doDribble( PlayerAgent * agent )
 
 
     /////////////////////////////////////////////////
-    // 盘带参数
+    // Dribble params
+    // 中文：盘带参数
 
     const double base_target_abs_y = ServerParam::i().goalHalfWidth() + 4.0;
     Vector2D drib_target = goal_c;
@@ -672,8 +700,10 @@ Bhv_PenaltyKick::doDribble( PlayerAgent * agent )
 
     /////////////////////////////////////////////////
 
-    // 离球门太远。
-    // 盘带至可射门区域
+    // too far from goal.
+    // 中文：离球门太远。
+    // Dribble to shootable area
+    // 中文：盘带至可射门区域
     if ( my_abs_x < penalty_abs_x - 3.0
          && goalie_dist > 10.0 )
     {
@@ -720,7 +750,9 @@ Bhv_PenaltyKick::doDribble( PlayerAgent * agent )
                                   drib_target.x, drib_target.y );
                 }
             }
-            else // 等价写法：if ( ! S_target_reversed )
+            else
+            // equivalent form: if ( ! S_target_reversed )
+            // 中文：等价写法：if ( ! S_target_reversed )
             {
                 if ( agent->world().self().pos().y > base_target_abs_y - 2.0 )
                 {
@@ -921,7 +953,8 @@ Bhv_PenaltyKick::doGoalieSetup( PlayerAgent * agent )
         return true;
     }
 
-    // 已到位
+    // In position
+    // 中文：已到位
     if ( std::fabs( agent->world().self().body().abs() ) > 2.0 )
     {
         Vector2D face_point( 0.0, 0.0 );
@@ -944,7 +977,8 @@ Bhv_PenaltyKick::doGoalie( PlayerAgent* agent )
     const WorldModel & wm = agent->world();
 
     ///////////////////////////////////////////////
-    // 检查是否可接球
+    // Check if ball is receivable
+    // 中文：检查是否可接球
     Rect2D our_penalty( Vector2D( -SP.pitchHalfLength(),
                                   -SP.penaltyAreaHalfWidth() + 1.0 ),
                         Size2D( SP.penaltyAreaLength() - 1.0,
@@ -966,10 +1000,12 @@ Bhv_PenaltyKick::doGoalie( PlayerAgent* agent )
     }
 
     ///////////////////////////////////////////////
-    // 若主罚方只能一次触球，门将应守在球门前
+    // if taker can only one-touch, GK should guard goal front
+    // 中文：若主罚方只能一次触球，门将应守在球门前
     if ( ! SP.penAllowMultKicks() )
     {
-        // 球尚未被踢出。
+        // Ball not yet kicked.
+        // 中文：球尚未被踢出。
         if ( wm.ball().vel().r2() < 0.01
              && wm.ball().pos().absX() < SP.pitchHalfLength() - SP.penDistX() - 1.0 )
         {
@@ -1004,7 +1040,8 @@ Bhv_PenaltyKick::doGoalieBasicMove( PlayerAgent * agent )
                   __FILE__": goalieBasicMove. " );
 
     ////////////////////////////////////////////////////////////////////////
-    // 取得当前可主动拦截的接球点
+    // Get the currently interceptable receiving point
+    // 中文：取得当前可主动拦截的接球点
     const int self_min = wm.interceptTable()->selfReachCycle();
     Vector2D move_pos = wm.ball().inertiaPoint( self_min );
 
@@ -1057,7 +1094,8 @@ Bhv_PenaltyKick::doGoalieBasicMove( PlayerAgent * agent )
                            SP.maxDashPower()
                            ).execute( agent ) )
     {
-        // 已到位
+        // In position
+        // 中文：已到位
         AngleDeg face_angle = wm.ball().angleFromSelf();
         if ( wm.ball().angleFromSelf().isLeftOf( wm.self().body() ) )
         {
@@ -1105,7 +1143,8 @@ Bhv_PenaltyKick::getGoalieMovePos( const Vector2D & ball_pos,
     AngleDeg ball2post_angle_l = ( goal_l - ball_pos ).th();
     AngleDeg ball2post_angle_r = ( goal_r - ball_pos ).th();
 
-    // 注意：右侧门柱角小于左侧门柱角（post_angle_r < post_angle_l）
+    // Note: right post angle < left post angle (post_angle_r < post_angle_l)
+    // 中文：注意：右侧门柱角小于左侧门柱角（post_angle_r < post_angle_l）
     AngleDeg line_dir = AngleDeg::bisect( ball2post_angle_r,
                                           ball2post_angle_l );
 
@@ -1223,7 +1262,9 @@ Bhv_PenaltyKick::doGoalieSlideChase( PlayerAgent* agent )
     if ( ! intersection.isValid()
          || ! ball_ray.inRightDir( intersection ) )
     {
-        Body_Intercept( false ).execute( agent ); // 门将模式
+        Body_Intercept( false ).execute( agent );
+        // GK mode
+        // 中文：门将模式
         agent->setNeckAction( new Neck_TurnToBall() );
         return true;
     }
@@ -1231,7 +1272,9 @@ Bhv_PenaltyKick::doGoalieSlideChase( PlayerAgent* agent )
     if ( wm.self().pos().dist( intersection )
          < ServerParam::i().catchAreaLength() * 0.7 )
     {
-        Body_StopDash( false ).execute( agent ); // 不保存恢复值
+        Body_StopDash( false ).execute( agent );
+        // Do not save recovery value
+        // 中文：不保存恢复值
         agent->setNeckAction( new Neck_TurnToBall() );
         return true;
     }

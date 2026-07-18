@@ -110,7 +110,8 @@ SampleTrainer::initImpl( CmdLineParser & cmd_parser )
     }
 
     //////////////////////////////////////////////////////////////////
-    // 在此处添加你的初始化代码。
+    // Add your initialization code here.
+    // 中文：在此处添加你的初始化代码。
     //////////////////////////////////////////////////////////////////
 
     return true;
@@ -123,7 +124,8 @@ SampleTrainer::initImpl( CmdLineParser & cmd_parser )
 void
 SampleTrainer::actionImpl()
 {
-    // 若尚未收到左队队名（连接/初始化未完成），先发送队名
+    // if left team name not yet received (conn/init incomplete), send team name first
+    // 中文：若尚未收到左队队名（连接/初始化未完成），先发送队名
     if ( world().teamNameLeft().empty() )
     {
         doTeamNames();
@@ -131,12 +133,18 @@ SampleTrainer::actionImpl()
     }
 
     //////////////////////////////////////////////////////////////////
-    // 在此处添加你的训练逻辑。
+    // Add your training logic here.
+    // 中文：在此处添加你的训练逻辑。
 
-    //sampleAction();     // 示例：摆球与拦截训练
-    //recoverForever();   // 示例：持续恢复体能
-    //doSubstitute();     // 示例：换人/更换球员类型
-    doKeepaway();        // 当前默认：执行 keepaway 训练
+    // sampleAction();     // example: ball placement and interception drill
+    // 中文：sampleAction();     // 示例：摆球与拦截训练
+    // recoverForever();   // example: keep recovering stamina
+    // 中文：recoverForever();   // 示例：持续恢复体能
+    // doSubstitute();     // example: substitute / change player type
+    // 中文：doSubstitute();     // 示例：换人/更换球员类型
+    doKeepaway();
+    // Current default: run keepaway training
+    // 中文：当前默认：执行 keepaway 训练
 }
 
 /*-------------------------------------------------------------------*/
@@ -146,14 +154,16 @@ SampleTrainer::actionImpl()
 void
 SampleTrainer::sampleAction()
 {
-    // 示例训练：用于测试球的拦截（截球）动作。
+    // Example training: for testing ball intercept action.
+    // 中文：示例训练：用于测试球的拦截（截球）动作。
 
     static int s_state = 0;
     static int s_wait_counter = 0;
 
     static Vector2D s_last_player_move_pos;
 
-    // 一旦有可踢球的球员出现，进入状态 1
+    // Once a player that can kick the ball appears, enter state 1
+    // 中文：一旦有可踢球的球员出现，进入状态 1
     if ( world().existKickablePlayer() )
     {
         s_state = 1;
@@ -161,20 +171,26 @@ SampleTrainer::sampleAction()
 
     switch ( s_state ) {
     case 0:
-        // 空闲，无需操作
+        // idle, no action needed
+        // 中文：空闲，无需操作
         break;
     case 1:
-        // 存在可踢球的左队球员
+        // A kickable left-team player exists
+        // 中文：存在可踢球的左队球员
 
-        // 恢复体力
+        // Recover stamina
+        // 中文：恢复体力
         doRecover();
-        // 将球移到场地中心
+        // Move ball to field center
+        // 中文：将球移到场地中心
         doMoveBall( Vector2D( 0.0, 0.0 ),
                     Vector2D( 0.0, 0.0 ) );
-        // 将比赛模式切换为 PlayOn（正常进行）
+        // Switch play mode to PlayOn
+        // 中文：将比赛模式切换为 PlayOn（正常进行）
         doChangeMode( PM_PlayOn );
         {
-            // 将球员移动到随机点
+            // Move player to random point
+            // 中文：将球员移动到随机点
             UniformReal uni01( 0.0, 1.0 );
             Vector2D move_pos
                 = Vector2D::polar2vector( 15.0, //20.0,
@@ -182,11 +198,14 @@ SampleTrainer::sampleAction()
             s_last_player_move_pos = move_pos;
 
             doMovePlayer( config().teamName(),
-                          1, // 球员号码
+                          1,
+                          // Player number
+                          // 中文：球员号码
                           move_pos,
                           move_pos.th() - 180.0 );
         }
-        // 更换球员类型（在已配置的类型间轮换）
+        // Change player type (rotate among configured types)
+        // 中文：更换球员类型（在已配置的类型间轮换）
         {
             static int type = 0;
             doChangePlayerType( world().teamNameLeft(), 1, type );
@@ -202,7 +221,8 @@ SampleTrainer::sampleAction()
         if ( s_wait_counter > 3
              && ! world().playersLeft().empty() )
         {
-            // 给球施加一个随机速度，开始滚动
+            // apply random velocity to ball to start rolling
+            // 中文：给球施加一个随机速度，开始滚动
             //UniformReal uni_spd( 2.7, 3.0 );
             //UniformReal uni_spd( 2.5, 3.0 );
             UniformReal uni_spd( 2.3, 2.7 );
@@ -235,11 +255,13 @@ SampleTrainer::recoverForever()
         return;
     }
 
-    // 每 50 个周期、且比赛未暂停时，恢复一次体力
+    // Recover stamina once every 50 cycles, when match not paused
+    // 中文：每 50 个周期、且比赛未暂停时，恢复一次体力
     if ( world().time().stopped() == 0
          && world().time().cycle() % 50 == 0 )
     {
-        // 恢复体力
+        // Recover stamina
+        // 中文：恢复体力
         doRecover();
     }
 }
@@ -251,7 +273,8 @@ SampleTrainer::recoverForever()
 void
 SampleTrainer::doSubstitute()
 {
-    // 仅在比赛开始、且暂停累计达到 10 周期后才执行一次首发换型
+    // Swap starting formation once, only after kickoff and 10 paused cycles
+    // 中文：仅在比赛开始、且暂停累计达到 10 周期后才执行一次首发换型
     static bool s_substitute = false;
     if ( ! s_substitute
          && world().time().cycle() == 0
@@ -263,7 +286,8 @@ SampleTrainer::doSubstitute()
 
         if ( ! world().teamNameLeft().empty() )
         {
-            // 随机选取一种球员类型进行更换
+            // Randomly pick a player type to switch to.
+            // 中文：随机选取一种球员类型进行更换
             UniformSmallInt uni( 0, PlayerParam::i().ptMax() );
             doChangePlayerType( world().teamNameLeft(),
                                 1,
@@ -273,7 +297,8 @@ SampleTrainer::doSubstitute()
         }
     }
 
-    // 之后每 100 个周期轮换一次 1 号球员的类型
+    // Then rotate player 1's type every 100 cycles
+    // 中文：之后每 100 个周期轮换一次 1 号球员的类型
     if ( world().time().stopped() == 0
          && world().time().cycle() % 100 == 1
          && ! world().teamNameLeft().empty() )
@@ -291,7 +316,8 @@ SampleTrainer::doSubstitute()
 void
 SampleTrainer::doKeepaway()
 {
-    // 当到达训练设定时间时，输出一条提示信息
+    // Output a hint message when training set time is reached
+    // 中文：当到达训练设定时间时，输出一条提示信息
     if ( world().trainingTime() == world().time() )
     {
         std::cerr << "trainer: "

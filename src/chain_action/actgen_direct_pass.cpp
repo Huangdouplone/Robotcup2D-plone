@@ -163,7 +163,8 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
 #endif
 
     //
-    // 检查动作链历史中是否出现过相同的持球情况（避免来回倒脚）
+    // Check if same ball-holding state appeared in action-chain history (avoid back-and-forth passing)
+    // 中文：检查动作链历史中是否出现过相同的持球情况（避免来回倒脚）
     //
     bool old_holder_table[11];
     for ( int i = 0; i < 11; ++i )
@@ -235,7 +236,8 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
 
 
     //
-    // 加入传球候选
+    // Add pass candidate
+    // 中文：加入传球候选
     //
     const rcsc::AbstractPlayerObject * holder = state.ballHolder();
 
@@ -303,7 +305,8 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
 
 
         //
-        // 检查该直线传球是否可行（路径上是否会被对手拦截）
+        // Check if this straight pass is feasible (intercepted along path?)
+        // 中文：检查该直线传球是否可行（路径上是否会被对手拦截）
         //
         const double dist = ( (*it)->pos() - holder->pos() ).r();
 

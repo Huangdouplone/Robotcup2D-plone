@@ -9,8 +9,11 @@
 ## 目录 / Table of Contents
 
 - [中文](#中文)
+  - [项目速览](#项目速览)
   - [项目概述](#项目概述)
+  - [背景与核心概念](#背景与核心概念)
   - [研究动机](#研究动机)
+  - [系统总体架构](#系统总体架构)
   - [基础架构：rcsc 引擎层](#基础架构-rcsc-引擎层)
   - [技术探索方向](#技术探索方向)
     - [1. 动态战术角色分配系统](#1-动态战术角色分配系统)
@@ -19,7 +22,8 @@
     - [4. 阵型空间管理](#4-阵型空间管理)
     - [5. 定位球系统](#5-定位球系统)
     - [6. 赛后数据分析管线](#6-赛后数据分析管线)
-  - [当前进度与后续规划](#当前进度与后续规划)
+  - [系统能力与研究路线](#系统能力与研究路线)
+  - [术语表](#术语表)
   - [技术栈](#技术栈)
   - [项目结构](#项目结构)
   - [构建与运行](#构建与运行)
@@ -27,10 +31,13 @@
   - [致谢](#致谢)
 - [English](#english)
   - [Project Overview](#project-overview)
+  - [Background & Core Concepts](#background--core-concepts)
   - [Research Motivation](#research-motivation)
+  - [System Architecture](#system-architecture)
   - [Foundation: the rcsc Engine Layer](#foundation-the-rcsc-engine-layer)
   - [Technical Exploration Areas](#technical-exploration-areas)
-  - [Current Progress & Future Plans](#current-progress--future-plans)
+  - [Capabilities & Research Directions](#capabilities--research-directions)
+  - [Glossary](#glossary)
   - [Tech Stack](#tech-stack)
   - [Build & Run](#build--run)
   - [Contributing](#contributing)
@@ -39,6 +46,18 @@
 ---
 
 ## 中文
+
+### 项目速览
+
+> Plone 是一个基于 HELIOS agent2d 二次开发的 RoboCup 2D 仿真足球研究项目。11 名球员智能体在**部分可观测、实时对抗**的虚拟环境中自主协作，目标是深入探索多智能体系统的决策与协作机制。
+
+**一眼看懂：**
+
+- **底座**：HELIOS agent2d 框架 + rcsc 引擎库（几何 / 动作 / 感知 / 通信）
+- **阵型**：4-2-3-1（Delaunay 三角剖分插值，115 球位样本）
+- **特色系统**：9 种动态战术角色、仿生双能量体力模型、FM 数据库参数映射、Voronoi 空间管理、赛后数据分析管线
+- **架构铁律**：严格去中心化——每名球员仅持本地世界模型（`wm.`），不依赖任何全知全局接口
+- **当前状态**：研究迭代中，尚未正式参赛；代码库已全量中英双语注释
 
 ### 项目概述
 
@@ -56,6 +75,17 @@ Plone 是一个面向 RoboCup 2D 仿真联赛的研究型项目，旨在通过�
           1(GK)
 ```
 
+### 背景与核心概念
+
+若你初次接触 RoboCup 2D，下面几个概念有助于快速建立认知：
+
+- **RoboCup 2D 仿真联赛**：参赛方控制 11 名"虚拟球员"在服务器（`rcssserver`）模拟的足球场上比赛。每个智能体在每个时间步（约 100ms）收到一帧感知、发出一条指令（跑 / 踢 / 转身 / 转头等），看不到完整球场。
+- **agent2d / HELIOS**：本项目所基于的知名开源球队框架，提供成熟的 Action Chain 决策范式与去中心化架构。Plone 在其上做二次开发。
+- **rcsc**：HELIOS 的基础引擎库（几何、动作原语、感知建模、通信等），是球队"智能"的真正来源，Plone 直接依赖它。
+- **去中心化（Decentralized）**：球场上没有"总指挥"。11 名球员各自根据**本地**感知独立决策，仅靠有限的音频/消息与队友协调。这正是多智能体协作研究的核心难点与魅力。
+- **部分可观测（Partial Observability）**：每名球员只能看到视野范围内的信息，无法获得全局状态——必须在不确定性中重建态势。
+- **Action Chain（动作链）**：agent2d 的核心决策思想——把"下一步该做什么"建模成一段可搜索、可评估的动作序列，而非单步反应。
+
 ### 研究动机
 
 RoboCup 2D 仿真联赛的核心技术挑战在于**部分可观测性**：每个智能体仅能感知自身视野范围内的局部信息，无法直接获取全局状态。智能体必须通过有限的通信机制与队友交换信息，在不确定性中构建对比赛态势的理解，并据此做出决策。
@@ -63,6 +93,31 @@ RoboCup 2D 仿真联赛的核心技术挑战在于**部分可观测性**：每�
 这一场景与无人机编队、自动驾驶车队、分布式传感器网络等现实问题具有结构同构性：每个节点仅能观测局部，但系统整体需表现出协调的集体行为。足球比赛提供了一个直觉上易于理解的实验载体，但其背后的核心问题是严格意义上的多智能体协作问题。
 
 本项目选择 HELIOS agent2d 作为基础框架，原因在于其成熟的 Action Chain 决策体系与清晰的去中心化架构设计。在此基础上，项目围绕战术角色动态分配、体力建模、参数优化等方向展开系统性探索。
+
+### 系统总体架构
+
+Plone 的代码自下而上分为两层：**rcsc 引擎层**提供一切空间推理与行为原语，**策略层**在其之上做决策。每名球员智能体遵循"感知 → 本地建模 → 决策 → 执行 → 通信"的闭环，且全程去中心化。
+
+```
+┌──────────────────────────────────────────────────────────┐
+│                    策略层 (Strategy Layer)                  │
+│   战术角色分配 · 体力系统 · FM 参数映射 · 动作链决策          │
+│   阵型空间管理 · 定位球 · 接球智能 · 门将逻辑                │
+└───────────────────────────┬──────────────────────────────┘
+                            │ 调用
+┌───────────────────────────┴──────────────────────────────┐
+│                  rcsc 引擎层 (自下而上)                     │
+│   geom → action → common → coach ｜ rcg · ann · 支撑模块   │
+└───────────────────────────┬──────────────────────────────┘
+                            │ 运行于
+┌───────────────────────────┴──────────────────────────────┐
+│        rcssserver 仿真环境（11 球员 + 教练 + 训练员）        │
+└──────────────────────────────────────────────────────────┘
+
+单名球员智能体的闭环：
+  感知(soccer_agent) → 本地 WorldModel 建模 → 策略层决策
+       → action/ 执行 → 音频/消息通信（去中心化，无全局协调者）
+```
 
 ### 基础架构：rcsc 引擎层
 
@@ -84,7 +139,7 @@ RoboCup 2D 仿真联赛的核心技术挑战在于**部分可观测性**：每�
 
 1. **几何核心即智能底座。** 上层的阵型插值（DelaunayTriangulation）、Voronoi 站位优化、协调补位，全部建立在 `geom/` 之上。没有这套几何库，任何战术都无从落地。
 2. **清晰的感知—建模—决策—执行—通信链路。** 每名球员通过 `common/` 的 `soccer_agent` 感知，在本地 `WorldModel` 中建模（严格去中心化），经 `action/` 执行，并借助 `common/` 的音频/消息机制与队友通信；教练侧（`coach/`）则持有全局视图，是队伍级协调与对手建模的支点。
-3. **学习与记录能力内建。** `ann/` 提供了现成的神经网络基底——这正是"后续规划"中机器学习集成方向可直接复用的资产；`rcg/` 让每场比赛都可被完整记录与回放，从而直接驱动第六章的赛后数据分析管线。
+3. **学习与记录能力内建。** `ann/` 提供了现成的神经网络基底——可支撑后续的机器学习集成方向；`rcg/` 让每场比赛都可被完整记录与回放，直接驱动赛后数据分析管线。
 4. **教练/球员的信息不对称是设计核心。** 球员仅持本地局部模型，教练持全局模型——这种不对称恰是"部分可观测多智能体问题"的真实映射，也是本项目研究动机的工程体现。
 
 ### 技术探索方向
@@ -113,6 +168,8 @@ agent2d 原版的角色分配机制基于固定位置定义，无法根据实时
 - **侵略性因子**：根据比分差与比赛时间动态计算（0.0-1.0），实现防守压力的自适应调节。
 - **空位检测与协调补位**：`isSlotVacant()` 检测阵型空位，`computeGapFillOffset()` 实现去中心化的协调补位。
 
+**协作示例：** 当对手持球时，系统按距离竞争分配角色——距球最近者成为 `BALL_CHASER` 上前逼抢；次近者成为 `PRESSER` 对持球人施压；其余防守球员经 `COVER` 收缩防线，并借 `coordinatedGapFill` 的"唯一认领者"机制填补空缺区域；无球进攻球员则切换为 `SUPPORT` / `RUNNER` 提供接应与拉扯。整个过程**没有任何全局协调者**，完全依赖各智能体的本地 `WorldModel` 与竞争式声明——这正是去中心化协作的直观体现。
+
 该系统的核心研究问题在于：在完全分布式的前提下，如何使 11 个独立智能体形成有意义的协作行为，而非简单堆叠个体策略。
 
 #### 2. 体力建模与行为决策耦合
@@ -120,10 +177,12 @@ agent2d 原版的角色分配机制基于固定位置定义，无法根据实时
 原版 agent2d 的体力管理仅依赖服务器下发的 stamina 值进行简单阈值判断。本项目构建了一套**双能量、多阶段、位置分化**的仿生体力模型：
 
 **双能量系统：**
+
 - **有氧系统**（对应服务器 stamina）：基础耐力，持续消耗与恢复。
 - **无氧系统**（sprint_budget）：冲刺能力储备，每次冲刺消耗，正常节奏中恢复。
 
 **疲劳负债机制：**
+
 - 冲刺时累积，休息时衰减，对行为决策产生非线性影响。
 - 三种疲劳曲线建模：线性（CB/GK/OH）、指数（SB/SF/CF，爆发型）、对数（DM，耐力型）。
 - `getFatigueDecisionModifier()`（0.5-1.0）：疲劳状态下球员倾向于更保守的决策。
@@ -185,26 +244,41 @@ agent2d 原版的角色分配机制基于固定位置定义，无法根据实时
 - **事件提取**：854+ 事件自动分类（进球、射门、抢断、犯规等）。
 - **输出格式**：CSV 导出、.mark 文件生成、JSON 对比报告。
 
-### 当前进度与后续规划
+### 系统能力与研究路线
 
-**已完成：**
+**当前系统已包含的能力：**
 
-- [x] 基线稳定：编译修复、框架合规、去中心化约束审查
-- [x] 战术上下文引擎：9 种角色分配与切换机制
-- [x] 生物仿生体力系统 v4.0：双能量、多阶段、位置分化
-- [x] FM 数据库参数映射：34,644 名球员位置特征提取
-- [x] 阵型覆盖与 Voronoi 站位：三层空间管理
-- [x] 定位球基本框架：角球、任意球、界外球
-- [x] 赛后数据分析管线：逐帧导入、控球分析、对手侦察
-- [x] rcsc 引擎层中文注释全量覆盖（343 文件，统一 `// 中文：` 双语风格，含 player/ 与 formation/）
+- **战术决策**：9 种动态战术角色分配与切换、严格去中心化计算、唯一声明者防聚集、迟滞滤波、侵略性自适应。
+- **体力建模**：双能量、多阶段、位置分化的仿生体力系统，并耦合至行为决策。
+- **参数体系**：基于 FM 34,644 名球员属性的位置差异化参数映射（`fm::posCategory`）。
+- **空间管理**：阵型区域覆盖检测、协调补位、Voronoi 站位优化。
+- **定位球**：角球 / 任意球 / 界外球的多套战术。
+- **数据分析**：Python + SQLite 赛后分析管线（逐帧导入、控球分析、对手侦察、事件提取）。
+- **代码文档**：rcsc 引擎层（343 文件）与项目源码 `src/`（175 文件）全量中英双语注释。
 
-**后续规划：**
+> 说明：上述系统均已实现并集成于代码库；其中部分高级机制（如动作链评估优化、仿生体力模型）尚待通过正式比赛的实证验证，当前处于研究迭代阶段。
 
-- [ ] 防线协同：CB/SB/DM 同步移位机制
-- [ ] 智能门将：站位优化、出击决策、扑救反应、发球分布
-- [ ] 无球跑动系统：接应意识与空间创造
-- [ ] 对手建模：阵型识别、行为预测、动态策略调整
-- [ ] 机器学习集成：xG 模型、传球评估神经网络、强化学习探索
+**主要研究方向（探索中）：**
+
+- 防线整体协同：CB / SB / DM 同步移位机制。
+- 智能门将：站位优化、出击决策、扑救反应、发球分布。
+- 无球跑动系统：接应意识与空间创造。
+- 对手建模：阵型识别、行为预测、动态策略调整。
+- 机器学习集成：xG 模型、传球评估神经网络、强化学习探索。
+
+### 术语表
+
+| 术语 | 含义 |
+|------|------|
+| RoboCup 2D | 机器人世界杯 2D 仿真联赛；智能体在离散时间步上控制虚拟球员对抗 |
+| agent2d / HELIOS | 知名开源 2D 球队框架，本项目的基础 |
+| rcsc | HELIOS 的基础引擎库（几何 / 动作 / 感知 / 通信），本项目直接依赖 |
+| 去中心化 | 无全局控制器，每名球员仅依据本地感知独立决策 |
+| WorldModel | 球员本地维护的比赛态势模型（代码中以 `wm.` 访问） |
+| 部分可观测 | 球员只能看到视野范围内的信息，无法获知全局状态 |
+| Action Chain | agent2d 核心决策范式：把"做什么"建模为可搜索、可评估的动作序列 |
+| Delaunay 插值 | 用三角剖分在离散阵型样本间平滑插值出任意球位的目标坐标 |
+| Voronoi 图 | 按"最近者负责"划分空间，用于站位优化与区域覆盖 |
 
 ### 技术栈
 
@@ -317,6 +391,17 @@ The core focus is not competitive performance, but rather advancing understandin
 
 **Primary Formation: 4-2-3-1** (DelaunayTriangulation interpolation, 115 ball-position samples)
 
+### Background & Core Concepts
+
+If you are new to RoboCup 2D, the following concepts help build intuition quickly:
+
+- **RoboCup 2D Simulation League**: competitors control 11 "virtual players" on a simulated pitch run by a server (`rcssserver`). Each agent receives a perception frame and issues one command (dash / kick / turn / turn-neck, etc.) per cycle (~100ms), and never sees the whole field.
+- **agent2d / HELIOS**: the well-known open-source team framework this project is built upon, providing a mature Action Chain decision paradigm and a clean decentralized architecture. Plone extends it.
+- **rcsc**: HELIOS's foundational engine library (geometry, action primitives, perception modeling, communication) — the true source of the team's intelligence, used directly by Plone.
+- **Decentralized**: there is no "central commander" on the pitch. All 11 players decide independently from their *local* perception alone, coordinating with teammates only through limited audio/message channels. This is both the core difficulty and the appeal of multi-agent collaboration research.
+- **Partial Observability**: each player sees only what is within its view cone and cannot access global state — it must reconstruct the match situation under uncertainty.
+- **Action Chain**: agent2d's core decision idea — model "what to do next" as a searchable, evaluable sequence of actions rather than a single-step reaction.
+
 ### Research Motivation
 
 The core technical challenge of the RoboCup 2D Simulation League lies in **partial observability**: each agent can only perceive local information within its field of view and cannot directly access global state. Agents must exchange information with teammates through limited communication mechanisms, construct understanding of the match situation under uncertainty, and make decisions accordingly.
@@ -324,6 +409,31 @@ The core technical challenge of the RoboCup 2D Simulation League lies in **parti
 This scenario is structurally isomorphic to real-world problems such as drone swarms, autonomous vehicle fleets, and distributed sensor networks: each node observes only locally, but the system as a whole must exhibit coordinated collective behavior. Football matches provide an intuitively understandable experimental vehicle, but the underlying core problem is strictly a multi-agent collaboration problem.
 
 This project selects HELIOS agent2d as the base framework due to its mature Action Chain decision system and clear decentralized architecture design. Building upon this foundation, the project conducts systematic exploration in directions including tactical role dynamic assignment, stamina modeling, and parameter optimization.
+
+### System Architecture
+
+Plone's code is organized bottom-up into two layers: the **rcsc engine layer** provides all spatial reasoning and behavioral primitives, and the **strategy layer** makes decisions on top of it. Each player agent follows a "perceive → locally model → decide → act → communicate" loop, fully decentralized.
+
+```
+┌──────────────────────────────────────────────────────────┐
+│                     Strategy Layer                         │
+│   Role assignment · Stamina · FM mapping · Action Chain    │
+│   Formation spatial mgmt · Set pieces · Receiver · Goalie   │
+└───────────────────────────┬──────────────────────────────┘
+                            │ uses
+┌───────────────────────────┴──────────────────────────────┐
+│                  rcsc Engine Layer (bottom-up)              │
+│   geom → action → common → coach ｜ rcg · ann · support     │
+└───────────────────────────┬──────────────────────────────┘
+                            │ runs on
+┌───────────────────────────┴──────────────────────────────┐
+│      rcssserver sim env (11 players + coach + trainer)      │
+└──────────────────────────────────────────────────────────┘
+
+Single player agent loop:
+  perceive (soccer_agent) → model in local WorldModel → strategy decision
+       → act via action/ → audio/message communication (no global coordinator)
+```
 
 ### Foundation: the rcsc Engine Layer
 
@@ -345,7 +455,7 @@ Beneath the strategy layer (tactical roles, stamina system, FM parameter mapping
 
 1. **The geometry core is the intelligence foundation.** The upper-layer formation interpolation (DelaunayTriangulation), Voronoi positioning optimization, and coordinated gap filling all rest on `geom/`. Without this geometry library, no tactic can be implemented.
 2. **A clear perceive–model–decide–act–communicate chain.** Each player perceives through `common/`'s `soccer_agent`, models locally in its own `WorldModel` (strictly decentralized), acts via `action/`, and communicates with teammates through `common/`'s audio/message mechanisms. The coach side (`coach/`) holds the global view and serves as the pivot for team-level coordination and opponent modeling.
-3. **Learning and recording are built in.** `ann/` provides ready-to-use neural-network substrates — exactly the assets the ML-integration direction in our roadmap can reuse directly. `rcg/` lets every match be fully recorded and replayed, directly driving the post-match analysis pipeline in Chapter 6.
+3. **Learning and recording are built in.** `ann/` provides ready-to-use neural-network substrates that can support future ML-integration work; `rcg/` lets every match be fully recorded and replayed, directly driving the post-match analysis pipeline.
 4. **Coach/player information asymmetry is a design core.** Players hold only local partial models while the coach holds the global model — this asymmetry is precisely the real-world mapping of the "partially observable multi-agent problem" and the engineering embodiment of this project's research motivation.
 
 ### Technical Exploration Areas
@@ -365,6 +475,8 @@ agent2d's original role assignment mechanism is based on fixed position definiti
 - **MARK** — Tracks specific opponent, blocks path to goal
 
 **Key Design Features:** Fully decentralized computation (each player computes independently via local WorldModel), unique claimant mechanism to prevent clustering, hysteresis filter to prevent role flickering, aggression factor computed from goal difference and match time (0.0-1.0), vacancy detection with coordinated gap fill.
+
+**Collaboration example:** When the opponent has the ball, roles are assigned competitively by distance — the closest becomes `BALL_CHASER` and presses; the second-closest becomes `PRESSER` and pressures the carrier; remaining defenders contract via `COVER` and fill vacant zones through `coordinatedGapFill`'s unique-claimant mechanism; off-ball attackers switch to `SUPPORT` / `RUNNER` to offer options and stretch the line. The whole process has **no global coordinator** — it relies entirely on each agent's local `WorldModel` and competitive claims, which is the decentralized collaboration in action.
 
 #### 2. Stamina-Behavior Coupling
 
@@ -388,26 +500,41 @@ Corner kicks (3 tactics: NearPost / FarPost / ShortCorner with visibility guards
 
 Python + SQLite analysis toolchain supporting cycle-level data import (24,000+ snapshots, 500,000+ player positions), possession analysis (1,000+ segments), opponent scouting (formation heatmaps, passing networks), event extraction (854+ events), and multi-format output (CSV, .mark, JSON).
 
-### Current Progress & Future Plans
+### Capabilities & Research Directions
 
-**Completed:**
+**Capabilities currently integrated in the codebase:**
 
-- [x] Baseline stability: compilation fixes, framework compliance, decentralization audit
-- [x] Tactical context engine: 9-role assignment and switching mechanism
-- [x] Biomimetic stamina system v4.0: dual energy, multi-phase, position-differentiated
-- [x] FM database parameter mapping: position feature extraction from 34,644 players
-- [x] Formation coverage & Voronoi positioning: three-layer spatial management
-- [x] Set-piece basic framework: corners, free kicks, throw-ins
-- [x] Post-match analysis pipeline: cycle-level import, possession analysis, opponent scouting
-- [x] Full rcsc engine-layer Chinese annotation coverage (343 files, unified `// 中文：` bilingual style, including `player/` and `formation/`)
+- **Tactical decision:** 9-role dynamic assignment & switching, strictly decentralized computation, unique-claimant anti-clustering, hysteresis filter, adaptive aggression.
+- **Stamina modeling:** dual-energy, multi-phase, position-differentiated biomimetic system coupled into behavior decisions.
+- **Parameter system:** position-differentiated mapping from 34,644 FM player profiles via `fm::posCategory`.
+- **Spatial management:** formation zone-coverage detection, coordinated gap fill, Voronoi positioning optimization.
+- **Set pieces:** multiple tactics for corners / free kicks / throw-ins.
+- **Data analysis:** Python + SQLite post-match pipeline (cycle import, possession analysis, opponent scouting, event extraction).
+- **Code documentation:** full rcsc engine-layer (343 files) and project `src/` (175 files) bilingual annotation.
 
-**Future Plans:**
+> Note: all the above systems are implemented and integrated. Some advanced mechanisms (e.g., action-chain evaluation optimization, the biomimetic stamina model) are still pending empirical validation through formal matches and remain in the research-iteration phase.
 
-- [ ] Defensive line coordination: CB/SB/DM synchronized shifting
-- [ ] Smart goalkeeper: positioning optimization, rushing decisions, saving reactions, distribution
-- [ ] Off-ball movement system: receiving awareness and space creation
-- [ ] Opponent modeling: formation recognition, behavior prediction, dynamic strategy adjustment
-- [ ] ML integration: xG model, pass evaluation neural network, reinforcement learning exploration
+**Main research directions (in exploration):**
+
+- Defensive line coordination: CB / SB / DM synchronized shifting.
+- Smart goalkeeper: positioning, rushing decisions, saving reactions, distribution.
+- Off-ball movement: receiving awareness and space creation.
+- Opponent modeling: formation recognition, behavior prediction, dynamic strategy adjustment.
+- ML integration: xG model, pass-evaluation neural network, reinforcement learning exploration.
+
+### Glossary
+
+| Term | Meaning |
+|------|---------|
+| RoboCup 2D | RoboCup 2D Simulation League; agents control virtual players on discrete cycles |
+| agent2d / HELIOS | Well-known open-source 2D team framework; the base of this project |
+| rcsc | HELIOS's foundational engine library (geometry / action / perception / communication) |
+| Decentralized | No global controller; each player decides from local perception only |
+| WorldModel | The match-state model maintained locally by a player (accessed as `wm.` in code) |
+| Partial Observability | A player sees only within its view cone and cannot access global state |
+| Action Chain | agent2d's core decision paradigm: model "what to do" as a searchable, evaluable action sequence |
+| Delaunay interpolation | Use triangulation to smoothly interpolate target coordinates between discrete formation samples |
+| Voronoi diagram | Partition space by "closest agent responsible"; used for positioning and zone coverage |
 
 ### Tech Stack
 

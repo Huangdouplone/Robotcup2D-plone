@@ -20,25 +20,43 @@ class WorldModel;
   \brief 接球者接收到的完整上下文信息
 */
 struct ReceiveContext {
-    rcsc::Vector2D heard_pos_;       // 听到的传球目标点
-    rcsc::Vector2D ball_pos_;        // 当前球位置
-    rcsc::Vector2D ball_vel_;        // 球速度（用于估算到达时间）
+    rcsc::Vector2D heard_pos_;
+    // Heard pass target point
+    // 中文：听到的传球目标点
+    rcsc::Vector2D ball_pos_;
+    // Current ball position
+    // 中文：当前球位置
+    rcsc::Vector2D ball_vel_;
+    // Ball velocity (for arrival time estimate)
+    // 中文：球速度（用于估算到达时间）
     rcsc::Vector2D self_pos_;
     rcsc::Vector2D self_vel_;
     double self_stamina_;
     double max_dash_power_;
     double kickable_area_;
-    int self_min_;                   // 截球到达周期
-    int opp_min_;                    // 对手截球到达周期
+    int self_min_;
+    // Interception arrival cycle
+    // 中文：截球到达周期
+    int opp_min_;
+    // Opponent interception arrival cycle
+    // 中文：对手截球到达周期
     int self_unum_;
 
-    // 附近对手位置（已排序,最近的在前面）
+    // Nearby opponent positions (sorted, nearest first).
+    // 中文：附近对手位置（已排序,最近的在前面）
     std::vector< rcsc::Vector2D > near_opp_positions_;
-    int near_opp_count_;             // 实际对手数
+    int near_opp_count_;
+    // Actual number of opponents
+    // 中文：实际对手数
 
-    // 急迫性相关
-    double ball_eta_;                // 球到达目标点的预计周期数
-    bool is_scoring_chance_;         // 是否在得分机会区域
+    // Urgency-related
+    // 中文：急迫性相关
+    double ball_eta_;
+    // Estimated cycles for ball to reach target point
+    // 中文：球到达目标点的预计周期数
+    bool is_scoring_chance_;
+    // In scoring-chance zone?
+    // 中文：是否在得分机会区域
 
     ReceiveContext()
         : self_stamina_( 0.0 )
@@ -58,15 +76,33 @@ struct ReceiveContext {
   \brief 接球者智能规划的输出
 */
 struct ReceivePlan {
-    rcsc::Vector2D optimal_position_;   // 最优接球位置（可能偏离原始传球点以卡位）
-    rcsc::Vector2D original_target_;    // 原始传球目标点
-    double optimal_dash_power_;         // 最优冲刺力度
-    rcsc::AngleDeg face_angle_;         // 面向角度
-    bool should_intercept_;             // 是否直接截球
-    rcsc::Vector2D first_touch_dir_;    // 接球后第一触方向
-    double urgency_;                    // 0.0 ~ 1.0 急迫度
-    bool use_shield_position_;          // 是否使用卡位策略
-    rcsc::Vector2D shield_offset_;      // 卡位偏移
+    rcsc::Vector2D optimal_position_;
+    // Optimal receiving position (may deviate from original pass point to block)
+    // 中文：最优接球位置（可能偏离原始传球点以卡位）
+    rcsc::Vector2D original_target_;
+    // Original pass target point
+    // 中文：原始传球目标点
+    double optimal_dash_power_;
+    // Optimal dash power
+    // 中文：最优冲刺力度
+    rcsc::AngleDeg face_angle_;
+    // Target facing angle
+    // 中文：面向角度
+    bool should_intercept_;
+    // Direct interception?
+    // 中文：是否直接截球
+    rcsc::Vector2D first_touch_dir_;
+    // First-touch direction after receiving
+    // 中文：接球后第一触方向
+    double urgency_;
+    // 0.0 ~ 1.0 urgency
+    // 中文：0.0 ~ 1.0 急迫度
+    bool use_shield_position_;
+    // Use blocking strategy?
+    // 中文：是否使用卡位策略
+    rcsc::Vector2D shield_offset_;
+    // Blocking offset
+    // 中文：卡位偏移
 
     ReceivePlan()
         : optimal_dash_power_( 60.0 )

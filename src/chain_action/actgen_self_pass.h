@@ -38,13 +38,15 @@
 
 #include "action_generator.h"
 
-//! 自我传球（SelfPass）动作生成器：生成"踢向身前空当再追球"的候选动作
+// ! SelfPass action generator: generate candidates that kick into the gap ahead then chase the ball
+// 中文：! 自我传球（SelfPass）动作生成器：生成"踢向身前空当再追球"的候选动作
 class ActGen_SelfPass
     : public ActionGenerator {
 
 public:
     virtual
-    //! 依据本地 wm 与当前预测状态 state，生成自我传球候选并追加到 result
+    // ! generate self-pass candidates from local wm and predicted state, append to result
+    // 中文：! 依据本地 wm 与当前预测状态 state，生成自我传球候选并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & wm,

@@ -65,7 +65,8 @@ private:
         const rcsc::Vector2D & self_pos,
         const rcsc::WorldModel & wm );
 
-    // 禁止实例化
+    // disallow instantiation
+    // 中文：禁止实例化
     VoronoiPositioning();
 };
 

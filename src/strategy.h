@@ -115,7 +115,8 @@ public:
 
 private:
     //
-    // 工厂
+    // Factory
+    // 中文：工厂
     //
 #ifndef USE_GENERIC_FACTORY
     typedef std::map< std::string, SoccerRole::Creator > RoleFactory;
@@ -127,7 +128,8 @@ private:
 
 
     //
-    // 阵型
+    // Formation
+    // 中文：阵型
     //
 
     rcsc::Formation::Ptr M_before_kick_off_formation;
@@ -152,20 +154,25 @@ private:
     int M_goalie_unum;
 
 
-    // 情境类型
+    // Situation type
+    // 中文：情境类型
     SituationType M_current_situation;
 
-    // 角色分配
+    // role assignment
+    // 中文：角色分配
     std::vector< int > M_role_number;
 
-    // 当前主场位置
+    // Current home position
+    // 中文：当前主场位置
     std::vector< PositionType > M_position_types;
     std::vector< rcsc::Vector2D > M_positions;
 
-    // 单例私有
+    // Singleton private
+    // 中文：单例私有
     Strategy();
 
-    // 未使用
+    // Unused
+    // 中文：未使用
     Strategy( const Strategy & );
     const Strategy & operator=( const Strategy & );
 public:
@@ -181,7 +188,8 @@ public:
       }
 
     //
-    // 初始化
+    // Initialize
+    // 中文：初始化
     //
 
     bool init( rcsc::CmdLineParser & cmd_parser );
@@ -189,7 +197,8 @@ public:
 
 
     //
-    // 更新
+    // Update
+    // 中文：更新
     //
 
     void update( const rcsc::WorldModel & wm );
@@ -199,7 +208,8 @@ public:
                        const int unum1 );
 
     //
-    // 当前信息的访问接口
+    // Access interface for current info
+    // 中文：当前信息的访问接口
     //
 
     int goalieUnum() const { return M_goalie_unum; }
@@ -218,14 +228,16 @@ public:
     PositionType getPositionType( const int unum ) const;
     rcsc::Vector2D getPosition( const int unum ) const;
 
-    // 查询动态战术角色（由 TacticalContext 评估）
+    // Query dynamic tactical role (evaluated by TacticalContext)
+    // 中文：查询动态战术角色（由 TacticalContext 评估）
     TacticalRole getTacticalRole( const int unum,
                                   const rcsc::WorldModel & wm ) const;
 
 
 private:
     void updateSituation( const rcsc::WorldModel & wm );
-    // 更新当前位置表
+    // Update current position table
+    // 中文：更新当前位置表
     void updatePosition( const rcsc::WorldModel & wm );
 
     rcsc::Formation::Ptr readFormation( const std::string & filepath );

@@ -47,12 +47,17 @@
 
 #include <vector>
 
-//! 最大动作链长度过滤器：当前链长小于阈值时才转发生成
+// ! max action-chain length filter: forward generation only when current chain length < threshold
+// 中文：! 最大动作链长度过滤器：当前链长小于阈值时才转发生成
 class ActGen_MaxActionChainLengthFilter
     : public ActionGenerator {
 private:
-    const ActionGenerator::ConstPtr M_generator; //!< 被包裹的内部生成器
-    const unsigned int M_max_threshold_length; //!< 最大链长阈值
+    const ActionGenerator::ConstPtr M_generator;
+    //!< !< wrapped internal generator
+    //!< 中文：被包裹的内部生成器
+    const unsigned int M_max_threshold_length;
+    //!< !< max chain length threshold
+    //!< 中文：最大链长阈值
 
 public:
     ActGen_MaxActionChainLengthFilter( const ActionGenerator * generator,
@@ -61,7 +66,8 @@ public:
         , M_max_threshold_length( max_threshold_length )
       { }
 
-    //! 当 path 长度小于阈值时，委托内部生成器生成候选动作-状态对
+    // ! when path length < threshold, delegate to inner generator for candidate action-state pairs
+    // 中文：! 当 path 长度小于阈值时，委托内部生成器生成候选动作-状态对
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & current_wm,
@@ -74,12 +80,17 @@ public:
       }
 };
 
-//! 最小动作链长度过滤器：当前链长+1 不小于阈值时才转发生成
+// ! min action-chain length filter: forward generation only when current chain length+1 >= threshold
+// 中文：! 最小动作链长度过滤器：当前链长+1 不小于阈值时才转发生成
 class ActGen_MinActionChainLengthFilter
     : public ActionGenerator {
 private:
-    const ActionGenerator::ConstPtr M_generator; //!< 被包裹的内部生成器
-    const unsigned int M_min_threshold_length; //!< 最小链长阈值
+    const ActionGenerator::ConstPtr M_generator;
+    //!< !< wrapped internal generator
+    //!< 中文：被包裹的内部生成器
+    const unsigned int M_min_threshold_length;
+    //!< !< min chain length threshold
+    //!< 中文：最小链长阈值
 
 public:
     ActGen_MinActionChainLengthFilter( const ActionGenerator * generator,
@@ -88,7 +99,8 @@ public:
         , M_min_threshold_length( min_threshold_length )
       { }
 
-    //! 当 path 长度+1 不小于阈值时，委托内部生成器生成候选动作-状态对
+    // ! when path length+1 >= threshold, delegate to inner generator for candidate action-state pairs
+    // 中文：! 当 path 长度+1 不小于阈值时，委托内部生成器生成候选动作-状态对
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & current_wm,
@@ -102,18 +114,29 @@ public:
 };
 
 
-//! 动作链长度区间过滤器：链长落在 [min, max) 范围内时才转发生成（MAX=-1 表示无上限）
+// ! action-chain length range filter: forward generation only when chain length in [min, max) (MAX=-1 means no upper bound)
+// 中文：! 动作链长度区间过滤器：链长落在 [min, max) 范围内时才转发生成（MAX=-1 表示无上限）
 class ActGen_RangeActionChainLengthFilter
     : public ActionGenerator {
 public:
-    static const int MIN = 1; //!< 区间最小长度默认值
-    static const int MAX = -1; //!< 区间最大长度默认值（-1 表示不限制上限）
+    static const int MIN = 1;
+    //!< !< Default min interval length
+    //!< 中文：区间最小长度默认值
+    static const int MAX = -1;
+    //!< !< Default max interval length (-1 = no upper limit)
+    //!< 中文：区间最大长度默认值（-1 表示不限制上限）
 
 private:
-    const ActionGenerator::ConstPtr M_generator; //!< 被包裹的内部生成器
+    const ActionGenerator::ConstPtr M_generator;
+    //!< !< wrapped internal generator
+    //!< 中文：被包裹的内部生成器
 
-    const int M_min_threshold_length; //!< 最小链长阈值
-    const int M_max_threshold_length; //!< 最大链长阈值
+    const int M_min_threshold_length;
+    //!< !< min chain length threshold
+    //!< 中文：最小链长阈值
+    const int M_max_threshold_length;
+    //!< !< max chain length threshold
+    //!< 中文：最大链长阈值
 
 public:
     ActGen_RangeActionChainLengthFilter( const ActionGenerator * generator,
@@ -124,7 +147,8 @@ public:
         , M_max_threshold_length( max_threshold_length )
       { }
 
-    //! 当链长落在区间 [min, max) 内时，委托内部生成器生成候选动作-状态对
+    // ! when chain length is in [min, max), delegate to inner generator for candidate action-state pairs
+    // 中文：! 当链长落在区间 [min, max) 内时，委托内部生成器生成候选动作-状态对
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & current_wm,

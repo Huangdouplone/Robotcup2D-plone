@@ -55,22 +55,27 @@ private:
 
 public:
 
-    // 角色名常量：值为 "KeepawayKeeper"，用于 SoccerRole 注册与 Strategy 查找
+    // role name constant: 'KeepawayKeeper', for SoccerRole registration & Strategy lookup
+    // 中文：角色名常量：值为 "KeepawayKeeper"，用于 SoccerRole 注册与 Strategy 查找
     static const std::string NAME;
 
-    // 默认构造函数
+    // Default constructor
+    // 中文：默认构造函数
     RoleKeepawayKeeper()
       { }
 
-    // 析构函数
+    // Destructor
+    // 中文：析构函数
     ~RoleKeepawayKeeper()
       { }
 
-    // 角色每周期入口：判断自己是否可踢球，分发到 doKick / doMove
+    // Per-cycle role entry: check if kickable, dispatch to doKick / doMove
+    // 中文：角色每周期入口：判断自己是否可踢球，分发到 doKick / doMove
     virtual
     bool execute( rcsc::PlayerAgent * agent );
 
-    // 返回角色名（NAME 的常量引用），供注册表与日志使用
+    // Return role name (const ref of NAME) for registry and logging
+    // 中文：返回角色名（NAME 的常量引用），供注册表与日志使用
     static
     const
     std::string & name()
@@ -78,7 +83,8 @@ public:
           return NAME;
       }
 
-    // 工厂方法：构造 RoleKeepawayKeeper 实例并以 SoccerRole::Ptr 智能指针返回
+    // Factory method: construct RoleKeepawayKeeper instance and return as SoccerRole::Ptr
+    // 中文：工厂方法：构造 RoleKeepawayKeeper 实例并以 SoccerRole::Ptr 智能指针返回
     static
     SoccerRole::Ptr create()
       {
@@ -88,9 +94,11 @@ public:
 
 private:
 
-    // 持球时控球出球决策：优先传向最安全的队友，保持球权不被抢断
+    // Ball-in-possession distribution: prefer pass to safest teammate, keep possession from being tackled
+    // 中文：持球时控球出球决策：优先传向最安全的队友，保持球权不被抢断
     void doKick( rcsc::PlayerAgent * agent );
-    // 无球时牵制跑位：拉开空当、接应队友，维持控球局面
+    // Off-ball decoy movement: open gaps, support teammates, maintain possession
+    // 中文：无球时牵制跑位：拉开空当、接应队友，维持控球局面
     void doMove( rcsc::PlayerAgent * agent );
 };
 

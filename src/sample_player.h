@@ -78,11 +78,13 @@ protected:
     virtual
     bool initImpl( rcsc::CmdLineParser & cmd_parser );
 
-    //! 主决策函数（每个仿真周期被调用）
+    // ! main decision function (called every simulation cycle)
+    // 中文：! 主决策函数（每个仿真周期被调用）
     virtual
     void actionImpl();
 
-    //! 通信决策函数（每个仿真周期被调用，决定要发送的 say 消息）
+    // ! Communication decision function (called each simulation cycle to decide the say message)
+    // 中文：! 通信决策函数（每个仿真周期被调用，决定要发送的 say 消息）
     virtual
     void communicationImpl();
 
@@ -98,28 +100,36 @@ protected:
     virtual
     void handlePlayerType();
 
-    // 创建并返回本队使用的态势评估器（SampleFieldEvaluator）。
+    // Create and return the field evaluator used by our team (SampleFieldEvaluator).
+    // 中文：创建并返回本队使用的态势评估器（SampleFieldEvaluator）。
     virtual
     FieldEvaluator::ConstPtr createFieldEvaluator() const;
 
-    // 创建并返回本队使用的动作生成器（CompositeActionGenerator 及其各子生成器）。
+    // Create and return the action generator used by our team (CompositeActionGenerator and its sub-generators).
+    // 中文：创建并返回本队使用的动作生成器（CompositeActionGenerator 及其各子生成器）。
     virtual
     ActionGenerator::ConstPtr createActionGenerator() const;
 
 private:
 
-    // 每周期主决策前的预处理：处理被铲冻结、开球前归位、定位误差、
-    // 找球、射门机会、接传球消息、队列意图、同时踢球等特殊情况。
+    // Preprocessing before main decision each cycle: handle tackle-freeze, repositioning before kickoff, localization error,
+    // 中文：每周期主决策前的预处理：处理被铲冻结、开球前归位、定位误差、
+    // Find ball, shoot chance, pass-receive messages, queue intents, simultaneous kicks, etc.
+    // 中文：找球、射门机会、接传球消息、队列意图、同时踢球等特殊情况。
     bool doPreprocess();
-    // 严格检查后执行射门（仅在可直接踢球且有射门机会时）。
+    // Execute shoot after strict check (only when can directly kick and has a shooting opportunity).
+    // 中文：严格检查后执行射门（仅在可直接踢球且有射门机会时）。
     bool doShoot();
-    // 处理“同时踢球”：与对手同时可踢球时强制把球踢向对方球门方向。
+    // Handle 'simultaneous kick': when kickable at the same time as an opponent, force the ball toward the opponent goal.
+    // 中文：处理“同时踢球”：与对手同时可踢球时强制把球踢向对方球门方向。
     bool doForceKick();
-    // 处理听到队友传球消息后的接球 / 卡位 / 截球决策。
+    // Handle receive / block / intercept decisions after hearing a teammate's pass message.
+    // 中文：处理听到队友传球消息后的接球 / 卡位 / 截球决策。
     bool doHeardPassReceive();
 
 public:
-    // 返回当前使用的态势评估器（FieldEvaluator）。
+    // Return currently used situation evaluator (FieldEvaluator).
+    // 中文：返回当前使用的态势评估器（FieldEvaluator）。
     virtual
     FieldEvaluator::ConstPtr getFieldEvaluator() const;
 };

@@ -83,7 +83,8 @@ IntentionReceive::computeSmartPlan( const PlayerAgent * agent )
 
     const WorldModel & wm = agent->world();
 
-    // 构建上下文并执行智能规划
+    // Build context and run smart planning
+    // 中文：构建上下文并执行智能规划
     ReceiveContext ctx = ReceiverIntelligence::buildContext( wm,
                                                              M_target_point,
                                                              M_ball_vel );
@@ -146,7 +147,8 @@ IntentionReceive::finished( const PlayerAgent * agent )
         return true;
     }
 
-    // 使用智能规划中的最优位置来判断是否到达
+    // Use smart-plan optimal position to judge arrival
+    // 中文：使用智能规划中的最优位置来判断是否到达
     const Vector2D & target = M_plan_computed_ ? M_plan.optimal_position_ : M_target_point;
     if ( agent->world().self().pos().dist( target ) < M_buffer )
     {
@@ -176,7 +178,8 @@ IntentionReceive::execute( PlayerAgent * agent )
 
     const WorldModel & wm = agent->world();
 
-    // 首次执行时计算智能规划
+    // Compute intelligent plan on first execution.
+    // 中文：首次执行时计算智能规划
     if ( ! M_plan_computed_ )
     {
         computeSmartPlan( agent );
@@ -188,19 +191,22 @@ IntentionReceive::execute( PlayerAgent * agent )
     agent->debugClient().setTarget( M_plan.optimal_position_ );
     agent->debugClient().addMessage( "IntentionRecv%.1f", M_plan.urgency_ );
 
-    // 如果智能规划建议截球
+    // If the smart planner suggests interception
+    // 中文：如果智能规划建议截球
     if ( M_plan.should_intercept_ )
     {
         return doIntercept( agent );
     }
 
-    // 如果启用了卡位策略
+    // If the blocking strategy is enabled
+    // 中文：如果启用了卡位策略
     if ( M_plan.use_shield_position_ )
     {
         return doShieldMove( agent );
     }
 
-    // 否则使用优化后的移动
+    // Otherwise use the optimized movement
+    // 中文：否则使用优化后的移动
     return doNormalMove( agent );
 }
 
@@ -235,7 +241,8 @@ IntentionReceive::doIntercept( PlayerAgent * agent )
                               ( new Neck_TurnToBallOrScan() ) );
     }
 
-    // 如果有第一触方向预规划,可以在身体转向中使用
+    // If first-touch direction is pre-planned, it can be used in body turning
+    // 中文：如果有第一触方向预规划,可以在身体转向中使用
     if ( M_plan.first_touch_dir_.r() > 0.01 )
     {
         agent->debugClient().addLine( wm.self().pos(),
@@ -266,17 +273,27 @@ IntentionReceive::doShieldMove( PlayerAgent * agent )
     agent->debugClient().setTarget( M_plan.optimal_position_ );
     agent->debugClient().addCircle( M_plan.optimal_position_, M_buffer );
 
-    // 使用智能规划的冲刺力度和卡位位置
+    // Use smart-plan dash power and positioning spot
+    // 中文：使用智能规划的冲刺力度和卡位位置
     Body_GoToPoint( M_plan.optimal_position_,
                     M_buffer,
                     M_plan.optimal_dash_power_,
-                    100,      // cycle
-                    false,    // no back dash
-                    true,     // save recovery
-                    20.0      // dir thr (宽松的方向阈值,允许途中调整)
+                    100,
+                    // cycle
+                    // 中文：周期
+                    false,
+                    // no back dash
+                    // 中文：不可向后冲刺
+                    true,
+                    // save recovery
+                    // 中文：保存恢复
+                    20.0
+                    // dir thr (loose direction threshold, allow mid-course adjustment)
+                    // 中文：dir thr (宽松的方向阈值,允许途中调整)
                     ).execute( agent );
 
-    // 颈部面向球方向,保持对球的感知
+    // Neck faces ball to keep ball awareness.
+    // 中文：颈部面向球方向,保持对球的感知
     agent->setNeckAction( new Neck_TurnToBallOrScan() );
 
     return true;
@@ -303,14 +320,23 @@ IntentionReceive::doNormalMove( PlayerAgent * agent )
     agent->debugClient().setTarget( M_plan.optimal_position_ );
     agent->debugClient().addCircle( M_plan.optimal_position_, M_buffer );
 
-    // 使用智能规划的冲刺力度
+    // Use smart-plan dash power
+    // 中文：使用智能规划的冲刺力度
     Body_GoToPoint( M_plan.optimal_position_,
                     M_buffer,
                     M_plan.optimal_dash_power_,
-                    100,      // cycle
-                    false,    // no back dash
-                    true,     // save recovery
-                    15.0      // dir thr
+                    100,
+                    // cycle
+                    // 中文：周期
+                    false,
+                    // no back dash
+                    // 中文：不可向后冲刺
+                    true,
+                    // save recovery
+                    // 中文：保存恢复
+                    15.0
+                    // dir thr
+                    // 中文：方向阈值
                     ).execute( agent );
 
     agent->setNeckAction( new Neck_TurnToBallOrScan() );

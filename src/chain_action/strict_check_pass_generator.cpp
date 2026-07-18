@@ -98,7 +98,8 @@ using namespace rcsc;
 
 namespace {
 
-// 调试辅助：把被否决的传球候选在日志中画红点并标注编号
+// Debug aid: draw rejected pass candidates as red dots with numbers in log
+// 中文：调试辅助：把被否决的传球候选在日志中画红点并标注编号
 inline
 void
 debug_paint_failed_pass( const int count,
@@ -437,7 +438,9 @@ void
 StrictCheckPassGenerator::updateReceivers( const WorldModel & wm )
 {
     const ServerParam & SP = ServerParam::i();
-    const double max_dist2 = std::pow( 40.0, 2 ); // 魔法数字（经验常数）
+    const double max_dist2 = std::pow( 40.0, 2 );
+    // Magic number (empirical constant).
+    // 中文：魔法数字（经验常数）
 
     const bool is_self_passer = ( M_passer->unum() == wm.self().unum() );
 
@@ -474,7 +477,8 @@ StrictCheckPassGenerator::updateReceivers( const WorldModel & wm )
         }
         else
         {
-            // 忽略其他球员
+            // Ignore other players
+            // 中文：忽略其他球员
             if ( (*p)->unum() != wm.self().unum() )
             {
                 continue;
@@ -597,7 +601,9 @@ StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
 {
     static const int MIN_RECEIVE_STEP = 3;
 #ifdef CREATE_SEVERAL_CANDIDATES_ON_SAME_POINT
-    static const int MAX_RECEIVE_STEP = 15; // 魔法数字（经验常数）
+    static const int MAX_RECEIVE_STEP = 15;
+    // Magic number (empirical constant).
+    // 中文：魔法数字（经验常数）
 #endif
 
     static const double MIN_DIRECT_PASS_DIST
@@ -612,7 +618,8 @@ StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
     const ServerParam & SP = ServerParam::i();
 
     //
-    // 检查可接球区域
+    // Check receivable area
+    // 中文：检查可接球区域
     //
     if ( receiver.pos_.x > SP.pitchHalfLength() - 1.5
          || receiver.pos_.x < - SP.pitchHalfLength() + 5.0
@@ -628,7 +635,8 @@ StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
     }
 
     //
-    // 避开危险区域
+    // Avoid dangerous area
+    // 中文：避开危险区域
     //
     if ( receiver.pos_.x < M_first_point.x + 1.0
          && receiver.pos_.dist2( SP.ourTeamGoalPos() ) < std::pow( 18.0, 2 ) )
@@ -681,7 +689,8 @@ StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
     }
 
     //
-    // 确定球速范围
+    // Determine ball velocity range
+    // 中文：确定球速范围
     //
 
     const double max_receive_ball_speed
@@ -787,7 +796,8 @@ StrictCheckPassGenerator::createLeadingPass( const WorldModel & wm,
 #endif
 
     //
-    // 距离循环
+    // Distance loop
+    // 中文：距离循环
     //
     for ( int d = 1; d <= DIST_DIVS; ++d )
     {
@@ -799,7 +809,8 @@ StrictCheckPassGenerator::createLeadingPass( const WorldModel & wm,
         //     = static_cast< int >( std::floor( player_move_dist * 0.3 ) );
 
         //
-        // 角度循环
+        // angle loop
+        // 中文：角度循环
         //
         for ( int a = 0; a < ANGLE_DIVS; a += a_step )
         {
@@ -1011,7 +1022,8 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
     }
 
     //
-    // 初始化球速范围
+    // Initialize ball speed range
+    // 中文：初始化球速范围
     //
 
     const double max_ball_speed = ( wm.gameMode().type() == GameMode::PlayOn
@@ -1029,12 +1041,15 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
     const double min_receive_ball_speed = 0.001;
 
     //
-    // 检查通讯（队友传球请求）
+    // Check communication (teammate pass request)
+    // 中文：检查通讯（队友传球请求）
     //
 
     bool pass_requested = false;
     AngleDeg requested_move_angle = 0.0;
-    if ( wm.audioMemory().passRequestTime().cycle() > wm.time().cycle() - 10 ) // 魔法数字（经验常数）
+    if ( wm.audioMemory().passRequestTime().cycle() > wm.time().cycle() - 10 )
+    // Magic number (empirical constant).
+    // 中文：魔法数字（经验常数）
     {
         for ( std::vector< AudioMemory::PassRequest >::const_iterator it = wm.audioMemory().passRequest().begin();
               it != wm.audioMemory().passRequest().end();
@@ -1063,7 +1078,8 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
 #endif
 
     //
-    // 角度循环
+    // angle loop
+    // 中文：角度循环
     //
     for ( int a = 0; a <= ANGLE_DIVS; ++a )
     {
@@ -1071,7 +1087,8 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
         const Vector2D unit_rvec = Vector2D::from_polar( 1.0, angle );
 
         //
-        // 距离循环
+        // Distance loop
+        // 中文：距离循环
         //
         for ( double move_dist = MIN_MOVE_DIST;
               move_dist < MAX_MOVE_DIST;
@@ -1377,7 +1394,9 @@ StrictCheckPassGenerator::createPassCommon( const WorldModel & wm,
                  && step >= 15
                  && ( ! opponent
                       || ! opponent->goalie() )
-                 && o_step >= step ) // 魔法数字（经验常数）
+                 && o_step >= step )
+                 // Magic number (empirical constant).
+                 // 中文：魔法数字（经验常数）
             {
                 AngleDeg receive_move_angle = ( receive_point - receiver.pos_ ).th();
                 if ( ( receiver.player_->body() - receive_move_angle ).abs() < 15.0 )
@@ -1401,8 +1420,10 @@ StrictCheckPassGenerator::createPassCommon( const WorldModel & wm,
 
         if ( failed )
         {
-            // 对手比接球者更快到达球。
-            // 则跳出循环，因为循环中球速在递减。
+            // Opponent reaches ball faster than receiver.
+            // 中文：对手比接球者更快到达球。
+            // Then break the loop, since ball speed is decreasing within the loop.
+            // 中文：则跳出循环，因为循环中球速在递减。
 #ifdef DEBUG_PRINT_FAILED_PASS
             dlog.addText( Logger::PASS,
                           "%d: xxx type=%c unum=%d (%.1f %.1f) step=%d >= opp[%d]Step=%d,"
@@ -1634,7 +1655,9 @@ StrictCheckPassGenerator::predictReceiverReachStep( const Receiver & receiver,
 #endif
     return ( n_turn == 0
              ? n_turn + n_dash
-             : n_turn + n_dash + 1 ); // 1 步观察延迟罚步。
+             : n_turn + n_dash + 1 );
+             // 1-step observation delay penalty.
+             // 中文：1 步观察延迟罚步。
     // if ( ! use_penalty )
     // {
     //     return n_turn + n_dash;
@@ -1852,7 +1875,8 @@ StrictCheckPassGenerator::predictOpponentReachStep( const WorldModel & wm,
         }
 
         //
-        // 冲刺
+        // Dash
+        // 中文：冲刺
         //
 
         int n_dash = ptype->cyclesToReachDistance( dash_dist );
@@ -1869,7 +1893,8 @@ StrictCheckPassGenerator::predictOpponentReachStep( const WorldModel & wm,
         }
 
         //
-        // 转身
+        // Turn body
+        // 中文：转身
         //
         int n_turn = ( opponent.player_->bodyCount() > 1
                        ? 0
@@ -1883,12 +1908,16 @@ StrictCheckPassGenerator::predictOpponentReachStep( const WorldModel & wm,
 
         int n_step = ( n_turn == 0
                        ? n_turn + n_dash
-                       : n_turn + n_dash + 1 ); // 1 步观察延迟罚步
+                       : n_turn + n_dash + 1 );
+                       // 1-step observation delay penalty
+                       // 中文：1 步观察延迟罚步
 
         int bonus_step = 0;
         if ( opponent.player_->isTackling() )
         {
-            bonus_step = -5; // 魔法数字（经验常数）
+            bonus_step = -5;
+            // Magic number (empirical constant).
+            // 中文：魔法数字（经验常数）
         }
 
         // if ( receive_point.x < 0.0 )

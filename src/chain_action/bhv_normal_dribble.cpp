@@ -76,16 +76,25 @@
 
 using namespace rcsc;
 
-// 普通带球意图：将一次带球分解为 turn/dash 子步骤，在多个周期内由智能体持续执行。
+// Normal dribble intention: split one dribble into turn/dash substeps, executed over multiple cycles by the agent.
+// 中文：普通带球意图：将一次带球分解为 turn/dash 子步骤，在多个周期内由智能体持续执行。
 class IntentionNormalDribble
     : public SoccerIntention {
 private:
-    const Vector2D M_target_point; //!< trapped ball position
+    const Vector2D M_target_point;
+    //!< trapped ball position
+    //!< 中文：停球位置
 
-    int M_turn_step; //!< remained turn step
-    int M_dash_step; //!< remained dash step
+    int M_turn_step;
+    //!< remained turn step
+    //!< 中文：剩余转身步数
+    int M_dash_step;
+    //!< remained dash step
+    //!< 中文：剩余冲刺步数
 
-    GameTime M_last_execute_time; //!< last executed time
+    GameTime M_last_execute_time;
+    //!< last executed time
+    //!< 中文：上次执行时间
 
     NeckAction::Ptr M_neck_action;
     ViewAction::Ptr M_view_action;
@@ -151,9 +160,12 @@ IntentionNormalDribble::finished( const PlayerAgent * agent )
         return true;
     }
 
-    // ─── FM 改编：队友接近球时不立即结束运球 ───
-    // 原版一有队友在球附近就结束，紧密阵型中容易意外中断
-    // 只有队友明显更接近球（至少近 0.3m）时才让出球权
+    // FM mod: don't end dribble immediately when teammate nears ball
+    // 中文：─── FM 改编：队友接近球时不立即结束运球 ───
+    // Original ended as soon as a teammate was near the ball, prone to accidental interruption in tight formation
+    // 中文：原版一有队友在球附近就结束，紧密阵型中容易意外中断
+    // Yield the ball only if a teammate is clearly closer (by at least 0.3m)
+    // 中文：只有队友明显更接近球（至少近 0.3m）时才让出球权
     if ( wm.existKickableTeammate()
          && ! wm.teammatesFromBall().empty() )
     {
@@ -197,8 +209,10 @@ IntentionNormalDribble::finished( const PlayerAgent * agent )
         return true;
     }
 
-    // 比赛模式已在 PlayerAgent::parse() 中检查，
-    // 意图队列也在那里集中管理，此处无需再处理。
+    // Match mode already checked in PlayerAgent::parse(),
+    // 中文：比赛模式已在 PlayerAgent::parse() 中检查，
+    // Intent queue also managed centrally there; no need to handle here
+    // 中文：意图队列也在那里集中管理，此处无需再处理。
 
     dlog.addText( Logger::DRIBBLE,
                   __FILE__": (finished). not finished yet." );
@@ -237,7 +251,8 @@ IntentionNormalDribble::execute( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     //
-    // 将当前带球队列与动作链的其他候选重新比较（看是否仍应带球）
+    // Re-compare current dribble queue with other ActionChain candidates (check if still should dribble)
+    // 中文：将当前带球队列与动作链的其他候选重新比较（看是否仍应带球）
     //
 
     if ( wm.self().isKickable()
@@ -281,7 +296,8 @@ IntentionNormalDribble::execute( PlayerAgent * agent )
     }
 
     //
-    // 执行具体动作（turn 或 dash）
+    // Execute concrete action (turn or dash)
+    // 中文：执行具体动作（turn 或 dash）
     //
 
     if ( M_turn_step > 0 )
@@ -378,7 +394,8 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
     const Vector2D ball_next = wm.ball().pos() + wm.ball().vel();
 
     /*--------------------------------------------------------*/
-    // 下一周期：对方门将出现在球附近（可能扑球）
+    // Next cycle: opponent GK appears near the ball (may save)
+    // 中文：下一周期：对方门将出现在球附近（可能扑球）
     if ( ball_next.x > ServerParam::i().theirPenaltyAreaLineX()
          && ball_next.absY() < ServerParam::i().penaltyAreaHalfWidth() )
     {
@@ -405,9 +422,12 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
     }
 
     /*--------------------------------------------------------*/
-    // 当前周期：存在非常接近球的对手
-    // ─── FM 改编：放宽对手接近判定，从 kickableArea+0.2 到 kickableArea+0.5 ───
-    // 原版过于保守，对手还差半步就中断运球
+    // Current cycle: opponent very close to ball exists
+    // 中文：当前周期：存在非常接近球的对手
+    // FM mod: relax opponent-proximity check, from kickableArea+0.2 to kickableArea+0.5
+    // 中文：─── FM 改编：放宽对手接近判定，从 kickableArea+0.2 到 kickableArea+0.5 ───
+    // Original too conservative: interrupted dribble when opponent was still half a step away
+    // 中文：原版过于保守，对手还差半步就中断运球
     if (  nearest_opp->distFromBall() < ServerParam::i().defaultKickableArea() + 0.5 )
     {
         dlog.addText( Logger::DRIBBLE,
@@ -417,12 +437,14 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
     }
 
     /*--------------------------------------------------------*/
-    // 下一周期：对手出现在球附近
+    // Next cycle: opponent appears near the ball
+    // 中文：下一周期：对手出现在球附近
     if ( nearest_opp->pos().dist( ball_next )
          < ServerParam::i().defaultPlayerSpeedMax() + ServerParam::i().defaultKickableArea() + 0.3 )
     {
         const Vector2D opp_next = nearest_opp->pos() + nearest_opp->vel();
-        // 对手朝向已知（bodyCount==0 或正在移动）
+        // Opponent facing known (bodyCount==0 or moving)
+        // 中文：对手朝向已知（bodyCount==0 或正在移动）
         if ( nearest_opp->bodyCount() == 0
              || nearest_opp->vel().r() > 0.2 )
         {
@@ -432,7 +454,8 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
                                : nearest_opp->vel().th() ) );
             if ( opp_line.dist( ball_next ) > 1.2 )
             {
-                // 对手不可能够到球
+                // The opponent cannot reach the ball
+                // 中文：对手不可能够到球
                 dlog.addText( Logger::DRIBBLE,
                               __FILE__": existOpponent(). opp never reach." );
             }
@@ -447,7 +470,8 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
             dlog.addText( Logger::DRIBBLE,
                           __FILE__": existOpponent(). opp angle is known. opp may not be reached." );
         }
-        // 对手朝向未知
+        // Opponent facing unknown
+        // 中文：对手朝向未知
         else
         {
             if ( opp_next.dist( ball_next ) < 1.2 + 1.2 ) //0.6 + 1.2 )
@@ -546,17 +570,24 @@ IntentionNormalDribble::doDash( PlayerAgent * agent )
     Vector2D ball_next_rel = ( ball_next - my_next ).rotatedVector( - wm.self().body() );
     double ball_next_dist = ball_next_rel.r();
 
-    // ─── FM 改编：碰撞检测改为降速而非中断 ───
-    // 运球中球近身是正常的；原版一碰撞就清空队列导致带球频繁中断
+    // FM mod: collision detection now slows down instead of stopping
+    // 中文：─── FM 改编：碰撞检测改为降速而非中断 ───
+    // Ball near body during dribble is normal; original cleared queue on contact, causing frequent dribble interruptions
+    // 中文：运球中球近身是正常的；原版一碰撞就清空队列导致带球频繁中断
     if ( ball_next_dist < ( wm.self().playerType().playerSize()
                             + ServerParam::i().ballSize() )
          )
     {
-        // 降低 dash 功率到不碰撞的水平，而非直接中断
-        double safe_accel = ball_next_dist * 0.6;  // 保守加速
+        // Reduce dash power to collision-free level instead of aborting.
+        // 中文：降低 dash 功率到不碰撞的水平，而非直接中断
+        double safe_accel = ball_next_dist * 0.6;
+        // Conservative acceleration
+        // 中文：保守加速
         double safe_power = safe_accel / ( wm.self().dashRate() + 1.0e-10 );
         safe_power = std::min( safe_power, dash_power * 0.4 );
-        if ( safe_power > 5.0 )  // 至少还需要一点功率才有意义
+        if ( safe_power > 5.0 )
+        // need at least some power to be meaningful
+        // 中文：至少还需要一点功率才有意义
         {
             dash_power = safe_power;
             accel_mag = dash_power * wm.self().dashRate();
@@ -578,8 +609,10 @@ IntentionNormalDribble::doDash( PlayerAgent * agent )
         }
     }
 
-    // ─── FM 改编：放宽 Y 偏移容差，从 kickableArea-0.1 到 kickableArea+0.3 ───
-    // 原版过于严格，球稍微侧偏就中断；在动态角色系统中球速不匹配更常见
+    // FM mod: relax Y offset tolerance, from kickableArea-0.1 to kickableArea+0.3
+    // 中文：─── FM 改编：放宽 Y 偏移容差，从 kickableArea-0.1 到 kickableArea+0.3 ───
+    // Original too strict: any slight side offset of the ball interrupted; in dynamic role systems speed mismatch is more common
+    // 中文：原版过于严格，球稍微侧偏就中断；在动态角色系统中球速不匹配更常见
     if ( ball_next_rel.absY() > wm.self().playerType().kickableArea() + 0.3 )
     {
         dlog.addText( Logger::DRIBBLE,
@@ -590,8 +623,10 @@ IntentionNormalDribble::doDash( PlayerAgent * agent )
         return false;
     }
 
-    // ─── FM 改编：放宽最后一步容差，从 kickableArea-0.15 到 kickableArea+0.2 ───
-    // 考虑到噪声和动态参数，最后一步应该允许球稍远一些
+    // FM mod: relax final-step tolerance, from kickableArea-0.15 to kickableArea+0.2
+    // 中文：─── FM 改编：放宽最后一步容差，从 kickableArea-0.15 到 kickableArea+0.2 ───
+    // given noise & dynamic params, allow ball slightly farther on last step
+    // 中文：考虑到噪声和动态参数，最后一步应该允许球稍远一些
     if ( M_dash_step <= 0 )
     {
         if ( ball_next_dist > wm.self().playerType().kickableArea() + 0.2 )
@@ -604,12 +639,16 @@ IntentionNormalDribble::doDash( PlayerAgent * agent )
         }
     }
 
-    // ─── FM 改编：放宽超跑检测 ───
-    // 角度: 90°→120°, 距离: kickableArea-0.2→kickableArea+0.3
-    // 在动态参数系统下球更容易落后，不应过早判定为超跑
+    // FM mod: relax over-run detection
+    // 中文：─── FM 改编：放宽超跑检测 ───
+    // angle: 90 deg->120 deg, distance: kickableArea-0.2->kickableArea+0.3
+    // 中文：角度: 90°→120°, 距离: kickableArea-0.2→kickableArea+0.3
+    // Under the dynamic parameter system the ball lags more; don't flag over-dashing too early
+    // 中文：在动态参数系统下球更容易落后，不应过早判定为超跑
     if ( M_dash_step > 0 )
     {
-        // 仍有剩余冲刺步数，但下一次冲刺会导致"带球冲过头"(over run)
+        // Still has dash steps left, but next dash would overrun the ball
+        // 中文：仍有剩余冲刺步数，但下一次冲刺会导致"带球冲过头"(over run)
         AngleDeg ball_next_angle = ( ball_next - my_next ).th();
         if ( ( wm.self().body() - ball_next_angle ).abs() > 120.0
              && ball_next_dist > wm.self().playerType().kickableArea() + 0.3 )

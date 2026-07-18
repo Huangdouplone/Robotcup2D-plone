@@ -61,7 +61,8 @@ Neck_GoalieTurnNeck::execute( PlayerAgent * agent )
     dlog.addText( Logger::TEAM,
                   __FILE__": Neck_GoalieTurnNeck" );
 
-    // 若球在对方半场（x>0），看向场地中心原点，兼顾前方与中场态势
+    // if ball in opponent half (x>0), view field center origin, covering front & midfield
+    // 中文：若球在对方半场（x>0），看向场地中心原点，兼顾前方与中场态势
     if ( agent->world().ball().pos().x > 0.0 )
     {
         dlog.addText( Logger::TEAM,
@@ -70,7 +71,8 @@ Neck_GoalieTurnNeck::execute( PlayerAgent * agent )
                                  ).execute( agent );
     }
 
-    // 若球刚被看到（posCount==0）且远离中线（|y|>15），扫描全场以获取信息
+    // if ball just seen (posCount==0) & far from midline (|y|>15), scan whole field for info
+    // 中文：若球刚被看到（posCount==0）且远离中线（|y|>15），扫描全场以获取信息
     if ( agent->world().ball().posCount() == 0
          && agent->world().ball().pos().absY() > 15.0 )
     {
@@ -79,7 +81,8 @@ Neck_GoalieTurnNeck::execute( PlayerAgent * agent )
         return Neck_ScanField().execute( agent );
     }
 
-    // 其余情况：直接看向球
+    // Otherwise: look straight at the ball
+    // 中文：其余情况：直接看向球
     dlog.addText( Logger::TEAM,
                   __FILE__": neck to ball" );
     return Neck_TurnToBall().execute( agent );

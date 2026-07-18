@@ -109,7 +109,8 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     dlog.addText( Logger::TEAM,
                   __FILE__": (doKick)" );
     //
-    // 走到球的位置
+    // Go to ball position
+    // 中文：走到球的位置
     //
     if ( Bhv_GoToStaticBall( 0.0 ).execute( agent ) )
     {
@@ -124,7 +125,8 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     const Vector2D opp_goal( goal_x, 0.0 );
 
     //
-    // ===== 快发：setplayCount < 2 且存在前向好球路 =====
+    // ===== quick restart: setplayCount < 2 and a good forward pass lane exists =====
+    // 中文：===== 快发：setplayCount < 2 且存在前向好球路 =====
     //
     if ( wm.setplayCount() < 2 )
     {
@@ -148,7 +150,8 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     }
 
     //
-    // 等待（除非被强制开球）
+    // wait (unless forced kickoff)
+    // 中文：等待（除非被强制开球）
     //
     if ( doKickWait( agent ) )
     {
@@ -156,10 +159,12 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     }
 
     //
-    // ===== 进攻增强处理 =====
+    // ===== attacking enhancement handling =====
+    // 中文：===== 进攻增强处理 =====
     //
 
-    // 统计球与对方球门之间构成"人墙"的对手数量
+    // count opponents forming a 'wall' between ball and opponent goal
+    // 中文：统计球与对方球门之间构成"人墙"的对手数量
     int wall_count = 0;
     {
         Vector2D dir = opp_goal - ball_pos;
@@ -181,7 +186,8 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
 
     const double goal_dist = ball_pos.dist( opp_goal );
 
-    // 在射程内且射门线路畅通时直接射门
+    // Shoot directly when in range and the shooting lane is clear
+    // 中文：在射程内且射门线路畅通时直接射门
     if ( goal_dist < 25.0 && wall_count <= 1 )
     {
         bool shoot_lane_clear = true;
@@ -224,7 +230,8 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
         }
     }
 
-    // 人墙过厚（>=3）时，优先选择绕墙传球
+    // When wall is too thick (>=3), prefer passing around it
+    // 中文：人墙过厚（>=3）时，优先选择绕墙传球
     if ( wall_count >= 3 )
     {
         Vector2D tp;
@@ -246,7 +253,8 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     }
 
     //
-    // 传球（默认链式动作）
+    // Pass (default chain action)
+    // 中文：传球（默认链式动作）
     //
     if ( Bhv_ChainAction().execute( agent ) )
     {
@@ -279,10 +287,13 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     // }
 
     //
-    // 踢给最近的队友
+    // Kick to nearest teammate
+    // 中文：踢给最近的队友
     //
     {
-        const PlayerObject * nearest_teammate = wm.getTeammateNearestToSelf( 10, false ); // 不含门将
+        const PlayerObject * nearest_teammate = wm.getTeammateNearestToSelf( 10, false );
+        // Excluding goalkeeper
+        // 中文：不含门将
         if ( nearest_teammate
              && nearest_teammate->distFromSelf() < 20.0
              && ( nearest_teammate->pos().x > -30.0
@@ -330,7 +341,8 @@ Bhv_SetPlayFreeKick::doKick( PlayerAgent * agent )
     }
 
     //
-    // 解围
+    // Clear the ball
+    // 中文：解围
     //
 
     if ( ( wm.ball().angleFromSelf() - wm.self().body() ).abs() > 1.5 )
@@ -478,16 +490,21 @@ Bhv_SetPlayFreeKick::doMove( PlayerAgent * agent )
             Vector2D add_vec = ( wm.ball().pos() - target_point );
             add_vec.setLength( 3.0 );
 
-            // 每球员每周期独立的伪随机躲避方向：
-            // 使用 Knuth 乘数（2654435761）以获得良好的比特混合，
-            // 对每名球员（unum）每个周期都不同。
-            // 取代了对手可学习并针对的确定性 60 周期 3 阶段模式。
+            // Per-player per-cycle independent pseudo-random evasion direction:
+            // 中文：每球员每周期独立的伪随机躲避方向：
+            // Use Knuth multiplier (2654435761) for good bit mixing,
+            // 中文：使用 Knuth 乘数（2654435761）以获得良好的比特混合，
+            // Differs per player (unum) per cycle.
+            // 中文：对每名球员（unum）每个周期都不同。
+            // Replaces the deterministic 60-cycle 3-phase pattern that opponents could learn and exploit.
+            // 中文：取代了对手可学习并针对的确定性 60 周期 3 阶段模式。
             long rand_val = ( agent->world().time().cycle()
                               * agent->world().self().unum()
                               * 2654435761u ) % 3;
             if ( rand_val == 0 )
             {
-                // 直行——不偏移
+                // Straight -- no offset
+                // 中文：直行——不偏移
             }
             else if ( rand_val == 1 )
             {
@@ -524,7 +541,8 @@ Bhv_SetPlayFreeKick::doMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // 已经就位
+        // Already positioned
+        // 中文：已经就位
         Body_TurnToBall().execute( agent );
     }
 

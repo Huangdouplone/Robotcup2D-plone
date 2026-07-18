@@ -160,6 +160,8 @@ rcsc::Vector2D getCounterAttackTarget( const rcsc::WorldModel & wm,
 double getCounterPressUrgency( const rcsc::WorldModel & wm,
                                int self_unum );
 
-} // namespace tactical
+}
+// namespace tactical
+// 中文：tactical 命名空间
 
 #endif

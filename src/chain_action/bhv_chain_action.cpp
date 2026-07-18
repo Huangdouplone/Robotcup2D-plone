@@ -77,7 +77,8 @@ using namespace rcsc;
 
 namespace {
 
-// 转向意图：在带球/护球前，把身体转向进攻方向，并在若干周期内持续尝试转身的意图对象。
+// Turn intent: before dribble/protect ball, turn body to attack direction and keep attempting turn over cycles.
+// 中文：转向意图：在带球/护球前，把身体转向进攻方向，并在若干周期内持续尝试转身的意图对象。
 class IntentionTurnTo
     : public SoccerIntention {
 private:
@@ -126,7 +127,8 @@ IntentionTurnTo::finished( const PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     //
-    // 检查是否仍可控球（可踢球）
+    // Check if still in control (kickable)
+    // 中文：检查是否仍可控球（可踢球）
     //
 
     if ( ! wm.self().isKickable() )
@@ -137,7 +139,8 @@ IntentionTurnTo::finished( const PlayerAgent * agent )
     }
 
     //
-    // 检查附近是否存在可踢球对手
+    // Check for nearby kickable opponent
+    // 中文：检查附近是否存在可踢球对手
     //
 
     if ( wm.existKickableOpponent() )
@@ -155,7 +158,8 @@ IntentionTurnTo::finished( const PlayerAgent * agent )
     }
 
     //
-    // 检查"下一步"是否仍可踢球（转身会否导致失球）
+    // Check if still kickable on "next step" (turning may lose ball)
+    // 中文：检查"下一步"是否仍可踢球（转身会否导致失球）
     //
 
     double kickable2 = std::pow( wm.self().playerType().kickableArea()
@@ -168,7 +172,8 @@ IntentionTurnTo::finished( const PlayerAgent * agent )
 
     if ( self_next.dist2( ball_next ) > kickable2 )
     {
-        // 若执行转身，则下一步将不可踢球（失去对球的控制）
+        // if turning, next step cannot kick ball (lose control)
+        // 中文：若执行转身，则下一步将不可踢球（失去对球的控制）
         dlog.addText( Logger::TEAM,
                       __FILE__": (finished) unkickable at next cycle" );
         return true;
@@ -443,7 +448,8 @@ Bhv_ChainAction::doTurnToForward( PlayerAgent * agent )
         }
     }
 
-    // TODO: 寻找最佳的扫描目标角度
+    // TODO: find the best scan target angle
+    // 中文：TODO: 寻找最佳的扫描目标角度
     face_point.y = wm.self().pos().y * 0.5;
 
 
@@ -474,7 +480,8 @@ Bhv_ChainAction::doTurnToForward( PlayerAgent * agent )
     }
 
     //
-    // 执行第一次护球踢（把球轻拨到前方）
+    // Execute first ball-protection kick (nudge ball forward)
+    // 中文：执行第一次护球踢（把球轻拨到前方）
     //
 
     Vector2D kick_accel = ball_vel - wm.ball().vel();
@@ -507,7 +514,8 @@ Bhv_ChainAction::doTurnToForward( PlayerAgent * agent )
     agent->debugClient().setTarget( face_point );
 
     //
-    // 注册转向意图（后续周期继续完成转身）
+    // Register turn intent (keep completing turn in later cycles)
+    // 中文：注册转向意图（后续周期继续完成转身）
     //
 
     dlog.addText( Logger::TEAM,
@@ -560,7 +568,8 @@ Bhv_ChainAction::getKeepBallVel( const WorldModel & wm )
         + wm.self().vel() * ptype.playerDecay();
 
     //
-    // 生成"护球保持点"候选（围绕自身前方一圈）
+    // Generate 'ball-protection hold point' candidates (ring in front of self)
+    // 中文：生成"护球保持点"候选（围绕自身前方一圈）
     //
 
     Vector2D best_ball_vel = Vector2D::INVALIDATED;
@@ -617,7 +626,8 @@ Bhv_ChainAction::getKeepBallVel( const WorldModel & wm )
 #endif
 
         //
-        // 检查对手能否很快到达该保持点
+        // Check if opponent can reach the holding point quickly
+        // 中文：检查对手能否很快到达该保持点
         //
 
         int min_step = 1000;
@@ -633,10 +643,18 @@ Bhv_ChainAction::getKeepBallVel( const WorldModel & wm )
             int o_step = FieldAnalyzer::predict_player_reach_cycle( *o,
                                                                     ball_next_next,
                                                                     (*o)->playerTypePtr()->kickableArea(),
-                                                                    0.0, // penalty distance
-                                                                    1, // body count thr
-                                                                    1, // default turn step
-                                                                    0, // wait cycle
+                                                                    0.0,
+                                                                    // penalty distance
+                                                                    // 中文：罚球距离
+                                                                    1,
+                                                                    // body count thr
+                                                                    // 中文：身体数量阈值
+                                                                    1,
+                                                                    // default turn step
+                                                                    // 中文：默认转向步长
+                                                                    0,
+                                                                    // wait cycle
+                                                                    // 中文：等待周期
                                                                     true );
 
             if ( o_step <= 0 )

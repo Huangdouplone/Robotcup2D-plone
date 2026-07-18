@@ -51,18 +51,21 @@ class PlayerAgent;
 class Communication {
 public:
 
-    // 智能指针别名，便于在代码中以 shared_ptr 方式持有 Communication 实例
+    // Smart-pointer alias to hold a Communication instance via shared_ptr
+    // 中文：智能指针别名，便于在代码中以 shared_ptr 方式持有 Communication 实例
     typedef boost::shared_ptr< Communication > Ptr;
 
 protected:
 
-    // 受保护的默认构造函数：仅允许子类构造
+    // Protected default constructor: only subclasses may construct
+    // 中文：受保护的默认构造函数：仅允许子类构造
     Communication()
       { }
 
 public:
 
-    // 虚析构函数，确保通过基类指针析构子类对象时行为正确
+    // virtual dtor, ensures correct destruction of subclass via base pointer
+    // 中文：虚析构函数，确保通过基类指针析构子类对象时行为正确
     virtual
     ~Communication()
       { }

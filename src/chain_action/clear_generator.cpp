@@ -206,13 +206,16 @@ ClearGenerator::createCourses( const WorldModel & wm )
                       target_angle.degree() );
 #endif
         //
-        // 检查该解围角度的可行性（此处原为方向可见性检查，已禁用）
+        // Check feasibility of this clearance angle (was direction-visibility check, now disabled)
+        // 中文：检查该解围角度的可行性（此处原为方向可见性检查，已禁用）
         //
 #if 0
         {
             int dir_max_count = 0;
             wm.dirRangeCount( target_angle,
-                              30.0, // Magic Number
+                              30.0,
+                              // Magic Number
+                              // 中文：魔法数
                               &dir_max_count, NULL, NULL );
 #ifdef DEBUG_PRINT
             dlog.addText( Logger::CLEAR,
@@ -521,7 +524,9 @@ ClearGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent,
         if ( cycle > 1 )
         {
             dash_dist -= ptype->kickableArea();
-            dash_dist -= 0.5; // 特殊奖励：留出 0.5 的余量
+            dash_dist -= 0.5;
+            // Special reward: keep a 0.5 margin
+            // 中文：特殊奖励：留出 0.5 的余量
         }
 
         if ( dash_dist > ptype->realSpeedMax() * cycle )
@@ -537,7 +542,8 @@ ClearGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent,
         }
 
         //
-        // 冲刺（dash）到达球
+        // Dash to the ball
+        // 中文：冲刺（dash）到达球
         //
 
         int n_dash = ptype->cyclesToReachDistance( dash_dist );
@@ -555,7 +561,8 @@ ClearGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent,
         }
 
         //
-        // 转身（turn）朝向球
+        // Turn toward ball
+        // 中文：转身（turn）朝向球
         //
         int n_turn = ( opponent->bodyCount() > 1
                        ? 0
@@ -569,10 +576,14 @@ ClearGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent,
 
         int n_step = ( n_turn == 0
                        ? n_turn + n_dash
-                       : n_turn + n_dash + 1 ); // 1 步惩罚：观察延迟（turn 后需 1 周期才能行动）
+                       : n_turn + n_dash + 1 );
+                       // 1-step penalty: observation delay (1 cycle needed to act after turn)
+                       // 中文：1 步惩罚：观察延迟（turn 后需 1 周期才能行动）
         if ( opponent->isTackling() )
         {
-            n_step += 5; // 魔法数字：抢断中的对手额外加 5 步惩罚
+            n_step += 5;
+            // Magic number: +5 step penalty for opponent being tackled.
+            // 中文：魔法数字：抢断中的对手额外加 5 步惩罚
         }
 
         n_step -= std::min( 3, opponent->posCount() );

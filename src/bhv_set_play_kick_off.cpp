@@ -96,14 +96,16 @@ void
 Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
 {
     //
-    // 走到球的位置
+    // Go to ball position
+    // 中文：走到球的位置
     if ( Bhv_GoToStaticBall( 0.0 ).execute( agent ) )
     {
         return;
     }
 
     //
-    // 等待
+    // wait
+    // 中文：等待
     //
 
     if ( doKickWait( agent ) )
@@ -112,7 +114,8 @@ Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
     }
 
     //
-    // 踢球
+    // Kick ball
+    // 中文：踢球
     //
 
     const WorldModel & wm = agent->world();
@@ -121,7 +124,8 @@ Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
     Vector2D target_point;
     double ball_speed = max_ball_speed;
 
-            // 未找到队友
+            // No teammate found
+            // 中文：未找到队友
     if ( wm.teammatesFromSelf().empty() )
     {
         target_point.assign( ServerParam::i().pitchHalfLength(),
@@ -139,7 +143,8 @@ Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
 
         if ( dist > 35.0 )
         {
-            // 太远
+            // Too far
+            // 中文：太远
             target_point.assign( ServerParam::i().pitchHalfLength(),
                                  static_cast< double >
                                  ( -1 + 2 * wm.time().cycle() % 2 )
@@ -190,7 +195,8 @@ Bhv_SetPlayKickOff::doKick( PlayerAgent * agent )
 
     agent->debugClient().setTarget( target_point );
 
-    // 强制执行一步踢球
+    // Enforce one-step kick
+    // 中文：强制执行一步踢球
     Body_SmartKick( target_point,
                     ball_speed,
                     ball_speed * 0.96,

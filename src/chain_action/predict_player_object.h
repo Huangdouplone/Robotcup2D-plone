@@ -67,15 +67,27 @@ class PredictPlayerObject
     : public rcsc::AbstractPlayerObject {
 public:
 
-    typedef boost::shared_ptr< PredictPlayerObject > Ptr; //! pointer type alias
-    typedef boost::shared_ptr< const PredictPlayerObject > ConstPtr; //! pointer type alias
+    typedef boost::shared_ptr< PredictPlayerObject > Ptr;
+    // ! pointer type alias
+    // 中文：指针类型别名
+    typedef boost::shared_ptr< const PredictPlayerObject > ConstPtr;
+    // ! pointer type alias
+    // 中文：指针类型别名
 
 protected:
 
-    bool M_valid; //!< 该球员信息是否有效
-    bool M_is_self; //!< 是否为执行动作的"自身"球员
-    bool M_is_ghost; //!< 是否为幽灵（ghost）对象（可能是误判的对手）
-    int M_ghost_count; //!< 被识别为幽灵对象的计数
+    bool M_valid;
+    //!< !< whether this player info is valid
+    //!< 中文：该球员信息是否有效
+    bool M_is_self;
+    //!< !< whether this is the 'self' player executing the action
+    //!< 中文：是否为执行动作的"自身"球员
+    bool M_is_ghost;
+    //!< !< whether this is a ghost object (possibly a misjudged opponent)
+    //!< 中文：是否为幽灵（ghost）对象（可能是误判的对手）
+    int M_ghost_count;
+    //!< !< count of objects recognized as ghosts
+    //!< 中文：被识别为幽灵对象的计数
 
     /*!
       \brief 用抽象球员对象初始化成员变量
@@ -289,7 +301,8 @@ public:
       }
 };
 
-//! 容器类型别名（PredictPlayerObject 智能指针的向量）
+// ! container type alias (vector of PredictPlayerObject smart pointers)
+// 中文：! 容器类型别名（PredictPlayerObject 智能指针的向量）
 typedef std::vector< PredictPlayerObject::Ptr > PredictPlayerPtrCont;
 
 #endif

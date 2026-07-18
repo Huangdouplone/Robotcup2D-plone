@@ -69,15 +69,18 @@ RoleKeepawayTaker::execute( PlayerAgent * agent )
 {
 
     //////////////////////////////////////////////////////////////
-    // 比赛进行中（play_on）
+    // Match in play (play_on)
+    // 中文：比赛进行中（play_on）
     if ( agent->world().self().isKickable() )
     {
-        // 踢球
+        // Kick ball
+        // 中文：踢球
         doKick( agent );
     }
     else
     {
-        // 跑位
+        // Off-the-ball movement
+        // 中文：跑位
         doMove( agent );
     }
 

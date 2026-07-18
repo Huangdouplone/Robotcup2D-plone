@@ -66,27 +66,38 @@ class WorldModel;
 class SelfPassGenerator {
 private:
 
-    rcsc::GameTime M_update_time; //!< 上次 generate() 的更新时间（惰性生成判断）
-    int M_total_count; //!< 已生成的候选自我传球计数
+    rcsc::GameTime M_update_time;
+    //!< !< Last generate() update time (lazy-generation check)
+    //!< 中文：上次 generate() 的更新时间（惰性生成判断）
+    int M_total_count;
+    //!< !< number of generated self-pass candidates
+    //!< 中文：已生成的候选自我传球计数
 
-    std::vector< CooperativeAction::Ptr > M_courses; //!< 自我传球候选路线（协同动作）容器
+    std::vector< CooperativeAction::Ptr > M_courses;
+    //!< !< container of self-pass candidate routes (cooperative action)
+    //!< 中文：自我传球候选路线（协同动作）容器
 
-    // 私有构造函数，仅供单例使用
+    // private ctor, singleton use only
+    // 中文：私有构造函数，仅供单例使用
     SelfPassGenerator();
 
-    // 未使用（禁用拷贝与赋值，确保单例唯一）
+    // Unused (copy/assignment disabled to ensure singleton uniqueness)
+    // 中文：未使用（禁用拷贝与赋值，确保单例唯一）
     SelfPassGenerator( const SelfPassGenerator & );
     SelfPassGenerator & operator=( const SelfPassGenerator & );
 public:
 
-    //! 获取单例（自我传球生成器）
+    // ! Get singleton (self-pass generator)
+    // 中文：! 获取单例（自我传球生成器）
     static
     SelfPassGenerator & instance();
 
-    //! 以本地 wm 重新生成所有自我传球候选路线
+    // ! regenerate all self-pass candidate routes from local wm
+    // 中文：! 以本地 wm 重新生成所有自我传球候选路线
     void generate( const rcsc::WorldModel & wm );
 
-    //! 惰性生成并在生成后返回自我传球候选路线容器（只读）
+    // ! lazily generate and return self-pass candidate route container (read-only)
+    // 中文：! 惰性生成并在生成后返回自我传球候选路线容器（只读）
     const std::vector< CooperativeAction::Ptr > & courses( const rcsc::WorldModel & wm )
       {
           generate( wm );
@@ -95,26 +106,31 @@ public:
 
 private:
 
-    //! 清空上次的候选路线与计数
+    // ! clear last candidate routes and counts
+    // 中文：! 清空上次的候选路线与计数
     void clear();
 
-    //! 枚举并构造所有自我传球候选路线
+    // ! enumerate and build all self-pass candidate routes
+    // 中文：! 枚举并构造所有自我传球候选路线
     void createCourses( const rcsc::WorldModel & wm );
 
-    //! 预计算在给定冲刺方向与 n_turn/n_dash 组合下，自身若干周期后的可达位置缓存
+    // ! Precompute the reachable-position cache for self after several cycles under a given dash direction and n_turn/n_dash combo
+    // 中文：! 预计算在给定冲刺方向与 n_turn/n_dash 组合下，自身若干周期后的可达位置缓存
     void createSelfCache( const rcsc::WorldModel & wm,
                           const rcsc::AngleDeg & dash_angle,
                           const int n_turn,
                           const int n_dash,
                           std::vector< rcsc::Vector2D > & self_cache );
 
-    //! 判断经过 n_turn/n_dash 后能否在 receive_pos 处踢到球
+    // ! check whether the ball can be kicked at receive_pos after n_turn/n_dash
+    // 中文：! 判断经过 n_turn/n_dash 后能否在 receive_pos 处踢到球
     bool canKick( const rcsc::WorldModel & wm,
                   const int n_turn,
                   const int n_dash,
                   const rcsc::Vector2D & receive_pos );
 
-    //! 判断在 wm 下，从 ball_pos 到 receive_pos 的路线上是否会被对手断球
+    // ! check whether opponents can intercept along the ball_pos->receive_pos route under wm
+    // 中文：! 判断在 wm 下，从 ball_pos 到 receive_pos 的路线上是否会被对手断球
     bool checkOpponent( const rcsc::WorldModel & wm,
                         const int n_turn,
                         const int n_dash,

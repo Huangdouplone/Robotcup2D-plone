@@ -132,14 +132,16 @@ RoleSideHalf::doMove( PlayerAgent * agent )
 {
     const WorldModel & wm = agent->world();
 
-    // === 战术角色评估 ===
+    // === tactical role evaluation ===
+    // 中文：=== 战术角色评估 ===
     const int self_unum = wm.self().unum();
     const TacticalRole tactical_role = TacticalContext::instance().evaluate(
         wm, self_unum );
     agent->debugClient().addMessage( "SH_%s",
         TacticalContext::roleName( tactical_role ) );
 
-    //--- 1. 抢断（复用前腰的抢断概率）---
+    // --- 1. Tackle (reuse OH's tackle probability) ---
+    // 中文：--- 1. 抢断（复用前腰的抢断概率）---
     if ( Bhv_BasicTackle( fm::tackleProb( fm::POS_OH ), 85.0 ).execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
@@ -165,7 +167,8 @@ RoleSideHalf::doMove( PlayerAgent * agent )
         return;
     }
 
-    //--- 2. 拦截 ---
+    // --- 2. Intercept ---
+    // 中文：--- 2. 拦截 ---
 
     if ( self_min <= 4
          && ! wm.existKickableTeammate() )
@@ -186,59 +189,70 @@ RoleSideHalf::doMove( PlayerAgent * agent )
         }
     }
 
-    //--- 3. 动态站位 ---
+    // --- 3. Dynamic positioning ---
+    // 中文：--- 3. 动态站位 ---
     const Vector2D home_pos = Strategy::i().getPosition( self_unum );
     const double home_x = home_pos.x;
     const double home_y = home_pos.y;
     const Vector2D ball_pos = wm.ball().pos();
 
-    // X：相对 home 位置追踪球的位置
+    // X: track ball position relative to home position
+    // 中文：X：相对 home 位置追踪球的位置
     double target_x = home_x + ( ball_pos.x - home_x ) * 0.4;
 
-    // 将 X 钳制在 [-30, 35]
+    // Clamp X to [-30, 35]
+    // 中文：将 X 钳制在 [-30, 35]
     if ( target_x < -30.0 ) target_x = -30.0;
     if ( target_x >  35.0 ) target_x =  35.0;
 
-    // 球在我方半场时回撤防守
+    // Fall back to defend when ball in our half
+    // 中文：球在我方半场时回撤防守
     if ( ball_pos.x < -5.0 )
     {
         target_x -= 3.0;
     }
 
-    // 球进入进攻三区时前压插上
+    // Push up and overlap when ball enters attacking third
+    // 中文：球进入进攻三区时前压插上
     if ( ball_pos.x > 20.0 )
     {
         target_x += 5.0;
     }
 
-    // 越位约束：不超过越位线
+    // Offside constraint: do not exceed offside line
+    // 中文：越位约束：不超过越位线
     if ( target_x > wm.offsideLineX() - 1.0 )
     {
         target_x = wm.offsideLineX() - 1.0;
     }
 
-    // Y：保持边路宽度（home 加权 + 球的影响）
+    // Y: keep flank width (home-weighted + ball influence)
+    // 中文：Y：保持边路宽度（home 加权 + 球的影响）
     double target_y = home_y * 0.75 + ball_pos.y * 0.25;
 
-    // 将 Y 钳制在 [-28, 28]
+    // Clamp Y to [-28, 28]
+    // 中文：将 Y 钳制在 [-28, 28]
     if ( target_y < -28.0 ) target_y = -28.0;
     if ( target_y >  28.0 ) target_y =  28.0;
 
     Vector2D base_target( target_x, target_y );
 
-    // ─── 相对阵型位置的偏移(offset) ───
+    // --- Offset relative to formation position (offset) ---
+    // 中文：─── 相对阵型位置的偏移(offset) ───
     Vector2D offset = base_target - home_pos;
     double max_offset_x = TacticalContext::getRoleMaxOffsetX( tactical_role );
     double max_offset_y = TacticalContext::getRoleMaxOffsetY( tactical_role );
 
-    // ─── 阵型弹性衰减 ───
+    // --- Formation elasticity decay ---
+    // 中文：─── 阵型弹性衰减 ───
     int role_duration = TacticalContext::instance().getRoleDuration( self_unum );
     double spring_decay = 1.0;
     if ( role_duration > 15 )       spring_decay = 0.75;
     else if ( role_duration > 5 )   spring_decay = 0.88;
     else                            spring_decay = 0.95;
 
-    //--- 3.5 战术角色：SUPPORT / OVERLAP（偏移模型）
+    // --- 3.5 Tactical roles: SUPPORT / OVERLAP (offset model) ---
+    // 中文：--- 3.5 战术角色：SUPPORT / OVERLAP（偏移模型）
     if ( tactical_role == TACTICAL_OVERLAP )
     {
         double overlap_x = std::min( target_x + 12.0, 38.0 );
@@ -253,7 +267,8 @@ RoleSideHalf::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        // OVERLAP 进攻套边不衰减
+        // OVERLAP attacking overlap no decay
+        // 中文：OVERLAP 进攻套边不衰减
         offset *= 1.0;
 
         Vector2D final_target = home_pos + offset;
@@ -311,12 +326,15 @@ RoleSideHalf::doMove( PlayerAgent * agent )
     }
     else if ( tactical_role == TACTICAL_COVER )
     {
-        // COVER: SH 回撤补位, 向防线靠拢
+        // COVER: SH drops to cover, moves toward defensive line
+        // 中文：COVER: SH 回撤补位, 向防线靠拢
         const double def_line_x = tactical::getDefensiveLineX( wm, ball_pos.x );
         double cover_x = def_line_x + 4.0;
         if ( cover_x < -28.0 ) cover_x = -28.0;
         if ( cover_x >  5.0 ) cover_x = 5.0;
-        double cover_y = home_y * 0.7; // 向中路收缩 30%
+        double cover_y = home_y * 0.7;
+        // Shift 30% toward the center
+        // 中文：向中路收缩 30%
         Vector2D cover_target( cover_x, cover_y );
         offset = cover_target - home_pos;
 
@@ -363,13 +381,15 @@ RoleSideHalf::doMove( PlayerAgent * agent )
         agent->debugClient().addMessage( "SH_Press" );
     }
 
-    // ─── 应用偏移钳制 ───
+    // --- Apply offset clamp ---
+    // 中文：─── 应用偏移钳制 ───
     if ( offset.x >  max_offset_x ) offset.x =  max_offset_x;
     if ( offset.x < -max_offset_x ) offset.x = -max_offset_x;
     if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
     if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-    // ─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
+    // Voronoi spacing optimization extended to SUPPORT / COVER (keep spacing, avoid clustering)
+    // 中文：─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
     if ( tactical_role == TACTICAL_HOLD_POSITION
          || tactical_role == TACTICAL_SUPPORT
          || tactical_role == TACTICAL_COVER )
@@ -379,7 +399,8 @@ RoleSideHalf::doMove( PlayerAgent * agent )
         offset = voronoi_pos - home_pos;
     }
 
-    // 但对 BALL_CHASER / PRESSER 不衰减——追球偏移必须保持
+    // But no decay for BALL_CHASER/PRESSER—chase offset must stay
+    // 中文：但对 BALL_CHASER / PRESSER 不衰减——追球偏移必须保持
     if ( tactical_role != TACTICAL_BALL_CHASER
          && tactical_role != TACTICAL_PRESSER
          && tactical_role != TACTICAL_OVERLAP
@@ -388,10 +409,12 @@ RoleSideHalf::doMove( PlayerAgent * agent )
         offset *= spring_decay;
     }
 
-    // ─── 协同补位偏移（去中心化补空）───
+    // coordinated cover offset (decentralized gap filling)
+    // 中文：─── 协同补位偏移（去中心化补空）───
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, self_unum, tactical_role );
 
-    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    // --- Smart formation coverage (HOLD/SUPPORT/COVER) ---
+    // 中文：─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
     Vector2D target;
     if ( tactical_role == TACTICAL_HOLD_POSITION
          || tactical_role == TACTICAL_SUPPORT
@@ -413,20 +436,23 @@ RoleSideHalf::doMove( PlayerAgent * agent )
     agent->debugClient().addMessage( "SideHalfMove" );
     agent->debugClient().setTarget( target );
 
-    // 最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
+    // Final field-boundary clamp (field range: x=[-52.5,52.5] y=[-34,34])
+    // 中文：最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
     Vector2D clamped_target = target;
     if ( clamped_target.x < -51.5 ) clamped_target.x = -51.5;
     if ( clamped_target.x >  51.5 ) clamped_target.x =  51.5;
     if ( clamped_target.y < -33.5 ) clamped_target.y = -33.5;
     if ( clamped_target.y >  33.5 ) clamped_target.y =  33.5;
 
-    //--- 4. 常规跑位：移动到目标点 ---
+    // --- 4. Normal movement: move to target point ---
+    // 中文：--- 4. 常规跑位：移动到目标点 ---
     if ( ! Body_GoToPoint( clamped_target, 2.0, dash_power ).execute( agent ) )
     {
         Body_TurnToBall().execute( agent );
     }
 
-    // 颈部动作：对手可踢球且靠近时盯球，否则扫场观察
+    // Neck: track ball if opponent can kick & near; else scan field.
+    // 中文：颈部动作：对手可踢球且靠近时盯球，否则扫场观察
     if ( wm.existKickableOpponent()
          && wm.ball().distFromSelf() < 18.0 )
     {

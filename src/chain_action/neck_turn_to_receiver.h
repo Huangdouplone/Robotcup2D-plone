@@ -44,17 +44,22 @@ class ActionChainGraph;
 class Neck_TurnToReceiver
     : public rcsc::NeckAction {
 private:
-    const ActionChainGraph & M_chain_graph; //!< 已计算的动作链图（只读引用）
+    const ActionChainGraph & M_chain_graph;
+    //!< !< computed action chain graph (read-only reference)
+    //!< 中文：已计算的动作链图（只读引用）
 
 public:
 
-    //! 用指定的动作链图构造颈部动作
+    // ! Construct neck action from the given action-chain graph
+    // 中文：! 用指定的动作链图构造颈部动作
     Neck_TurnToReceiver( const ActionChainGraph & chain_graph );
 
-    //! 执行：把视线转向传球接应者
+    // ! execute: turn view toward the pass support player
+    // 中文：! 执行：把视线转向传球接应者
     bool execute( rcsc::PlayerAgent * agent );
 
-    //! 克隆自身（供 rcsc 动作调度使用）
+    // ! clone self (for rcsc action scheduling)
+    // 中文：! 克隆自身（供 rcsc 动作调度使用）
     rcsc::NeckAction * clone() const
       {
           return new Neck_TurnToReceiver( M_chain_graph );
@@ -62,7 +67,8 @@ public:
 
 private:
 
-    //! 具体实现：计算并转向接应者方向
+    // ! implementation: compute and turn toward the support player
+    // 中文：! 具体实现：计算并转向接应者方向
     bool executeImpl( rcsc::PlayerAgent * agent );
 };
 

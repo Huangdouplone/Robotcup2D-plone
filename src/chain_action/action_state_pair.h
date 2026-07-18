@@ -56,7 +56,8 @@ public:
     boost::shared_ptr< const CooperativeAction > M_action;
     boost::shared_ptr< const PredictState > M_state;
 
-    // 未使用（禁用默认构造，必须通过"动作+状态"显式构造）
+    // Unused (default construction disabled; must be explicitly constructed via "action + state")
+    // 中文：未使用（禁用默认构造，必须通过"动作+状态"显式构造）
     ActionStatePair();
 
 public:

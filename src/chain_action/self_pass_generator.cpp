@@ -29,25 +29,44 @@
 
 /////////////////////////////////////////////////////////////////////
 
-// 文件说明（中文注释，仅用于帮助阅读，未改动任何代码逻辑）
-// 文件名：self_pass_generator.cpp
-// 所属子系统：chain_action（动作链决策系统）—— 候选动作生成器
-// 功能概述：
-//   实现 SelfPassGenerator（自传/带球跑动候选生成器）。进攻球员在无法立刻
-//   传球或射门时，通过"把球踢向空当、再自己追上去"的方式实现带球推进
-//   （self pass / 踢球带跑），本文件负责枚举并生成这类候选动作
-//   （类型为 CooperativeAction::Dribble，即"踢球后自己跑到接球点"的带球动作）。
-// 关键类/数据结构：
-//   - SelfPassGenerator：单例（instance()），生成所有自传候选动作。
-// 关键设计点：
-//   - 数据来源：完全基于本地 WorldModel(wm)，不使用任何全知单例；
-//     对手信息取自 wm.opponentsFromSelf()（本机视角看到的对手列表）。
-//   - 枚举策略：将 360 度均分为 60 份方向，对每个方向模拟一段 dash 轨迹，
-//     找出"自己能踢到、且对手无法更早抢到"的接球点作为候选。
-//   - 候选排序：按到对方球门距离的升序排列（越靠近对方球门越优先）。
-//   - 缓存：createSelfCache 预先模拟本机 dash 轨迹，供后续判断复用。
-// 依赖：dribble.h（Dribble 协作动作）、field_analyzer.h（转向周期预测）、
-//       rcsc 的 kick_table / world_model / server_param 等。
+// File description (Chinese comments, for reading aid only, no code logic changed)
+// 中文：文件说明（中文注释，仅用于帮助阅读，未改动任何代码逻辑）
+// File: self_pass_generator.cpp
+// 中文：文件名：self_pass_generator.cpp
+// Subsystem: chain_action (action-chain decision system) -- candidate action generator
+// 中文：所属子系统：chain_action（动作链决策系统）—— 候选动作生成器
+// Function overview:
+// 中文：功能概述：
+// Implement SelfPassGenerator (self-pass / dribble-run candidate generator). When an attacking player cannot immediately
+// 中文：实现 SelfPassGenerator（自传/带球跑动候选生成器）。进攻球员在无法立刻
+// On pass/shoot, advance by kicking into space then chasing it
+// 中文：传球或射门时，通过"把球踢向空当、再自己追上去"的方式实现带球推进
+// (self pass / kick-and-run); this file enumerates and generates these candidate actions.
+// 中文：（self pass / 踢球带跑），本文件负责枚举并生成这类候选动作
+// (type CooperativeAction::Dribble: kick then run to the receive point).
+// 中文：（类型为 CooperativeAction::Dribble，即"踢球后自己跑到接球点"的带球动作）。
+// Key classes/data structures:
+// 中文：关键类/数据结构：
+// - SelfPassGenerator: singleton (instance()), generates all self-pass candidate actions.
+// 中文：- SelfPassGenerator：单例（instance()），生成所有自传候选动作。
+// Key design points:
+// 中文：关键设计点：
+// - data source: fully based on local WorldModel(wm), no omniscient singleton used;
+// 中文：- 数据来源：完全基于本地 WorldModel(wm)，不使用任何全知单例；
+// Opponent info from wm.opponentsFromSelf() (opponents seen from this agent's view).
+// 中文：对手信息取自 wm.opponentsFromSelf()（本机视角看到的对手列表）。
+// - enumeration strategy: split 360 degrees into 60 directions, simulate a dash trajectory for each direction,
+// 中文：- 枚举策略：将 360 度均分为 60 份方向，对每个方向模拟一段 dash 轨迹，
+// Find receive points 'reachable by self and opponent cannot reach earlier' as candidates
+// 中文：找出"自己能踢到、且对手无法更早抢到"的接球点作为候选。
+// - candidate ordering: ascending by distance to opponent goal (closer to opponent goal = higher priority).
+// 中文：- 候选排序：按到对方球门距离的升序排列（越靠近对方球门越优先）。
+// - cache: createSelfCache pre-simulates local dash trajectory for later reuse.
+// 中文：- 缓存：createSelfCache 预先模拟本机 dash 轨迹，供后续判断复用。
+// Depends on: dribble.h (Dribble co-action), field_analyzer.h (turn-cycle prediction),
+// 中文：依赖：dribble.h（Dribble 协作动作）、field_analyzer.h（转向周期预测）、
+// rcsc's kick_table / world_model / server_param, etc.
+// 中文：rcsc 的 kick_table / world_model / server_param 等。
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -225,7 +244,9 @@ SelfPassGenerator::createCourses( const WorldModel & wm )
                                wm.self().vel().r() * ptype.playerDecay() );
 
     const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
-    const double goal_dist_thr2 = std::pow( 18.0, 2 ); // Magic Number（魔法数：距离本方球门小于 18 的距离平方阈值）
+    const double goal_dist_thr2 = std::pow( 18.0, 2 );
+    // Magic Number (magic number: squared-distance threshold < 18 from own goal)
+    // 中文：Magic Number（魔法数：距离本方球门小于 18 的距离平方阈值）
 
     for ( int a = 0; a < ANGLE_DIVS; ++a )
     {
@@ -236,7 +257,8 @@ SelfPassGenerator::createCourses( const WorldModel & wm )
         {
             if ( AngleDeg( add_angle ).abs() > max_effective_turn )
             {
-                // 1 步内无法转身（超过最大有效转身角）
+                // cannot turn within 1 step (exceeds max effective turn angle)
+                // 中文：1 步内无法转身（超过最大有效转身角）
 #ifdef DEBUG_PRINT_FAILED_COURSE
                 dlog.addText( Logger::DRIBBLE,
                               "?: xxx SelfPass rel_angle=%.1f > maxTurn=%.1f cannot turn by 1 step.",
@@ -251,7 +273,9 @@ SelfPassGenerator::createCourses( const WorldModel & wm )
         const AngleDeg dash_angle = body_angle + add_angle;
 
         if ( ball_pos.x < SP.theirPenaltyAreaLineX() + 5.0
-             && dash_angle.abs() > 85.0 ) // Magic Number（魔法数：限制靠近对方禁区时的最大偏移角）
+             && dash_angle.abs() > 85.0 )
+             // Magic Number (magic number: max offset angle when approaching opponent penalty area)
+             // 中文：Magic Number（魔法数：限制靠近对方禁区时的最大偏移角）
         {
 #ifdef DEBUG_PRINT_FAILED_COURSE
             dlog.addText( Logger::DRIBBLE,
@@ -388,7 +412,9 @@ SelfPassGenerator::createSelfCache( const WorldModel & wm,
 
     const double dash_power = ServerParam::i().maxDashPower();
     const double stamina_thr = ( wm.self().staminaModel().capacityIsEmpty()
-                                 ? -ptype.extraStamina() // minus value to set available stamina
+                                 ? -ptype.extraStamina()
+                                 // minus value to set available stamina
+                                 // 中文：用负值设置可用体力
                                  : ServerParam::i().recoverDecThrValue() + 350.0 );
 
     StaminaModel stamina_model = wm.self().staminaModel();
@@ -397,14 +423,16 @@ SelfPassGenerator::createSelfCache( const WorldModel & wm,
     Vector2D my_vel = wm.self().vel();
 
     //
-    // 1 次踢球（先等待 1 周期让球离开脚下）
+    // kick once (wait 1 cycle for ball to leave feet)
+    // 中文：1 次踢球（先等待 1 周期让球离开脚下）
     //
     my_pos += my_vel;
     my_vel *= ptype.playerDecay();
     stamina_model.simulateWait( ptype );
 
     //
-    // 转身阶段
+    // Turn phase
+    // 中文：转身阶段
     //
     for ( int i = 0; i < n_turn; ++i )
     {
@@ -416,7 +444,8 @@ SelfPassGenerator::createSelfCache( const WorldModel & wm,
     }
 
     //
-    // 模拟冲刺阶段
+    // Simulate dash phase
+    // 中文：模拟冲刺阶段
     //
     for ( int i = 0; i < n_dash; ++i )
     {
@@ -435,7 +464,8 @@ SelfPassGenerator::createSelfCache( const WorldModel & wm,
         double accel_mag = actual_dash_power * ptype.dashPowerRate() * stamina_model.effort();
         Vector2D dash_accel = Vector2D::polar2vector( accel_mag, dash_angle );
 
-        // TODO: 必要时检查 playerSpeedMax 并据此更新 actual_dash_power
+        // TODO: check playerSpeedMax if needed and update actual_dash_power accordingly
+        // 中文：TODO: 必要时检查 playerSpeedMax 并据此更新 actual_dash_power
         // if ( ptype.normalizeAccel( my_vel, &dash_accel ) ) actual_dash_power = ...
 
         my_vel += dash_accel;
@@ -515,7 +545,8 @@ SelfPassGenerator::canKick( const WorldModel & wm,
     const AngleDeg target_angle = ( receive_pos - ball_pos ).th();
 
     //
-    // 检查可踢性
+    // Check kickability
+    // 中文：检查可踢性
     //
     double first_speed = calc_first_term_geom_series( ball_pos.dist( receive_pos ),
                                                       SP.ballDecay(),
@@ -539,7 +570,8 @@ SelfPassGenerator::canKick( const WorldModel & wm,
     }
 
     //
-    // 检查碰撞
+    // Check collision
+    // 中文：检查碰撞
     //
     const Vector2D my_next = wm.self().pos() + wm.self().vel();
     const Vector2D ball_next
@@ -564,7 +596,8 @@ SelfPassGenerator::canKick( const WorldModel & wm,
     }
 
     //
-    // 检查对手可踢区域
+    // Check opponent kickable area
+    // 中文：检查对手可踢区域
     //
 
     const PlayerPtrCont::const_iterator o_end = wm.opponentsFromSelf().end();

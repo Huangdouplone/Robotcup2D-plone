@@ -47,20 +47,28 @@
 
 namespace rcsc {
 
-//! 具体的"大脚解围"协同动作类（Clear 类别），描述一次解围请求
+// ! concrete Clear cooperative action class: describes a clearance request
+// 中文：! 具体的"大脚解围"协同动作类（Clear 类别），描述一次解围请求
 class ClearBall
     : public CooperativeAction {
 private:
 
 public:
 
-    //! 构造一次大脚解围动作
-    //! \param kicker 解围者（发起者）号码
-    //! \param target_point 解围目标点
-    //! \param ball_speed 首拍球速
-    //! \param duration_step 动作持续步数
-    //! \param kick_count 踢球次数
-    //! \param description 调试用描述字符串（默认 0）
+    // ! construct a clearance action
+    // 中文：! 构造一次大脚解围动作
+    // ! \param kicker clearer (initiator) number
+    // 中文：! \param kicker 解围者（发起者）号码
+    // ! \param target_point clear target point
+    // 中文：! \param target_point 解围目标点
+    // ! \param ball_speed initial ball speed
+    // 中文：! \param ball_speed 首拍球速
+    // ! \param duration_step action duration in steps
+    // 中文：! \param duration_step 动作持续步数
+    // ! \param kick_count number of kicks
+    // 中文：! \param kick_count 踢球次数
+    // ! \param description debug description string (default 0)
+    // 中文：! \param description 调试用描述字符串（默认 0）
     ClearBall( const int kicker,
                const Vector2D & target_point,
                const double & ball_speed,

@@ -93,7 +93,8 @@ SimplePassChecker::operator()( const PredictState & state,
                                const double & first_ball_speed ) const
 {
     //
-    // 禁止自传（传球者与接球者不能是同一人）
+    // disallow self-pass (passer != receiver)
+    // 中文：禁止自传（传球者与接球者不能是同一人）
     //
     if ( from.unum() == to.unum() )
     {
@@ -276,9 +277,13 @@ SimplePassChecker::operator()( const PredictState & state,
     if ( from.pos().x >= +25.0
          && to.pos().x >= +25.0 )
     {
-        // 进攻三区再放宽传球条件
-        eval_threshold = CHANCE_PASS_EVAL_THRESHOLD * 0.55;  // 原0.7→0.55，再降30%，鼓励直塞
-        // 允许越位线前1米的威胁传球（针对测试球队防线压上）
+        // Loosen pass conditions further in attacking third
+        // 中文：进攻三区再放宽传球条件
+        eval_threshold = CHANCE_PASS_EVAL_THRESHOLD * 0.55;
+        // Original 0.7->0.55, another 30% drop, to encourage through pass
+        // 中文：原0.7→0.55，再降30%，鼓励直塞
+        // Allow threat pass 1m before offside line (vs. high-line test teams)
+        // 中文：允许越位线前1米的威胁传球（针对测试球队防线压上）
         if ( receive_point.x > state.offsideLineX() - 1.0 )
         {
             eval_threshold *= 0.8;
@@ -291,7 +296,8 @@ SimplePassChecker::operator()( const PredictState & state,
     }
 
 
-    // 按出球速度调整角度阈值：球速越快，可容忍的走廊夹角越小
+    // Adjust angle threshold by ball speed: faster ball -> smaller tolerated corridor angle
+    // 中文：按出球速度调整角度阈值：球速越快，可容忍的走廊夹角越小
     eval_threshold *= ( PASS_REFERENCE_SPEED / first_ball_speed );
 
     if ( pass_course_cone <= eval_threshold )

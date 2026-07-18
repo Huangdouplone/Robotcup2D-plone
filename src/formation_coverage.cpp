@@ -67,15 +67,21 @@ FormationCoverage::ownZoneUncovered( const WorldModel & wm,
                                      int self_unum,
                                      const Vector2D & home )
 {
-    static const double GAP_THRESHOLD = 8.0;   // 离点位超过此距离算"离位"
-    static const double COVER_RADIUS  = 10.0;  // 队友在此半径内视为已补位
+    static const double GAP_THRESHOLD = 8.0;
+    // beyond this distance from home position = out of position
+    // 中文：离点位超过此距离算"离位"
+    static const double COVER_RADIUS  = 10.0;
+    // Teammates within this radius count as covered.
+    // 中文：队友在此半径内视为已补位
 
     const Vector2D self_pos = wm.self().pos();
 
-    // 自己其实就站在点位上 → 防区已被自己覆盖
+    // self already at home point -> zone already covered
+    // 中文：自己其实就站在点位上 → 防区已被自己覆盖
     if ( self_pos.dist( home ) < GAP_THRESHOLD ) return false;
 
-    // 有队友在点位附近补位 → 防区已被覆盖
+    // Teammate covering near the point -> zone already covered
+    // 中文：有队友在点位附近补位 → 防区已被覆盖
     for ( auto & mate : wm.teammates() )
     {
         if ( mate.unum() != self_unum
@@ -83,7 +89,8 @@ FormationCoverage::ownZoneUncovered( const WorldModel & wm,
             return false;
     }
 
-    // 自己离位且无人补位 → 阵型未能覆盖我的区域，需要自我整型
+    // self out of position & nobody covers -> formation doesn't cover my zone, need self-realign
+    // 中文：自己离位且无人补位 → 阵型未能覆盖我的区域，需要自我整型
     return true;
 }
 
@@ -102,10 +109,15 @@ Vector2D
 FormationCoverage::coordinatedGapFill( const WorldModel & wm,
                                        int self_unum )
 {
-    static const double MAX_FILL_RANGE  = 22.0; // 超过此距离不考虑补位
-    static const double MAX_FILL_OFFSET = 7.0;  // 单步填补上限
+    static const double MAX_FILL_RANGE  = 22.0;
+    // Beyond this distance, no gap fill considered
+    // 中文：超过此距离不考虑补位
+    static const double MAX_FILL_OFFSET = 7.0;
+    // Single-step fill upper limit
+    // 中文：单步填补上限
 
-    // 仅 HOLD / SUPPORT / COVER 角色参与补位（与 computeGapFillOffset 一致）
+    // Only HOLD/SUPPORT/COVER roles fill gaps (consistent with computeGapFillOffset)
+    // 中文：仅 HOLD / SUPPORT / COVER 角色参与补位（与 computeGapFillOffset 一致）
     const TacticalRole self_role = Strategy::i().getTacticalRole( self_unum, wm );
     if ( self_role != TACTICAL_HOLD_POSITION
          && self_role != TACTICAL_SUPPORT
@@ -126,9 +138,12 @@ FormationCoverage::coordinatedGapFill( const WorldModel & wm,
 
         const Vector2D slot_pos = Strategy::i().getPosition( s );
 
-        // ─── 去中心化"唯一认领者"判定 ───
-        // 找到当前离 slot_pos 最近的球员（排除槽位主人 s 自己）。
-        // 若不是自己，则放弃认领，避免与队友撞位扎堆。
+        // --- Decentralized "unique claimer" decision ---
+        // 中文：─── 去中心化"唯一认领者"判定 ───
+        // Find player currently nearest to slot_pos (excluding slot owner s)
+        // 中文：找到当前离 slot_pos 最近的球员（排除槽位主人 s 自己）。
+        // if not self, drop claim to avoid clumping with teammates.
+        // 中文：若不是自己，则放弃认领，避免与队友撞位扎堆。
         double nearest = self_pos.dist( slot_pos );
         bool self_is_claimant = true;
         for ( auto & mate : wm.teammates() )
@@ -140,7 +155,8 @@ FormationCoverage::coordinatedGapFill( const WorldModel & wm,
         if ( ! self_is_claimant ) continue;
         if ( nearest > MAX_FILL_RANGE ) continue;
 
-        // 计算有界填补偏移
+        // Compute bounded fill offset
+        // 中文：计算有界填补偏移
         Vector2D to_slot = slot_pos - self_pos;
         const double mag = to_slot.r();
         if ( mag > 1e-3 )
@@ -152,7 +168,8 @@ FormationCoverage::coordinatedGapFill( const WorldModel & wm,
             to_slot = Vector2D( 0.0, 0.0 );
         }
 
-        // 评分：邻接度偏好 + FM 决断系数(越聪明越果断) + 距离近者优先
+        // Score: adjacency preference + FM decisiveness factor (smarter = more decisive) + closer first
+        // 中文：评分：邻接度偏好 + FM 决断系数(越聪明越果断) + 距离近者优先
         const double adj = formationAdjacency( self_unum, s );
         double score = ( 0.6 + 0.4 * adj )
                        * fm::decisionFactor( static_cast<int>(
@@ -187,13 +204,16 @@ FormationCoverage::decidePosition( const WorldModel & wm,
 {
     const Vector2D home = Strategy::i().getPosition( self_unum );
 
-    // 门将（1 号）始终守在阵型基点，不参与覆盖分析 / 协调补位 / Voronoi 重排。
-    // 符合"门将绝不离开场地"的架构约束，也避免其被空位逻辑带离球门。
+    // GK (No.1) stays at formation base; excluded from cover analysis / coordination / Voronoi reshape.
+    // 中文：门将（1 号）始终守在阵型基点，不参与覆盖分析 / 协调补位 / Voronoi 重排。
+    // satisfies 'GK never leaves field' constraint; also keeps gap logic from pulling it off goal
+    // 中文：符合"门将绝不离开场地"的架构约束，也避免其被空位逻辑带离球门。
     if ( self_unum == 1 ) return home;
 
     const TacticalRole role = Strategy::i().getTacticalRole( self_unum, wm );
 
-    // 明确带有主动战术任务的球员：不干预，交由其 role 自身逻辑
+    // Player with explicit tactical task: do not intervene, let its role logic handle it
+    // 中文：明确带有主动战术任务的球员：不干预，交由其 role 自身逻辑
     if ( role == TACTICAL_BALL_CHASER
          || role == TACTICAL_PRESSER
          || role == TACTICAL_FINISH
@@ -202,24 +222,31 @@ FormationCoverage::decidePosition( const WorldModel & wm,
 
     Vector2D target = home;
 
-    // ─── 1) 自身防区空缺检测：阵型未覆盖到我该守的区域 → 果断回位整型
-    //        这是"明确何时需要自我整型"的核心，也是抗球位拖动的根本。
+    // 1) own-zone gap detection: formation doesn't cover my zone -> snap back into shape
+    // 中文：─── 1) 自身防区空缺检测：阵型未覆盖到我该守的区域 → 果断回位整型
+    // This is the core of "when self-reposition is needed" and the basis for resisting ball dragging.
+    // 中文：这是"明确何时需要自我整型"的核心，也是抗球位拖动的根本。
     const bool own_uncovered = ownZoneUncovered( wm, self_unum, home );
 
     if ( own_uncovered )
     {
-        // 优先回防自身区域，不被球牵着走
+        // Prioritize recovering to own zone, not chasing the ball
+        // 中文：优先回防自身区域，不被球牵着走
         target = home;
     }
     else
     {
-        // ─── 2) 协调补位：仅当自身区域已被覆盖，才去填补他处空缺
-        //        且通过"唯一认领者"机制避免多人扎堆同一空当
+        // 2) coordinated cover: only fill another gap once own zone is covered
+        // 中文：─── 2) 协调补位：仅当自身区域已被覆盖，才去填补他处空缺
+        // and use the "unique claimer" mechanism to avoid multiple players crowding the same gap
+        // 中文：且通过"唯一认领者"机制避免多人扎堆同一空当
         target = home + coordinatedGapFill( wm, self_unum );
     }
 
-    // ─── 3) Voronoi 间距优化：最终落点必须在自己的空间单元内，
-    //        防止与队友重叠 → 阵型有配合、不扎堆、不被带跑
+    // 3) Voronoi spacing optimization: final spot must stay within own spatial cell,
+    // 中文：─── 3) Voronoi 间距优化：最终落点必须在自己的空间单元内，
+    // Avoid overlapping teammates -> keep formation spacing, no clustering.
+    // 中文：防止与队友重叠 → 阵型有配合、不扎堆、不被带跑
     const Vector2D spaced = VoronoiPositioning::computeOptimalPosition(
         wm, self_unum, target );
 

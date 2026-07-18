@@ -55,22 +55,27 @@ private:
 
 public:
 
-    // 角色名常量：值为 "SideForward"，用于 SoccerRole 注册与 Strategy 查找
+    // Role name constant: "SideForward", used for SoccerRole registration and Strategy lookup
+    // 中文：角色名常量：值为 "SideForward"，用于 SoccerRole 注册与 Strategy 查找
     static const std::string NAME;
 
-    // 默认构造函数
+    // Default constructor
+    // 中文：默认构造函数
     RoleSideForward()
       { }
 
-    // 析构函数
+    // Destructor
+    // 中文：析构函数
     ~RoleSideForward()
       { }
 
-    // 角色每周期入口：判断自己是否可踢球，分发到 doKick / doMove
+    // Per-cycle role entry: check if kickable, dispatch to doKick / doMove
+    // 中文：角色每周期入口：判断自己是否可踢球，分发到 doKick / doMove
     virtual
     bool execute( rcsc::PlayerAgent * agent );
 
-    // 返回角色名（NAME 的常量引用），供注册表与日志使用
+    // Return role name (const ref of NAME) for registry and logging
+    // 中文：返回角色名（NAME 的常量引用），供注册表与日志使用
     static
     const
     std::string & name()
@@ -78,7 +83,8 @@ public:
           return NAME;
       }
 
-    // 工厂方法：构造 RoleSideForward 实例并以 SoccerRole::Ptr 智能指针返回
+    // Factory method: construct RoleSideForward instance and return as SoccerRole::Ptr
+    // 中文：工厂方法：构造 RoleSideForward 实例并以 SoccerRole::Ptr 智能指针返回
     static
     SoccerRole::Ptr create()
       {
@@ -87,9 +93,11 @@ public:
       }
 private:
 
-    // 持球时出球决策：优先 chain action（射门/传中/传球/盘带统一规划），否则基础进攻踢
+    // Ball-in-possession distribution: prefer chain action (shoot/cross/pass/dribble unified), else basic attacking kick
+    // 中文：持球时出球决策：优先 chain action（射门/传中/传球/盘带统一规划），否则基础进攻踢
     void doKick( rcsc::PlayerAgent * agent );
-    // 无球时边路进攻跑位：内切、动态站位、OVERLAP/FINISH/SUPPORT/BALL_CHASER/PRESSER 偏移、反击套边
+    // Off-ball flank attacking movement: cut inside, dynamic positioning, OVERLAP/FINISH/SUPPORT/BALL_CHASER/PRESSER offsets, counter overlap
+    // 中文：无球时边路进攻跑位：内切、动态站位、OVERLAP/FINISH/SUPPORT/BALL_CHASER/PRESSER 偏移、反击套边
     void doMove( rcsc::PlayerAgent * agent );
 };
 

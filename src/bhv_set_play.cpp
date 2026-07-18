@@ -195,7 +195,9 @@ Bhv_SetPlay::execute( PlayerAgent * agent )
 #if 0
     case GameMode::FreeKick_:
     case GameMode::CornerKick_:
-    case GameMode::GoalieCatch_: // after catch
+    case GameMode::GoalieCatch_:
+    // after catch
+    // 中文：接球后
     case GameMode::Offside_:
     case GameMode::FreeKickFault_:
     case GameMode::CatchFault_:
@@ -339,7 +341,9 @@ can_go_to( const int count,
     return false;
 }
 
-} // end noname namespace
+}
+// end noname namespace
+// 中文：结束匿名命名空间
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -489,7 +493,8 @@ Bhv_SetPlay::is_kicker( const PlayerAgent * agent )
     {
         if ( unum == wm.ourGoalieUnum() ) continue;
 
-        // 优先使用实际球员位置（而非阵型位），避免选到阵型位近但实际很远的球员
+        // Prefer actual player positions over formation positions to avoid picking far-away players
+        // 中文：优先使用实际球员位置（而非阵型位），避免选到阵型位近但实际很远的球员
         Vector2D player_pos;
         const AbstractPlayerObject * p = wm.ourPlayer( unum );
         if ( p && p->pos().isValid() && p->posCount() <= 5 )
@@ -699,7 +704,8 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
     }
 
     //
-    // 避免开球越位
+    // Avoid offside at kick-off
+    // 中文：避免开球越位
     //
     if ( wm.gameMode().type() == GameMode::KickOff_
          && ServerParam::i().kickoffOffside() )
@@ -712,14 +718,16 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
     }
 
     //
-    // 寻找绕球的子目标点
+    // Find sub-goal point around the ball
+    // 中文：寻找绕球的子目标点
     //
     dlog.addText( Logger::TEAM,
                   __FILE__": find sub target to avoid ball circle" );
     Vector2D adjusted_point = get_avoid_circle_point( wm, target_point );
 
     //
-    // 走到目标点
+    // Go to target point
+    // 中文：走到目标点
     //
     double dist_thr = wm.ball().distFromSelf() * 0.1;
     if ( dist_thr < 0.7 ) dist_thr = 0.7;
@@ -742,7 +750,8 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // 已经就位
+        // Already positioned
+        // 中文：已经就位
         AngleDeg body_angle = wm.ball().angleFromSelf();
         if ( body_angle.degree() < 0.0 ) body_angle -= 90.0;
         else body_angle += 90.0;

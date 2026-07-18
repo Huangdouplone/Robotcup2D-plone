@@ -43,13 +43,15 @@ class AbstractPlayerObject;
 class Vector2D;
 }
 
-//! 简单带球（SimpleDribble）动作生成器：沿较直接路径带球越过对手的候选
+// ! SimpleDribble action generator: dribble past opponents along a fairly direct path
+// 中文：! 简单带球（SimpleDribble）动作生成器：沿较直接路径带球越过对手的候选
 class ActGen_SimpleDribble
     : public ActionGenerator {
 
 public:
     virtual
-    //! 依据本地 wm 与当前预测状态 state，生成简单带球候选并追加到 result
+    // ! generate simple-dribble candidates from local wm and predicted state, append to result
+    // 中文：! 依据本地 wm 与当前预测状态 state，生成简单带球候选并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & wm,

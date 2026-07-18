@@ -418,7 +418,8 @@ ShootGenerator::createShoot( const WorldModel & wm,
         return true;
     }
 
-    // 估算对手拦截
+    // Estimate opponent interception
+    // 中文：估算对手拦截
 
     const double opponent_x_thr = SP.theirPenaltyAreaLineX() - 30.0;
     const double opponent_y_thr = SP.penaltyAreaHalfWidth();
@@ -432,7 +433,8 @@ ShootGenerator::createShoot( const WorldModel & wm,
         if ( (*o)->pos().x < opponent_x_thr ) continue;
         if ( (*o)->pos().absY() > opponent_y_thr ) continue;
 
-        // 位于射门路线后方
+        // Located behind the shooting line
+        // 中文：位于射门路线后方
         if ( ( ball_move_angle - (*o)->angleFromSelf() ).abs() > 90.0 )
         {
             continue;
@@ -453,7 +455,8 @@ ShootGenerator::createShoot( const WorldModel & wm,
         }
 
         //
-        // 检查场上球员（非门将）
+        // Check field players (non-GK)
+        // 中文：检查场上球员（非门将）
         //
 
         if ( (*o)->posCount() > 10 ) continue;
@@ -492,7 +495,9 @@ ShootGenerator::maybeGoalieCatch( const PlayerObject * goalie,
                                                 -ServerParam::i().penaltyAreaHalfWidth() ),
                                       Size2D( ServerParam::i().penaltyAreaLength(),
                                               ServerParam::i().penaltyAreaWidth() ) );
-    static const double CONTROL_AREA_BUF = 0.15;  // 踢球表的缓冲量
+    static const double CONTROL_AREA_BUF = 0.15;
+    // Kick table buffer
+    // 中文：踢球表的缓冲量
 
     const ServerParam & SP = ServerParam::i();
 

@@ -46,18 +46,24 @@
 
 namespace rcsc {
 
-//! 具体的"控球/护球"协同动作类（Hold 类别），描述一次保持控球的请求
+// ! concrete Hold cooperative action class: describes a ball-holding request
+// 中文：! 具体的"控球/护球"协同动作类（Hold 类别），描述一次保持控球的请求
 class HoldBall
     : public CooperativeAction {
 private:
 
 public:
 
-    //! 构造一次控球动作
-    //! \param player 控球者（发起者）号码
-    //! \param target_point 控球移动的目标点
-    //! \param duration_step 动作持续步数
-    //! \param description 调试用描述字符串（默认 0）
+    // ! construct a ball-hold action
+    // 中文：! 构造一次控球动作
+    // ! \param player ball holder (initiator) number
+    // 中文：! \param player 控球者（发起者）号码
+    // ! \param target_point ball-control move target point
+    // 中文：! \param target_point 控球移动的目标点
+    // ! \param duration_step action duration in steps
+    // 中文：! \param duration_step 动作持续步数
+    // ! \param description debug description string (default 0)
+    // 中文：! \param description 调试用描述字符串（默认 0）
     HoldBall( const int player,
               const Vector2D & target_point,
               const int duration_step,

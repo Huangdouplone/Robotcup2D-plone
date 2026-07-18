@@ -17,9 +17,11 @@
 
   使用方式:
     #include "stamina_manager.h"
-    // 在 Strategy::update() 中调用:
+    // Called in Strategy::update():
+    // 中文：在 Strategy::update() 中调用:
     StaminaManager::updatePlayer( wm );
-    // 获取 dash power 比率:
+    // get dash power ratio:
+    // 中文：获取 dash power 比率:
     double ratio = StaminaManager::getDashPowerRatio( pos_cat, wm );
 */
 
@@ -43,19 +45,35 @@ enum StaminaMode {
 /*-------------------------------------------------------------------*/
 /*! 比赛阶段 */
 enum MatchPhase {
-    PHASE_OPENING  = 0,  // 0-1000 cycles (开局试探)
-    PHASE_MAIN     = 1,  // 1000-3500 (主攻期)
-    PHASE_MIDLATE  = 2,  // 3500-5000 (中后段)
-    PHASE_FATIGUE  = 3,  // 5000-5500 (疲劳期)
-    PHASE_ENDGAME  = 4   // 5500-6000 (终场)
+    PHASE_OPENING  = 0,
+    // 0-1000 cycles (opening probe)
+    // 中文：0-1000 cycles (开局试探)
+    PHASE_MAIN     = 1,
+    // 1000-3500 (main attack phase)
+    // 中文：1000-3500 (主攻期)
+    PHASE_MIDLATE  = 2,
+    // 3500-5000 (mid-late phase)
+    // 中文：3500-5000 (中后段)
+    PHASE_FATIGUE  = 3,
+    // 5000-5500 (fatigue phase)
+    // 中文：5000-5500 (疲劳期)
+    PHASE_ENDGAME  = 4
+    // 5500-6000 (end game)
+    // 中文：5500-6000 (终场)
 };
 
 /*-------------------------------------------------------------------*/
 /*! 疲劳累积曲线类型 */
 enum DebtCurveType {
-    DEBT_LINEAR       = 0,  // 线性累积 (CB/GK/OH)
-    DEBT_EXPONENTIAL  = 1,  // 指数累积 — 反复冲刺越累越快 (SB/SF/CF)
-    DEBT_LOGARITHMIC  = 2   // 对数累积 — 耐力型越累越慢 (DM)
+    DEBT_LINEAR       = 0,
+    // linear accumulation (CB/GK/OH)
+    // 中文：线性累积 (CB/GK/OH)
+    DEBT_EXPONENTIAL  = 1,
+    // Exponential accumulation - repeated dashes get tired faster (SB/SF/CF)
+    // 中文：指数累积 — 反复冲刺越累越快 (SB/SF/CF)
+    DEBT_LOGARITHMIC  = 2
+    // Logarithmic accumulation — stamina type slows more when tired (DM)
+    // 中文：对数累积 — 耐力型越累越慢 (DM)
 };
 
 /*-------------------------------------------------------------------*/
@@ -64,53 +82,90 @@ enum DebtCurveType {
   \brief 位置专属体力画像 (26 个参数)
 */
 struct StaminaProfile {
-    // ═══ v3.0 基础参数 (12) ═══
+    // === v3.0 base parameters (12) ===
+    // 中文：═══ v3.0 基础参数 (12) ═══
 
-    // 模式切换阈值
+    // Mode-switch threshold
+    // 中文：模式切换阈值
     double sprint_threshold;
     double conserve_threshold;
     double conserve_hysteresis;
 
-    // 各模式基准 dash power 比率
+    // Baseline dash power ratio per mode
+    // 中文：各模式基准 dash power 比率
     double sprint_power;
     double normal_power;
     double conserve_power;
 
-    // 体力预算
+    // Stamina budget
+    // 中文：体力预算
     double budget_ratio;
     double emergency_override;
 
-    // 恢复优先级 (0=高, 3=低)
+    // Recovery priority (0=high, 3=low)
+    // 中文：恢复优先级 (0=高, 3=低)
     int recharge_priority;
 
-    // 比赛阶段适应性
+    // Match phase adaptability
+    // 中文：比赛阶段适应性
     double endgame_boost;
     double lead_save;
     double trail_burn;
 
-    // 角色门槛偏移
+    // Role threshold offset
+    // 中文：角色门槛偏移
     double role_threshold_offset;
 
-    // ═══ v4.0 仿生参数 (14) ═══
+    // === v4.0 bionic parameters (14) ===
+    // 中文：═══ v4.0 仿生参数 (14) ═══
 
-    // ─── 无氧冲刺预算 (Anaerobic Sprint Budget) ───
-    double sprint_budget_capacity;       // 最大无氧储备 (0-1)
-    double sprint_deplete_per_cycle;     // 冲刺时每周期消耗量
-    double sprint_recover_per_cycle;     // 正常跑动时每周期恢复量
-    double sprint_recover_rest;          // 主动休息时每周期恢复量
+    // --- Anaerobic sprint budget (Anaerobic Sprint Budget) ---
+    // 中文：─── 无氧冲刺预算 (Anaerobic Sprint Budget) ───
+    double sprint_budget_capacity;
+    // Max anaerobic reserve (0-1)
+    // 中文：最大无氧储备 (0-1)
+    double sprint_deplete_per_cycle;
+    // Dash consumption per cycle
+    // 中文：冲刺时每周期消耗量
+    double sprint_recover_per_cycle;
+    // Stamina recovered per cycle during normal run
+    // 中文：正常跑动时每周期恢复量
+    double sprint_recover_rest;
+    // Recovery per cycle during active rest
+    // 中文：主动休息时每周期恢复量
 
-    // ─── 疲劳债务 (Fatigue Debt) ───
-    double debt_accumulate_rate;         // 冲刺时每周期累积率
-    double debt_decay_rate;              // 非冲刺时每周期衰减率
-    double debt_threshold;              // 开始影响性能的债务水平
-    double debt_penalty_per_unit;       // 每单位超额债务的性能惩罚
-    DebtCurveType debt_curve;           // 累积曲线类型
+    // --- Fatigue debt (Fatigue Debt) ---
+    // 中文：─── 疲劳债务 (Fatigue Debt) ───
+    double debt_accumulate_rate;
+    // Dash accumulation rate per cycle
+    // 中文：冲刺时每周期累积率
+    double debt_decay_rate;
+    // Per-cycle decay rate when not dashing.
+    // 中文：非冲刺时每周期衰减率
+    double debt_threshold;
+    // Debt level that starts affecting performance
+    // 中文：开始影响性能的债务水平
+    double debt_penalty_per_unit;
+    // Performance penalty per unit of excess debt
+    // 中文：每单位超额债务的性能惩罚
+    DebtCurveType debt_curve;
+    // accumulation curve type
+    // 中文：累积曲线类型
 
-    // ─── 比赛阶段配速 ───
-    double phase_opening_mult;          // 开局强度系数 (0-1000)
-    double phase_main_mult;             // 主攻期强度 (1000-3500)
-    double phase_midlate_mult;          // 中后段强度 (3500-5000)
-    double phase_fatigue_mult;          // 疲劳期强度 (5000-5500)
+    // --- Match-phase pacing ---
+    // 中文：─── 比赛阶段配速 ───
+    double phase_opening_mult;
+    // Opening intensity factor (0-1000)
+    // 中文：开局强度系数 (0-1000)
+    double phase_main_mult;
+    // Main attack phase intensity (1000-3500)
+    // 中文：主攻期强度 (1000-3500)
+    double phase_midlate_mult;
+    // Mid-late game intensity (3500-5000)
+    // 中文：中后段强度 (3500-5000)
+    double phase_fatigue_mult;
+    // Fatigue period intensity (5000-5500)
+    // 中文：疲劳期强度 (5000-5500)
 };
 
 /*-------------------------------------------------------------------*/
@@ -119,16 +174,36 @@ struct StaminaProfile {
   \brief 每球员的跨周期体力状态
 */
 struct PlayerStaminaState {
-    double sprint_budget;           // 无氧储备 (0 ~ capacity)
-    double fatigue_debt;            // 累积疲劳债务 (0+)
-    double last_stamina;            // 上周期体力值
-    int last_cycle;                 // 上周期周期号
-    int consecutive_sprints;        // 连续冲刺周期数
-    int consecutive_rests;          // 连续休息周期数
-    int adrenaline_cooldown;        // 肾上腺素冷却剩余周期
-    StaminaMode current_mode;       // 当前体力模式
-    bool was_sprinting;             // 上周期是否在冲刺
-    bool second_wind_available;     // 第二春是否可用
+    double sprint_budget;
+    // Anaerobic reserve (0 ~ capacity)
+    // 中文：无氧储备 (0 ~ capacity)
+    double fatigue_debt;
+    // accumulated fatigue debt (0+)
+    // 中文：累积疲劳债务 (0+)
+    double last_stamina;
+    // Stamina value of previous cycle
+    // 中文：上周期体力值
+    int last_cycle;
+    // Cycle number of previous cycle
+    // 中文：上周期周期号
+    int consecutive_sprints;
+    // Number of consecutive dash cycles
+    // 中文：连续冲刺周期数
+    int consecutive_rests;
+    // Number of consecutive rest cycles
+    // 中文：连续休息周期数
+    int adrenaline_cooldown;
+    // adrenaline cooldown remaining cycles
+    // 中文：肾上腺素冷却剩余周期
+    StaminaMode current_mode;
+    // Current stamina mode
+    // 中文：当前体力模式
+    bool was_sprinting;
+    // Whether sprinting in previous cycle
+    // 中文：上周期是否在冲刺
+    bool second_wind_available;
+    // second-wind available?
+    // 中文：第二春是否可用
 
     PlayerStaminaState()
         : sprint_budget( 1.0 )
@@ -153,10 +228,12 @@ class StaminaManager {
 public:
     static StaminaManager & instance();
 
-    // ─── 每周期更新 (在 Strategy::update 中调用) ───
+    // --- Per-cycle update (called from Strategy::update) ---
+    // 中文：─── 每周期更新 (在 Strategy::update 中调用) ───
     static void updatePlayer( const rcsc::WorldModel & wm );
 
-    // ─── 核心 API ───
+    // --- Core API ---
+    // 中文：─── 核心 API ───
 
     static const StaminaProfile & getProfile( int pos_cat );
 
@@ -181,12 +258,15 @@ public:
                                         int near_opp_count,
                                         bool is_scoring_chance );
 
-    // ─── v4.0 新增查询 API ───
+    // v4.0 new query API
+    // 中文：─── v4.0 新增查询 API ───
 
-    //! 无氧冲刺预算 (0-1)
+    // ! anaerobic dash budget (0-1)
+    // 中文：! 无氧冲刺预算 (0-1)
     static double getSprintBudget( int unum );
 
-    //! 疲劳债务 (0+)
+    // ! Fatigue debt (0+)
+    // 中文：! 疲劳债务 (0+)
     static double getFatigueDebt( int unum );
 
     /*!
@@ -196,13 +276,16 @@ public:
     */
     static double getFatigueDecisionModifier( int unum );
 
-    //! 当前比赛阶段
+    // ! current match phase
+    // 中文：! 当前比赛阶段
     static MatchPhase getMatchPhase( int cycle );
 
-    //! 当前体力模式
+    // ! current stamina mode
+    // 中文：! 当前体力模式
     static StaminaMode getCurrentMode( int unum );
 
-    // ─── 调试辅助 ───
+    // --- Debug helper ---
+    // 中文：─── 调试辅助 ───
     static const char * modeName( StaminaMode mode );
     static const char * phaseName( MatchPhase phase );
 
@@ -212,7 +295,9 @@ private:
     const StaminaManager & operator=( const StaminaManager & );
 
     StaminaProfile M_profiles[7];
-    PlayerStaminaState M_states[12];  // unum 1-11, index 0 unused
+    PlayerStaminaState M_states[12];
+    // unum 1-11, index 0 unused
+    // 中文：unum 1-11，索引 0 未使用
 
     void updatePlayerImpl( const rcsc::WorldModel & wm );
     bool detectActiveRest( const rcsc::WorldModel & wm ) const;

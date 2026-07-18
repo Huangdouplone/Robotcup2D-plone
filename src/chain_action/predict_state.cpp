@@ -170,27 +170,32 @@ void
 PredictState::init( const WorldModel & wm )
 {
     //
-    // 初始化世界模型指针
+    // Initialize world model pointer
+    // 中文：初始化世界模型指针
     //
     M_world = &wm;
 
     //
-    // 初始化累计耗时
+    // Initialize accumulated time
+    // 中文：初始化累计耗时
     //
     M_spend_time = 0;
 
     //
-    // 初始化球的位置与速度
+    // Initialize ball position and velocity
+    // 中文：初始化球的位置与速度
     //
     M_ball.assign( wm.ball().pos(), wm.ball().vel() );
 
     //
-    // 初始化自身号码
+    // Initialize own uniform number
+    // 中文：初始化自身号码
     //
     M_self_unum = wm.self().unum();
 
     //
-    // 初始化持球者：取离球最近且精度足够的队友，否则为自己
+    // Initialize ball holder: take the closest teammate with enough accuracy, else self
+    // 中文：初始化持球者：取离球最近且精度足够的队友，否则为自己
     //
     const AbstractPlayerObject * h = wm.getTeammateNearestToBall( VALID_PLAYER_THRESHOLD );
 
@@ -205,7 +210,8 @@ PredictState::init( const WorldModel & wm )
     }
 
     //
-    // 初始化全部我方球员（11 名）
+    // Initialize all our players (11)
+    // 中文：初始化全部我方球员（11 名）
     //
     M_our_players.reserve( 11 );
 
@@ -249,7 +255,8 @@ PredictState::init( const WorldModel & wm )
 void
 PredictState::updateLines()
 {
-    // XXX: 临时实现，目前未充分参考 M_our_players（所有我方球员）
+    // XXX: temporary implementation, does not yet fully use M_our_players (all our players)
+    // 中文：XXX: 临时实现，目前未充分参考 M_our_players（所有我方球员）
     M_our_defense_line_x = std::min( M_world->ourDefenseLineX(), M_ball.pos().x );
 
 #ifdef STRICT_LINE_UPDATE

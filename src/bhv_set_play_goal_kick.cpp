@@ -118,16 +118,19 @@ Bhv_SetPlayGoalKick::doKick( PlayerAgent * agent )
         return;
     }
 
-    // 走向球
+    // Move toward ball
+    // 中文：走向球
     if ( Bhv_GoToStaticBall( 0.0 ).execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": (doKick) go to ball" );
-        // 仍在尝试接近球
+        // Still trying to approach the ball
+        // 中文：仍在尝试接近球
         return;
     }
 
-    // 已到达球点
+    // Reached ball point
+    // 中文：已到达球点
 
     if ( doKickWait( agent ) )
     {
@@ -260,7 +263,8 @@ Bhv_SetPlayGoalKick::doKickWait( PlayerAgent * agent )
         return true;
     }
 
-    // 面向球
+    // Face the ball
+    // 中文：面向球
     if ( ( wm.ball().angleFromSelf() - wm.self().body() ).abs() > 3.0 )
     {
         agent->debugClient().addMessage( "GoalKick:TurnToBall" );
@@ -460,13 +464,15 @@ Bhv_SetPlayGoalKick::doMove( PlayerAgent * agent )
             Vector2D add_vec = ( wm.ball().pos() - target_point );
             add_vec.setLength( 3.0 );
 
-            // 每球员每周期独立的伪随机躲避方向
+            // Per-player per-cycle independent pseudo-random evasion direction
+            // 中文：每球员每周期独立的伪随机躲避方向
             long rand_val = ( wm.time().cycle()
                               * wm.self().unum()
                               * 2654435761u ) % 3;
             if ( rand_val == 0 )
             {
-                // 直行——不偏移
+                // Straight -- no offset
+                // 中文：直行——不偏移
             }
             else if ( rand_val == 1 )
             {
@@ -494,7 +500,8 @@ Bhv_SetPlayGoalKick::doMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // 已经就位
+        // Already positioned
+        // 中文：已经就位
         Body_TurnToBall().execute( agent );
     }
 

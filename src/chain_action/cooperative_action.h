@@ -63,8 +63,12 @@
 class CooperativeAction {
 public:
 
-    typedef boost::shared_ptr< CooperativeAction > Ptr; //!< 指针类型
-    typedef boost::shared_ptr< const CooperativeAction > ConstPtr; //!< 常量指针类型
+    typedef boost::shared_ptr< CooperativeAction > Ptr;
+    //!< !< pointer type
+    //!< 中文：指针类型
+    typedef boost::shared_ptr< const CooperativeAction > ConstPtr;
+    //!< !< const pointer type
+    //!< 中文：常量指针类型
 
     /*!
       \enum ActionCategory
@@ -83,30 +87,59 @@ public:
 
 private:
 
-    ActionCategory M_category; //!< 动作类别类型
+    ActionCategory M_category;
+    //!< !< Action category type
+    //!< 中文：动作类别类型
     int M_index;
 
-    int M_player_unum; //!< 执行该动作的球员号码
-    int M_target_player_unum; //!< 动作目标球员号码
+    int M_player_unum;
+    //!< !< player number executing this action
+    //!< 中文：执行该动作的球员号码
+    int M_target_player_unum;
+    //!< !< Target player number of the action
+    //!< 中文：动作目标球员号码
 
-    rcsc::Vector2D M_target_point; //!< 动作终点
+    rcsc::Vector2D M_target_point;
+    //!< !< Action endpoint
+    //!< 中文：动作终点
 
-    double M_first_ball_speed; //!< 首拍球速（如需要）
-    double M_first_turn_moment; //!< 首拍转向力矩（如需要）
-    double M_first_dash_power; //!< 首拍冲刺力量（如需要）
-    rcsc::AngleDeg M_first_dash_angle; //!< 首拍冲刺角度（相对身体方向）（如需要）
+    double M_first_ball_speed;
+    //!< !< ball speed after first kick (if needed)
+    //!< 中文：首拍球速（如需要）
+    double M_first_turn_moment;
+    //!< !< first-turn moment (if needed)
+    //!< 中文：首拍转向力矩（如需要）
+    double M_first_dash_power;
+    //!< !< first-dash power (if needed)
+    //!< 中文：首拍冲刺力量（如需要）
+    rcsc::AngleDeg M_first_dash_angle;
+    //!< !< first-dash angle (relative to body direction) (if needed)
+    //!< 中文：首拍冲刺角度（相对身体方向）（如需要）
 
-    int M_duration_step; //!< 动作持续的周期数
+    int M_duration_step;
+    //!< !< Number of cycles the action lasts
+    //!< 中文：动作持续的周期数
 
-    int M_kick_count; //!< 踢球次数（如需要）
-    int M_turn_count; //!< 转向次数（如需要）
-    int M_dash_count; //!< 冲刺次数（如需要）
+    int M_kick_count;
+    //!< !< number of kicks (if needed)
+    //!< 中文：踢球次数（如需要）
+    int M_turn_count;
+    //!< !< number of turns (if needed)
+    //!< 中文：转向次数（如需要）
+    int M_dash_count;
+    //!< !< Number of dashes (if needed)
+    //!< 中文：冲刺次数（如需要）
 
-    bool M_final_action; //!< 若为真，表示该动作是整条动作链的最后一步
+    bool M_final_action;
+    //!< !< if true, this action is the last step of the whole action chain
+    //!< 中文：若为真，表示该动作是整条动作链的最后一步
 
-    const char * M_description; //!< 用于调试说明的字符串
+    const char * M_description;
+    //!< !< string for debug description
+    //!< 中文：用于调试说明的字符串
 
-    // 未使用（禁用默认构造与拷贝/赋值，强制通过受保护构造函数创建）
+    // Unused (default construction and copy/assignment disabled, forcing creation via protected constructor)
+    // 中文：未使用（禁用默认构造与拷贝/赋值，强制通过受保护构造函数创建）
     CooperativeAction();
     CooperativeAction( const CooperativeAction & );
     CooperativeAction & operator=( const CooperativeAction & );
@@ -238,12 +271,17 @@ public:
     //
     //
 
-    //! 仿函数：按动作目标点到参考点 pos_ 的距离平方，对两个动作排序（近者优先）
+    // ! functor: sort two actions by squared distance from action target to reference pos_ (nearest first)
+    // 中文：! 仿函数：按动作目标点到参考点 pos_ 的距离平方，对两个动作排序（近者优先）
     struct DistCompare {
-        const rcsc::Vector2D pos_; //!< 参考点（用于比较距离的基准位置）
+        const rcsc::Vector2D pos_;
+        //!< !< Reference point (base position for distance comparison)
+        //!< 中文：参考点（用于比较距离的基准位置）
 
     private:
-        DistCompare(); //!< 未使用（禁用默认构造，必须通过带参考点的构造函数创建）
+        DistCompare();
+        //!< !< unused (default construction disabled; must use reference-point constructor)
+        //!< 中文：未使用（禁用默认构造，必须通过带参考点的构造函数创建）
     public:
 
         DistCompare( const rcsc::Vector2D & pos )

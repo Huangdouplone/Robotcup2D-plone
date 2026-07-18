@@ -152,7 +152,8 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     const WorldModel & wm = agent->world();
 
     //
-    // 走到踢球位置
+    // Go to kick position
+    // 中文：走到踢球位置
     //
     AngleDeg ball_place_angle = ( wm.ball().pos().y > 0.0
                                   ? -90.0
@@ -163,7 +164,8 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // 快发（setplayCount < 2）
+    // Quick restart (setplayCount < 2)
+    // 中文：快发（setplayCount < 2）
     //
     {
         Vector2D qp;
@@ -186,7 +188,8 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // 等待
+    // wait
+    // 中文：等待
     //
 
     if ( doKickWait( agent ) )
@@ -195,16 +198,19 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // 踢球
+    // Kick ball
+    // 中文：踢球
     //
 
     const double max_ball_speed = wm.self().kickRate() * ServerParam::i().maxPower();
 
     //
-    // 前场 / 后场界外球决策
+    // Front/rear field throw-in decision
+    // 中文：前场 / 后场界外球决策
     //
     {
-        // 本方半场：x < 0（后场）；对方半场：x > 0（前场）
+        // Own half: x < 0 (defense); opponent half: x > 0 (attack)
+        // 中文：本方半场：x < 0（后场）；对方半场：x > 0（前场）
         const bool in_front_court = wm.self().pos().x > 0.0;
 
         const PlayerPtrCont & mates = wm.teammatesFromBall();
@@ -233,12 +239,16 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
             double score = 0.0;
             if ( in_front_court )
             {
-                if ( advance < 5.0 ) continue; // 必须向对方球门方向推进
+                if ( advance < 5.0 ) continue;
+                // Must advance toward opponent goal
+                // 中文：必须向对方球门方向推进
                 score = advance * 2.0 - d * 0.3 - m->posCount() * 1.0;
             }
             else
             {
-                if ( advance < -8.0 ) continue; // 避免危险的后场长传
+                if ( advance < -8.0 ) continue;
+                // Avoid dangerous long pass from back
+                // 中文：避免危险的后场长传
                 score = -d * 1.0 - m->posCount() * 2.0 + advance * 0.5;
             }
 
@@ -291,7 +301,8 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // 默认链式动作（传球 / 带球 / 射门）
+    // Default action chain (pass / dribble / shoot).
+    // 中文：默认链式动作（传球 / 带球 / 射门）
     //
     if ( Bhv_ChainAction().execute( agent ) )
     {
@@ -310,7 +321,8 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     //           && target_point.x < 50.0 )
     //     {
     //         agent->debugClient().addMessage( "KickIn:Pass" );
-    //         // enforce one step kick
+    // // enforce one step kick
+    // 中文：强制单步踢球
     //         ball_speed = std::min( ball_speed, max_ball_speed );
     //         dlog.addText( Logger::TEAM,
     //                       __FILE__": pass to (%.1f, %.1f) ball_speed+%.1f",
@@ -325,7 +337,8 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     // }
 
     //
-    // 踢给最近的队友
+    // Kick to nearest teammate
+    // 中文：踢给最近的队友
     //
     {
         const PlayerObject * receiver = wm.getTeammateNearestToBall( 10 );
@@ -378,11 +391,13 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // 解围
+    // Clear the ball
+    // 中文：解围
     //
 
     //
-    // 转向球
+    // Turn toward ball
+    // 中文：转向球
     //
 
     if ( ( wm.ball().angleFromSelf() - wm.self().body() ).abs() > 1.5 )
@@ -397,7 +412,8 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // 带球推进
+    // Dribble forward
+    // 中文：带球推进
     //
 
     if ( wm.self().pos().x < 20.0 )
@@ -412,7 +428,8 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
     }
 
     //
-    // 踢向对方半场角落
+    // Kick toward opponent half corner
+    // 中文：踢向对方半场角落
     //
     {
         agent->debugClient().addMessage( "KickIn:ForceAdvance" );
@@ -425,7 +442,8 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
         {
             target_point.y *= -1.0;
         }
-        // 强制一步踢
+        // Force one-step kick
+        // 中文：强制一步踢
         dlog.addText( Logger::TEAM,
                       __FILE__": advance(2) to (%.1f, %.1f)",
                       target_point.x, target_point.y );
@@ -538,13 +556,15 @@ Bhv_SetPlayKickIn::doMove( PlayerAgent * agent )
             Vector2D add_vec = ( wm.ball().pos() - target_point );
             add_vec.setLength( 3.0 );
 
-            // 每球员每周期独立的伪随机躲避方向
+            // Per-player per-cycle independent pseudo-random evasion direction
+            // 中文：每球员每周期独立的伪随机躲避方向
             long rand_val = ( wm.time().cycle()
                               * wm.self().unum()
                               * 2654435761u ) % 3;
             if ( rand_val == 0 )
             {
-                // 直行——不偏移
+                // Straight -- no offset
+                // 中文：直行——不偏移
             }
             else if ( rand_val == 1 )
             {
@@ -582,7 +602,8 @@ Bhv_SetPlayKickIn::doMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // 已经就位
+        // Already positioned
+        // 中文：已经就位
         if ( kicker_ball_dist > 1.0 )
         {
             agent->doTurn( 120.0 );

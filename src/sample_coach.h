@@ -81,7 +81,8 @@ protected:
     virtual
     bool initImpl( rcsc::CmdLineParser & cmd_parser );
 
-    //! 主决策（每个周期调用）
+    // ! main decision (called every cycle)
+    // 中文：! 主决策（每个周期调用）
     virtual
     void actionImpl();
 
@@ -105,9 +106,15 @@ protected:
 
 private:
 
-    void doSubstitute();       // 换人总入口
-    void doFirstSubstitute();   // 首发换型
-    void doSubstituteTiredPlayers();  // 替换疲劳球员
+    void doSubstitute();
+    // Main entry for substitution
+    // 中文：换人总入口
+    void doFirstSubstitute();
+    // Initial type switch (kickoff).
+    // 中文：首发换型
+    void doSubstituteTiredPlayers();
+    // Substitute fatigued player
+    // 中文：替换疲劳球员
 
     void substituteTo( const int unum,
                        const int type );
@@ -139,11 +146,16 @@ private:
     static double scoreTypeForPosition( const rcsc::PlayerType * type,
                                         const int pos_cat );
 
-    void sayPlayerTypes();   // 通过 say 播报己方球员类型
-    void sendTeamGraphic();  // 发送队标（TeamGraphic）
+    void sayPlayerTypes();
+    // Broadcast own player type via say
+    // 中文：通过 say 播报己方球员类型
+    void sendTeamGraphic();
+    // Send team graphic (TeamGraphic)
+    // 中文：发送队标（TeamGraphic）
 
     // ================================================================
-    // 增强 JSON 比赛日志
+    // Enhance JSON match log
+    // 中文：增强 JSON 比赛日志
     // ================================================================
     struct MatchLogger {
         std::ofstream log;
@@ -153,7 +165,9 @@ private:
         int  event_record_count = 0;
         rcsc::GameMode::Type prev_mode = rcsc::GameMode::PlayOn;
         rcsc::GameMode::Type last_written_mode = rcsc::GameMode::PlayOn;
-        char prev_possession = 'N';  // 'O'=our, 'P'=opp, 'N'=neutral
+        char prev_possession = 'N';
+        // 'O'=our, 'P'=opp, 'N'=neutral
+        // 中文：'O'=我方，'P'=对手，'N'=中立
 
         enum EventType { EV_NONE=0, EV_GOAL, EV_SHOT, EV_POSS_LOST,
                          EV_POSS_GAIN, EV_SET_PLAY };

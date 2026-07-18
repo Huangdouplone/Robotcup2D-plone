@@ -170,11 +170,14 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
             }
 
             const int holder_reach_step
-                = 1 + 1  // kick + turn
+                = 1 + 1
+                // kick + turn
+                // 中文：踢球 + 转身
                 + ptype->cyclesToReachDistance( holder_move_dist - ptype->kickableArea() * 0.5 );
 
             //
-            // 检查目标点附近是否存在能抢先到达的对手（会被拦截则放弃）
+            // Check for opponents who can reach target point first (abandon if interceptable)
+            // 中文：检查目标点附近是否存在能抢先到达的对手（会被拦截则放弃）
             //
             bool exist_opponent = false;
             for ( PlayerCont::const_iterator o = state.opponents().begin();
@@ -183,7 +186,9 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
             {
                 double opp_move_dist = o->pos().dist( target_point );
                 int o_step
-                    = 1 // turn step
+                    = 1
+                    // turn step
+                    // 中文：转身步
                     + o->playerTypePtr()->cyclesToReachDistance( opp_move_dist - ptype->kickableArea() );
 
                 if ( o_step - bonus_step <= holder_reach_step )

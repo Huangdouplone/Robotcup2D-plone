@@ -47,20 +47,28 @@
 
 namespace rcsc {
 
-//! 具体的"射门"协同动作类（Shoot 类别），描述一次射门请求（通常为动作链终局）
+// ! concrete Shoot cooperative action class: describes a shoot request (usually action-chain terminal)
+// 中文：! 具体的"射门"协同动作类（Shoot 类别），描述一次射门请求（通常为动作链终局）
 class Shoot
     : public CooperativeAction {
 private:
 
 public:
 
-    //! 构造一次射门动作
-    //! \param shooter 射门者（发起者）号码
-    //! \param target_point 射门目标点（通常是对方球门）
-    //! \param ball_speed 球速
-    //! \param duration_step 动作持续步数
-    //! \param kick_count 踢球次数
-    //! \param description 调试用描述字符串（默认 0）
+    // ! construct a shoot action
+    // 中文：! 构造一次射门动作
+    // ! \param shooter shooter (initiator) number
+    // 中文：! \param shooter 射门者（发起者）号码
+    // ! \param target_point shoot target point (usually opponent goal)
+    // 中文：! \param target_point 射门目标点（通常是对方球门）
+    // ! \param ball_speed ball speed
+    // 中文：! \param ball_speed 球速
+    // ! \param duration_step action duration in steps
+    // 中文：! \param duration_step 动作持续步数
+    // ! \param kick_count number of kicks
+    // 中文：! \param kick_count 踢球次数
+    // ! \param description debug description string (default 0)
+    // 中文：! \param description 调试用描述字符串（默认 0）
     Shoot( const int shooter,
            const Vector2D & target_point,
            const double & ball_speed,

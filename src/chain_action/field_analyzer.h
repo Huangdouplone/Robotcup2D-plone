@@ -71,52 +71,66 @@ class PassChecker;
 class FieldAnalyzer {
 private:
 
-    rcsc::VoronoiDiagram M_all_players_voronoi_diagram; //!< 全部球员（双方）Voronoi 图
-    rcsc::VoronoiDiagram M_teammates_voronoi_diagram; //!< 我方队友 Voronoi 图
-    rcsc::VoronoiDiagram M_pass_voronoi_diagram; //!< 传球视线 Voronoi 图
+    rcsc::VoronoiDiagram M_all_players_voronoi_diagram;
+    //!< !< Voronoi diagram of all players (both sides)
+    //!< 中文：全部球员（双方）Voronoi 图
+    rcsc::VoronoiDiagram M_teammates_voronoi_diagram;
+    //!< !< our teammates' Voronoi diagram
+    //!< 中文：我方队友 Voronoi 图
+    rcsc::VoronoiDiagram M_pass_voronoi_diagram;
+    //!< !< Pass line-of-sight Voronoi diagram
+    //!< 中文：传球视线 Voronoi 图
 
     FieldAnalyzer();
 public:
 
-    //! 获取单例（可修改）引用
+    // ! Get singleton (mutable) reference
+    // 中文：! 获取单例（可修改）引用
     static
     FieldAnalyzer & instance();
 
-    //! 获取单例（只读）引用（本队允许的少数单例之一）
+    // ! Get singleton (read-only) reference (one of the few allowed team singletons)
+    // 中文：! 获取单例（只读）引用（本队允许的少数单例之一）
     static
     const FieldAnalyzer & i()
       {
           return instance();
       }
 
-    //! 获取全部球员（双方）Voronoi 图（只读）
+    // ! Get the Voronoi diagram of all players (both sides) (read-only)
+    // 中文：! 获取全部球员（双方）Voronoi 图（只读）
     const rcsc::VoronoiDiagram & allPlayersVoronoiDiagram() const
       {
           return M_all_players_voronoi_diagram;
       }
 
-    //! 获取我方队友 Voronoi 图（只读）
+    // ! Get our teammates' Voronoi diagram (read-only)
+    // 中文：! 获取我方队友 Voronoi 图（只读）
     const rcsc::VoronoiDiagram & teammatesVoronoiDiagram() const
       {
           return M_teammates_voronoi_diagram;
       }
 
-    //! 获取传球视线 Voronoi 图（只读）
+    // ! Get the pass line-of-sight Voronoi diagram (read-only)
+    // 中文：! 获取传球视线 Voronoi 图（只读）
     const rcsc::VoronoiDiagram & passVoronoiDiagram() const
       {
           return M_pass_voronoi_diagram;
       }
 
-    //! 用本地 wm 刷新三套 Voronoi 图（分析前置）
+    // ! Refresh the three Voronoi diagrams with the local wm (pre-analysis step)
+    // 中文：! 用本地 wm 刷新三套 Voronoi 图（分析前置）
     void update( const rcsc::WorldModel & wm );
 
 
 private:
 
-    //! 依据本地 wm 重算三套 Voronoi 图
+    // ! recompute the three Voronoi diagrams from local wm
+    // 中文：! 依据本地 wm 重算三套 Voronoi 图
     void updateVoronoiDiagram( const rcsc::WorldModel & wm );
 
-    //! 输出调试日志
+    // ! Output debug log
+    // 中文：! 输出调试日志
     void writeDebugLog();
 
 private:
@@ -136,18 +150,21 @@ private:
                                                     const double field_back_offset );
 
 public:
-    //! 估算球员以给定最大速度、沿指定移动方向到达目标点所需的最少周期数
+    // ! estimate minimum cycles for a player to reach target at given max speed along given direction
+    // 中文：! 估算球员以给定最大速度、沿指定移动方向到达目标点所需的最少周期数
     static
     int estimate_min_reach_cycle( const rcsc::Vector2D & player_pos,
                                   const double & player_speed_max,
                                   const rcsc::Vector2D & target_point,
                                   const rcsc::AngleDeg & target_move_angle );
 
-    //! 估算球员的"虚拟冲刺距离"（用于接球可达性惩罚）
+    // ! estimate player virtual dash distance (used for receive-reachability penalty)
+    // 中文：! 估算球员的"虚拟冲刺距离"（用于接球可达性惩罚）
     static
     double estimate_virtual_dash_distance( const rcsc::AbstractPlayerObject * player );
 
-    //! 预测球员转身到目标角度并移动指定距离所需周期数（use_back_dash 允许后撤）
+    // ! Predict cycles for a player to turn to the target angle and move a given distance (use_back_dash allows backing off)
+    // 中文：! 预测球员转身到目标角度并移动指定距离所需周期数（use_back_dash 允许后撤）
     static
     int predict_player_turn_cycle( const rcsc::PlayerType * player_type,
                                    const rcsc::AngleDeg & player_body,
@@ -157,7 +174,8 @@ public:
                                    const double & dist_thr,
                                    const bool use_back_dash );
 
-    //! 预测"我方自身"到达目标点所需周期数（考虑体力恢复与等待周期）
+    // ! Predict cycles for our 'self' to reach the target point (account for stamina recovery and wait cycles)
+    // 中文：! 预测"我方自身"到达目标点所需周期数（考虑体力恢复与等待周期）
     static
     int predict_self_reach_cycle( const rcsc::WorldModel & wm,
                                   const rcsc::Vector2D & target_point,
@@ -181,7 +199,8 @@ public:
                                     const int default_n_turn,
                                     const int wait_cycle,
                                     const bool use_back_dash );
-    //! 预测完成一次达到给定首拍球速/角度的踢球所需踢球次数
+    // ! Predict the number of kicks to reach a given first-kick ball speed/angle
+    // 中文：! 预测完成一次达到给定首拍球速/角度的踢球所需踢球次数
     static
     int predict_kick_count( const rcsc::WorldModel & wm,
                             const rcsc::AbstractPlayerObject * kicker,
@@ -200,14 +219,16 @@ public:
                                                      const int predict_step,
                                                      const double field_back_offset );
 
-    //! 判断从某点（is_self 表示自身）是否可在不被对手封堵的情况下射门
+    // ! check whether a shot from a point (is_self = self) is unblockable by opponents
+    // 中文：! 判断从某点（is_self 表示自身）是否可在不被对手封堵的情况下射门
     static
     bool can_shoot_from( const bool is_self,
                          const rcsc::Vector2D & pos,
                          const rcsc::AbstractPlayerCont & opponents,
                          const int valid_opponent_threshold );
 
-    //! 判断对手从某点是否可射门（各 threshold 参数控制判定严格度，calculate_detail 输出细节）
+    // ! check whether an opponent can shoot from a point (thresholds control strictness; calculate_detail outputs details)
+    // 中文：! 判断对手从某点是否可射门（各 threshold 参数控制判定严格度，calculate_detail 输出细节）
     static
     bool opponent_can_shoot_from( const rcsc::Vector2D & pos,
                                   const rcsc::AbstractPlayerCont & teammates,
@@ -219,71 +240,85 @@ public:
                                   const bool calculate_detail = false );
 
 
-    //! 返回容器内距离给定点最近的球员距离（count_thr 限制可见计数，-1 表示不限）
+    // ! Return the distance to the nearest player in the container to a given point (count_thr limits visible count, -1 = unlimited)
+    // 中文：! 返回容器内距离给定点最近的球员距离（count_thr 限制可见计数，-1 表示不限）
     static
     double get_dist_player_nearest_to_point( const rcsc::Vector2D & point,
                                              const rcsc::PlayerCont & cont,
                                              const int count_thr = -1 );
 
-    //! 返回我方球门近侧门柱相对给定点的参考位置
+    // ! Return the reference position of our goal's near post relative to a given point
+    // 中文：! 返回我方球门近侧门柱相对给定点的参考位置
     static
     rcsc::Vector2D get_our_team_near_goal_post_pos( const rcsc::Vector2D & point );
 
-    //! 返回我方球门远侧门柱相对给定点的参考位置
+    // ! Return the reference position of our goal's far post relative to a given point
+    // 中文：! 返回我方球门远侧门柱相对给定点的参考位置
     static
     rcsc::Vector2D get_our_team_far_goal_post_pos( const rcsc::Vector2D & point );
 
-    //! 返回对方球门近侧门柱相对给定点的参考位置
+    // ! Return the reference position of the opponent goal's near post relative to a given point
+    // 中文：! 返回对方球门近侧门柱相对给定点的参考位置
     static
     rcsc::Vector2D get_opponent_team_near_goal_post_pos( const rcsc::Vector2D & point );
 
-    //! 返回对方球门远侧门柱相对给定点的参考位置
+    // ! Return the reference position of the opponent goal's far post relative to a given point
+    // 中文：! 返回对方球门远侧门柱相对给定点的参考位置
     static
     rcsc::Vector2D get_opponent_team_far_goal_post_pos( const rcsc::Vector2D & point );
 
-    //! 返回给定点到我方近侧门柱的距离
+    // ! Return the distance from a given point to our near post
+    // 中文：! 返回给定点到我方近侧门柱的距离
     static
     double get_dist_from_our_near_goal_post( const rcsc::Vector2D & point );
 
-    //! 返回给定点到对方近侧门柱的距离
+    // ! Return the distance from a given point to the opponent's near post
+    // 中文：! 返回给定点到对方近侧门柱的距离
     static
     double get_dist_from_opponent_near_goal_post( const rcsc::Vector2D & point );
 
-    //! 判断球是否正向我方球门方向运动（post_buffer 为门柱缓冲）
+    // ! check whether the ball is moving toward our goal (post_buffer = post buffer)
+    // 中文：! 判断球是否正向我方球门方向运动（post_buffer 为门柱缓冲）
     static
     bool is_ball_moving_to_our_goal( const rcsc::Vector2D & ball_pos,
                                      const rcsc::Vector2D & ball_vel,
                                      const double & post_buffer );
 
-    //! 统计在给定首拍球速下可行的传球次数（pass_checker 校验，max_count 为上限）
+    // ! Count feasible passes at a given first-kick ball speed (validated by pass_checker, capped at max_count)
+    // 中文：! 统计在给定首拍球速下可行的传球次数（pass_checker 校验，max_count 为上限）
     static
     int get_pass_count( const PredictState & state,
                         const PassChecker & pass_checker,
                         const double first_ball_speed,
                         int max_count = -1 );
 
-    //! 返回阻挡在给定对手与（默认我方球门方向）之间的我方/相关球员
+    // ! Return our/relevant players blocking between a given opponent and (default) our goal direction
+    // 中文：! 返回阻挡在给定对手与（默认我方球门方向）之间的我方/相关球员
     static
     const rcsc::AbstractPlayerObject * get_blocker( const rcsc::WorldModel & wm,
                                                     const rcsc::Vector2D & opponent_pos );
 
-    //! 返回阻挡在给定对手与基准位置 base_pos 之间的我方/相关球员
+    // ! Return our/relevant players blocking between a given opponent and the base position base_pos
+    // 中文：! 返回阻挡在给定对手与基准位置 base_pos 之间的我方/相关球员
     static
     const rcsc::AbstractPlayerObject * get_blocker( const rcsc::WorldModel & wm,
                                                     const rcsc::Vector2D & opponent_pos,
                                                     const rcsc::Vector2D & base_pos );
 
 public:
-    //! 判断给定预测状态下是否应作为动作链终局动作（如已逼近对方球门）
+    // ! check whether to use as terminal action under given predicted state (e.g. close to opponent goal)
+    // 中文：! 判断给定预测状态下是否应作为动作链终局动作（如已逼近对方球门）
     static
     bool to_be_final_action( const PredictState & state );
 
-    //! 判断依据本地 wm 是否应作为动作链终局动作
+    // ! check whether this should be a terminal action of the chain based on local wm
+    // 中文：! 判断依据本地 wm 是否应作为动作链终局动作
     static
     bool to_be_final_action( const rcsc::WorldModel & wm );
 
 private:
-    //! 私有：依据球位置与对方防守线 X 坐标判断是否终局
+    // ! Private: judge end-game from ball position and opponent defense-line X coordinate
+    // 中文：! 私有：依据球位置与对方防守线 X 坐标判断是否终局
     static
     bool to_be_final_action( const rcsc::Vector2D & ball_pos,
                              const double their_defense_player_line_x );

@@ -52,8 +52,12 @@
  */
 class PredictBallObject {
 private:
-    rcsc::Vector2D M_pos; //!< 球的位置
-    rcsc::Vector2D M_vel; //!< 球的速度
+    rcsc::Vector2D M_pos;
+    //!< !< ball position
+    //!< 中文：球的位置
+    rcsc::Vector2D M_vel;
+    //!< !< ball velocity
+    //!< 中文：球的速度
 
 public:
     PredictBallObject()

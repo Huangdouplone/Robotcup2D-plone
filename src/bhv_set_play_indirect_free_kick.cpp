@@ -134,14 +134,16 @@ Bhv_SetPlayIndirectFreeKick::execute( PlayerAgent * agent )
 void
 Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
 {
-    // 走向球
+    // Move toward ball
+    // 中文：走向球
     if ( Bhv_GoToStaticBall( 0.0 ).execute( agent ) )
     {
         return;
     }
 
     //
-    // 等待
+    // wait
+    // 中文：等待
     //
 
     if ( doKickWait( agent ) )
@@ -150,7 +152,8 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     }
 
     //
-    // 传给对方球门前方存在的队友（做球）
+    // Pass to teammate in front of opponent goal (lay-off)
+    // 中文：传给对方球门前方存在的队友（做球）
     //
 
     if ( doKickToShooter( agent ) )
@@ -163,7 +166,8 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     const double max_kick_speed = wm.self().kickRate() * ServerParam::i().maxPower();
 
     //
-    // 传球
+    // Pass
+    // 中文：传球
     //
     if ( Bhv_ChainAction().execute( agent ) )
     {
@@ -194,7 +198,8 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     // }
 
     //
-    // 等待(2)
+    // wait(2)
+    // 中文：等待(2)
     //
     if ( wm.setplayCount() <= 3 )
     {
@@ -204,7 +209,8 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     }
 
     //
-    // 无队友
+    // No teammates
+    // 中文：无队友
     //
     if ( wm.teammatesFromBall().empty()
          || wm.teammatesFromBall().front()->distFromSelf() > 35.0
@@ -241,7 +247,8 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     }
 
     //
-    // 踢给最靠近对方球门的队友
+    // Kick to teammate closest to opponent goal
+    // 中文：踢给最靠近对方球门的队友
     //
 
     const Vector2D goal( ServerParam::i().pitchHalfLength(),
@@ -272,7 +279,8 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
     double target_dist = 10.0;
     if ( ! receiver )
     {
-        // 防御性编程：确保队友容器非空再访问 front()，避免空容器导致段错误崩溃
+        // Defensive: ensure teammate container non-empty before front() (avoid segfault).
+        // 中文：防御性编程：确保队友容器非空再访问 front()，避免空容器导致段错误崩溃
         if ( ! wm.teammatesFromSelf().empty() )
         {
             target_dist = wm.teammatesFromSelf().front()->distFromSelf();
@@ -280,7 +288,8 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
         }
         else
         {
-            // 无可见队友时默认大脚开向前场
+            // Default long kick forward when no visible teammate
+            // 中文：无可见队友时默认大脚开向前场
             target_point = Vector2D( ServerParam::i().pitchHalfLength() - 5.0, 0.0 );
             target_dist = 40.0;
         }
@@ -292,7 +301,9 @@ Bhv_SetPlayIndirectFreeKick::doKicker( PlayerAgent * agent )
         target_point.x += 0.6;
     }
 
-    double ball_speed = calc_first_term_geom_series_last( 1.8, // 末端球速
+    double ball_speed = calc_first_term_geom_series_last( 1.8,
+    // End ball speed
+    // 中文：末端球速
                                                           target_dist,
                                                           ServerParam::i().ballDecay() );
     ball_speed = std::min( ball_speed, max_kick_speed );
@@ -539,7 +550,9 @@ get_avoid_circle_point( const WorldModel & wm,
     return Bhv_SetPlay::get_avoid_circle_point( wm, point );
 }
 
-} // end noname namespace
+}
+// end noname namespace
+// 中文：结束匿名命名空间
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -576,7 +589,8 @@ Bhv_SetPlayIndirectFreeKick::doOffenseMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // 已经就位
+        // Already positioned
+        // 中文：已经就位
         Vector2D turn_point
             = ( ServerParam::i().theirTeamGoalPos() + wm.ball().pos() ) * 0.5;
 
@@ -695,7 +709,8 @@ Bhv_SetPlayIndirectFreeKick::doDefenseMove( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // 已经就位
+        // Already positioned
+        // 中文：已经就位
         Body_TurnToBall().execute( agent );
         dlog.addText( Logger::TEAM,
                       __FILE__":  their kick. turn to ball" );

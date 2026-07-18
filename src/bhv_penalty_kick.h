@@ -60,9 +60,11 @@ private:
     bool doKickerReady( rcsc::PlayerAgent * agent );
     bool doKicker( rcsc::PlayerAgent * agent );
 
-    // 仅用于“一次触球”点球
+    // Used only for one-touch penalty
+    // 中文：仅用于“一次触球”点球
     bool doOneKickShoot( rcsc::PlayerAgent * agent );
-    // 仅用于“多次触球”点球
+    // Used only for multi-touch penalty
+    // 中文：仅用于“多次触球”点球
     bool doShoot( rcsc::PlayerAgent * agent );
     bool getShootTarget( const rcsc::PlayerAgent * agent,
                          rcsc::Vector2D * point,

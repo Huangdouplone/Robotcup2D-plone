@@ -70,7 +70,8 @@ public:
 
 private:
 
-    // 未使用（禁用拷贝构造，避免语义歧义）
+    // Unused (copy construction disabled to avoid semantic ambiguity)
+    // 中文：未使用（禁用拷贝构造，避免语义歧义）
     ActionGenerator( const ActionGenerator & );
     ActionGenerator & operator=( const ActionGenerator & );
 
@@ -107,7 +108,8 @@ public:
 class CompositeActionGenerator
     : public ActionGenerator {
 private:
-    //! 生成器容器（保存若干 ActionGenerator 的智能指针）
+    // ! Generator container (holds smart pointers to several ActionGenerators)
+    // 中文：! 生成器容器（保存若干 ActionGenerator 的智能指针）
     std::vector< ConstPtr > M_generators;
 
 public:

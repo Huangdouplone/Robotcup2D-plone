@@ -80,7 +80,8 @@ Bhv_GoalieBasicMove::execute( PlayerAgent * agent )
                   move_point.x, move_point.y );
 
     //////////////////////////////////////////////////////////////////
-    // 抢断
+    // Tackle
+    // 中文：抢断
     if ( Bhv_BasicTackle( 0.8, 90.0 ).execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
@@ -92,50 +93,66 @@ Bhv_GoalieBasicMove::execute( PlayerAgent * agent )
     //----------------------------------------------------------
     if ( doPrepareDeepCross( agent, move_point ) )
     {
-        // 面向对方半场，等待对方最后一脚传中
+        // Face opponent half; await opponent's final cross.
+        // 中文：面向对方半场，等待对方最后一脚传中
         return true;
     }
     //----------------------------------------------------------
-    // 检查到移动目标点的距离
-    // 若已到位，尝试停冲
+    // Check distance to moving target point
+    // 中文：检查到移动目标点的距离
+    // if already in position, try to stop dashing
+    // 中文：若已到位，尝试停冲
     if ( doStopAtMovePoint( agent, move_point ) )
     {
-        // 执行停冲动作
+        // Execute stop-dash action
+        // 中文：执行停冲动作
         return true;
     }
     //----------------------------------------------------------
-    // 检查球是否处于极危险状态
+    // Check if ball is in extremely dangerous state
+    // 中文：检查球是否处于极危险状态
     if ( doMoveForDangerousState( agent, move_point ) )
     {
-        // 执行紧急动作
+        // Execute emergency action
+        // 中文：执行紧急动作
         return true;
     }
     //----------------------------------------------------------
-    // 检查并校正 X 方向偏差
+    // Check and correct X-direction deviation
+    // 中文：检查并校正 X 方向偏差
     if ( doCorrectX( agent, move_point ) )
     {
-        // 执行 X 位置修正动作
+        // Execute X-position correction action
+        // 中文：执行 X 位置修正动作
         return true;
     }
 
     //----------------------------------------------------------
-    if ( doCorrectBodyDir( agent, move_point, true ) ) // 考虑对方
+    if ( doCorrectBodyDir( agent, move_point, true ) )
+    // consider opponent
+    // 中文：考虑对方
     {
-        // 执行转身
+        // Execute turn
+        // 中文：执行转身
         return true;
     }
 
     //----------------------------------------------------------
     if ( doGoToMovePoint( agent, move_point ) )
     {
-        // 若身体朝向良好则主要修正 Y：仅冲刺
-        // 若身体朝向不佳，则执行普通走向动作
+        // if body facing good, mainly correct Y: dash only
+        // 中文：若身体朝向良好则主要修正 Y：仅冲刺
+        // if body facing poor, do normal move-toward action
+        // 中文：若身体朝向不佳，则执行普通走向动作
         return true;
     }
 
     //----------------------------------------------------------
-    // 将身体角度调整到期望角度
-    if ( doCorrectBodyDir( agent, move_point, false ) ) // 不考虑对方
+    // Adjust body angle to desired angle
+    // 中文：将身体角度调整到期望角度
+    if ( doCorrectBodyDir( agent, move_point, false ) )
+    // Does not consider the opponent
+    // 中文：不考虑对方
     {
         return true;
     }
@@ -175,7 +192,8 @@ Bhv_GoalieBasicMove::getTargetPoint( PlayerAgent * agent )
 
 
     //---------------------------------------------------------//
-    // 角度非常危险
+    // angle very dangerous
+    // 中文：角度非常危险
     if ( base_pos.y > ServerParam::i().goalHalfWidth() + 3.0 )
     {
         Vector2D right_pole( - ServerParam::i().pitchHalfLength(),
@@ -204,7 +222,8 @@ Bhv_GoalieBasicMove::getTargetPoint( PlayerAgent * agent )
     }
 
     //---------------------------------------------------------//
-    // 球接近门线
+    // Ball near goal line
+    // 中文：球接近门线
     if ( base_pos.x < -ServerParam::i().pitchHalfLength() + 8.0
          && base_pos.absY() > ServerParam::i().goalHalfWidth() + 2.0 )
     {
@@ -223,9 +242,15 @@ Bhv_GoalieBasicMove::getTargetPoint( PlayerAgent * agent )
 
 //---------------------------------------------------------//
     {
-        const double x_back = 7.0; // 需调参！！
-        int ball_pred_cycle = 5; // 需调参！！
-        const double y_buf = 0.5; // 需调参！！
+        const double x_back = 7.0;
+        // Needs tuning!!
+        // 中文：需调参！！
+        int ball_pred_cycle = 5;
+        // Needs tuning!!
+        // 中文：需调参！！
+        const double y_buf = 0.5;
+        // Needs tuning!!
+        // 中文：需调参！！
         const Vector2D base_point( - ServerParam::i().pitchHalfLength() - x_back,
                                    0.0 );
         Vector2D ball_point;
@@ -307,13 +332,15 @@ Bhv_GoalieBasicMove::getBasicDashPower( PlayerAgent * agent,
     {
         if ( wm.ball().pos().absY() > 20.0 )
         {
-            // 禁区内
+            // Inside penalty area
+            // 中文：禁区内
             agent->debugClient().addMessage( "P2" );
             return my_inc;
         }
         if ( wm.ball().vel().x > 1.0 )
         {
-            // 球正向对方半场移动
+            // Ball moving toward opponent half
+            // 中文：球正向对方半场移动
             agent->debugClient().addMessage( "P2.5" );
             return my_inc * 0.5;
         }
@@ -336,7 +363,9 @@ Bhv_GoalieBasicMove::getBasicDashPower( PlayerAgent * agent,
     else
     {
         if ( wm.ball().pos().absY() < 15.0
-             || wm.ball().pos().y * wm.self().pos().y < 0.0 ) // 异侧
+             || wm.ball().pos().y * wm.self().pos().y < 0.0 )
+             // Opposite side
+             // 中文：异侧
         {
             agent->debugClient().addMessage( "P4" );
             return ServerParam::i().maxDashPower();
@@ -359,7 +388,8 @@ Bhv_GoalieBasicMove::doPrepareDeepCross( PlayerAgent * agent,
 {
     if ( move_point.absY() < ServerParam::i().goalHalfWidth() - 0.8 )
     {
-        // 仅考虑很深的传中
+        // Consider only deep crosses
+        // 中文：仅考虑很深的传中
         dlog.addText( Logger::TEAM,
                       __FILE__": doPrepareDeepCross no deep cross" );
         return false;
@@ -373,7 +403,8 @@ Bhv_GoalieBasicMove::doPrepareDeepCross( PlayerAgent * agent,
 
     if ( goal_to_ball.th().abs() < 60.0 )
     {
-        // 球不在边路传中区域
+        // Ball not in flank cross area
+        // 中文：球不在边路传中区域
         dlog.addText( Logger::TEAM,
                       __FILE__": doPrepareDeepCross.ball is not in side cross area" );
         return false;
@@ -386,7 +417,8 @@ Bhv_GoalieBasicMove::doPrepareDeepCross( PlayerAgent * agent,
 
     if ( my_inertia.dist( move_point ) > dist_thr )
     {
-        // 需要移动到目标点
+        // Need to move to target point.
+        // 中文：需要移动到目标点
         double dash_power = getBasicDashPower( agent, move_point );
         dlog.addText( Logger::TEAM,
                       __FILE__": doPrepareDeepCross. need to move. power=%.1f",
@@ -427,22 +459,27 @@ Bhv_GoalieBasicMove::doStopAtMovePoint( PlayerAgent * agent,
                                         const Vector2D & move_point )
 {
     //----------------------------------------------------------
-    // 已位于目标点
-    // 但惯性速度较大
-    // 停止冲刺
+    // Already at target point
+    // 中文：已位于目标点
+    // But inertia velocity is large
+    // 中文：但惯性速度较大
+    // Stop dashing
+    // 中文：停止冲刺
 
     const WorldModel & wm = agent->world();
     double dist_thr = wm.ball().distFromSelf() * 0.1;
     if ( dist_thr < 0.5 ) dist_thr = 0.5;
 
-    // 当前已在目标区域
+    // Already in target area
+    // 中文：当前已在目标区域
     if ( wm.self().pos().dist( move_point ) < dist_thr )
     {
         const Vector2D my_final
             = inertia_final_point( wm.self().pos(),
                                    wm.self().vel(),
                                    wm.self().playerType().playerDecay() );
-        // 惯性移动后仍可停留在目标区域
+        // Can still stay in target area after inertia movement
+        // 中文：惯性移动后仍可停留在目标区域
         if ( my_final.dist( move_point ) < dist_thr )
         {
             agent->debugClient().addMessage( "InertiaStay" );
@@ -451,13 +488,16 @@ Bhv_GoalieBasicMove::doStopAtMovePoint( PlayerAgent * agent,
             return false;
         }
 
-        // 尝试在当前点停下
+        // Try to stop at current point
+        // 中文：尝试在当前点停下
         dlog.addText( Logger::TEAM,
                       __FILE__": doStopAtMovePoint. stop dash" );
         agent->debugClient().addMessage( "Stop" );
         agent->debugClient().setTarget( move_point );
 
-        Body_StopDash( true ).execute( agent ); // 保存体力恢复
+        Body_StopDash( true ).execute( agent );
+        // Save stamina recovery
+        // 中文：保存体力恢复
         agent->setNeckAction( new Neck_GoalieTurnNeck() );
         return true;
     }
@@ -486,10 +526,13 @@ Bhv_GoalieBasicMove::doMoveForDangerousState( PlayerAgent * agent,
          && ball_next.x < -ServerParam::i().pitchHalfLength() + 11.0
          && ball_next.absY() < ServerParam::i().goalHalfWidth() + 1.0 )
     {
-        // 到移动点的 X 偏差超过阈值
-        // 但球处于极危险区域（就在我方球门前）
+        // X deviation to move target exceeds threshold
+        // 中文：到移动点的 X 偏差超过阈值
+        // But ball is in a very dangerous zone (right in front of our goal)
+        // 中文：但球处于极危险区域（就在我方球门前）
 
-        // 且附近存在贴近球的对方球员
+        // and there is an opponent player close to the ball nearby
+        // 中文：且附近存在贴近球的对方球员
         if ( ! wm.opponentsFromBall().empty()
              && wm.opponentsFromBall().front()->distFromBall() < 2.0 )
         {
@@ -547,7 +590,8 @@ Bhv_GoalieBasicMove::doCorrectX( PlayerAgent * agent,
                   __FILE__": doCorrectX" );
     if ( std::fabs( move_point.x - wm.self().pos().x ) < x_buf )
     {
-        // X 偏差已很小
+        // X deviation already small
+        // 中文：X 偏差已很小
         dlog.addText( Logger::TEAM,
                       __FILE__": doCorrectX. x diff is small" );
         return false;
@@ -603,7 +647,8 @@ Bhv_GoalieBasicMove::doCorrectBodyDir( PlayerAgent * agent,
                                        const Vector2D & move_point,
                                        const bool consider_opp )
 {
-    // 仅调整身体朝向
+    // Adjust body orientation only
+    // 中文：仅调整身体朝向
 
     const WorldModel & wm = agent->world();
 
@@ -649,7 +694,9 @@ Bhv_GoalieBasicMove::doCorrectBodyDir( PlayerAgent * agent,
     if ( ! consider_opp
          || opp_ball_dist > 7.0
          || wm.ball().distFromSelf() > 20.0
-         || ( std::fabs( move_point.y - wm.self().pos().y ) < 1.0 // Y 偏差
+         || ( std::fabs( move_point.y - wm.self().pos().y ) < 1.0
+         // Y deviation
+         // 中文：Y 偏差
               && ! wm.existKickableOpponent() ) )
     {
         dlog.addText( Logger::TEAM,
@@ -675,8 +722,10 @@ bool
 Bhv_GoalieBasicMove::doGoToMovePoint( PlayerAgent * agent,
                                       const Vector2D & move_point )
 {
-    // 移动到目标点
-    // 检查 Y 坐标偏差
+    // move to target point
+    // 中文：移动到目标点
+    // Check Y-coordinate deviation
+    // 中文：检查 Y 坐标偏差
 
     const WorldModel & wm = agent->world();
 
@@ -686,7 +735,8 @@ Bhv_GoalieBasicMove::doGoToMovePoint( PlayerAgent * agent,
     const double y_diff = std::fabs( move_point.y - wm.self().pos().y );
     if ( y_diff < dist_thr )
     {
-        // 已经到位
+        // Already in position
+        // 中文：已经到位
         dlog.addText( Logger::TEAM,
                       __FILE__": doGoToMovePoint. y_diff=%.2f < thr=%.2f",
                       y_diff, dist_thr );
@@ -694,14 +744,17 @@ Bhv_GoalieBasicMove::doGoToMovePoint( PlayerAgent * agent,
     }
 
     //----------------------------------------------------------//
-    // 沿身体方向冲刺
+    // Dash along body direction
+    // 中文：沿身体方向冲刺
 
     double dash_power = getBasicDashPower( agent, move_point );
 
-    // 身体朝向良好
+    // Body facing good
+    // 中文：身体朝向良好
     if ( std::fabs( wm.self().body().abs() - 90.0 ) < 7.0 )
     {
-        // 仅计算到达目标点所需的冲刺功率
+        // Compute only the dash power needed to reach the target point
+        // 中文：仅计算到达目标点所需的冲刺功率
         double dash_rate = wm.self().dashRate();
         if ( dash_rate < 1.0e-4 ) dash_rate = 1.0e-4;
         double required_power = y_diff / dash_rate;

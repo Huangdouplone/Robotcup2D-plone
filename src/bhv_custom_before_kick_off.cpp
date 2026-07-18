@@ -67,26 +67,30 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
     const ServerParam & SP = ServerParam::i();
     const WorldModel & wm = agent->world();
 
-    // ─── 防护: 坐标非法时退回安全位 ───
+    // --- Guard: fall back to safe position when coordinates are invalid ---
+    // 中文：─── 防护: 坐标非法时退回安全位 ───
     if ( ! M_move_point.isValid()
          || std::isnan( M_move_point.x ) || std::isnan( M_move_point.y )
          || std::isinf( M_move_point.x ) || std::isinf( M_move_point.y ) )
     {
         M_move_point.assign( 0.0, 0.0 );
     }
-    // 场地钳位
+    // Field clamp
+    // 中文：场地钳位
     if ( M_move_point.absX() > SP.pitchHalfLength() + 2.0 )
         M_move_point.x = ( M_move_point.x > 0 ? SP.pitchHalfLength() : -SP.pitchHalfLength() );
     if ( M_move_point.absY() > SP.pitchHalfWidth() + 2.0 )
         M_move_point.y = ( M_move_point.y > 0 ? SP.pitchHalfWidth() : -SP.pitchHalfWidth() );
 
-    // ─── 球坐标防护 ───
+    // --- Ball coordinate guard ---
+    // 中文：─── 球坐标防护 ───
     const Vector2D ball_pos = wm.ball().pos();
     if ( ! ball_pos.isValid()
          || std::isnan( ball_pos.x ) || std::isnan( ball_pos.y )
          || std::isinf( ball_pos.x ) || std::isinf( ball_pos.y ) )
     {
-        // 球坐标非法→直接走向目标位
+        // Invalid ball coordinate -> go straight to target position
+        // 中文：球坐标非法→直接走向目标位
         agent->doMove( M_move_point.x, M_move_point.y );
         agent->setNeckAction( new Neck_TurnToRelative( 0.0 ) );
         return true;
@@ -108,12 +112,14 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
         return true;
     }
 
-    // 根据中圈判断本方开球侧
+    // Determine own kickoff side from center circle
+    // 中文：根据中圈判断本方开球侧
     SideID kickoff_side = NEUTRAL;
 
     if ( wm.gameMode().type() == GameMode::AfterGoal_ )
     {
-        // 我方被进球后（对方开球）
+        // After we concede (opponent kick-off)
+        // 中文：我方被进球后（对方开球）
         if ( wm.gameMode().side() != wm.ourSide() )
         {
             kickoff_side = wm.ourSide();
@@ -125,9 +131,12 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
                              : LEFT );
         }
     }
-    else // 开球前（非进球后）
+    else
+    // Before kick-off (not after goal)
+    // 中文：开球前（非进球后）
     {
-        // 根据半场计数判断开球侧
+        // Determine kickoff side from half-count
+        // 中文：根据半场计数判断开球侧
         if ( SP.halfTime() > 0 )
         {
             int half_time = SP.halfTime() * 10;
@@ -184,7 +193,8 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
     }
 
     //
-    // 修正移动目标点
+    // Correct the moving target point
+    // 中文：修正移动目标点
     //
 #ifdef DEBUG_PRINT
     dlog.addText( Logger::ACTION,
@@ -213,7 +223,8 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
 #endif
     }
 
-    // 移动到目标点
+    // move to target point
+    // 中文：移动到目标点
     double tmpr = ( M_move_point - wm.self().pos() ).r();
     if ( tmpr > 1.0 )
     {
@@ -222,6 +233,7 @@ Bhv_CustomBeforeKickOff::execute( PlayerAgent * agent )
         return true;
     }
 
-    // 已就位：扫描场地
+    // In position: scan field
+    // 中文：已就位：扫描场地
     return Bhv_ScanField().execute( agent );
 }

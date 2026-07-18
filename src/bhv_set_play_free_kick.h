@@ -41,7 +41,8 @@
 #include <rcsc/geom/vector_2d.h>
 #include <rcsc/player/soccer_action.h>
 
-// 我方任意球
+// Our free kick
+// 中文：我方任意球
 
 class Bhv_SetPlayFreeKick
     : public rcsc::SoccerBehavior {

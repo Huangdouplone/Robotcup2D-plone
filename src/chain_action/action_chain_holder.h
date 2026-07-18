@@ -60,9 +60,15 @@ class WorldModel;
 class ActionChainHolder {
 
 private:
-    ActionChainGraph::Ptr M_graph; //!< 已计算的动作链图
-    FieldEvaluator::ConstPtr M_evaluator; //!< 状态评价器
-    ActionGenerator::ConstPtr M_generator; //!< 动作-状态生成器
+    ActionChainGraph::Ptr M_graph;
+    //!< !< computed action chain graph
+    //!< 中文：已计算的动作链图
+    FieldEvaluator::ConstPtr M_evaluator;
+    //!< !< state evaluator
+    //!< 中文：状态评价器
+    ActionGenerator::ConstPtr M_generator;
+    //!< !< Action-state generator
+    //!< 中文：动作-状态生成器
 
 private:
     /*!
@@ -81,31 +87,39 @@ private:
     const ActionChainHolder & operator=( const ActionChainHolder & );
 
 public:
-    //! 获取单例（可修改）引用
+    // ! Get singleton (mutable) reference
+    // 中文：! 获取单例（可修改）引用
     static
     ActionChainHolder & instance();
 
-    //! 获取单例（只读）引用（本队允许的少数单例之一）
+    // ! Get singleton (read-only) reference (one of the few allowed team singletons)
+    // 中文：! 获取单例（只读）引用（本队允许的少数单例之一）
     static
     const
     ActionChainHolder & i();
 
 
 public:
-    //! 设置状态评价器
+    // ! Set the state evaluator
+    // 中文：! 设置状态评价器
     void setFieldEvaluator( const FieldEvaluator::ConstPtr & evaluator );
-    //! 设置动作-状态生成器
+    // ! Set the action-state generator
+    // 中文：! 设置动作-状态生成器
     void setActionGenerator( const ActionGenerator::ConstPtr & generator );
 
-    //! 获取当前评价器
+    // ! Get the current evaluator
+    // 中文：! 获取当前评价器
     FieldEvaluator::ConstPtr fieldEvaluator() const;
-    //! 获取当前动作生成器
+    // ! Get the current action generator
+    // 中文：! 获取当前动作生成器
     ActionGenerator::ConstPtr actionGenerator() const;
 
-    //! 用本地 WorldModel（wm）更新：填充角色表并触发链搜索计算
+    // ! Update with local WorldModel (wm): fill the role table and trigger chain-search computation
+    // 中文：! 用本地 WorldModel（wm）更新：填充角色表并触发链搜索计算
     void update( const rcsc::WorldModel & wm );
 
-    //! 获取已计算的动作链图（只读）
+    // ! Get the computed action-chain graph (read-only)
+    // 中文：! 获取已计算的动作链图（只读）
     const ActionChainGraph & graph() const;
 };
 

@@ -102,7 +102,8 @@ TacticalRole
 TacticalContext::evaluate( const WorldModel & wm,
                            const int self_unum )
 {
-    // ─── 按周期缓存激进度因子（每周期只需计算一次）───
+    // --- Cache aggression factor per cycle (computed once per cycle) ---
+    // 中文：─── 按周期缓存激进度因子（每周期只需计算一次）───
     static long s_aggression_cycle = -1;
     if ( s_aggression_cycle != wm.time().cycle() )
     {
@@ -110,14 +111,16 @@ TacticalContext::evaluate( const WorldModel & wm,
         s_aggression_cycle = wm.time().cycle();
     }
 
-    // ─── 门将永远保持阵型 ───
+    // --- Goalkeeper always holds formation ---
+    // 中文：─── 门将永远保持阵型 ───
     if ( self_unum == 1 )
     {
         return TACTICAL_HOLD_POSITION;
     }
 
     // ============================================================
-    // Phase 1: 计算原始角色
+    // Phase 1: compute raw roles
+    // 中文：Phase 1: 计算原始角色
     // ============================================================
     TacticalRole raw = TACTICAL_HOLD_POSITION;
 
@@ -127,23 +130,29 @@ TacticalContext::evaluate( const WorldModel & wm,
     const int mate_min = wm.interceptTable()->teammateReachCycle();
     const int opp_min  = wm.interceptTable()->opponentReachCycle();
 
-    // ─── 激进度调整的阈值 ───
-    // PRESSER 逼抢距离: 收紧逼抢范围，防止后卫盲目压上被打直塞 (5~10m)
+    // --- Threshold for aggression adjustment ---
+    // 中文：─── 激进度调整的阈值 ───
+    // PRESSER press distance: tighten press range to stop defenders over-committing and getting beaten by through passes (5~10m)
+    // 中文：PRESSER 逼抢距离: 收紧逼抢范围，防止后卫盲目压上被打直塞 (5~10m)
     const double press_dist = 5.0 + ( M_aggression - 0.5 ) * 10.0;
 
-    // RUNNER 前插条件: 激进度越高，前插越积极
+    // RUNNER forward-run condition: higher aggression -> more eager forward runs
+    // 中文：RUNNER 前插条件: 激进度越高，前插越积极
     const double run_x_threshold = 10.0 - ( M_aggression - 0.5 ) * 20.0;
     const int run_opp_max = ( M_aggression > 0.6 ) ? 4 : 3;
 
     // ============================================================
-    // 防守局势: 对手有可踢球员, 或对手比我方先到球
+    // Defensive situation: opponent has kickable player, or reaches ball first.
+    // 中文：防守局势: 对手有可踢球员, 或对手比我方先到球
     // ============================================================
     if ( wm.existKickableOpponent() || opp_min < mate_min )
     {
-        // 找离球最近的外场队友（排除门将）
+        // Find nearest field teammate to ball (exclude GK)
+        // 中文：找离球最近的外场队友（排除门将）
         const int closest_unum = findClosestTeammateToBall( wm );
 
-        // 我是离球最近的外场球员，且我能先到（或同时到）？→ 追球者
+        // Am I nearest field player to ball and can arrive first (or tie)? -> ball chaser
+        // 中文：我是离球最近的外场球员，且我能先到（或同时到）？→ 追球者
         if ( closest_unum == self_unum
              && self_min <= mate_min )
         {
@@ -152,7 +161,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                           self_unum, self_min, mate_min );
             raw = TACTICAL_BALL_CHASER;
         }
-        // 我是后卫，距球 press_dist 以内，且是第二近防守者？→ 逼抢者
+        // Am I a defender within press_dist of ball and the second-nearest defender? -> presser
+        // 中文：我是后卫，距球 press_dist 以内，且是第二近防守者？→ 逼抢者
         else if ( isDefender( self_unum )
                   && self_pos.dist( ball_pos ) < press_dist
                   && isSecondClosestDefender( wm, self_unum, ball_pos ) )
@@ -162,7 +172,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                           self_unum, self_pos.dist( ball_pos ), press_dist );
             raw = TACTICAL_PRESSER;
         }
-        // 高激进度(>0.7): 允许中场(OH)也参与逼抢
+        // High intensity (>0.7): let OH join pressing.
+        // 中文：高激进度(>0.7): 允许中场(OH)也参与逼抢
         else if ( M_aggression > 0.7
                   && ( self_unum == 7 || self_unum == 8 )
                   && self_pos.dist( ball_pos ) < 12.0
@@ -173,7 +184,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                           self_unum, self_pos.dist( ball_pos ) );
             raw = TACTICAL_PRESSER;
         }
-        // 盯人: 后卫有具体的盯防目标且目标在附近且有威胁 → MARK
+        // Man-marking: defender has specific mark target and target nearby and threatening -> MARK
+        // 中文：盯人: 后卫有具体的盯防目标且目标在附近且有威胁 → MARK
         else if ( isDefender( self_unum ) && self_unum <= 5 )
         {
             computeMarkingAssignments( wm );
@@ -195,7 +207,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                 }
                 else
                 {
-                    // 盯人目标不可用，降级为 COVER
+                    // Mark target unavailable, downgrade to COVER
+                    // 中文：盯人目标不可用，降级为 COVER
                     dlog.addText( Logger::TEAM,
                                   __FILE__": [TC] #%d -> COVER (mark#%d unavailable)",
                                   self_unum, mark_target );
@@ -209,20 +222,24 @@ TacticalContext::evaluate( const WorldModel & wm,
                 raw = TACTICAL_COVER;
             }
         }
-        // 其他后卫(DM等) → 补位
+        // Other defenders (DM etc.) -> cover the gap
+        // 中文：其他后卫(DM等) → 补位
         else if ( isDefender( self_unum ) )
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": [TC] #%d -> COVER (DM)", self_unum );
             raw = TACTICAL_COVER;
         }
-        // 中场 / 前锋 → 根据距离参与防守
+        // Midfield / forwards -> participate in defense based on distance
+        // 中文：中场 / 前锋 → 根据距离参与防守
         else
         {
             double ball_dist = self_pos.dist( ball_pos );
 
-            // ─── 反抢模式: 丢球后立即施压 ───
-            // 反抢紧迫度高 (> 0.5) + 距球 < 10m → 强制 PRESSER
+            // --- Counter-press mode: immediate pressure after losing the ball ---
+            // 中文：─── 反抢模式: 丢球后立即施压 ───
+            // High counter-press urgency (> 0.5) + distance to ball < 10m -> force PRESSER
+            // 中文：反抢紧迫度高 (> 0.5) + 距球 < 10m → 强制 PRESSER
             const double press_urgency = tactical::getCounterPressUrgency( wm, self_unum );
             if ( press_urgency > 0.5 && ball_dist < 10.0 )
             {
@@ -231,7 +248,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                               self_unum, press_urgency, ball_dist );
                 raw = TACTICAL_PRESSER;
             }
-            // 距离球较近(< 15m)且没有其他逼抢者 → PRESSER
+            // Close to ball (< 15m) and no other presser → PRESSER
+            // 中文：距离球较近(< 15m)且没有其他逼抢者 → PRESSER
             else if ( ball_dist < 15.0
                  && isSecondClosestDefender( wm, self_unum, ball_pos ) )
             {
@@ -240,7 +258,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                               self_unum, ball_dist );
                 raw = TACTICAL_PRESSER;
             }
-            // 距离球中等(< 25m) → SUPPORT 接应
+            // Mid distance to ball (< 25m) → SUPPORT
+            // 中文：距离球中等(< 25m) → SUPPORT 接应
             else if ( ball_dist < 25.0 )
             {
                 dlog.addText( Logger::TEAM,
@@ -248,7 +267,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                               self_unum, ball_dist );
                 raw = TACTICAL_SUPPORT;
             }
-            // 距离球很远 → HOLD_POSITION
+            // Far from ball → HOLD_POSITION
+            // 中文：距离球很远 → HOLD_POSITION
             else
             {
                 dlog.addText( Logger::TEAM,
@@ -259,18 +279,21 @@ TacticalContext::evaluate( const WorldModel & wm,
         }
     }
     // ============================================================
-    // 进攻局势: 我方有可踢球员
+    // Attack situation: we have a kickable player
+    // 中文：进攻局势: 我方有可踢球员
     // ============================================================
     else if ( wm.existKickableTeammate() )
     {
-        // 获取持球队友的位置
+        // get ball-holding teammate position
+        // 中文：获取持球队友的位置
         double holder_x = 0.0;
         if ( ! wm.teammatesFromBall().empty() )
         {
             holder_x = wm.teammatesFromBall().front()->pos().x;
         }
 
-        // ─── 反击模式检测: 持球者在我方半场 → 快速反击 ───
+        // --- Counterattack mode detection: ball holder in our half -> quick counterattack ---
+        // 中文：─── 反击模式检测: 持球者在我方半场 → 快速反击 ───
         const bool is_counter_attack = ( holder_x < -ServerParam::i().pitchHalfLength() * 0.1 );
 
         if ( is_counter_attack )
@@ -280,15 +303,21 @@ TacticalContext::evaluate( const WorldModel & wm,
                           holder_x );
         }
 
-        // 反击时: 降低 RUNNER 阈值, 所有前锋立即前插
+        // On counter: lower RUNNER threshold, all forwards push up immediately
+        // 中文：反击时: 降低 RUNNER 阈值, 所有前锋立即前插
         const double effective_run_x = is_counter_attack
-            ? -10.0  // 反击时: 只要在前场区域就前插
+            ? -10.0
+            // On counter: push up as long as in front-field zone
+            // 中文：反击时: 只要在前场区域就前插
             : run_x_threshold;
         const int effective_opp_max = is_counter_attack
-            ? run_opp_max + 1  // 反击时: 允许面对更多防守者前插
+            ? run_opp_max + 1
+            // On counter: allow pushing up against more defenders
+            // 中文：反击时: 允许面对更多防守者前插
             : run_opp_max;
 
-        // 前锋 + 在对方半场(动态阈值) + 对方防线人数少(动态阈值) → 前插
+        // Forward + in opponent half (dynamic) + thin opponent back line (dynamic) -> push up
+        // 中文：前锋 + 在对方半场(动态阈值) + 对方防线人数少(动态阈值) → 前插
         if ( isForward( self_unum )
              && self_pos.x > effective_run_x
              && countOpponentsBetweenBallAndGoal( wm, ball_pos ) < effective_opp_max )
@@ -299,7 +328,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                           is_counter_attack ? " COUNTER" : "" );
             raw = TACTICAL_RUNNER;
         }
-        // 反击时: 边路中场也参与套边
+        // On counter: side half also joins the overlap
+        // 中文：反击时: 边路中场也参与套边
         else if ( is_counter_attack
                   && isWingPlayer( self_unum )
                   && holder_x > -20.0 )
@@ -308,7 +338,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                           __FILE__": [TC] #%d -> OVERLAP (counter-attack)", self_unum );
             raw = TACTICAL_OVERLAP;
         }
-        // 边路球员 + 持球队友在前场 → 套边
+        // Wing player + ball-holding teammate in front field → overlap
+        // 中文：边路球员 + 持球队友在前场 → 套边
         else if ( isWingPlayer( self_unum )
                   && holder_x > 15.0 )
         {
@@ -316,7 +347,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                           __FILE__": [TC] #%d -> OVERLAP", self_unum );
             raw = TACTICAL_OVERLAP;
         }
-        // 在射门区域内 → 终结
+        // Inside the shooting zone -> finish
+        // 中文：在射门区域内 → 终结
         else
         {
             const Vector2D goal( ServerParam::i().pitchHalfLength(), 0.0 );
@@ -327,7 +359,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                               __FILE__": [TC] #%d -> FINISH", self_unum );
                 raw = TACTICAL_FINISH;
             }
-            // 默认进攻 → 支援
+            // Default attack -> support.
+            // 中文：默认进攻 → 支援
             else
             {
                 dlog.addText( Logger::TEAM,
@@ -337,7 +370,8 @@ TacticalContext::evaluate( const WorldModel & wm,
         }
     }
     // ============================================================
-    // 球在空中 / 无控球者
+    // Ball in air / no ball owner
+    // 中文：球在空中 / 无控球者
     // ============================================================
     else
     {
@@ -347,6 +381,7 @@ TacticalContext::evaluate( const WorldModel & wm,
         int our_closest = 0;
 
         // Check self
+        // 中文：检查自身
         {
             double d = wm.self().pos().dist( bp );
             if ( d < our_min_dist )
@@ -356,10 +391,13 @@ TacticalContext::evaluate( const WorldModel & wm,
             }
         }
         // Check teammates
+        // 中文：检查队友
         const PlayerCont & mates = wm.teammates();
         for ( PlayerCont::const_iterator it = mates.begin(); it != mates.end(); ++it )
         {
-            if ( it->unum() == 1 ) continue; // skip goalie
+            if ( it->unum() == 1 ) continue;
+            // skip goalie
+            // 中文：跳过门将
             if ( it->posCount() > 10 ) continue;
             double d = it->pos().dist( bp );
             if ( d < our_min_dist )
@@ -393,11 +431,14 @@ TacticalContext::evaluate( const WorldModel & wm,
     }
 
     // ============================================================
-    // Phase 2: 后处理管道
+    // Phase 2: post-processing pipeline
+    // 中文：Phase 2: 后处理管道
     // ============================================================
 
-    // Step 2a: 体力检查 — 体力不足则降级
-    // 但 BALL_CHASER 不降级：疲劳的追球者 > 无人追球
+    // Step 2a: stamina check — downgrade if stamina is low
+    // 中文：Step 2a: 体力检查 — 体力不足则降级
+    // But BALL_CHASER is not demoted: a tired chaser > nobody chasing
+    // 中文：但 BALL_CHASER 不降级：疲劳的追球者 > 无人追球
     if ( ! hasStaminaForRole( wm, raw )
          && raw != TACTICAL_BALL_CHASER )
     {
@@ -407,13 +448,15 @@ TacticalContext::evaluate( const WorldModel & wm,
         raw = TACTICAL_HOLD_POSITION;
     }
 
-    // Step 2b: 球区域修正 — 根据球所在区域微调
+    // Step 2b: ball-zone correction — fine-tune based on ball zone
+    // 中文：Step 2b: 球区域修正 — 根据球所在区域微调
     {
         const int area = static_cast< int >( Strategy::get_ball_area( wm ) );
         applyBallAreaModifiers( area, self_unum, raw );
     }
 
-    // Step 2c: 磁滞过滤 — 防止角色跳变
+    // Step 2c: hysteresis filter — prevent role flicker
+    // 中文：Step 2c: 磁滞过滤 — 防止角色跳变
     return applyHysteresis( self_unum, raw );
 }
 
@@ -432,7 +475,8 @@ TacticalContext::hasStaminaForRole( const WorldModel & wm,
     const double stamina = wm.self().stamina();
     const double stamina_rate = stamina / ServerParam::i().staminaMax();
 
-    // 位置类别 (统一映射见 fm::posCategory)
+    // Position category (see fm::posCategory for unified mapping)
+    // 中文：位置类别 (统一映射见 fm::posCategory)
     const int unum = wm.self().unum();
     int pos_cat = static_cast< int >( fm::posCategory( unum ) );
 
@@ -472,15 +516,19 @@ TacticalContext::applyHysteresis( int unum,
 
     if ( raw_role == prev )
     {
-        // 角色不变: 增加稳定性计数
+        // role unchanged: increase stability count
+        // 中文：角色不变: 增加稳定性计数
         M_role_stability_count[idx]++;
         return raw_role;
     }
 
-    // 角色变化请求 — 判断是否允许
+    // role change request - check if allowed
+    // 中文：角色变化请求 — 判断是否允许
 
-    // 1. 紧急防守: BALL_CHASER 可以立即覆盖 COVER/HOLD
-    //    PRESSER/COVER/MARK 可以立即覆盖进攻角色（攻防转换不等待）
+    // 1. emergency defense: BALL_CHASER may immediately cover COVER/HOLD
+    // 中文：1. 紧急防守: BALL_CHASER 可以立即覆盖 COVER/HOLD
+    // PRESSER/COVER/MARK can immediately cover attacking roles (no wait on transition)
+    // 中文：PRESSER/COVER/MARK 可以立即覆盖进攻角色（攻防转换不等待）
     const bool urgent_defense =
         ( raw_role == TACTICAL_BALL_CHASER
           && ( prev == TACTICAL_COVER
@@ -493,7 +541,8 @@ TacticalContext::applyHysteresis( int unum,
                   || prev == TACTICAL_SUPPORT
                   || prev == TACTICAL_FINISH ) );
 
-    // 2. 旧角色已稳定超过 3 周期: 允许自然切换
+    // 2. old role stable for > 3 cycles: allow natural switch
+    // 中文：2. 旧角色已稳定超过 3 周期: 允许自然切换
     const bool stable_enough = ( M_role_stability_count[idx] >= 3 );
 
     if ( urgent_defense || stable_enough )
@@ -507,7 +556,8 @@ TacticalContext::applyHysteresis( int unum,
         return raw_role;
     }
 
-    // 不满足条件: 保持旧角色
+    // Condition not met: keep the old role
+    // 中文：不满足条件: 保持旧角色
     M_role_stability_count[idx]++;
     return prev;
 }
@@ -529,32 +579,40 @@ TacticalContext::computeAggression( const WorldModel & wm )
         ? wm.gameMode().scoreLeft() : wm.gameMode().scoreRight();
     int opp_score = wm.ourSide() == LEFT
         ? wm.gameMode().scoreRight() : wm.gameMode().scoreLeft();
-    int score_diff = our_score - opp_score; // 正值 = 领先
+    int score_diff = our_score - opp_score;
+    // Positive = leading
+    // 中文：正值 = 领先
 
-    // 基础激进度
+    // Base aggressiveness
+    // 中文：基础激进度
     double aggression = 0.5;
 
-    // 比分修正
+    // Score correction
+    // 中文：比分修正
     if ( score_diff < 0 )
     {
-        // 落后: 每落后一球 +0.12, 加基础偏移 +0.03, 上限 0.35
+        // behind: +0.12 per goal down, +0.03 base offset, cap 0.35
+        // 中文：落后: 每落后一球 +0.12, 加基础偏移 +0.03, 上限 0.35
         double bonus = std::abs( score_diff ) * 0.12 + 0.03;
         aggression += std::min( 0.35, bonus );
     }
     else if ( score_diff > 0 )
     {
-        // 领先: 每领先一球 -0.10, 下限 -0.30
+        // Leading: -0.10 per goal ahead, floor -0.30.
+        // 中文：领先: 每领先一球 -0.10, 下限 -0.30
         aggression -= std::min( 0.30, score_diff * 0.10 );
     }
 
-    // 时间压力: 最后 1500 周期（约 25 分钟），落后时额外 +0.15
+    // Time pressure: last 1500 cycles (~25 min); extra +0.15 when behind
+    // 中文：时间压力: 最后 1500 周期（约 25 分钟），落后时额外 +0.15
     if ( cycle > 4500 && score_diff < 0 )
     {
         double time_factor = ( cycle - 4500.0 ) / 1500.0;
         aggression += time_factor * 0.15;
     }
 
-    // 钳位 [0.0, 1.0]
+    // Clamp [0.0, 1.0]
+    // 中文：钳位 [0.0, 1.0]
     return std::max( 0.0, std::min( 1.0, aggression ) );
 }
 
@@ -572,17 +630,20 @@ TacticalContext::applyBallAreaModifiers( int ball_area,
                                          int self_unum,
                                          TacticalRole & role )
 {
-    // BA_Danger = 8: 球在我方禁区附近 — 全员防守
+    // BA_Danger = 8: ball near our penalty area -- all defend
+    // 中文：BA_Danger = 8: 球在我方禁区附近 — 全员防守
     if ( ball_area == 8 )
     {
-        // 前锋不应继续前插
+        // Forward should not keep pushing up
+        // 中文：前锋不应继续前插
         if ( isForward( self_unum ) && role == TACTICAL_RUNNER )
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": [TC] BA_Danger: #%d RUNNER -> SUPPORT", self_unum );
             role = TACTICAL_SUPPORT;
         }
-        // 后卫的 HOLD 升级为 COVER
+        // Upgrade defender's HOLD to COVER
+        // 中文：后卫的 HOLD 升级为 COVER
         if ( isDefender( self_unum ) && role == TACTICAL_HOLD_POSITION )
         {
             dlog.addText( Logger::TEAM,
@@ -592,7 +653,8 @@ TacticalContext::applyBallAreaModifiers( int ball_area,
         return;
     }
 
-    // BA_CrossBlock = 0: 球在我方深位边路 — 同侧 SB 逼抢
+    // BA_CrossBlock = 0: ball in our deep flank -- same-side SB presses
+    // 中文：BA_CrossBlock = 0: 球在我方深位边路 — 同侧 SB 逼抢
     if ( ball_area == 0 )
     {
         if ( ( self_unum == 4 || self_unum == 5 )
@@ -605,17 +667,20 @@ TacticalContext::applyBallAreaModifiers( int ball_area,
         return;
     }
 
-    // BA_ShootChance = 7: 球在对方球门前的射门区 — 加强进攻
+    // BA_ShootChance = 7: ball in shooting zone before opponent goal -- reinforce attack
+    // 中文：BA_ShootChance = 7: 球在对方球门前的射门区 — 加强进攻
     if ( ball_area == 7 )
     {
-        // 前锋的 SUPPORT 升级为 FINISH
+        // Upgrade forward's SUPPORT to FINISH
+        // 中文：前锋的 SUPPORT 升级为 FINISH
         if ( isForward( self_unum ) && role == TACTICAL_SUPPORT )
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": [TC] BA_ShootChance: #%d SUPPORT -> FINISH", self_unum );
             role = TACTICAL_FINISH;
         }
-        // 中场(OH)的 HOLD 升级为 SUPPORT
+        // Midfield (OH) HOLD upgraded to SUPPORT
+        // 中文：中场(OH)的 HOLD 升级为 SUPPORT
         if ( ( self_unum == 7 || self_unum == 8 )
              && role == TACTICAL_HOLD_POSITION )
         {
@@ -626,7 +691,8 @@ TacticalContext::applyBallAreaModifiers( int ball_area,
         return;
     }
 
-    // BA_Cross = 3: 球在前场边路传中位 — 边路球员套边
+    // BA_Cross = 3: ball in front-field flank crossing zone -- flank player overlaps
+    // 中文：BA_Cross = 3: 球在前场边路传中位 — 边路球员套边
     if ( ball_area == 3 )
     {
         if ( isWingPlayer( self_unum ) && role == TACTICAL_SUPPORT )
@@ -666,7 +732,8 @@ TacticalContext::computeMarkingAssignments( const WorldModel & wm )
 {
     const long cycle = wm.time().cycle();
 
-    // 检查是否需要重新计算（每 5 周期更新一次）
+    // Check if recomputation needed (update every 5 cycles)
+    // 中文：检查是否需要重新计算（每 5 周期更新一次）
     bool need_recompute = false;
     for ( int def = 2; def <= 5; ++def )
     {
@@ -682,11 +749,13 @@ TacticalContext::computeMarkingAssignments( const WorldModel & wm )
         return;
     }
 
-    // 已分配的对手号码列表（避免重复分配）
+    // List of assigned opponent numbers (avoid duplicate assignment)
+    // 中文：已分配的对手号码列表（避免重复分配）
     int already_assigned[11] = { 0 };
     int assign_count = 0;
 
-    // 按后卫顺序分配: 先 CB(2,3)，再 SB(4,5)
+    // Assign by defender order: CB(2,3) first, then SB(4,5)
+    // 中文：按后卫顺序分配: 先 CB(2,3)，再 SB(4,5)
     const int defenders[] = { 2, 3, 4, 5 };
 
     for ( int d = 0; d < 4; ++d )
@@ -724,8 +793,10 @@ TacticalContext::findMarkTarget( const WorldModel & wm,
 {
     const Vector2D ball_pos = wm.ball().pos();
 
-    // 后卫的防区中心 Y
-    // CB(2,3) → 中路; SB(4) → 左侧; SB(5) → 右侧
+    // Defender's zone center Y
+    // 中文：后卫的防区中心 Y
+    // CB(2,3) -> center; SB(4) -> left; SB(5) -> right
+    // 中文：CB(2,3) → 中路; SB(4) → 左侧; SB(5) → 右侧
     double home_y = 0.0;
     if ( defender_unum == 4 )
     {
@@ -745,9 +816,12 @@ TacticalContext::findMarkTarget( const WorldModel & wm,
     {
         const int opp_unum = it->unum();
         if ( opp_unum < 1 || opp_unum > 11 ) continue;
-        if ( it->posCount() > 10 ) continue; // 位置信息太旧
+        if ( it->posCount() > 10 ) continue;
+        // Position info too old
+        // 中文：位置信息太旧
 
-        // 检查是否已被分配给其他后卫
+        // Check if already assigned to another defender
+        // 中文：检查是否已被分配给其他后卫
         bool assigned = false;
         for ( int a = 0; already_assigned[a] != 0; ++a )
         {
@@ -761,22 +835,27 @@ TacticalContext::findMarkTarget( const WorldModel & wm,
 
         const double opp_dist_to_ball = it->pos().dist( ball_pos );
 
-        // 评分: 距球近 + 在球前方 + 在防区内
+        // Score: close to ball + in front of ball + in defensive zone
+        // 中文：评分: 距球近 + 在球前方 + 在防区内
         double score = 0.0;
 
-        // 距球越近越好（最大 30m）
+        // Closer to ball is better (max 30m)
+        // 中文：距球越近越好（最大 30m）
         score -= opp_dist_to_ball * 0.5;
 
-        // 在球前方的更危险
+        // Riskier in front of the ball
+        // 中文：在球前方的更危险
         if ( it->pos().x > ball_pos.x + 2.0 )
         {
             score -= ( it->pos().x - ball_pos.x ) * 1.5;
         }
 
-        // 在后卫防区内
+        // Within the defender's zone
+        // 中文：在后卫防区内
         score -= std::fabs( it->pos().y - home_y ) * 0.3;
 
-        // 忽略太远的对手（30m 以外）
+        // Ignore opponents too far (beyond 30m)
+        // 中文：忽略太远的对手（30m 以外）
         if ( opp_dist_to_ball > 30.0 ) continue;
 
         if ( score > best_score )
@@ -839,7 +918,9 @@ TacticalContext::findClosestTeammateToBall( const WorldModel & wm,
     double min_dist = 1000.0;
 
     // ---- check self first (wm.teammates() does NOT include self) ----
-    if ( wm.self().unum() != 1   // not goalie
+    if ( wm.self().unum() != 1
+    // not goalie
+    // 中文：非门将
          && wm.self().unum() != exclude_unum
          && wm.self().pos().isValid() )
     {
@@ -851,9 +932,11 @@ TacticalContext::findClosestTeammateToBall( const WorldModel & wm,
           it != wm.teammates().end();
           ++it )
     {
-        // 排除门将
+        // Exclude GK
+        // 中文：排除门将
         if ( it->unum() == 1 ) continue;
-        // 排除指定号码
+        // Exclude specified numbers
+        // 中文：排除指定号码
         if ( it->unum() == exclude_unum ) continue;
 
         const double dist = it->pos().dist( wm.ball().pos() );
@@ -884,7 +967,8 @@ TacticalContext::isSecondClosestDefender( const WorldModel & wm,
     double first_dist = 1000.0;
     double second_dist = 1000.0;
 
-    // 遍历所有防守者（unum 2-6: CB/SB/DM）
+    // Iterate all defenders (unum 2-6: CB/SB/DM)
+    // 中文：遍历所有防守者（unum 2-6: CB/SB/DM）
     for ( auto it = wm.teammates().begin();
           it != wm.teammates().end();
           ++it )
@@ -908,21 +992,26 @@ TacticalContext::isSecondClosestDefender( const WorldModel & wm,
         }
     }
 
-    // 也要把自己算进去（wm.teammates() 不含 self）
+    // Include self as well (wm.teammates() excludes self)
+    // 中文：也要把自己算进去（wm.teammates() 不含 self）
     const double self_dist = wm.self().pos().dist( ball_pos );
     if ( self_dist < first_dist )
     {
-        // self 是最近的 → 不是第二近
+        // self is nearest -> not the second nearest
+        // 中文：self 是最近的 → 不是第二近
         return false;
     }
     else if ( self_dist < second_dist )
     {
-        // self 是第二近的
+        // self is the second nearest
+        // 中文：self 是第二近的
         return true;
     }
 
-    // self 排在第二之后 → 不是第二近
-    // 但如果 first == self（已通过队友列表找到了 first），self 不可能是 second
+    // self ranked after second -> not the second nearest
+    // 中文：self 排在第二之后 → 不是第二近
+    // But if first == self (already found via teammate list), self cannot be second
+    // 中文：但如果 first == self（已通过队友列表找到了 first），self 不可能是 second
     return false;
 }
 
@@ -943,10 +1032,13 @@ TacticalContext::countOpponentsBetweenBallAndGoal( const WorldModel & wm,
           it != wm.opponents().end();
           ++it )
     {
-        // 对手在球前方（更靠近对方球门）且不太远
+        // Opponent is in front of the ball (closer to the opponent goal) and not too far
+        // 中文：对手在球前方（更靠近对方球门）且不太远
         if ( it->pos().x > ball_pos.x + 2.0
              && it->pos().x < ServerParam::i().pitchHalfLength()
-             && std::fabs( it->pos().y ) < 25.0 ) // 只看场内
+             && std::fabs( it->pos().y ) < 25.0 )
+             // Consider only in-field positions
+             // 中文：只看场内
         {
             count++;
         }
@@ -969,13 +1061,15 @@ TacticalContext::countOpponentsBetweenBallAndGoal( const WorldModel & wm,
 bool
 TacticalContext::isBallFree( const rcsc::WorldModel & wm )
 {
-    // 必须无人能踢球
+    // Must be no one able to kick the ball
+    // 中文：必须无人能踢球
     if ( wm.existKickableTeammate() || wm.existKickableOpponent() )
     {
         return false;
     }
 
-    // 如果球位置置信度极低（> 5 周期未更新），不冒险
+    // If ball position confidence is very low (> 5 cycles since update), don't risk it
+    // 中文：如果球位置置信度极低（> 5 周期未更新），不冒险
     if ( wm.ball().posCount() > 5 )
     {
         return false;
@@ -985,26 +1079,33 @@ TacticalContext::isBallFree( const rcsc::WorldModel & wm )
     const double threshold = ServerParam::i().defaultKickableArea() * 2.5;
     double min_dist = 100000.0;
 
-    // 检查所有外场队友
+    // Check all outfield teammates
+    // 中文：检查所有外场队友
     // NOTE: wm.teammates() returns PlayerCont (std::list<PlayerObject>),
     // a VALUE container — NOT PlayerPtrCont (std::vector<PlayerObject*>).
     // Iterate with it->method(), not (*it)->method().
     const PlayerCont & mates = wm.teammates();
     for ( PlayerCont::const_iterator it = mates.begin(); it != mates.end(); ++it )
     {
-        if ( it->unum() == 1 ) continue; // 跳门将
-        if ( it->posCount() > 10 ) continue; // 置信度太低，跳过
+        if ( it->unum() == 1 ) continue;
+        // Skip GK
+        // 中文：跳门将
+        if ( it->posCount() > 10 ) continue;
+        // confidence too low, skip
+        // 中文：置信度太低，跳过
         const double dist = it->pos().dist( ball_pos );
         if ( dist < min_dist ) min_dist = dist;
     }
 
-    // 检查自己（队友列表不含 self）
+    // Check self (teammate list excludes self)
+    // 中文：检查自己（队友列表不含 self）
     {
         const double self_dist = wm.self().pos().dist( ball_pos );
         if ( self_dist < min_dist ) min_dist = self_dist;
     }
 
-    // 检查对手
+    // Check opponent
+    // 中文：检查对手
     const PlayerCont & opps = wm.opponents();
     for ( PlayerCont::const_iterator it = opps.begin(); it != opps.end(); ++it )
     {
@@ -1014,7 +1115,8 @@ TacticalContext::isBallFree( const rcsc::WorldModel & wm )
         if ( dist < min_dist ) min_dist = dist;
     }
 
-    // 最近球员距球 > 阈值 → 空球
+    // Nearest player-to-ball distance > threshold -> ball free
+    // 中文：最近球员距球 > 阈值 → 空球
     const bool free_ball = ( min_dist > threshold );
 
     if ( free_ball )
@@ -1043,7 +1145,8 @@ TacticalContext::findClosestFieldPlayerToBall( const rcsc::WorldModel & wm )
     int closest_unum = 0;
     bool is_teammate = false;
 
-    // 检查队友
+    // Check teammate
+    // 中文：检查队友
     const PlayerCont & mates = wm.teammates();
     for ( PlayerCont::const_iterator it = mates.begin(); it != mates.end(); ++it )
     {
@@ -1058,7 +1161,8 @@ TacticalContext::findClosestFieldPlayerToBall( const rcsc::WorldModel & wm )
         }
     }
 
-    // 检查自己
+    // Check self
+    // 中文：检查自己
     {
         const double self_dist = wm.self().pos().dist( ball_pos );
         if ( self_dist < min_dist )
@@ -1069,7 +1173,8 @@ TacticalContext::findClosestFieldPlayerToBall( const rcsc::WorldModel & wm )
         }
     }
 
-    // 检查对手
+    // Check opponent
+    // 中文：检查对手
     const PlayerCont & opps = wm.opponents();
     for ( PlayerCont::const_iterator it = opps.begin(); it != opps.end(); ++it )
     {
@@ -1089,7 +1194,8 @@ TacticalContext::findClosestFieldPlayerToBall( const rcsc::WorldModel & wm )
         return 0;
     }
 
-    // 正 = 队友/self, 负 = 对手
+    // Positive = teammate/self, negative = opponent
+    // 中文：正 = 队友/self, 负 = 对手
     return is_teammate ? closest_unum : -closest_unum;
 }
 
@@ -1202,7 +1308,8 @@ TacticalContext::isSlotVacant( const WorldModel & wm,
 
     const Vector2D form_pos = Strategy::i().getPosition( slot_unum );
 
-    // ─── 找到该槽位球员的实际位置 ───
+    // --- Find the actual position of the player in this slot ---
+    // 中文：─── 找到该槽位球员的实际位置 ───
     Vector2D actual;
     bool found = false;
 
@@ -1213,7 +1320,8 @@ TacticalContext::isSlotVacant( const WorldModel & wm,
     }
     else
     {
-        // PlayerCont = std::list<PlayerObject>（值容器，用 . 访问）
+        // PlayerCont = std::list<PlayerObject> (value container, access via .)
+        // 中文：PlayerCont = std::list<PlayerObject>（值容器，用 . 访问）
         for ( auto & mate : wm.teammates() )
         {
             if ( mate.unum() == slot_unum )
@@ -1225,21 +1333,27 @@ TacticalContext::isSlotVacant( const WorldModel & wm,
         }
     }
 
-    if ( ! found ) return false;  // 看不到该球员，无法判断
+    if ( ! found ) return false;
+    // Cannot see this player, cannot judge
+    // 中文：看不到该球员，无法判断
 
-    // ─── 球员偏离 > 阈值? ───
+    // --- Player deviation > threshold? ---
+    // 中文：─── 球员偏离 > 阈值? ───
     if ( actual.dist( form_pos ) < GAP_THRESHOLD )
         return false;
 
-    // ─── 有人在阵型位附近补位? ───
-    // 检查队友
+    // --- Is anyone covering near the formation position? ---
+    // 中文：─── 有人在阵型位附近补位? ───
+    // Check teammate
+    // 中文：检查队友
     for ( auto & mate : wm.teammates() )
     {
         if ( mate.unum() != slot_unum
              && mate.pos().dist( form_pos ) < COVER_RADIUS )
             return false;
     }
-    // 检查自己
+    // Check self
+    // 中文：检查自己
     if ( slot_unum != wm.self().unum()
          && wm.self().pos().dist( form_pos ) < COVER_RADIUS )
         return false;
@@ -1267,10 +1381,15 @@ TacticalContext::computeGapFillOffset( const WorldModel & wm,
                                          int self_unum,
                                          TacticalRole self_role )
 {
-    static const double MAX_FILL_RANGE  = 20.0; // 超过此距离不考虑补位
-    static const double MAX_FILL_OFFSET = 8.0;   // 单步填补上限
+    static const double MAX_FILL_RANGE  = 20.0;
+    // Beyond this distance, no gap fill considered
+    // 中文：超过此距离不考虑补位
+    static const double MAX_FILL_OFFSET = 8.0;
+    // Single-step fill upper limit
+    // 中文：单步填补上限
 
-    // BALL_CHASER / FINISH / MARK 不补位（有任务在身）
+    // BALL_CHASER / FINISH / MARK do not cover (have tasks)
+    // 中文：BALL_CHASER / FINISH / MARK 不补位（有任务在身）
     if ( self_role == TACTICAL_BALL_CHASER
          || self_role == TACTICAL_FINISH
          || self_role == TACTICAL_MARK )
@@ -1287,15 +1406,20 @@ TacticalContext::computeGapFillOffset( const WorldModel & wm,
     for ( int unum = 1; unum <= 11; ++unum )
     {
         if ( unum == self_unum ) continue;
-        if ( unum == 1 ) continue; // 跳过门将，不要补门将的位置
+        if ( unum == 1 ) continue;
+        // Skip goalkeeper; do not fill GK position
+        // 中文：跳过门将，不要补门将的位置
 
         if ( ! isSlotVacant( wm, unum ) ) continue;
 
         const Vector2D slot_pos = Strategy::i().getPosition( unum );
 
-        // ─── 去中心化"唯一认领者" ───
-        // 仅当自己是当前离该空当阵型位最近的外场球员时才认领，
-        // 保证每个空缺只有一名球员去补，杜绝多人扎堆同一空当。
+        // --- Decentralized "unique claimer" ---
+        // 中文：─── 去中心化"唯一认领者" ───
+        // Claim only if self is the nearest outfield player to that gap's formation position
+        // 中文：仅当自己是当前离该空当阵型位最近的外场球员时才认领，
+        // Ensure each gap is filled by only one player, no clustering on the same gap.
+        // 中文：保证每个空缺只有一名球员去补，杜绝多人扎堆同一空当。
         double nearest = self_pos.dist( slot_pos );
         bool self_is_claimant = true;
         for ( auto & mate : wm.teammates() )
@@ -1315,10 +1439,12 @@ TacticalContext::computeGapFillOffset( const WorldModel & wm,
             best_score  = score;
             best_slot   = unum;
 
-            // 计算有界填补偏移
+            // Compute bounded fill offset
+            // 中文：计算有界填补偏移
             Vector2D to_slot = slot_pos - self_pos;
             const double mag = to_slot.r();
-            // 防御性编程：距离过近时无需偏移，避免除以零
+            // Defensive: skip offset when too close (avoid divide-by-zero).
+            // 中文：防御性编程：距离过近时无需偏移，避免除以零
             if ( mag < 1e-3 )
             {
                 to_slot = Vector2D( 0.0, 0.0 );

@@ -67,13 +67,15 @@ Bhv_PrepareSetPlayKick::execute( PlayerAgent * agent )
 {
     static int s_rest_wait_cycle = -1;
 
-    // 尚未到达球旁
+    // Not yet reached the ball
+    // 中文：尚未到达球旁
     if ( Bhv_GoToStaticBall( M_ball_place_angle ).execute( agent ) )
     {
         return true;
     }
 
-    // 已到达球旁
+    // Reached the ball
+    // 中文：已到达球旁
 
     if ( s_rest_wait_cycle < 0 )
     {

@@ -115,7 +115,8 @@ void
 RoleCenterForward::doKick( PlayerAgent * agent )
 {
     // ============================================================
-    // 1) 优先尝试射门 — 只要在进攻三区(x>20)就先检查能否射门
+    // 1) try shooting first -- if in attacking third (x>20), check shootability first
+    // 中文：1) 优先尝试射门 — 只要在进攻三区(x>20)就先检查能否射门
     // ============================================================
     if (agent->world().self().pos().x > 20.0
         && Bhv_StrictCheckShoot().execute(agent)) {
@@ -125,7 +126,8 @@ RoleCenterForward::doKick( PlayerAgent * agent )
     }
 
     // ============================================================
-    // 2) Chain action —— 统一的射门/传球/盘带规划
+    // 2) Chain action -- unified shoot/pass/dribble planning
+    // 中文：2) Chain action —— 统一的射门/传球/盘带规划
     // ============================================================
     if ( Bhv_ChainAction().execute( agent ) )
     {
@@ -136,7 +138,8 @@ RoleCenterForward::doKick( PlayerAgent * agent )
     }
 
     // ============================================================
-    // 3) 兜底：基础进攻踢（Fallback）
+    // 3) fallback: basic offensive kick (Fallback)
+    // 中文：3) 兜底：基础进攻踢（Fallback）
     // ============================================================
     Bhv_BasicOffensiveKick().execute( agent );
 }
@@ -153,14 +156,16 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     // --- Position category: CF ---
     const int pos_cat = fm::POS_CF;
 
-    // === 战术角色评估 ===
+    // === tactical role evaluation ===
+    // 中文：=== 战术角色评估 ===
     const TacticalRole tactical_role = TacticalContext::instance().evaluate(
         wm, wm.self().unum() );
     agent->debugClient().addMessage( "CF_%s",
         TacticalContext::roleName( tactical_role ) );
 
     // =========================================================
-    // 1. 抢断：使用 FM 导出的抢断概率（中锋 0.49）
+    // 1. tackle: use FM-exported tackle probability (center forward 0.49)
+    // 中文：1. 抢断：使用 FM 导出的抢断概率（中锋 0.49）
     // =========================================================
     if ( Bhv_BasicTackle( fm::tackleProb( pos_cat ), 90.0 ).execute( agent ) )
     {
@@ -170,7 +175,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     }
 
     // =========================================================
-    // 2. 拦截：仅当能快速到达且球在前场附近时执行
+    // 2. intercept: only when can reach quickly and ball is near front field
+    // 中文：2. 拦截：仅当能快速到达且球在前场附近时执行
     // =========================================================
     const int self_min = wm.interceptTable()->selfReachCycle();
 
@@ -203,14 +209,18 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     }
 
     // =========================================================
-    // 3. 动态站位 —— 基于偏移量(offset)模型
+    // 3. dynamic positioning -- based on offset model
+    // 中文：3. 动态站位 —— 基于偏移量(offset)模型
     // =========================================================
     const double ball_x = wm.ball().pos().x;
     const double ball_y = wm.ball().pos().y;
-    const Vector2D ball_pos = wm.ball().pos(); // 添加球位置向量定义
+    const Vector2D ball_pos = wm.ball().pos();
+    // Add ball position vector definition
+    // 中文：添加球位置向量定义
     const Vector2D home_pos = Strategy::i().getPosition( wm.self().unum() );
 
-    // --- X 坐标：强烈锚定阵型，球仅作轻微追踪修正 ---
+    // --- X coordinate: strongly anchored to formation, ball only a slight tracking correction ---
+    // 中文：--- X 坐标：强烈锚定阵型，球仅作轻微追踪修正 ---
     double cf_x = home_pos.x * 0.85 + ( ball_x + 5.0 ) * 0.15;
 
     if ( cf_x < -5.0 ) cf_x = -5.0;
@@ -223,7 +233,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     if ( cf_x > offside_x )
         cf_x = offside_x;
 
-    // --- Y 坐标：与球反向拉开空当（以阵型为主）---
+    // --- Y coordinate: pull away from ball to open a gap (formation-based) ---
+    // 中文：--- Y 坐标：与球反向拉开空当（以阵型为主）---
     const double home_y = home_pos.y;
     double target_y = home_y * 0.85 + ( -ball_y ) * 0.15;
 
@@ -232,7 +243,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
 
     Vector2D base_target( cf_x, target_y );
 
-    // ─── 相对阵型位置的偏移(offset) ───
+    // --- Offset relative to formation position (offset) ---
+    // 中文：─── 相对阵型位置的偏移(offset) ───
     Vector2D offset = base_target - home_pos;
     double max_offset_x = TacticalContext::getRoleMaxOffsetX( tactical_role );
     double max_offset_y = TacticalContext::getRoleMaxOffsetY( tactical_role );
@@ -244,7 +256,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     else                            spring_decay = 0.95;
 
     // =========================================================
-    // 3.5 战术角色：RUNNER / FINISH / SUPPORT（偏移模型）
+    // 3.5 tactical roles: RUNNER / FINISH / SUPPORT (offset model)
+    // 中文：3.5 战术角色：RUNNER / FINISH / SUPPORT（偏移模型）
     // =========================================================
     if ( tactical_role == TACTICAL_RUNNER )
     {
@@ -258,7 +271,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        // RUNNER 进攻冲刺不衰减
+        // RUNNER offensive dash does not decay
+        // 中文：RUNNER 进攻冲刺不衰减
         offset *= 1.0;
         Vector2D final_target = home_pos + offset;
 
@@ -291,7 +305,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
         if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
         if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-        // FINISH 进攻终结不衰减
+        // FINISH attacking finish no decay
+        // 中文：FINISH 进攻终结不衰减
         offset *= 1.0;
         Vector2D final_target = home_pos + offset;
 
@@ -370,7 +385,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     }
     else if ( tactical_role == TACTICAL_PRESSER )
     {
-        // 前场反抢：直接向球冲刺
+        // Front-field counter-press: dash straight at ball
+        // 中文：前场反抢：直接向球冲刺
         Vector2D press_target = ball_pos;
         if ( wm.existKickableOpponent() )
         {
@@ -388,12 +404,15 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     }
     else if ( tactical_role == TACTICAL_COVER )
     {
-        // CF COVER：回撤到球后方约 5m，准备争抢第二点
-        // X 取球后方 5m，但不退过本方半场太深
+        // CF COVER: drop to ~5m behind ball, ready for second ball
+        // 中文：CF COVER：回撤到球后方约 5m，准备争抢第二点
+        // X: stay 5m behind the ball, but not too deep past our half
+        // 中文：X 取球后方 5m，但不退过本方半场太深
         double cover_x = ball_pos.x - 5.0;
         if ( cover_x < -10.0 ) cover_x = -10.0;
         if ( cover_x > 35.0 )  cover_x = 35.0;
-        // Y 向中路靠拢（CF 本就居中），略微跟随球
+        // Y: shift toward center (CF is already central), follow the ball slightly
+        // 中文：Y 向中路靠拢（CF 本就居中），略微跟随球
         double cover_y = ball_pos.y * 0.3;
         if ( cover_y < -12.0 ) cover_y = -12.0;
         if ( cover_y >  12.0 ) cover_y =  12.0;
@@ -409,11 +428,14 @@ RoleCenterForward::doMove( PlayerAgent * agent )
               && ball_pos.x > -15.0 && ball_pos.x < 15.0
               && ! wm.existKickableTeammate() )
     {
-        // CF 回撤接球：球在中场无人持球时，CF 回撤提供纵向出球点
+        // CF drop to receive: when ball in midfield unpossessed, CF drops to offer vertical outlet
+        // 中文：CF 回撤接球：球在中场无人持球时，CF 回撤提供纵向出球点
         double dropback_x = ball_pos.x + 8.0;
         if ( dropback_x < 5.0 )  dropback_x = 5.0;
         if ( dropback_x > 25.0 ) dropback_x = 25.0;
-        double dropback_y = ball_pos.y * 0.3; // 略跟球 Y，但居中为主
+        double dropback_y = ball_pos.y * 0.3;
+        // Slightly follow ball Y, but mostly centered
+        // 中文：略跟球 Y，但居中为主
         if ( dropback_y < -8.0 ) dropback_y = -8.0;
         if ( dropback_y >  8.0 ) dropback_y =  8.0;
         Vector2D dropback_target( dropback_x, dropback_y );
@@ -425,13 +447,15 @@ RoleCenterForward::doMove( PlayerAgent * agent )
         agent->debugClient().addMessage( "CF_Drop" );
     }
 
-    // ─── 钳制 + Voronoi 间距优化 + 协同补位 ───
+    // --- Clamp + Voronoi spacing optimization + cooperative gap-fill ---
+    // 中文：─── 钳制 + Voronoi 间距优化 + 协同补位 ───
     if ( offset.x >  max_offset_x ) offset.x =  max_offset_x;
     if ( offset.x < -max_offset_x ) offset.x = -max_offset_x;
     if ( offset.y >  max_offset_y ) offset.y =  max_offset_y;
     if ( offset.y < -max_offset_y ) offset.y = -max_offset_y;
 
-    // ─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
+    // Voronoi spacing optimization extended to SUPPORT / COVER (keep spacing, avoid clustering)
+    // 中文：─── Voronoi 间距优化扩展到 SUPPORT / COVER (保持队形间距, 不扎堆) ───
     if ( tactical_role == TACTICAL_HOLD_POSITION
          || tactical_role == TACTICAL_SUPPORT
          || tactical_role == TACTICAL_COVER )
@@ -441,7 +465,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
         offset = voronoi_pos - home_pos;
     }
 
-    // 但对 BALL_CHASER / PRESSER / OVERLAP / FINISH 不衰减
+    // But no decay for BALL_CHASER/PRESSER/OVERLAP/FINISH
+    // 中文：但对 BALL_CHASER / PRESSER / OVERLAP / FINISH 不衰减
     if ( tactical_role != TACTICAL_BALL_CHASER
          && tactical_role != TACTICAL_PRESSER
          && tactical_role != TACTICAL_OVERLAP
@@ -452,7 +477,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
 
     Vector2D coord_offset = TacticalContext::computeGapFillOffset( wm, wm.self().unum(), tactical_role );
 
-    // ─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
+    // --- Smart formation coverage (HOLD/SUPPORT/COVER) ---
+    // 中文：─── 智能阵型覆盖（HOLD/SUPPORT/COVER）───
     Vector2D target;
     if ( tactical_role == TACTICAL_HOLD_POSITION
          || tactical_role == TACTICAL_SUPPORT
@@ -466,7 +492,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     }
 
     // =========================================================
-    // 4. 反击触发（counter-attack）
+    // 4. counter-attack trigger
+    // 中文：4. 反击触发（counter-attack）
     // =========================================================
     bool counter_attack = false;
 
@@ -498,6 +525,7 @@ RoleCenterForward::doMove( PlayerAgent * agent )
             Vector2D sprint_target( sprint_x, target_y );
 
             // Field boundary clamp
+            // 中文：场地边界限制
             if ( sprint_target.x > 51.5 ) sprint_target.x = 51.5;
             if ( sprint_target.y > 33.5 ) sprint_target.y = 33.5;
             if ( sprint_target.y < -33.5 ) sprint_target.y = -33.5;
@@ -513,7 +541,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     }
 
     // =========================================================
-    // 5. 常规跑位：移动到目标点
+    // 5. normal movement: move to target point
+    // 中文：5. 常规跑位：移动到目标点
     // =========================================================
     if ( ! counter_attack )
     {
@@ -525,7 +554,8 @@ RoleCenterForward::doMove( PlayerAgent * agent )
         agent->debugClient().addMessage( "CF_Move" );
         agent->debugClient().setTarget( target );
 
-        // 最终场地边界钳制
+        // Final field-boundary clamp
+        // 中文：最终场地边界钳制
         if ( target.x < -51.5 ) target.x = -51.5;
         if ( target.x >  51.5 ) target.x =  51.5;
         if ( target.y < -33.5 ) target.y = -33.5;

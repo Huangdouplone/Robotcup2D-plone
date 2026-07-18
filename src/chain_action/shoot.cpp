@@ -27,19 +27,32 @@
  *EndCopyright:
  */
 
-// 文件说明（中文注释，仅用于帮助阅读，未改动任何代码逻辑）
-// 文件名：shoot.cpp
-// 所属子系统：chain_action（动作链决策系统）—— 协作动作（CooperativeAction）子类
-// 功能概述：
-//   实现 Shoot 协作动作，表示"射门"这一最终进攻动作。Shoot 继承自
-//   CooperativeAction，用于描述由某名射手(shooter)朝目标点(target_point)
-//   以指定球速(ball_speed)完成一次射门。
-// 关键设计点：
-//   - Shoot 总是被标记为最终动作（setFinalAction(true)），表示动作链到此结束；
-//   - 目标球员设为自己（setTargetPlayerUnum(shooter)），即射门由射手本人执行；
-//   - 动作耗时 duration_step 个周期，kick_count 次踢球，无转身/冲刺。
-// 注意：本文件数据来自构造参数，不依赖世界模型；真正的射门可行性评估在
-//       bhv_strict_check_shoot / shoot_generator 等处完成。
+// File description (Chinese comments, for reading aid only, no code logic changed)
+// 中文：文件说明（中文注释，仅用于帮助阅读，未改动任何代码逻辑）
+// File: shoot.cpp
+// 中文：文件名：shoot.cpp
+// Subsystem: chain_action (action-chain decision system) -- CooperativeAction subclass
+// 中文：所属子系统：chain_action（动作链决策系统）—— 协作动作（CooperativeAction）子类
+// Function overview:
+// 中文：功能概述：
+// Implement the Shoot cooperative action, representing the final attacking action 'shoot'. Shoot inherits from
+// 中文：实现 Shoot 协作动作，表示"射门"这一最终进攻动作。Shoot 继承自
+// CooperativeAction: describes a shooter kicking toward a target_point
+// 中文：CooperativeAction，用于描述由某名射手(shooter)朝目标点(target_point)
+// Shoot with the specified ball_speed.
+// 中文：以指定球速(ball_speed)完成一次射门。
+// Key design points:
+// 中文：关键设计点：
+// - Shoot is always marked as the final action (setFinalAction(true)), meaning the action chain ends here;
+// 中文：- Shoot 总是被标记为最终动作（setFinalAction(true)），表示动作链到此结束；
+// - target player set to self (setTargetPlayerUnum(shooter)), i.e. the shot is executed by the shooter;
+// 中文：- 目标球员设为自己（setTargetPlayerUnum(shooter)），即射门由射手本人执行；
+// - action takes duration_step cycles, kick_count kicks, no turn/dash.
+// 中文：- 动作耗时 duration_step 个周期，kick_count 次踢球，无转身/冲刺。
+// Note: data in this file comes from constructor params, not world model; real shoot-feasibility eval is in
+// 中文：注意：本文件数据来自构造参数，不依赖世界模型；真正的射门可行性评估在
+// done in bhv_strict_check_shoot / shoot_generator, etc.
+// 中文：bhv_strict_check_shoot / shoot_generator 等处完成。
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>

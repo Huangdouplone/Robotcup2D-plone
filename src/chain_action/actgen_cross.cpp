@@ -76,13 +76,15 @@ ActGen_Cross::generate( std::vector< ActionStatePair > * result,
                         const WorldModel & wm,
                         const std::vector< ActionStatePair > & path ) const
 {
-    // 仅在动作链第一步生成候选（避免重复展开传中）
+    // Generate candidates only at first chain step (avoid duplicate cross expansion)
+    // 中文：仅在动作链第一步生成候选（避免重复展开传中）
     if ( ! path.empty() )
     {
         return;
     }
 
-    // 防御性修复：ballHolder 可能为 null
+    // Defensive fix: ballHolder may be null.
+    // 中文：防御性修复：ballHolder 可能为 null
     if ( ! state.ballHolder() )
     {
         return;
@@ -91,7 +93,8 @@ ActGen_Cross::generate( std::vector< ActionStatePair > * result,
     const std::vector< CooperativeAction::Ptr > & courses = CrossGenerator::instance().courses( wm );
 
     //
-    // 将传中路线候选逐一加入结果
+    // Add cross route candidates to result one by one
+    // 中文：将传中路线候选逐一加入结果
     //
     const std::vector< CooperativeAction::Ptr >::const_iterator end = courses.end();
     for ( std::vector< CooperativeAction::Ptr >::const_iterator act = courses.begin();

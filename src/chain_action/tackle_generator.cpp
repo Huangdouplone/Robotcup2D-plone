@@ -27,26 +27,46 @@
  *EndCopyright:
  */
 
-// 文件说明（中文注释，仅用于帮助阅读，未改动任何代码逻辑）
-// 文件名：tackle_generator.cpp
-// 所属子系统：chain_action（动作链决策系统）—— 候选动作生成器
-// 功能概述：
-//   实现 TackleGenerator（抢断/犯规候选生成器）。当本机无法直接踢球但
-//   抢断/犯规概率不为零时，枚举多个抢断方向并计算"把球挡向何处最安全/
-//   最有利"，生成最佳抢断（解围）结果。
-// 关键类/数据结构：
-//   - TackleGenerator：单例（instance()），生成最佳抢断结果；
-//   - TackleResult：单个抢断候选（方向、球速、得分）；
-//   - DeflectingEvaluator（匿名命名空间内）：评估把球挡向某方向的价值
-//     （偏向把球挡离本方球门、避免乌龙）。
-// 关键设计点：
-//   - 数据来源：完全基于本地 WorldModel(wm)，不使用任何全知单例；
-//     对手信息来自 wm.theirPlayers()（本机视角看到的对方球员）。
-//   - 枚举策略：在 [minMoment, maxMoment] 范围内均分 40 份方向（ANGLE_DIVS），
-//     对每个方向计算抢断后的球速并打分，取最高分作为 M_best_result。
-//   - 评分：优先射向对方球门、避免打进本方球门、并尽量让对手难以先一步触球。
-// 依赖：field_analyzer.h（FieldAnalyzer 各类周期估计）、rcsc 的
-//       server_param / geom 等。
+// File description (Chinese comments, for reading aid only, no code logic changed)
+// 中文：文件说明（中文注释，仅用于帮助阅读，未改动任何代码逻辑）
+// File: tackle_generator.cpp
+// 中文：文件名：tackle_generator.cpp
+// Subsystem: chain_action (action-chain decision system) -- candidate action generator
+// 中文：所属子系统：chain_action（动作链决策系统）—— 候选动作生成器
+// Function overview:
+// 中文：功能概述：
+// Implement TackleGenerator (tackle / foul candidate generator). When this agent cannot directly kick the ball but
+// 中文：实现 TackleGenerator（抢断/犯规候选生成器）。当本机无法直接踢球但
+// When tackle/foul prob nonzero, enumerate tackle directions and compute 'safest ball-deflection target/
+// 中文：抢断/犯规概率不为零时，枚举多个抢断方向并计算"把球挡向何处最安全/
+// Most favorable: generate best tackle (clearance) result.
+// 中文：最有利"，生成最佳抢断（解围）结果。
+// Key classes/data structures:
+// 中文：关键类/数据结构：
+// - TackleGenerator: singleton (instance()), generates the best tackle results;
+// 中文：- TackleGenerator：单例（instance()），生成最佳抢断结果；
+// - TackleResult: a single tackle candidate (direction, ball speed, score);
+// 中文：- TackleResult：单个抢断候选（方向、球速、得分）；
+// - DeflectingEvaluator (in anonymous namespace): evaluates the value of deflecting the ball toward a direction
+// 中文：- DeflectingEvaluator（匿名命名空间内）：评估把球挡向某方向的价值
+// (bias ball away from our goal; avoid own goal).
+// 中文：（偏向把球挡离本方球门、避免乌龙）。
+// Key design points:
+// 中文：关键设计点：
+// - data source: fully based on local WorldModel(wm), no omniscient singleton used;
+// 中文：- 数据来源：完全基于本地 WorldModel(wm)，不使用任何全知单例；
+// Opponent info from wm.theirPlayers() (opposing players seen from this agent's view).
+// 中文：对手信息来自 wm.theirPlayers()（本机视角看到的对方球员）。
+// - enumeration strategy: evenly divide [minMoment, maxMoment] into 40 directions (ANGLE_DIVS),
+// 中文：- 枚举策略：在 [minMoment, maxMoment] 范围内均分 40 份方向（ANGLE_DIVS），
+// For each direction, compute ball speed after tackle and score; take the best as M_best_result.
+// 中文：对每个方向计算抢断后的球速并打分，取最高分作为 M_best_result。
+// - scoring: prefer shooting at opponent goal, avoid own goal, and make it hard for opponents to touch first.
+// 中文：- 评分：优先射向对方球门、避免打进本方球门、并尽量让对手难以先一步触球。
+// Depends on: field_analyzer.h (FieldAnalyzer cycle estimates), rcsc's
+// 中文：依赖：field_analyzer.h（FieldAnalyzer 各类周期估计）、rcsc 的
+// server_param / geom, etc.
+// 中文：server_param / geom 等。
 
 /////////////////////////////////////////////////////////////////////
 
@@ -466,7 +486,8 @@ TackleGenerator::evaluate( const WorldModel & wm,
 #endif
 
     //
-    // 朝对方球门移动
+    // Move toward opponent goal
+    // 中文：朝对方球门移动
     //
     if ( ball_end_point.x > SP.pitchHalfLength()
          && wm.ball().pos().dist2( SP.theirTeamGoalPos() ) < std::pow( 20.0, 2 ) )
@@ -494,7 +515,8 @@ TackleGenerator::evaluate( const WorldModel & wm,
     }
 
     //
-    // 朝己方球门移动
+    // Move toward own goal
+    // 中文：朝己方球门移动
     //
     if ( ball_end_point.x < -SP.pitchHalfLength() )
     {
@@ -522,7 +544,8 @@ TackleGenerator::evaluate( const WorldModel & wm,
     }
 
     //
-    // 常规评估
+    // Normal evaluation
+    // 中文：常规评估
     //
 
     int opponent_reach_step = predictOpponentsReachStep( wm,
@@ -777,7 +800,9 @@ TackleGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent
         if ( cycle > 1 )
         {
             dash_dist -= ptype->kickableArea();
-            dash_dist -= 0.5; // special bonus
+            dash_dist -= 0.5;
+            // special bonus
+            // 中文：特殊加成
         }
 
         if ( dash_dist > ptype->realSpeedMax() * cycle )
@@ -793,7 +818,8 @@ TackleGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent
         }
 
         //
-        // 冲刺
+        // Dash
+        // 中文：冲刺
         //
 
         int n_dash = ptype->cyclesToReachDistance( dash_dist );
@@ -811,7 +837,8 @@ TackleGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent
         }
 
         //
-        // 转身
+        // Turn body
+        // 中文：转身
         //
         int n_turn = ( opponent->bodyCount() > 1
                        ? 0
@@ -828,7 +855,9 @@ TackleGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent
                        : n_turn + n_dash + 1 ); // 1 step penalty for observation delay
         if ( opponent->isTackling() )
         {
-            n_step += 5; // Magic Number
+            n_step += 5;
+            // Magic Number
+            // 中文：魔法数
         }
 
         n_step -= std::min( 3, opponent->posCount() );

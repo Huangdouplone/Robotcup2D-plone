@@ -69,29 +69,40 @@ class WorldModel;
 class ClearGenerator {
 private:
 
-    rcsc::GameTime M_update_time; //!< 上次 generate() 的更新时间（用于惰性生成判断）
-    int M_total_count; //!< 已生成的候选路线计数
+    rcsc::GameTime M_update_time;
+    //!< !< Last generate() update time (used for lazy-generation check)
+    //!< 中文：上次 generate() 的更新时间（用于惰性生成判断）
+    int M_total_count;
+    //!< !< number of generated candidate routes
+    //!< 中文：已生成的候选路线计数
 
-    std::vector< CooperativeAction::Ptr > M_courses; //!< 解围候选路线（协同动作）容器
+    std::vector< CooperativeAction::Ptr > M_courses;
+    //!< !< container of clearance candidate routes (cooperative action)
+    //!< 中文：解围候选路线（协同动作）容器
 
 
-    // 私有构造函数，仅供单例使用
+    // private ctor, singleton use only
+    // 中文：私有构造函数，仅供单例使用
     ClearGenerator();
 
-    // 未使用（禁用拷贝与赋值，确保单例唯一）
+    // Unused (copy/assignment disabled to ensure singleton uniqueness)
+    // 中文：未使用（禁用拷贝与赋值，确保单例唯一）
     ClearGenerator( const ClearGenerator & );
     ClearGenerator & operator=( const ClearGenerator & );
 
 public:
 
-    //! 获取单例（大脚解围生成器）
+    // ! Get singleton (clearance-kick generator)
+    // 中文：! 获取单例（大脚解围生成器）
     static
     ClearGenerator & instance();
 
-    //! 以本地 wm 重新生成所有解围候选路线
+    // ! regenerate all clear candidate routes from local wm
+    // 中文：! 以本地 wm 重新生成所有解围候选路线
     void generate( const rcsc::WorldModel & wm );
 
-    //! 惰性生成并在生成后返回解围候选路线容器（只读）
+    // ! lazily generate and return clear candidate route container (read-only)
+    // 中文：! 惰性生成并在生成后返回解围候选路线容器（只读）
     const std::vector< CooperativeAction::Ptr > & courses( const rcsc::WorldModel & wm )
       {
           generate( wm );
@@ -100,18 +111,22 @@ public:
 
 private:
 
-    //! 清空上次的候选路线与计数
+    // ! clear last candidate routes and counts
+    // 中文：! 清空上次的候选路线与计数
     void clear();
 
-    //! 枚举并构造所有解围候选路线
+    // ! enumerate and build all clear candidate routes
+    // 中文：! 枚举并构造所有解围候选路线
     void createCourses( const rcsc::WorldModel & wm );
 
-    //! 预测所有对手中最先到达球路点的步数（取最小），wm 提供对手信息
+    // ! Predict the earliest opponent to reach a ball-path point (min steps); wm supplies opponent info
+    // 中文：! 预测所有对手中最先到达球路点的步数（取最小），wm 提供对手信息
     int predictOpponentsReachStep( const rcsc::WorldModel & wm,
                                    const rcsc::Vector2D & first_ball_pos,
                                    const double & first_ball_speed,
                                    const rcsc::AngleDeg & ball_move_angle );
-    //! 预测单个对手到达给定球路点的步数（max_cycle 为搜索上限）
+    // ! Predict steps for a single opponent to reach a given ball-path point (max_cycle as search limit)
+    // 中文：! 预测单个对手到达给定球路点的步数（max_cycle 为搜索上限）
     int predictOpponentReachStep( const rcsc::AbstractPlayerObject * opponent,
                                   const rcsc::Vector2D & first_ball_pos,
                                   const rcsc::Vector2D & first_ball_vel,

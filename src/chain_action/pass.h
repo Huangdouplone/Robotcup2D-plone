@@ -47,22 +47,32 @@
 
 namespace rcsc {
 
-//! 具体的"传球"协同动作类（Pass 类别），描述一次传球请求
+// ! concrete Pass cooperative action class: describes a pass request
+// 中文：! 具体的"传球"协同动作类（Pass 类别），描述一次传球请求
 class Pass
     : public CooperativeAction {
 private:
 
 public:
 
-    //! 构造一次传球动作
-    //! \param passer 传球者（发起者）号码
-    //! \param receiver 接球者号码
-    //! \param receive_point 接球点（目标点）
-    //! \param ball_speed 首拍球速
-    //! \param duration_step 动作持续步数
-    //! \param kick_count 踢球次数
-    //! \param final_action 是否为动作链的最后一步
-    //! \param description 调试用描述字符串
+    // ! construct a pass action
+    // 中文：! 构造一次传球动作
+    // ! \param passer passer (initiator) number
+    // 中文：! \param passer 传球者（发起者）号码
+    // ! \param receiver receiver number
+    // 中文：! \param receiver 接球者号码
+    // ! \param receive_point receive point (target point)
+    // 中文：! \param receive_point 接球点（目标点）
+    // ! \param ball_speed initial ball speed
+    // 中文：! \param ball_speed 首拍球速
+    // ! \param duration_step action duration in steps
+    // 中文：! \param duration_step 动作持续步数
+    // ! \param kick_count number of kicks
+    // 中文：! \param kick_count 踢球次数
+    // ! \param final_action whether this is the last step of the action chain
+    // 中文：! \param final_action 是否为动作链的最后一步
+    // ! \param description debug description string
+    // 中文：! \param description 调试用描述字符串
     Pass( const int passer,
           const int receiver,
           const Vector2D & receive_point,

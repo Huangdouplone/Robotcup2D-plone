@@ -79,8 +79,10 @@ ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
 {
     const AbstractPlayerObject * holder = state.ballHolder();
 
-    // 防御性修复：ballHolder() 可能返回 nullptr（预测状态中无持球者）
-    // 未检查即解引用会导致 SIGSEGV 崩溃
+    // Defensive fix: ballHolder() may return nullptr (no holder in predicted state).
+    // 中文：防御性修复：ballHolder() 可能返回 nullptr（预测状态中无持球者）
+    // Dereferencing without check causes SIGSEGV crash
+    // 中文：未检查即解引用会导致 SIGSEGV 崩溃
     if ( ! holder )
     {
         return;
@@ -107,7 +109,8 @@ ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
                                           VALID_PLAYER_THRESHOLD ) )
     {
         //
-        // 射门被封堵：判断为不可射门
+        // Shot blocked: deemed unshootable
+        // 中文：射门被封堵：判断为不可射门
         //
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::RECURSIVE,
@@ -119,7 +122,8 @@ ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
 
 
     //
-    // 射门可行
+    // Shooting viable
+    // 中文：射门可行
     //
 #ifdef DEBUG_PRINT
     dlog.addText( Logger::RECURSIVE,

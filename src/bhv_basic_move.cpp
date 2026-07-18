@@ -73,19 +73,24 @@ Bhv_BasicMove::execute( PlayerAgent * agent )
     const int pos_cat = static_cast<int>( fm::posCategory( wm.self().unum() ) );
 
     //-----------------------------------------------
-    // 基于 FM 派生概率的抢断
+    // Tackle based on FM-derived probability
+    // 中文：基于 FM 派生概率的抢断
     if ( Bhv_BasicTackle( fm::tackleProb( pos_cat ), 80.0 ).execute( agent ) )
     {
         return true;
     }
 
     /*--------------------------------------------------------*/
-    // 追球
+    // Chase ball
+    // 中文：追球
     const int self_min = wm.interceptTable()->selfReachCycle();
     const int mate_min = wm.interceptTable()->teammateReachCycle();
 
-    // 按位置区分的、距本阵位可追球的最大距离
-    double max_chase = 35.0; // 前锋（攻击者）的默认值
+    // Max ball-chase distance from home position, by position
+    // 中文：按位置区分的、距本阵位可追球的最大距离
+    double max_chase = 35.0;
+    // Default value for forward (attacker)
+    // 中文：前锋（攻击者）的默认值
     if ( pos_cat == fm::POS_CB ) max_chase = 20.0;
     else if ( pos_cat == fm::POS_SB || pos_cat == fm::POS_DM ) max_chase = 25.0;
 
@@ -98,7 +103,8 @@ Bhv_BasicMove::execute( PlayerAgent * agent )
               )
          )
     {
-        // 仅当在距本阵位最大追球范围内时才拦截
+        // Intercept only when within max chase range of own formation position
+        // 中文：仅当在距本阵位最大追球范围内时才拦截
         const Vector2D ball_pos = wm.ball().pos();
         const double chase_dist = ball_pos.dist( home_pos );
 
@@ -113,18 +119,25 @@ Bhv_BasicMove::execute( PlayerAgent * agent )
         }
     }
 
-    // 智能目标站位：覆盖分析 + 协调补位 + Voronoi 间距
-    // 让默认无球移动也具备"明确何时整型、如何配合"的能力，
-    // 不再只是盲目贴着球位重算的阵型基点（避免混杂式 / 被球带跑）。
+    // Smart target positioning: coverage analysis + coordinated covering + Voronoi spacing
+    // 中文：智能目标站位：覆盖分析 + 协调补位 + Voronoi 间距
+    // Give default off-ball movement the ability to know when to reposition and how to coordinate,
+    // 中文：让默认无球移动也具备"明确何时整型、如何配合"的能力，
+    // No longer blindly recomputed formation base glued to the ball (avoids mixed / being dragged by the ball).
+    // 中文：不再只是盲目贴着球位重算的阵型基点（避免混杂式 / 被球带跑）。
     Vector2D target_point = FormationCoverage::decidePosition(
         wm, wm.self().unum() );
     const double dash_power = Strategy::get_normal_dash_power( wm );
 
-    // 减少自身微调：到达阈值改为与球距弱相关的小常数，
-    // 不再随球距线性放大（原 dist_thr = ball_dist*0.1 会让球员持续小幅挪动）。
+    // Reduce self fine-tuning: arrival threshold changed to a small constant weakly correlated with ball distance
+    // 中文：减少自身微调：到达阈值改为与球距弱相关的小常数，
+    // No longer scales linearly with ball distance (orig. dist_thr = ball_dist*0.1 caused players to keep shifting slightly).
+    // 中文：不再随球距线性放大（原 dist_thr = ball_dist*0.1 会让球员持续小幅挪动）。
     double dist_thr = 1.2;
     const double ball_dist = wm.ball().distFromSelf();
-    if ( ball_dist < 5.0 ) dist_thr = 0.6; // 球近时需精确到位
+    if ( ball_dist < 5.0 ) dist_thr = 0.6;
+    // Need precise positioning when ball is close
+    // 中文：球近时需精确到位
 
     dlog.addText( Logger::TEAM,
                   __FILE__": Bhv_BasicMove target=(%.1f %.1f) dist_thr=%.2f",
@@ -135,7 +148,8 @@ Bhv_BasicMove::execute( PlayerAgent * agent )
     agent->debugClient().setTarget( target_point );
     agent->debugClient().addCircle( target_point, dist_thr );
 
-    // 场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
+    // Clamp to field boundary (field range: x=[-52.5,52.5] y=[-34,34])
+    // 中文：场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
     if ( target_point.x < -51.5 ) target_point.x = -51.5;
     if ( target_point.x >  51.5 ) target_point.x =  51.5;
     if ( target_point.y < -33.5 ) target_point.y = -33.5;

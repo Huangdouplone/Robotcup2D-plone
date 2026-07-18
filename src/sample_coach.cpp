@@ -52,8 +52,12 @@
 #include <iostream>
 #include <functional>
 #include "team_logo.xpm"
-#include <fstream>    // 文件输出
-#include <iomanip>    // 格式控制
+#include <fstream>
+// File output
+// 中文：文件输出
+#include <iomanip>
+// Format control
+// 中文：格式控制
 
 using namespace rcsc;
 
@@ -84,7 +88,8 @@ SampleCoach::SampleCoach()
     : CoachAgent()
 {
     //
-    // 注册音频记忆与 say 消息解析器
+    // Register audio memory and say message parser
+    // 中文：注册音频记忆与 say 消息解析器
     //
 
     boost::shared_ptr< AudioMemory > audio_memory( new AudioMemory );
@@ -174,7 +179,8 @@ SampleCoach::initImpl( CmdLineParser & cmd_parser )
     }
 
     //////////////////////////////////////////////////////////////////
-    // 在此添加你的代码。
+    // Add your code here.
+    // 中文：在此添加你的代码。
     //////////////////////////////////////////////////////////////////
 
     if ( config().useTeamGraphic() )
@@ -199,7 +205,8 @@ SampleCoach::initImpl( CmdLineParser & cmd_parser )
 void
 SampleCoach::actionImpl()
 {
-    // ---- 原有功能：周期调试信息 ----
+    // ---- original: periodic debug info ----
+    // 中文：---- 原有功能：周期调试信息 ----
     debugClient().addMessage( "Cycle=%ld", world().time().cycle() );
 
     if ( world().time().cycle() == 0
@@ -210,7 +217,8 @@ SampleCoach::actionImpl()
     }
 
     // ================================================================
-    // JSON 比赛日志：每 cycle 记录 + 事件标记
+    // JSON match log: record each cycle + event markers
+    // 中文：JSON 比赛日志：每 cycle 记录 + 事件标记
     // ================================================================
     if ( world().time().cycle() == 0 && ! M_logger.opened )
     {
@@ -223,20 +231,24 @@ SampleCoach::actionImpl()
         std::string event_str, event_detail;
         char possession = 'N';
 
-        // 检测事件（进球、丢球、射门等），detectEvent 同时计算球权
+        // Detect events (goal, lost ball, shoot, etc.); detectEvent also computes possession
+        // 中文：检测事件（进球、丢球、射门等），detectEvent 同时计算球权
         M_logger.detectEvent( *this, event, event_str, event_detail, possession );
 
-        // 写快照（内部会过滤 BeforeKickOff 和重复 AfterGoal_）
+        // Write snapshot (internally filters BeforeKickOff and duplicate AfterGoal_)
+        // 中文：写快照（内部会过滤 BeforeKickOff 和重复 AfterGoal_）
         M_logger.writeSnapshot( *this, event, event_str, event_detail, possession );
 
-        // 比赛结束检测
+        // Match end detection
+        // 中文：比赛结束检测
         if ( M_logger.isGameOver( *this ) )
         {
             M_logger.close( world().time().cycle() );
         }
     }
 
-    // ---- 原有功能：换人、发送球员类型 ----
+    // ---- original: substitutions, send player types ----
+    // 中文：---- 原有功能：换人、发送球员类型 ----
     doSubstitute();
     sayPlayerTypes();
 }
@@ -372,40 +384,86 @@ SampleCoach::doFirstSubstitute()
     ordered_unum.reserve( 11 );
 
 #if 0
-    // 边后卫优先
-    ordered_unum.push_back( 11 ); // center forward
-    ordered_unum.push_back( 2 );  // center back
-    ordered_unum.push_back( 3 );  // center back
-    ordered_unum.push_back( 4 );  // side back
-    ordered_unum.push_back( 5 );  // side back
-    ordered_unum.push_back( 10 ); // side half
-    ordered_unum.push_back( 9 );  // side half
-    ordered_unum.push_back( 6 );  // center half
-    ordered_unum.push_back( 7 );  // defensive half
-    ordered_unum.push_back( 8 );  // defensive half
+    // Side back first
+    // 中文：边后卫优先
+    ordered_unum.push_back( 11 );
+    // center forward
+    // 中文：中锋
+    ordered_unum.push_back( 2 );
+    // center back
+    // 中文：中后卫
+    ordered_unum.push_back( 3 );
+    // center back
+    // 中文：中后卫
+    ordered_unum.push_back( 4 );
+    // side back
+    // 中文：边后卫
+    ordered_unum.push_back( 5 );
+    // side back
+    // 中文：边后卫
+    ordered_unum.push_back( 10 );
+    // side half
+    // 中文：边前卫
+    ordered_unum.push_back( 9 );
+    // side half
+    // 中文：边前卫
+    ordered_unum.push_back( 6 );
+    // center half
+    // 中文：中前卫
+    ordered_unum.push_back( 7 );
+    // defensive half
+    // 中文：防守半场
+    ordered_unum.push_back( 8 );
+    // defensive half
+    // 中文：防守半场
 #else
-    // 边路球员优先
-    ordered_unum.push_back( 11 ); // center forward
-    ordered_unum.push_back( 2 );  // center back
-    ordered_unum.push_back( 3 );  // center back
-    ordered_unum.push_back( 10 ); // side half
-    ordered_unum.push_back( 9 );  // side half
-    ordered_unum.push_back( 6 );  // center half
-    ordered_unum.push_back( 4 );  // side back
-    ordered_unum.push_back( 5 );  // side back
-    ordered_unum.push_back( 7 );  // defensive half
-    ordered_unum.push_back( 8 );  // defensive half
+    // Wing player first
+    // 中文：边路球员优先
+    ordered_unum.push_back( 11 );
+    // center forward
+    // 中文：中锋
+    ordered_unum.push_back( 2 );
+    // center back
+    // 中文：中后卫
+    ordered_unum.push_back( 3 );
+    // center back
+    // 中文：中后卫
+    ordered_unum.push_back( 10 );
+    // side half
+    // 中文：边前卫
+    ordered_unum.push_back( 9 );
+    // side half
+    // 中文：边前卫
+    ordered_unum.push_back( 6 );
+    // center half
+    // 中文：中前卫
+    ordered_unum.push_back( 4 );
+    // side back
+    // 中文：边后卫
+    ordered_unum.push_back( 5 );
+    // side back
+    // 中文：边后卫
+    ordered_unum.push_back( 7 );
+    // defensive half
+    // 中文：防守半场
+    ordered_unum.push_back( 8 );
+    // defensive half
+    // 中文：防守半场
 #endif
 
 
     //
-    // 守门员：
-    // 守门员目前始终分配为默认类型。
+    // Goalkeeper:
+    // 中文：守门员：
+    // The goalkeeper is currently always assigned the default type.
+    // 中文：守门员目前始终分配为默认类型。
     //
 
     if ( config().version() >= 14.0 )
     {
-        substituteTo( 1, Hetero_Default ); // goalie
+        substituteTo( 1, Hetero_Default );
+        // goalie
+        // 中文：门将
     }
     {
         PlayerTypePtrCont::iterator it = candidates.begin();
@@ -424,7 +482,8 @@ SampleCoach::doFirstSubstitute()
     }
 
     //
-    // 更换场上球员
+    // Replace on-field player
+    // 中文：更换场上球员
     //
 
     for ( std::vector< int >::iterator unum = ordered_unum.begin();
@@ -462,14 +521,16 @@ SampleCoach::doSubstituteTiredPlayers()
 
     if ( substitute_count >= PlayerParam::i().subsMax() )
     {
-        // 超过最大换人次数
+        // Exceeded max substitution count
+        // 中文：超过最大换人次数
         return;
     }
 
     const ServerParam & SP = ServerParam::i();
 
     //
-    // 检查比赛时间
+    // Check match time
+    // 中文：检查比赛时间
     //
     const int half_time = SP.actualHalfTime();
     const int normal_time = half_time * SP.nrNormalHalfs();
@@ -486,7 +547,8 @@ SampleCoach::doSubstituteTiredPlayers()
                   __FILE__": consider to substitute tired teammates." );
 
     //
-    // 创建候选队友
+    // Create candidate teammates
+    // 中文：创建候选队友
     //
     std::vector< int > tired_teammate_unum;
 
@@ -510,7 +572,8 @@ SampleCoach::doSubstituteTiredPlayers()
     }
 
     //
-    // 创建候选球员类型
+    // Create candidate player types
+    // 中文：创建候选球员类型
     //
     PlayerTypePtrCont candidates;
 
@@ -533,7 +596,8 @@ SampleCoach::doSubstituteTiredPlayers()
     }
 
     //
-    // 尝试换人
+    // Attempt substitution
+    // 中文：尝试换人
     //
 
 
@@ -547,7 +611,8 @@ SampleCoach::doSubstituteTiredPlayers()
             substituteTo( *unum, type );
             if ( ++substitute_count >= PlayerParam::i().subsMax() )
             {
-                // 超过最大换人次数
+                // Exceeded max substitution count
+                // 中文：超过最大换人次数
                 break;
             }
         }
@@ -607,7 +672,8 @@ SampleCoach::getFastestType( PlayerTypePtrCont & candidates )
         return Hetero_Unknown;
     }
 
-    // 按最大速度排序
+    // Sort by max speed
+    // 中文：按最大速度排序
     std::sort( candidates.begin(),
                candidates.end(),
                RealSpeedMaxCmp() );
@@ -679,12 +745,20 @@ SampleCoach::getPositionCategory( const int unum )
     case 4:  return 2; // SB
     case 5:  return 2; // SB
     case 6:  return 3; // DM
-    case 7:  return 4; // OH (offensive half / attacking midfielder)
+    case 7:  return 4;
+    // OH (offensive half / attacking midfielder)
+    // 中文：OH(进攻半场/攻击型中场)
     case 8:  return 4; // OH
-    case 9:  return 5; // SF (side forward / winger)
+    case 9:  return 5;
+    // SF (side forward / winger)
+    // 中文：SF(边锋/侧翼前锋)
     case 10: return 5; // SF
-    case 11: return 6; // CF (center forward / striker)
-    default: return 3; // fallback: midfield
+    case 11: return 6;
+    // CF (center forward / striker)
+    // 中文：CF（中锋 / 前锋）
+    default: return 3;
+    // fallback: midfield
+    // 中文：回退：中场
     }
 }
 
@@ -713,7 +787,8 @@ SampleCoach::scoreTypeForPosition( const rcsc::PlayerType * type,
         return 0.0;
     }
 
-    // 按位置类别的权重向量 [7 个位置][11 个参数]
+    // Weight vector by position class [7 positions][11 params]
+    // 中文：按位置类别的权重向量 [7 个位置][11 个参数]
     static const double W[7][11] = {
         //           spd   stam  kPR   inert size  decay kM    kR    fDP   eff   catch
         /* 0:GK  */ {0.15, 0.05, 0.05, 0.10, 0.00, 0.05, 0.00, 0.00, 0.00, 0.10, 0.50},
@@ -725,8 +800,10 @@ SampleCoach::scoreTypeForPosition( const rcsc::PlayerType * type,
         /* 6:CF  */ {0.30, 0.10, 0.25, 0.10, 0.10, 0.05, 0.05, 0.05, 0.00, 0.00, 0.00},
     };
 
-    // 归一化参考值（每个参数的近似典型范围）
-    // 这些基于 rcssserver 19 的权衡边界
+    // Normalization reference (approx typical range per parameter)
+    // 中文：归一化参考值（每个参数的近似典型范围）
+    // These trade-off boundaries are based on rcssserver 19
+    // 中文：这些基于 rcssserver 19 的权衡边界
     const double REF[11] = {
         1.3,   // 0: realSpeedMax     (~1.0 - 1.5)
         65.0,  // 1: staminaIncMax    (~35 - 80)
@@ -741,21 +818,27 @@ SampleCoach::scoreTypeForPosition( const rcsc::PlayerType * type,
         1.2,   // 10: catchAreaStretch(~1.0 - 1.3)
     };
 
-    // 提取归一化数值
+    // Extract normalized value
+    // 中文：提取归一化数值
     double v[11];
     v[0]  = type->realSpeedMax()           / REF[0];
     v[1]  = type->staminaIncMax()          / REF[1];
     v[2]  = type->kickPowerRate()          / REF[2];
-    v[3]  = std::max( 0.0, ( REF[3] - type->inertiaMoment() ) / REF[3] ); // lower = better
+    v[3]  = std::max( 0.0, ( REF[3] - type->inertiaMoment() ) / REF[3] );
+    // lower = better
+    // 中文：越小越好
     v[4]  = type->playerSize()             / REF[4];
     v[5]  = type->playerDecay()            / REF[5];
     v[6]  = type->kickableMargin()         / REF[6];
-    v[7]  = std::max( 0.0, ( REF[7] - type->kickRand() ) / REF[7] );      // lower = better
+    v[7]  = std::max( 0.0, ( REF[7] - type->kickRand() ) / REF[7] );
+    // lower = better
+    // 中文：越小越好
     v[8]  = type->foulDetectProbability()  / REF[8];
     v[9]  = type->effortMax()              / REF[9];
     v[10] = type->catchAreaLengthStretch() / REF[10];
 
-    // 计算加权分数
+    // Compute weighted score
+    // 中文：计算加权分数
     double score = 0.0;
     for ( int i = 0; i < 11; ++i )
     {
@@ -782,7 +865,8 @@ SampleCoach::getBestTypeForPosition( const int unum,
 
     const int pos_cat = getPositionCategory( unum );
 
-    // 对所有候选评分
+    // Score all candidates
+    // 中文：对所有候选评分
     double best_score = -1.0;
     PlayerTypePtrCont::iterator best_it = candidates.end();
 
@@ -932,7 +1016,8 @@ SampleCoach::sendTeamGraphic()
 }
 
 //////////////////////////////////////////////////////////////////////
-// MatchLogger 实现
+// MatchLogger implementation
+// 中文：MatchLogger 实现
 //////////////////////////////////////////////////////////////////////
 
 void
@@ -976,7 +1061,8 @@ SampleCoach::MatchLogger::detectEvent( const rcsc::CoachAgent& agent,
     out_str.clear();
     out_detail.clear();
 
-    // 1. 进球检测
+    // 1. goal detection
+    // 中文：1. 进球检测
     if ( cur_mode == GameMode::AfterGoal_ && prev_mode != GameMode::AfterGoal_ )
     {
         out_event = EV_GOAL;
@@ -988,7 +1074,8 @@ SampleCoach::MatchLogger::detectEvent( const rcsc::CoachAgent& agent,
         return true;
     }
 
-    // 2. 球权检测
+    // 2. possession detection
+    // 中文：2. 球权检测
     double min_our_dist = 1e10, min_opp_dist = 1e10;
     for ( int i = 1; i <= 11; ++i )
     {
@@ -1028,7 +1115,8 @@ SampleCoach::MatchLogger::detectEvent( const rcsc::CoachAgent& agent,
     prev_possession = cur_possession;
     out_possession = cur_possession;
 
-    // 3. 射门检测（仅在无其他事件时）
+    // 3. shoot detection (only when no other event)
+    // 中文：3. 射门检测（仅在无其他事件时）
     if ( out_event == EV_NONE )
     {
         double ball_speed = wm.ball().vel().r();
@@ -1045,7 +1133,8 @@ SampleCoach::MatchLogger::detectEvent( const rcsc::CoachAgent& agent,
         }
     }
 
-    // 4. 定位球检测
+    // 4. set-play detection
+    // 中文：4. 定位球检测
     if ( out_event == EV_NONE
          && cur_mode != GameMode::PlayOn
          && cur_mode != GameMode::BeforeKickOff
@@ -1082,27 +1171,32 @@ SampleCoach::MatchLogger::writeSnapshot( const rcsc::CoachAgent& agent,
     SideID our_side = wm.ourSide();
     GameMode::Type cur_mode = wm.gameMode().type();
 
-    // ---- 过滤逻辑 ----
+    // ---- filtering logic ----
+    // 中文：---- 过滤逻辑 ----
 
-    // 跳过 BeforeKickOff（等比赛真正开始）
+    // Skip BeforeKickOff (wait for match to actually start)
+    // 中文：跳过 BeforeKickOff（等比赛真正开始）
     if ( cur_mode == GameMode::BeforeKickOff )
     {
         return;
     }
 
-    // 记录第一次开球
+    // Record first kick-off
+    // 中文：记录第一次开球
     if ( ! kickoff_seen && cur_mode == GameMode::KickOff_ )
     {
         kickoff_seen = true;
     }
 
-    // 如果还没看到开球，不写
+    // If kick-off not yet seen, don't write
+    // 中文：如果还没看到开球，不写
     if ( ! kickoff_seen )
     {
         return;
     }
 
-    // AfterGoal_ 只写进球后第一个 cycle（减少庆祝期间重复）
+    // AfterGoal_: write only the first cycle after a goal (reduce duplicates during celebration)
+    // 中文：AfterGoal_ 只写进球后第一个 cycle（减少庆祝期间重复）
     if ( cur_mode == GameMode::AfterGoal_
          && last_written_mode == GameMode::AfterGoal_ )
     {
@@ -1111,7 +1205,8 @@ SampleCoach::MatchLogger::writeSnapshot( const rcsc::CoachAgent& agent,
         return;
     }
 
-    // ---- 写快照 ----
+    // ---- write snapshot ----
+    // 中文：---- 写快照 ----
 
     if ( ! first_snapshot ) log << ",\n";
     first_snapshot = false;
@@ -1119,7 +1214,8 @@ SampleCoach::MatchLogger::writeSnapshot( const rcsc::CoachAgent& agent,
     log << "  {\n";
     log << "    \"cycle\": " << wm.time().cycle() << ",\n";
 
-    // 比赛状态
+    // Match state
+    // 中文：比赛状态
     const char* mode_str = "PlayOn";
     switch ( cur_mode )
     {
@@ -1138,36 +1234,43 @@ SampleCoach::MatchLogger::writeSnapshot( const rcsc::CoachAgent& agent,
     }
     log << "    \"mode\": \"" << mode_str << "\",\n";
 
-    // 控球方
+    // Possessing side
+    // 中文：控球方
     const char* poss_str = "none";
     if ( possession == 'O' ) poss_str = "our";
     else if ( possession == 'P' ) poss_str = "opp";
     log << "    \"possession\": \"" << poss_str << "\",\n";
 
-    // 比分
+    // Score
+    // 中文：比分
     int our_score = ( our_side == RIGHT ) ? wm.gameMode().scoreRight() : wm.gameMode().scoreLeft();
     int opp_score = ( our_side == RIGHT ) ? wm.gameMode().scoreLeft() : wm.gameMode().scoreRight();
     log << "    \"score\": { \"our\": " << our_score << ", \"opp\": " << opp_score << " },\n";
 
-    // 事件
+    // Events
+    // 中文：事件
     if ( event != EV_NONE )
     {
         log << "    \"event\": \"" << event_str << "\",\n";
         log << "    \"eventDetail\": \"" << event_detail << "\",\n";
     }
 
-    // 球
+    // Ball
+    // 中文：球
     log << "    \"ball\": { \"x\": " << std::fixed << std::setprecision( 2 )
         << wm.ball().pos().x
         << ", \"y\": " << wm.ball().pos().y
         << ", \"vx\": " << wm.ball().vel().x
         << ", \"vy\": " << wm.ball().vel().y << " },\n";
 
-    // 持球者检测（距离球 < 可踢范围的球员）
+    // Ball-holder detection (player within kickable range of ball)
+    // 中文：持球者检测（距离球 < 可踢范围的球员）
     {
         int holder_unum = 0;
         const char* holder_team = "none";
-        double min_dist = 1.2; // 近似 kickable_area
+        double min_dist = 1.2;
+        // Approximate kickable_area
+        // 中文：近似 kickable_area
 
         for ( int i = 1; i <= 11; ++i )
         {
@@ -1202,7 +1305,8 @@ SampleCoach::MatchLogger::writeSnapshot( const rcsc::CoachAgent& agent,
         }
     }
 
-    // 球员位置（每 cycle 都记录全部22人）
+    // Player positions (all 22 players recorded each cycle)
+    // 中文：球员位置（每 cycle 都记录全部22人）
     log << "    \"ourPlayers\": [\n";
     writePlayersArray( log, agent, true );
     log << "    ],\n";
@@ -1235,13 +1339,15 @@ SampleCoach::MatchLogger::writePlayersArray( std::ofstream& os,
            << ", \"y\": " << p->pos().y
            << ", \"b\": " << static_cast<int>( p->body().degree() );
 
-        // 恢复值（教练可观测的体力恢复率）
+        // Recovery value (stamina recovery rate observable by coach)
+        // 中文：恢复值（教练可观测的体力恢复率）
         if ( our_team )
         {
             os << ", \"r\": " << std::setprecision( 3 ) << p->recovery();
         }
 
-        // 动作标记
+        // Action flag
+        // 中文：动作标记
         if ( p->kicked() )
         {
             os << ", \"k\": 1";

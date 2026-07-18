@@ -50,7 +50,8 @@
 class Bhv_CustomBeforeKickOff
     : public rcsc::SoccerBehavior {
 private:
-    //! 移动命令的目标位置
+    // ! Target position of the move command
+    // 中文：! 移动命令的目标位置
     rcsc::Vector2D M_move_point;
 public:
     /*!

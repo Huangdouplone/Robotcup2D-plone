@@ -22,15 +22,30 @@
 
 using namespace rcsc;
 
-// 常量定义
+// Constant definitions
+// 中文：常量定义
 namespace {
-const double SHIELD_DISTANCE = 1.5;       // 卡位时与对手保持的最小距离（米）
-const double BALL_ETA_URGENT_THRESH = 6;   // 小于此周期数则视为急迫
-const double BALL_ETA_COMFORT_THRESH = 15; // 大于此周期数则可以节省体力
-const double PRESSURE_DIST_THRESH = 5.0;   // 对手在此距离内视为压力
-const double PRESSURE_DIST_CRITICAL = 3.0; // 对手在此距离内视为严重威胁
-const double SCORING_ZONE_X = 30.0;        // 得分区域的 X 阈值
-const double SCORING_ZONE_Y = 20.0;        // 得分区域的 Y 阈值
+const double SHIELD_DISTANCE = 1.5;
+// Minimum distance to opponent while blocking (meters)
+// 中文：卡位时与对手保持的最小距离（米）
+const double BALL_ETA_URGENT_THRESH = 6;
+// Considered urgent if below this cycle count
+// 中文：小于此周期数则视为急迫
+const double BALL_ETA_COMFORT_THRESH = 15;
+// Above this many cycles, stamina can be conserved
+// 中文：大于此周期数则可以节省体力
+const double PRESSURE_DIST_THRESH = 5.0;
+// Opponent within this distance is treated as pressure
+// 中文：对手在此距离内视为压力
+const double PRESSURE_DIST_CRITICAL = 3.0;
+// Opponent within this distance is treated as a serious threat
+// 中文：对手在此距离内视为严重威胁
+const double SCORING_ZONE_X = 30.0;
+// X threshold of scoring zone
+// 中文：得分区域的 X 阈值
+const double SCORING_ZONE_Y = 20.0;
+// Y threshold of scoring zone
+// 中文：得分区域的 Y 阈值
 }
 
 /*-------------------------------------------------------------------*/
@@ -46,11 +61,13 @@ ReceiverIntelligence::buildContext( const WorldModel & wm,
 
     ctx.heard_pos_ = heard_pos;
 
-    // 球信息
+    // Ball info
+    // 中文：球信息
     ctx.ball_pos_ = ball.pos();
     ctx.ball_vel_ = ball_vel;
 
-    // 自身信息
+    // own info
+    // 中文：自身信息
     ctx.self_pos_ = self.pos();
     ctx.self_vel_ = self.vel();
     ctx.self_stamina_ = self.stamina();
@@ -58,14 +75,17 @@ ReceiverIntelligence::buildContext( const WorldModel & wm,
     ctx.kickable_area_ = self.playerType().kickableArea();
     ctx.self_unum_ = self.unum();
 
-    // 截球表
+    // Interception table
+    // 中文：截球表
     ctx.self_min_ = wm.interceptTable()->selfReachCycle();
     ctx.opp_min_ = wm.interceptTable()->opponentReachCycle();
 
-    // 球到达时间估算
+    // Ball arrival time estimate
+    // 中文：球到达时间估算
     ctx.ball_eta_ = estimateBallETA( ctx.ball_pos_, ctx.ball_vel_, heard_pos );
 
-    // 收集附近对手 — 最近的 5 个
+    // Collect nearby opponents - nearest 5
+    // 中文：收集附近对手 — 最近的 5 个
     ctx.near_opp_positions_.clear();
     const PlayerPtrCont & opps = wm.opponentsFromSelf();
     int count = 0;
@@ -77,7 +97,8 @@ ReceiverIntelligence::buildContext( const WorldModel & wm,
     }
     ctx.near_opp_count_ = count;
 
-    // 得分机会判断
+    // Scoring chance check
+    // 中文：得分机会判断
     ctx.is_scoring_chance_ = ( heard_pos.x > SCORING_ZONE_X
                                && heard_pos.absY() < SCORING_ZONE_Y );
 
@@ -91,21 +112,27 @@ ReceiverIntelligence::plan( const ReceiveContext & ctx )
     ReceivePlan plan;
     plan.original_target_ = ctx.heard_pos_;
 
-    // ─── 1. 急迫度评估 ───
+    // 1. urgency assessment
+    // 中文：─── 1. 急迫度评估 ───
     plan.urgency_ = computeUrgency( ctx );
 
-    // ─── 2. 判断是否需要截球 ───
-    // 如果球已经很近,直接截球
+    // 2. determine whether to intercept
+    // 中文：─── 2. 判断是否需要截球 ───
+    // If the ball is already very close, intercept directly
+    // 中文：如果球已经很近,直接截球
     if ( ctx.self_min_ < 6 && ctx.ball_pos_.dist( ctx.self_pos_ ) < 10.0 )
     {
         plan.should_intercept_ = true;
-        plan.optimal_position_ = ctx.ball_pos_;  // 截球不需要optimal位置
+        plan.optimal_position_ = ctx.ball_pos_;
+        // Interception does not require optimal position
+        // 中文：截球不需要optimal位置
         plan.optimal_dash_power_ = ctx.max_dash_power_;
         plan.use_shield_position_ = false;
         return plan;
     }
 
-    // 如果我们在对手之前能到达球,直接截球
+    // If we can reach the ball before the opponent, intercept directly
+    // 中文：如果我们在对手之前能到达球,直接截球
     if ( ctx.self_min_ < ctx.opp_min_ && ctx.self_min_ < 10 )
     {
         plan.should_intercept_ = true;
@@ -115,11 +142,14 @@ ReceiverIntelligence::plan( const ReceiveContext & ctx )
         return plan;
     }
 
-    // ─── 3. 卡位防截定位 ───
-    // 只有当有对手在接球点附近,且不在直接截球模式下,才启用卡位
+    // 3. position to block interception
+    // 中文：─── 3. 卡位防截定位 ───
+    // Only enable blocking when an opponent is near the receive point and not in direct intercept mode
+    // 中文：只有当有对手在接球点附近,且不在直接截球模式下,才启用卡位
     Vector2D shield_pos = computeShieldPosition( ctx );
 
-    // 判断是否需要卡位：如果卡位位置与原始目标偏差超过 0.3 米
+    // Decide whether to block: if block position deviates from original target by over 0.3m
+    // 中文：判断是否需要卡位：如果卡位位置与原始目标偏差超过 0.3 米
     if ( shield_pos.dist( ctx.heard_pos_ ) > 0.3
          && ctx.near_opp_count_ > 0 )
     {
@@ -136,13 +166,16 @@ ReceiverIntelligence::plan( const ReceiveContext & ctx )
         plan.use_shield_position_ = false;
     }
 
-    // ─── 4. 体力策略 ───
+    // 4. stamina strategy
+    // 中文：─── 4. 体力策略 ───
     plan.optimal_dash_power_ = computeOptimalDashPower( ctx );
 
-    // ─── 5. 面向角度 ───
+    // 5. face angle
+    // 中文：─── 5. 面向角度 ───
     plan.face_angle_ = computeFaceAngle( ctx, plan.optimal_position_ );
 
-    // ─── 6. 第一触方向预规划 ───
+    // 6. pre-plan first-touch direction
+    // 中文：─── 6. 第一触方向预规划 ───
     plan.first_touch_dir_ = computeFirstTouchDirection( ctx );
 
     dlog.addText( Logger::TEAM,
@@ -163,12 +196,15 @@ ReceiverIntelligence::computeShieldPosition( const ReceiveContext & ctx )
 {
     if ( ctx.near_opp_count_ == 0 )
     {
-        return ctx.heard_pos_;  // 没有附近对手,无需卡位
+        return ctx.heard_pos_;
+        // No nearby opponent, no need to position
+        // 中文：没有附近对手,无需卡位
     }
 
     const Vector2D & target = ctx.heard_pos_;
 
-    // 找到距离接球点最近的对手
+    // Find opponent nearest to receive point
+    // 中文：找到距离接球点最近的对手
     double min_opp_dist = 1000.0;
     Vector2D nearest_opp( 0, 0 );
     for ( int i = 0; i < ctx.near_opp_count_; ++i )
@@ -181,30 +217,36 @@ ReceiverIntelligence::computeShieldPosition( const ReceiveContext & ctx )
         }
     }
 
-    // 如果最近的对手也较远,不需要卡位
+    // If the nearest opponent is also far, no need to block
+    // 中文：如果最近的对手也较远,不需要卡位
     if ( min_opp_dist > PRESSURE_DIST_THRESH + 2.0 )
     {
         return target;
     }
 
-    // 计算卡位位置：站在 target 和 nearest_opp 的连线上,偏向 target 一侧
-    // 这样可以阻挡对手直接到达接球点
+    // Compute blocking position: stand on line between target and nearest_opp, biased toward target
+    // 中文：计算卡位位置：站在 target 和 nearest_opp 的连线上,偏向 target 一侧
+    // This blocks opponents from reaching the receiver point directly
+    // 中文：这样可以阻挡对手直接到达接球点
     Vector2D opp_to_target = target - nearest_opp;
     double opp_to_target_dist = opp_to_target.r();
 
     if ( opp_to_target_dist < 0.01 )
     {
-        // 对手已经在接球点上,向球的方向偏移
+        // Opponent already on the receive point -> shift toward the ball
+        // 中文：对手已经在接球点上,向球的方向偏移
         Vector2D ball_to_target = target - ctx.ball_pos_;
         double shift_dist = SHIELD_DISTANCE;
         return target + ball_to_target.setLengthVector( shift_dist );
     }
 
-    // 向对手方向偏移一段距离（站在球到达点和对手之间）
+    // Shift toward the opponent by some distance (stand between the ball arrival point and the opponent)
+    // 中文：向对手方向偏移一段距离（站在球到达点和对手之间）
     double shift_amount = std::min( SHIELD_DISTANCE, opp_to_target_dist * 0.3 );
     Vector2D shield_pos = target - opp_to_target.setLengthVector( shift_amount );
 
-    // 边界检查
+    // Boundary check
+    // 中文：边界检查
     const double pitch_half_len = ServerParam::i().pitchHalfLength();
     const double pitch_half_wid = ServerParam::i().pitchHalfWidth();
     shield_pos.x = std::max( -pitch_half_len + 0.5, std::min( pitch_half_len - 0.5, shield_pos.x ) );
@@ -222,13 +264,15 @@ ReceiverIntelligence::computeShieldPosition( const ReceiveContext & ctx )
 double
 ReceiverIntelligence::computeOptimalDashPower( const ReceiveContext & ctx )
 {
-    // ─── 位置类别 (统一映射见 fm::posCategory) ───
+    // position category (unified mapping in fm::posCategory)
+    // 中文：─── 位置类别 (统一映射见 fm::posCategory) ───
     int pos_cat = static_cast< int >( fm::posCategory( ctx.self_unum_ ) );
 
     const double stamina_rate = ctx.self_stamina_ / ServerParam::i().staminaMax();
     const double dist_to_target = ctx.self_pos_.dist( ctx.heard_pos_ );
 
-    // ─── 委托 StaminaManager v4.0 ───
+    // --- Delegate to StaminaManager v4.0 ---
+    // 中文：─── 委托 StaminaManager v4.0 ───
     double optimal = StaminaManager::getReceiverDashPower(
         ctx.self_unum_,
         pos_cat,
@@ -254,17 +298,24 @@ AngleDeg
 ReceiverIntelligence::computeFaceAngle( const ReceiveContext & ctx,
                                          const Vector2D & target_point )
 {
-    // 优先面向进攻方向
-    // 如果接球点在进攻半场,面向对方球门
-    // 否则面向接球点方向和有防守压力的反方向之间
+    // Face the attacking direction first
+    // 中文：优先面向进攻方向
+    // If the receive point is in the attacking half, face the opponent goal
+    // 中文：如果接球点在进攻半场,面向对方球门
+    // Otherwise face between the receive-point direction and the direction away from defensive pressure
+    // 中文：否则面向接球点方向和有防守压力的反方向之间
 
     if ( ctx.is_scoring_chance_ )
     {
-        // 得分机会:面向对方球门
-        return AngleDeg( 0.0 );  // 面向对方半场 (X 轴正方向)
+        // Scoring chance: face opponent goal
+        // 中文：得分机会:面向对方球门
+        return AngleDeg( 0.0 );
+        // Face opponent half (positive X).
+        // 中文：面向对方半场 (X 轴正方向)
     }
 
-    // 有压力时:背对最近对手,面对接球方向
+    // Under pressure: back to nearest opponent, facing receiving direction
+    // 中文：有压力时:背对最近对手,面对接球方向
     if ( ctx.near_opp_count_ > 0 )
     {
         Vector2D to_target = target_point - ctx.self_pos_;
@@ -279,14 +330,16 @@ ReceiverIntelligence::computeFaceAngle( const ReceiveContext & ctx,
 
         if ( opp_dist < PRESSURE_DIST_CRITICAL + 1.0 )
         {
-            // 对方很近:面朝接球方向但偏向远离对手
+            // Opponent very close: face receive direction but steer away from opponent
+            // 中文：对方很近:面朝接球方向但偏向远离对手
             Vector2D away_from_opp = ctx.self_pos_ - nearest_opp;
             Vector2D face_dir = to_target.setLengthVector( 0.7 ) + away_from_opp.setLengthVector( 0.3 );
             return face_dir.th();
         }
     }
 
-    // 默认:面朝接球方向
+    // Default: face receiver.
+    // 中文：默认:面朝接球方向
     Vector2D to_target = target_point - ctx.self_pos_;
     if ( to_target.r() < 0.01 )
     {
@@ -299,29 +352,37 @@ ReceiverIntelligence::computeFaceAngle( const ReceiveContext & ctx,
 Vector2D
 ReceiverIntelligence::computeFirstTouchDirection( const ReceiveContext & ctx )
 {
-    // 第一触应该将球推向:
-    // 1. 远离最近对手的方向
-    // 2. 朝向进攻方向
+    // first touch should push ball toward:
+    // 中文：第一触应该将球推向:
+    // 1. away from nearest opponent
+    // 中文：1. 远离最近对手的方向
+    // 2. face attacking direction
+    // 中文：2. 朝向进攻方向
 
-    Vector2D target_dir( 1.0, 0.0 );  // 默认向进攻方向
+    Vector2D target_dir( 1.0, 0.0 );
+    // Default: toward attack direction.
+    // 中文：默认向进攻方向
 
     if ( ctx.near_opp_count_ > 0 )
     {
-        // 找到最近对手
+        // Find nearest opponent
+        // 中文：找到最近对手
         const Vector2D & nearest_opp = ctx.near_opp_positions_[0];
         Vector2D opp_dir = ctx.heard_pos_ - nearest_opp;
         double opp_dist = opp_dir.r();
 
         if ( opp_dist < PRESSURE_DIST_THRESH && opp_dist > 0.01 )
         {
-            // 远离对手 + 偏向进攻
+            // Far from opponents + biased toward attack
+            // 中文：远离对手 + 偏向进攻
             Vector2D away_from_opp = opp_dir.setLengthVector( 1.0 );
             target_dir = away_from_opp * 0.6 + Vector2D( 1.0, 0.0 ) * 0.4;
             target_dir.setLength( 1.0 );
         }
     }
 
-    // 得分机会:优先朝球门
+    // Scoring chance: prefer toward goal
+    // 中文：得分机会:优先朝球门
     if ( ctx.is_scoring_chance_ )
     {
         Vector2D goal_center( ServerParam::i().pitchHalfLength(), 0.0 );
@@ -341,24 +402,33 @@ ReceiverIntelligence::estimateBallETA( const Vector2D & ball_pos,
                                        const Vector2D & ball_vel,
                                        const Vector2D & target )
 {
-    // 简化估算:假设球以当前速度做匀减速运动
-    // 实际球的衰减系数约为 0.94 每周期
+    // simplified estimate: assume ball decelerates uniformly at current speed
+    // 中文：简化估算:假设球以当前速度做匀减速运动
+    // Actual ball decay factor is about 0.94 per cycle
+    // 中文：实际球的衰减系数约为 0.94 每周期
 
     if ( ball_vel.r() < 0.01 )
     {
-        // 没有球速信息,基于距离粗略估算
+        // No ball velocity info, rough estimate based on distance
+        // 中文：没有球速信息,基于距离粗略估算
         double dist = ball_pos.dist( target );
         if ( dist < 1.0 ) return 1.0;
-        // 假设典型传球速度约 2.5 m/s, 衰减 0.94
-        return dist / 2.5 * 1.5;  // 粗略估算
+        // Assume typical pass speed ~2.5 m/s, decay 0.94
+        // 中文：假设典型传球速度约 2.5 m/s, 衰减 0.94
+        return dist / 2.5 * 1.5;
+        // rough estimate
+        // 中文：粗略估算
     }
 
-    const double decay = ServerParam::i().ballDecay(); // 约 0.94
+    const double decay = ServerParam::i().ballDecay();
+    // approx 0.94
+    // 中文：约 0.94
     double dist = ball_pos.dist( target );
     double speed = ball_vel.r();
     double eta = 0.0;
 
-    // 模拟球运动直到到达目标距离
+    // Simulate ball motion until target distance reached
+    // 中文：模拟球运动直到到达目标距离
     Vector2D pos = ball_pos;
     Vector2D vel = ball_vel;
     for ( int i = 0; i < 200; ++i )
@@ -374,7 +444,9 @@ ReceiverIntelligence::estimateBallETA( const Vector2D & ball_pos,
 
     if ( eta < 0.01 )
     {
-        eta = 100.0;  // 无法到达,设一个大值
+        eta = 100.0;
+        // Unreachable, set a large value
+        // 中文：无法到达,设一个大值
     }
 
     return eta;
@@ -386,13 +458,15 @@ ReceiverIntelligence::computeUrgency( const ReceiveContext & ctx )
 {
     double urgency = 0.0;
 
-    // 时间紧迫
+    // Time critical
+    // 中文：时间紧迫
     if ( ctx.ball_eta_ < BALL_ETA_URGENT_THRESH )
     {
         urgency += 0.5 * ( 1.0 - ctx.ball_eta_ / BALL_ETA_URGENT_THRESH );
     }
 
-    // 对手压力
+    // Opponent pressure
+    // 中文：对手压力
     double max_pressure = 0.0;
     for ( int i = 0; i < ctx.near_opp_count_; ++i )
     {
@@ -405,13 +479,15 @@ ReceiverIntelligence::computeUrgency( const ReceiveContext & ctx )
     }
     urgency += max_pressure * 0.4;
 
-    // 得分机会
+    // Scoring chance
+    // 中文：得分机会
     if ( ctx.is_scoring_chance_ )
     {
         urgency += 0.1;
     }
 
-    // 我们在对手后到达球→非常急迫
+    // We arrive at ball after opponent -> very urgent
+    // 中文：我们在对手后到达球→非常急迫
     if ( ctx.self_min_ >= ctx.opp_min_ && ctx.opp_min_ < 15 )
     {
         urgency = std::max( urgency, 0.8 );

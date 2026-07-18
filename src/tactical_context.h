@@ -25,16 +25,36 @@ class WorldModel;
   拦截积极性。
 */
 enum TacticalRole {
-    TACTICAL_NONE = 0,        //!< 未评估
-    TACTICAL_BALL_CHASER,     //!< 追球者: 离球最近的外场球员 → 全力追球
-    TACTICAL_PRESSER,         //!< 逼抢者: 第二近的防守者 → 上前施压
-    TACTICAL_COVER,           //!< 补位者: 其他后卫 → 防线收缩填补空当
-    TACTICAL_HOLD_POSITION,   //!< 保持阵型: 默认行为
-    TACTICAL_SUPPORT,         //!< 支援者: 队友持球时提供传球选项
-    TACTICAL_RUNNER,          //!< 前插者: 无球前插创造空间
-    TACTICAL_OVERLAP,         //!< 套边者: 边路球员外切跑位
-    TACTICAL_FINISH,          //!< 终结者: 在射门区域内准备射门
-    TACTICAL_MARK             //!< 盯防者: 跟踪特定对手，站在对手与球门之间
+    TACTICAL_NONE = 0,
+    //!< !< not evaluated
+    //!< 中文：未评估
+    TACTICAL_BALL_CHASER,
+    //!< !< chaser: nearest outfielder to the ball -> chases the ball at full speed
+    //!< 中文：追球者: 离球最近的外场球员 → 全力追球
+    TACTICAL_PRESSER,
+    //!< !< presser: second nearest defender -> steps up to apply pressure
+    //!< 中文：逼抢者: 第二近的防守者 → 上前施压
+    TACTICAL_COVER,
+    //!< !< cover: other defenders -> defensive line shrinks to fill the gap
+    //!< 中文：补位者: 其他后卫 → 防线收缩填补空当
+    TACTICAL_HOLD_POSITION,
+    //!< !< Hold formation: default behavior
+    //!< 中文：保持阵型: 默认行为
+    TACTICAL_SUPPORT,
+    //!< !< supporter: provides pass options when a teammate has the ball
+    //!< 中文：支援者: 队友持球时提供传球选项
+    TACTICAL_RUNNER,
+    //!< !< Forward runner: run without the ball to create space
+    //!< 中文：前插者: 无球前插创造空间
+    TACTICAL_OVERLAP,
+    //!< !< Overlapping runner: wide player makes an outside run
+    //!< 中文：套边者: 边路球员外切跑位
+    TACTICAL_FINISH,
+    //!< !< finisher: ready to shoot inside the shooting zone
+    //!< 中文：终结者: 在射门区域内准备射门
+    TACTICAL_MARK
+    //!< !< marker: tracks a specific opponent, stays between opponent and goal
+    //!< 中文：盯防者: 跟踪特定对手，站在对手与球门之间
 };
 
 /*-------------------------------------------------------------------*/
@@ -108,7 +128,8 @@ public:
     */
     static double getRoleMaxOffsetY( TacticalRole role );
 
-    // ─── 分布式空位检测与填补（HELIOS 原生：每个球员独立计算）───
+    // distributed gap detection and filling (HELIOS native: each player computes independently)
+    // 中文：─── 分布式空位检测与填补（HELIOS 原生：每个球员独立计算）───
 
     /*!
       \brief 检查指定阵型槽位是否出现空缺
@@ -135,79 +156,103 @@ private:
     TacticalContext( const TacticalContext & );
     const TacticalContext & operator=( const TacticalContext & );
 
-    // ─── 后处理管道组件 ───
+    // --- Post-processing pipeline components ---
+    // 中文：─── 后处理管道组件 ───
 
-    //! 体力检查: 该角色是否有足够体力执行
+    // ! stamina check: whether the role has enough stamina to execute
+    // 中文：! 体力检查: 该角色是否有足够体力执行
     static bool hasStaminaForRole( const rcsc::WorldModel & wm,
                                    TacticalRole role );
 
-    //! 磁滞过滤: 防止角色每周期跳变
+    // ! Hysteresis filter: prevent role from changing every cycle
+    // 中文：! 磁滞过滤: 防止角色每周期跳变
     TacticalRole applyHysteresis( int unum, TacticalRole raw_role );
 
-    //! 计算激进度因子 (基于比分差 + 比赛时间)
+    // ! Compute aggression factor (based on score difference + match time)
+    // 中文：! 计算激进度因子 (基于比分差 + 比赛时间)
     static double computeAggression( const rcsc::WorldModel & wm );
 
-    //! 球区域修正: 根据球所在区域微调角色 (int area = Strategy::BallArea)
+    // ! Ball-area adjustment: fine-tune role by the ball's area (int area = Strategy::BallArea)
+    // 中文：! 球区域修正: 根据球所在区域微调角色 (int area = Strategy::BallArea)
     static void applyBallAreaModifiers( int ball_area,
                                          int self_unum,
                                          TacticalRole & role );
 
-    // ─── 盯人分配 ───
+    // --- Man-marking assignment ---
+    // 中文：─── 盯人分配 ───
 
-    //! 计算所有后卫的盯人分配（每 5 周期更新一次）
+    // ! Compute man-marking assignments for all defenders (update every 5 cycles)
+    // 中文：! 计算所有后卫的盯人分配（每 5 周期更新一次）
     void computeMarkingAssignments( const rcsc::WorldModel & wm );
 
-    //! 为指定后卫找最佳盯防目标
+    // ! find best man-marking target for the given defender
+    // 中文：! 为指定后卫找最佳盯防目标
     static int findMarkTarget( const rcsc::WorldModel & wm,
                                int defender_unum,
                                const int * already_assigned );
 
-    // ─── 辅助函数 ───
+    // --- Helper functions ---
+    // 中文：─── 辅助函数 ───
 
-    //! 是否为后卫 (CB=2,3 / SB=4,5 / DM=6)
+    // ! whether defender (CB=2,3 / SB=4,5 / DM=6)
+    // 中文：! 是否为后卫 (CB=2,3 / SB=4,5 / DM=6)
     static bool isDefender( int unum );
 
-    //! 是否为前锋 (CF=11 / SF=9,10)
+    // ! whether forward (CF=11 / SF=9,10)
+    // 中文：! 是否为前锋 (CF=11 / SF=9,10)
     static bool isForward( int unum );
 
-    //! 是否为边路球员 (SB=4,5 / SF=9,10 / SH=7,8)
+    // ! whether wing player (SB=4,5 / SF=9,10 / SH=7,8)
+    // 中文：! 是否为边路球员 (SB=4,5 / SF=9,10 / SH=7,8)
     static bool isWingPlayer( int unum );
 
-    //! 判断球是否处于"空球"状态（周围无球员，自由球）
-    //! 条件: 无 kickable 队友/对手, 且最近球员距球 > kickableArea * 2
+    // ! check whether the ball is free (no players around)
+    // 中文：! 判断球是否处于"空球"状态（周围无球员，自由球）
+    // ! condition: no kickable teammate/opponent, and nearest player to ball > kickableArea * 2
+    // 中文：! 条件: 无 kickable 队友/对手, 且最近球员距球 > kickableArea * 2
     static bool isBallFree( const rcsc::WorldModel & wm );
 
-    //! 找离球最近的外场队友（排除门将和可选的 exclude_unum）
+    // ! find nearest field teammate to ball (excluding GK and optional exclude_unum)
+    // 中文：! 找离球最近的外场队友（排除门将和可选的 exclude_unum）
     static int findClosestTeammateToBall( const rcsc::WorldModel & wm,
                                           int exclude_unum = 0 );
 
-    //! 找离球最近的外场球员（本队+对手，排除门将），返回正=我方unum, 负=对手unum
+    // ! find nearest field player to ball (our team + opponents, excluding GK); positive = our unum, negative = opponent unum
+    // 中文：! 找离球最近的外场球员（本队+对手，排除门将），返回正=我方unum, 负=对手unum
     static int findClosestFieldPlayerToBall( const rcsc::WorldModel & wm );
 
-    //! 判断 self_unum 是否为第二近的防守者
+    // ! check whether self_unum is the second nearest defender
+    // 中文：! 判断 self_unum 是否为第二近的防守者
     static bool isSecondClosestDefender( const rcsc::WorldModel & wm,
                                          int self_unum,
                                          const rcsc::Vector2D & ball_pos );
 
-    //! 计算在球与对方球门之间的对手数量
+    // ! Count opponents between the ball and the opponent goal
+    // 中文：! 计算在球与对方球门之间的对手数量
     static int countOpponentsBetweenBallAndGoal( const rcsc::WorldModel & wm,
                                                  const rcsc::Vector2D & ball_pos );
 
-    // ─── 状态记忆 ───
+    // --- State memory ---
+    // 中文：─── 状态记忆 ───
 
-    //! 每球员的上一次战术角色 (unum-1 索引)
+    // ! last tactical role per player (unum-1 indexed)
+    // 中文：! 每球员的上一次战术角色 (unum-1 索引)
     TacticalRole M_previous_role[11];
 
-    //! 当前角色已持续的周期数 (unum-1 索引)
+    // ! cycles the current role has persisted (unum-1 indexed)
+    // 中文：! 当前角色已持续的周期数 (unum-1 索引)
     int M_role_stability_count[11];
 
-    //! 当前激进度因子 (0.0~1.0, 默认 0.5)
+    // ! current aggressiveness factor (0.0~1.0, default 0.5)
+    // 中文：! 当前激进度因子 (0.0~1.0, 默认 0.5)
     double M_aggression;
 
-    //! 盯人分配: M_mark_target[defender_unum-1] = 对手号码 (0=无目标)
+    // ! Man-marking assignment: M_mark_target[defender_unum-1] = opponent number (0 = no target)
+    // 中文：! 盯人分配: M_mark_target[defender_unum-1] = 对手号码 (0=无目标)
     int M_mark_target[11];
 
-    //! 盯人分配时间: M_mark_cycle[defender_unum-1] = 上次分配的周期
+    // ! Man-marking assignment time: M_mark_cycle[defender_unum-1] = last assigned cycle
+    // 中文：! 盯人分配时间: M_mark_cycle[defender_unum-1] = 上次分配的周期
     long M_mark_cycle[11];
 };
 

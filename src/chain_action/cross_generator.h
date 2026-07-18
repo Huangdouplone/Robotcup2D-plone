@@ -67,34 +67,51 @@ class WorldModel;
  */
 class CrossGenerator {
 private:
-    int M_total_count; //!< 已生成的候选传中路线计数
+    int M_total_count;
+    //!< !< number of generated cross candidate routes
+    //!< 中文：已生成的候选传中路线计数
 
-    const rcsc::AbstractPlayerObject * M_passer; //!< 估计的传球者（来自本地 wm）
-    rcsc::Vector2D M_first_point; //!< 球初次触球点
+    const rcsc::AbstractPlayerObject * M_passer;
+    //!< !< Estimated passer (from local wm)
+    //!< 中文：估计的传球者（来自本地 wm）
+    rcsc::Vector2D M_first_point;
+    //!< !< ball first-touch point
+    //!< 中文：球初次触球点
 
-    rcsc::AbstractPlayerCont M_receiver_candidates; //!< 接球者候选（来自本地 wm）
-    rcsc::AbstractPlayerCont M_opponents; //!< 防守对手集合（来自本地 wm）
+    rcsc::AbstractPlayerCont M_receiver_candidates;
+    //!< !< receiver candidates (from local wm)
+    //!< 中文：接球者候选（来自本地 wm）
+    rcsc::AbstractPlayerCont M_opponents;
+    //!< !< set of defending opponents (from local wm)
+    //!< 中文：防守对手集合（来自本地 wm）
 
-    std::vector< CooperativeAction::Ptr > M_courses; //!< 传中候选路线（协同动作）容器
+    std::vector< CooperativeAction::Ptr > M_courses;
+    //!< !< Crossing candidate routes (cooperative actions) container
+    //!< 中文：传中候选路线（协同动作）容器
 
 
-    // 私有构造函数，仅供单例使用
+    // private ctor, singleton use only
+    // 中文：私有构造函数，仅供单例使用
     CrossGenerator();
 
-    // 未使用（禁用拷贝与赋值，确保单例唯一）
+    // Unused (copy/assignment disabled to ensure singleton uniqueness)
+    // 中文：未使用（禁用拷贝与赋值，确保单例唯一）
     CrossGenerator( const CrossGenerator & );
     CrossGenerator & operator=( const CrossGenerator & );
 
 public:
 
-    //! 获取单例（传中生成器）
+    // ! Get singleton (crossing generator)
+    // 中文：! 获取单例（传中生成器）
     static
     CrossGenerator & instance();
 
-    //! 以本地 wm 重新生成所有传中候选路线
+    // ! regenerate all cross candidate routes from local wm
+    // 中文：! 以本地 wm 重新生成所有传中候选路线
     void generate( const rcsc::WorldModel & wm );
 
-    //! 惰性生成并在生成后返回传中候选路线容器（只读）
+    // ! lazily generate and return cross candidate route container (read-only)
+    // 中文：! 惰性生成并在生成后返回传中候选路线容器（只读）
     const std::vector< CooperativeAction::Ptr > & courses( const rcsc::WorldModel & wm )
       {
           generate( wm );
@@ -103,23 +120,30 @@ public:
 
 private:
 
-    //! 清空上次的候选路线与计数
+    // ! clear last candidate routes and counts
+    // 中文：! 清空上次的候选路线与计数
     void clear();
 
-    //! 根据本地 wm 更新（估计）传球者
+    // ! update (estimate) passer from local wm
+    // 中文：! 根据本地 wm 更新（估计）传球者
     void updatePasser( const rcsc::WorldModel & wm );
-    //! 根据本地 wm 更新接球者候选
+    // ! update receiver candidates from local wm
+    // 中文：! 根据本地 wm 更新接球者候选
     void updateReceivers( const rcsc::WorldModel & wm );
-    //! 根据本地 wm 更新防守对手集合
+    // ! update defended opponents set from local wm
+    // 中文：! 根据本地 wm 更新防守对手集合
     void updateOpponents( const rcsc::WorldModel & wm );
 
-    //! 枚举并构造所有传中候选路线
+    // ! enumerate and build all cross candidate routes
+    // 中文：! 枚举并构造所有传中候选路线
     void createCourses( const rcsc::WorldModel & wm );
-    //! 为指定接球者构造一条传中路线
+    // ! build a cross route for the given receiver
+    // 中文：! 为指定接球者构造一条传中路线
     void createCross( const rcsc::WorldModel & wm,
                       const rcsc::AbstractPlayerObject * receiver );
 
-    //! 检查该传中路线上是否有对手能拦截（max_cycle 为搜索上限）
+    // ! check whether any opponent can intercept this pass route (max_cycle = search limit)
+    // 中文：! 检查该传中路线上是否有对手能拦截（max_cycle 为搜索上限）
     bool checkOpponent( const rcsc::Vector2D & first_ball_pos,
                         const rcsc::AbstractPlayerObject * receiver,
                         const rcsc::Vector2D & receive_pos,
@@ -127,7 +151,8 @@ private:
                         const rcsc::AngleDeg & ball_move_angle,
                         const int max_cycle );
 
-    //! 计算目标方向所需的最小角度宽度（用于评估传球走廊是否被封堵）
+    // ! Compute the minimum angle width needed for the target direction (to evaluate pass-corridor blockage)
+    // 中文：! 计算目标方向所需的最小角度宽度（用于评估传球走廊是否被封堵）
     double getMinimumAngleWidth( const double & target_dist,
                                  const rcsc::AngleDeg & target_angle );
 

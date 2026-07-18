@@ -98,13 +98,15 @@ IntentionWaitAfterSetPlayKick::finished( const PlayerAgent * agent )
 bool
 IntentionWaitAfterSetPlayKick::execute( PlayerAgent * agent )
 {
-    // 记录调试日志：执行“定位球开球后等待”意图
+    // Log debug: executing "wait after set-play kick-off" intent
+    // 中文：记录调试日志：执行“定位球开球后等待”意图
     dlog.addText( Logger::TEAM,
                   __FILE__": (execute) wait after set play kick" );
 
     agent->debugClient().addMessage( "Intention:Wait" );
 
-    // 使身体与脖子都转向球，确保持续看到球
+    // Turn body and neck to the ball to keep seeing it
+    // 中文：使身体与脖子都转向球，确保持续看到球
     Bhv_NeckBodyToBall().execute( agent );
 
     return true;

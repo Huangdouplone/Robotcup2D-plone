@@ -38,13 +38,15 @@
 
 #include "action_generator.h"
 
-//! 传中（Cross）动作生成器：生成边路传中候选动作
+// ! Cross action generator: generate wing cross candidate actions
+// 中文：! 传中（Cross）动作生成器：生成边路传中候选动作
 class ActGen_Cross
     : public ActionGenerator {
 
 public:
     virtual
-    //! 依据本地 wm 与当前预测状态 state，生成传中候选动作-状态对并追加到 result
+    // ! generate cross candidate action-state pairs from local wm and predicted state, append to result
+    // 中文：! 依据本地 wm 与当前预测状态 state，生成传中候选动作-状态对并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & wm,

@@ -102,8 +102,10 @@ namespace fm {
     */
     inline double dashPowerTier( const int pos_cat, const int cycle )
     {
-        // 3档cycle阈值
-        // 0-2000: 高体力, 2000-4000: 中体力, 4000+: 低体力
+        // 3-tier cycle thresholds
+        // 中文：3档cycle阈值
+        // 0-2000: high stamina, 2000-4000: medium stamina, 4000+: low stamina
+        // 中文：0-2000: 高体力, 2000-4000: 中体力, 4000+: 低体力
         static const double T[7][3] = {
             // tier1  tier2  tier3
             { 0.60,  0.45,  0.30 },  // 0:GK
@@ -270,7 +272,8 @@ namespace fm {
     }
 
     // ================================================================
-    //  ─── 门将发球策略 ───
+    // --- Goalkeeper distribution strategy ---
+    // 中文：─── 门将发球策略 ───
     // ================================================================
 
     /*!
@@ -286,6 +289,7 @@ namespace fm {
     inline double gkShortPassProb()
     {
         // GK prefers short pass ~55% of the time (moderate distribution)
+        // 中文：门将约 55% 的时间偏好短传（适度分配）
         return 0.55;
     }
 
@@ -297,9 +301,15 @@ namespace fm {
     */
     inline double gkTimeWastingMultiplier( const int goal_diff )
     {
-        if ( goal_diff >= 2 ) return 1.5;   // 大比分领先：明显拖延
-        if ( goal_diff == 1 ) return 1.2;    // 1球领先：轻度拖延
-        return 1.0;                           // 平局或落后：不拖延
+        if ( goal_diff >= 2 ) return 1.5;
+        // Large lead: clearly stall
+        // 中文：大比分领先：明显拖延
+        if ( goal_diff == 1 ) return 1.2;
+        // 1-goal lead: slight time-wasting
+        // 中文：1球领先：轻度拖延
+        return 1.0;
+        // Draw or behind: no stalling
+        // 中文：平局或落后：不拖延
     }
 
     /*!
@@ -309,13 +319,20 @@ namespace fm {
     */
     inline double gkLongPassDistance( const int goal_diff, const int cycle )
     {
-        if ( goal_diff <= -1 ) return 45.0;              // 落后：全力长传
-        if ( cycle > 5000 && goal_diff == 0 ) return 38.0; // 比赛末段平局：适度冒险
-        return 30.0;                                       // 默认/领先：保守
+        if ( goal_diff <= -1 ) return 45.0;
+        // behind: full-power long pass
+        // 中文：落后：全力长传
+        if ( cycle > 5000 && goal_diff == 0 ) return 38.0;
+        // Late-game draw: moderate risk-taking
+        // 中文：比赛末段平局：适度冒险
+        return 30.0;
+        // Default/leading: conservative.
+        // 中文：默认/领先：保守
     }
 
     // ================================================================
-    //  ─── 体力管理 — 战术角色阈值 (StaminaManager 引用) ───
+    // stamina management — tactical-role thresholds (StaminaManager ref)
+    // 中文：─── 体力管理 — 战术角色阈值 (StaminaManager 引用) ───
     // ================================================================
 
     /*!
@@ -326,7 +343,8 @@ namespace fm {
     inline double roleStaminaThreshold( const int pos_cat,
                                         const int tactical_role )
     {
-        // 基础阈值
+        // Base threshold
+        // 中文：基础阈值
         const double base = 0.25;
 
         switch ( tactical_role )
@@ -346,6 +364,8 @@ namespace fm {
         }
     }
 
-} // namespace fm
+}
+// namespace fm
+// 中文：fm 命名空间
 
 #endif // FM_PARAMS_H

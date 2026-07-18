@@ -82,7 +82,8 @@ using namespace rcsc;
 
 namespace {
 
-// 调试辅助：把被否决的带球候选在日志中画红点并标注编号
+// Debug aid: draw rejected dribble candidates as red dots with numbers in log
+// 中文：调试辅助：把被否决的带球候选在日志中画红点并标注编号
 inline
 void
 debug_paint_failed( const int count,
@@ -168,7 +169,8 @@ ShortDribbleGenerator::generate( const WorldModel & wm )
     }
 
     //
-    // 检查排队的动作
+    // Check queued actions
+    // 中文：检查排队的动作
     //
 
     if ( M_queued_action_time != wm.time() )
@@ -181,7 +183,8 @@ ShortDribbleGenerator::generate( const WorldModel & wm )
     }
 
     //
-    // 更新持球者（出球起点）
+    // Update ball holder (pass origin)
+    // 中文：更新持球者（出球起点）
     //
     if ( wm.self().isKickable()
          && ! wm.self().isFrozen() )
@@ -255,7 +258,8 @@ ShortDribbleGenerator::createCourses( const WorldModel & wm )
     const double my_first_speed = wm.self().vel().r();
 
     //
-    // 角度循环
+    // angle loop
+    // 中文：角度循环
     //
 
     for ( int a = 0; a < angle_div; ++a )
@@ -263,7 +267,8 @@ ShortDribbleGenerator::createCourses( const WorldModel & wm )
         AngleDeg dash_angle = wm.self().body() + ( angle_step * a );
 
         //
-        // 角度过滤（剔除危险方向）
+        // angle filter (drop dangerous directions)
+        // 中文：角度过滤（剔除危险方向）
         //
 
         if ( wm.self().pos().x < 16.0
@@ -291,7 +296,9 @@ ShortDribbleGenerator::createCourses( const WorldModel & wm )
 
         int n_turn = 0;
 
-        double my_speed = my_first_speed * ptype.playerDecay(); // 首个动作是踢球
+        double my_speed = my_first_speed * ptype.playerDecay();
+        // First action is a kick.
+        // 中文：首个动作是踢球
         double dir_diff = AngleDeg( angle_step * a ).abs();
 
         while ( dir_diff > 10.0 )
@@ -316,7 +323,8 @@ ShortDribbleGenerator::createCourses( const WorldModel & wm )
         if ( a == 0 )
         {
             //
-            // 仅模拟冲刺（不踢球、不转身）
+            // Simulate dash only (no kick, no turn)
+            // 中文：仅模拟冲刺（不踢球、不转身）
             //
             simulateDashes( wm );
         }
@@ -432,7 +440,8 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
         }
 
         //
-        // 检查可踢区域
+        // Check kickable area
+        // 中文：检查可踢区域
         //
 
         double self_noise = std::min( 0.1, first_self_pos.dist( self_pos ) * SP.playerRand() );
@@ -445,7 +454,8 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
         if ( ball_rel.r2()
              > std::pow( max_accel_len + kickable_area - self_noise - ball_noise - 0.15, 2 ) )
         {
-            // 永远不可踢
+            // Never kickable
+            // 中文：永远不可踢
 #ifdef DEBUG_PRINT_SIMULATE_DASHES
             dlog.addText( Logger::DRIBBLE,
                           "(simulateDashes) NG n_dash=%d. ball_rel(%.2f %.2f) dist=%.3f never kickable",
@@ -462,7 +472,8 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
         if ( accel_segment.dist( ball_pos )
              > kickable_area - self_noise - ball_noise - 0.15 )
         {
-            // 永远不可踢
+            // Never kickable
+            // 中文：永远不可踢
 #ifdef DEBUG_PRINT_SIMULATE_DASHES
             dlog.addText( Logger::DRIBBLE,
                           "(simulateDashes) NG n_dash=%d. ball_rel(%.2f %.2f) segment_dist=%.3f never kickable",
@@ -474,7 +485,8 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
         }
 
         //
-        // 模拟下一次冲刺
+        // Simulate next dash
+        // 中文：模拟下一次冲刺
         //
 
 #ifdef DEBUG_PRINT_SIMULATE_DASHES
@@ -525,7 +537,9 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
 
         double adjust_dash_power = dash_accel_len / ( ptype.dashPowerRate() * stamina.effort() );
         Vector2D adjust_dash_accel = unit_accel * dash_accel_len;
-        self_pos += adjust_dash_accel; // 累加加速度
+        self_pos += adjust_dash_accel;
+        // accumulate acceleration
+        // 中文：累加加速度
         self_vel += adjust_dash_accel;
         self_vel *= ptype.playerDecay();
         stamina.simulateDash( ptype, adjust_dash_power );
@@ -535,8 +549,12 @@ ShortDribbleGenerator::simulateDashes( const WorldModel & wm )
         CooperativeAction::Ptr ptr( new Dribble( wm.self().unum(),
                                                  ball_pos,
                                                  wm.ball().vel().r(),
-                                                 0, // 踢球次数
-                                                 0, // 转身次数
+                                                 0,
+                                                 // Kick count
+                                                 // 中文：踢球次数
+                                                 0,
+                                                 // Turn count
+                                                 // 中文：转身次数
                                                  n_dash,
                                                  "nokickDribble" ) );
         ptr->setIndex( M_total_count );
@@ -577,7 +595,8 @@ ShortDribbleGenerator::simulateKickTurnsDashes( const WorldModel & wm,
     static std::vector< Vector2D > self_cache;
 
     //
-    // 创建自身位置缓存
+    // Create own position cache
+    // 中文：创建自身位置缓存
     //
     createSelfCache( wm, dash_angle, n_turn, max_dash, self_cache );
 
@@ -668,7 +687,9 @@ ShortDribbleGenerator::simulateKickTurnsDashes( const WorldModel & wm,
             CooperativeAction::Ptr ptr( new Dribble( wm.self().unum(),
                                                      ball_trap_pos,
                                                      first_vel.r(),
-                                                     1, // 踢球次数
+                                                     1,
+                                                     // Kick count
+                                                     // 中文：踢球次数
                                                      n_turn,
                                                      n_dash,
                                                      "shortDribble" ) );
@@ -721,7 +742,9 @@ ShortDribbleGenerator::createSelfCache( const WorldModel & wm,
     my_pos += my_vel;
     my_vel *= ptype.playerDecay();
 
-    self_cache.push_back( my_pos ); // 首元素为踢球后下一周期的位置
+    self_cache.push_back( my_pos );
+    // First element: position one cycle after the kick.
+    // 中文：首元素为踢球后下一周期的位置
 
     for ( int i = 0; i < n_turn; ++i )
     {
@@ -821,7 +844,8 @@ ShortDribbleGenerator::checkOpponent( const WorldModel & wm,
         }
 
         //
-        // 冲刺
+        // Dash
+        // 中文：冲刺
         //
 
         double dash_dist = target_dist;
@@ -831,7 +855,8 @@ ShortDribbleGenerator::checkOpponent( const WorldModel & wm,
         int n_dash = ptype->cyclesToReachDistance( dash_dist );
 
         //
-        // 转身
+        // Turn body
+        // 中文：转身
         //
 
         int n_turn = ( (*o)->bodyCount() > 1

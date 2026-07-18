@@ -151,7 +151,8 @@ Bhv_TheirGoalKickMove::execute( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // 已经到位，转身看球
+        // Already in position, turn to watch ball
+        // 中文：已经到位，转身看球
         Body_TurnToBall().execute( agent );
     }
     agent->setNeckAction( new Neck_ScanField() );
@@ -170,7 +171,8 @@ Bhv_TheirGoalKickMove::doNormal( PlayerAgent * agent )
 
     Vector2D target_point = Strategy::i().getPosition( wm.self().unum() );
 
-    // 向球吸引（修正站位目标 y）
+    // Pull toward the ball (adjust positioning target y)
+    // 中文：向球吸引（修正站位目标 y）
     if ( target_point.x > 25.0
          && ( target_point.y * wm.ball().pos().y < 0.0
               || target_point.absY() < 10.0 )
@@ -180,7 +182,8 @@ Bhv_TheirGoalKickMove::doNormal( PlayerAgent * agent )
         target_point.y += ydiff * 0.4;
     }
 
-    // 检查是否进入对方禁区
+    // Check if entering opponent penalty area
+    // 中文：检查是否进入对方禁区
     if ( wm.self().pos().x > ServerParam::i().theirPenaltyAreaLineX()
          && target_point.absY() < ServerParam::i().penaltyAreaHalfWidth() )
     {
@@ -199,7 +202,8 @@ Bhv_TheirGoalKickMove::doNormal( PlayerAgent * agent )
                            dash_power
                            ).execute( agent ) )
     {
-        // 已经到位，转身看球
+        // Already in position, turn to watch ball
+        // 中文：已经到位，转身看球
         Body_TurnToBall().execute( agent );
     }
     agent->setNeckAction( new Neck_TurnToBallOrScan() );
@@ -252,7 +256,8 @@ Bhv_TheirGoalKickMove::doChaseBall( PlayerAgent * agent )
                   __FILE__": doChaseBall. cycle = %d  get_pos(%.2f %.2f)",
                   self_min, get_pos.x, get_pos.y );
 
-    // 可以上抢！
+    // OK to step up and win the ball!
+    // 中文：可以上抢！
     agent->debugClient().addMessage( "GKickGetBall" );
     Body_Intercept().execute( agent );
     agent->setNeckAction( new Neck_TurnToBallOrScan() );

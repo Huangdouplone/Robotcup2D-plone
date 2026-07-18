@@ -46,11 +46,13 @@
 
 namespace {
 
-// 全局唯一的训练器实例
+// Global unique trainer instance
+// 中文：全局唯一的训练器实例
 SampleTrainer agent;
 
 /*-------------------------------------------------------------------*/
-// 信号处理函数：收到 SIGINT/SIGTERM/SIGHUP 时，优雅退出程序
+// Signal handler: gracefully exit on SIGINT/SIGTERM/SIGHUP
+// 中文：信号处理函数：收到 SIGINT/SIGTERM/SIGHUP 时，优雅退出程序
 void
 sig_exit_handle( int )
 {
@@ -63,11 +65,13 @@ sig_exit_handle( int )
 
 
 /*-------------------------------------------------------------------*/
-// 程序入口：训练器运行模式
+// entry point: trainer mode
+// 中文：程序入口：训练器运行模式
 int
 main( int argc, char ** argv )
 {
-    // 注册信号处理，确保收到中断/终止信号时优雅退出
+    // Register signal handler, ensure graceful exit on interrupt/terminate signal
+    // 中文：注册信号处理，确保收到中断/终止信号时优雅退出
     struct sigaction sig_action ;
     sig_action.sa_handler = &sig_exit_handle ;
     sig_action.sa_flags = 0;
@@ -84,10 +88,12 @@ main( int argc, char ** argv )
         std::exit( EXIT_FAILURE );
     }
 
-    // 创建与服务器通信的客户端
+    // Create client communicating with the server
+    // 中文：创建与服务器通信的客户端
     rcsc::BasicClient client;
 
-    // 初始化训练器 Agent（含命令行参数解析、连接服务器等）
+    // Initialize trainer Agent (incl. command-line parsing, server connection, etc.)
+    // 中文：初始化训练器 Agent（含命令行参数解析、连接服务器等）
     if ( ! agent.init( &client, argc, argv ) )
     {
         return EXIT_FAILURE;
@@ -115,7 +121,8 @@ main( int argc, char ** argv )
               << "*****************************************************************\n"
               << std::flush;
 
-    // 启动主循环，持续接收感知、决策并发送动作
+    // Start the main loop: keep receiving perception, deciding, and sending actions
+    // 中文：启动主循环，持续接收感知、决策并发送动作
     client.run( &agent );
 
     return EXIT_SUCCESS;

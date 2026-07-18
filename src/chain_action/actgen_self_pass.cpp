@@ -71,14 +71,16 @@ ActGen_SelfPass::generate( std::vector< ActionStatePair > * result,
                            const WorldModel & wm,
                            const std::vector< ActionStatePair > & path ) const
 {
-    // 仅在动作链第一步生成候选
+    // Generate candidates only at the first step of the action chain
+    // 中文：仅在动作链第一步生成候选
     if ( ! path.empty() )
     {
         return;
     }
 
     //
-    // 检查比赛模式
+    // Check play mode
+    // 中文：检查比赛模式
     //
     if ( state.gameMode().type() != GameMode::PlayOn
          && ! state.gameMode().isPenaltyKickMode() )
@@ -87,13 +89,15 @@ ActGen_SelfPass::generate( std::vector< ActionStatePair > * result,
     }
 
     //
-    // 获取自传路线表
+    // get self-pass route table
+    // 中文：获取自传路线表
     //
     const std::vector< CooperativeAction::Ptr > &
         cont = SelfPassGenerator::instance().courses( wm );
 
     //
-    // 加入自传候选
+    // Add self-pass candidate
+    // 中文：加入自传候选
     //
     const std::vector< CooperativeAction::Ptr >::const_iterator end = cont.end();
     for ( std::vector< CooperativeAction::Ptr >::const_iterator act = cont.begin();

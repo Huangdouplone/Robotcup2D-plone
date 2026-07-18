@@ -55,23 +55,28 @@ private:
 
 public:
 
-    // 角色名常量：值为 "DefensiveHalf"，用于 SoccerRole 注册与 Strategy 查找
+    // role name constant: 'DefensiveHalf', for SoccerRole registration & Strategy lookup
+    // 中文：角色名常量：值为 "DefensiveHalf"，用于 SoccerRole 注册与 Strategy 查找
     static const std::string NAME;
 
-    // 默认构造函数
+    // Default constructor
+    // 中文：默认构造函数
     RoleDefensiveHalf()
       { }
 
-    // 析构函数
+    // Destructor
+    // 中文：析构函数
     ~RoleDefensiveHalf()
       { }
 
-    // 角色每周期入口：判断自己是否可踢球，分发到 doKick / doMove
+    // Per-cycle role entry: check if kickable, dispatch to doKick / doMove
+    // 中文：角色每周期入口：判断自己是否可踢球，分发到 doKick / doMove
     virtual
     bool execute( rcsc::PlayerAgent * agent );
 
 
-    // 返回角色名（NAME 的常量引用），供注册表与日志使用
+    // Return role name (const ref of NAME) for registry and logging
+    // 中文：返回角色名（NAME 的常量引用），供注册表与日志使用
     static
     const
     std::string & name()
@@ -79,7 +84,8 @@ public:
           return NAME;
       }
 
-    // 工厂方法：构造 RoleDefensiveHalf 实例并以 SoccerRole::Ptr 智能指针返回
+    // Factory method: construct RoleDefensiveHalf instance and return as SoccerRole::Ptr
+    // 中文：工厂方法：构造 RoleDefensiveHalf 实例并以 SoccerRole::Ptr 智能指针返回
     static
     SoccerRole::Ptr create()
       {
@@ -89,9 +95,11 @@ public:
 
 private:
 
-    // 持球时出球决策：优先 chain action；近身护球；基础进攻踢；我方半场深处则定向大脚解围
+    // Ball-in-possession distribution: prefer chain action; protect ball if close; basic attack kick; directional long clear if deep in our half
+    // 中文：持球时出球决策：优先 chain action；近身护球；基础进攻踢；我方半场深处则定向大脚解围
     void doKick( rcsc::PlayerAgent * agent );
-    // 无球时中场屏障跑位：抢断/拦截、统一防线前移、战术角色偏移、Voronoi 间距与阵型覆盖
+    // Off-ball midfield shield movement: tackle/intercept, unified line push, role offset, Voronoi spacing and formation coverage
+    // 中文：无球时中场屏障跑位：抢断/拦截、统一防线前移、战术角色偏移、Voronoi 间距与阵型覆盖
     void doMove( rcsc::PlayerAgent * agent );
 
 };

@@ -78,80 +78,145 @@ public:
       \brief 接球者候选快照：记录其位置/速度及相对传球的几何与惩罚信息
      */
     struct Receiver {
-        const rcsc::AbstractPlayerObject * player_; //!< 对应的抽象球员对象（来自本地 wm）
-        rcsc::Vector2D pos_; //!< 当前位置
-        rcsc::Vector2D vel_; //!< 当前速度向量
-        rcsc::Vector2D inertia_pos_; //!< 按当前速度推算的惯性位置
-        double speed_; //!< 当前速度大小
-        double penalty_distance_; //!< 因朝向/距离等带来的惩罚距离
-        int penalty_step_; //!< 因转身等带来的惩罚步数
-        rcsc::AngleDeg angle_from_ball_; //!< 相对球的视角（用于评估接球角度）
+        const rcsc::AbstractPlayerObject * player_;
+        //!< !< Corresponding abstract-player object (from local wm)
+        //!< 中文：对应的抽象球员对象（来自本地 wm）
+        rcsc::Vector2D pos_;
+        //!< !< current position
+        //!< 中文：当前位置
+        rcsc::Vector2D vel_;
+        //!< !< current velocity vector
+        //!< 中文：当前速度向量
+        rcsc::Vector2D inertia_pos_;
+        //!< !< inertial position extrapolated from current velocity
+        //!< 中文：按当前速度推算的惯性位置
+        double speed_;
+        //!< !< current speed (magnitude)
+        //!< 中文：当前速度大小
+        double penalty_distance_;
+        //!< !< Penalty distance from facing/distance etc.
+        //!< 中文：因朝向/距离等带来的惩罚距离
+        int penalty_step_;
+        //!< !< Penalty steps from turning etc.
+        //!< 中文：因转身等带来的惩罚步数
+        rcsc::AngleDeg angle_from_ball_;
+        //!< !< view angle relative to ball (for evaluating receiving angle)
+        //!< 中文：相对球的视角（用于评估接球角度）
     private:
-        Receiver(); //!< 未使用（禁用默认构造，必须通过带参构造函数创建）
+        Receiver();
+        //!< !< unused (default construction disabled; must use parameterized constructor)
+        //!< 中文：未使用（禁用默认构造，必须通过带参构造函数创建）
     public:
-        //! 由抽象球员对象与首球点构造接球者快照
+        // ! Construct receiver snapshot from an abstract player object and the first-touch point
+        // 中文：! 由抽象球员对象与首球点构造接球者快照
         Receiver( const rcsc::AbstractPlayerObject * p,
                   const rcsc::Vector2D & first_ball_pos );
     };
 
-    typedef std::vector< Receiver > ReceiverCont; //!< 接球者候选容器类型
+    typedef std::vector< Receiver > ReceiverCont;
+    //!< !< receiver candidate container type
+    //!< 中文：接球者候选容器类型
 
     /*!
       \struct Opponent
       \brief 防守对手快照：记录其位置/速度及用于评估的奖励距离
      */
     struct Opponent {
-        const rcsc::AbstractPlayerObject * player_; //!< 对应的抽象球员对象（来自本地 wm）
-        rcsc::Vector2D pos_; //!< 当前位置
-        rcsc::Vector2D vel_; //!< 当前速度向量
-        double speed_; //!< 当前速度大小
-        double bonus_distance_; //!< 因位置带来的奖励距离（越靠近传球路线越危险）
+        const rcsc::AbstractPlayerObject * player_;
+        //!< !< Corresponding abstract-player object (from local wm)
+        //!< 中文：对应的抽象球员对象（来自本地 wm）
+        rcsc::Vector2D pos_;
+        //!< !< current position
+        //!< 中文：当前位置
+        rcsc::Vector2D vel_;
+        //!< !< current velocity vector
+        //!< 中文：当前速度向量
+        double speed_;
+        //!< !< current speed (magnitude)
+        //!< 中文：当前速度大小
+        double bonus_distance_;
+        //!< !< Reward distance by position (closer to the pass route = more dangerous)
+        //!< 中文：因位置带来的奖励距离（越靠近传球路线越危险）
     private:
-        Opponent(); //!< 未使用（禁用默认构造，必须通过带参构造函数创建）
+        Opponent();
+        //!< !< unused (default construction disabled; must use parameterized constructor)
+        //!< 中文：未使用（禁用默认构造，必须通过带参构造函数创建）
     public:
-        //! 由抽象球员对象构造防守对手快照
+        // ! Construct defending-opponent snapshot from an abstract player object
+        // 中文：! 由抽象球员对象构造防守对手快照
         explicit
         Opponent( const rcsc::AbstractPlayerObject * p );
     };
 
-    typedef std::vector< Opponent > OpponentCont; //!< 防守对手容器类型
+    typedef std::vector< Opponent > OpponentCont;
+    //!< !< defending opponent container type
+    //!< 中文：防守对手容器类型
 
 private:
 
-    rcsc::GameTime M_update_time; //!< 上次 generate() 的更新时间（惰性生成判断）
-    int M_total_count; //!< 已生成的候选传球计数
-    char M_pass_type; //!< 当前传球类型标记
+    rcsc::GameTime M_update_time;
+    //!< !< Last generate() update time (lazy-generation check)
+    //!< 中文：上次 generate() 的更新时间（惰性生成判断）
+    int M_total_count;
+    //!< !< number of generated pass candidates
+    //!< 中文：已生成的候选传球计数
+    char M_pass_type;
+    //!< !< current pass type flag
+    //!< 中文：当前传球类型标记
 
-    const rcsc::AbstractPlayerObject * M_passer; //!< 估计的传球者（来自本地 wm）
-    rcsc::GameTime M_start_time; //!< 传球动作起始时间
-    rcsc::Vector2D M_first_point; //!< 球初次触球点
+    const rcsc::AbstractPlayerObject * M_passer;
+    //!< !< Estimated passer (from local wm)
+    //!< 中文：估计的传球者（来自本地 wm）
+    rcsc::GameTime M_start_time;
+    //!< !< Pass action start time
+    //!< 中文：传球动作起始时间
+    rcsc::Vector2D M_first_point;
+    //!< !< ball first-touch point
+    //!< 中文：球初次触球点
 
-    ReceiverCont M_receiver_candidates; //!< 接球者候选容器
-    OpponentCont M_opponents; //!< 防守对手容器
+    ReceiverCont M_receiver_candidates;
+    //!< !< receiver candidate container
+    //!< 中文：接球者候选容器
+    OpponentCont M_opponents;
+    //!< !< defending opponent container
+    //!< 中文：防守对手容器
 
-    int M_direct_size; //!< 直传候选数量
-    int M_leading_size; //!< 领传候选数量
-    int M_through_size; //!< 穿透球候选数量
-    std::vector< CooperativeAction::Ptr > M_courses; //!< 传球候选路线（协同动作）容器
+    int M_direct_size;
+    //!< !< number of direct-pass candidates
+    //!< 中文：直传候选数量
+    int M_leading_size;
+    //!< !< number of lead-pass candidates
+    //!< 中文：领传候选数量
+    int M_through_size;
+    //!< !< number of through-ball candidates
+    //!< 中文：穿透球候选数量
+    std::vector< CooperativeAction::Ptr > M_courses;
+    //!< !< Pass candidate routes (cooperative actions) container
+    //!< 中文：传球候选路线（协同动作）容器
 
 
-    // 私有构造函数，仅供单例使用
+    // private ctor, singleton use only
+    // 中文：私有构造函数，仅供单例使用
     StrictCheckPassGenerator();
 
-    // 未使用（禁用拷贝与赋值，确保单例唯一）
+    // Unused (copy/assignment disabled to ensure singleton uniqueness)
+    // 中文：未使用（禁用拷贝与赋值，确保单例唯一）
     StrictCheckPassGenerator( const StrictCheckPassGenerator & );
     StrictCheckPassGenerator & operator=( const StrictCheckPassGenerator & );
 
 public:
 
-    //! 获取单例（严格校验传球生成器）
+    // ! Get singleton (strictly validated pass generator)
+    // 中文：! 获取单例（严格校验传球生成器）
     static
     StrictCheckPassGenerator & instance();
 
-    //! 以本地 wm 重新生成所有传球候选路线
+    // ! regenerate all pass candidate routes from local wm
+    // 中文：! 以本地 wm 重新生成所有传球候选路线
     void generate( const rcsc::WorldModel & wm );
 
-    //! 惰性生成并在生成后返回传球候选路线容器（只读）
+    // ! lazily generate and return pass candidate route container (read-only)
+    // 中文：! 惰性生成并在生成后返回传球候选路线容器（只读）
     const std::vector< CooperativeAction::Ptr > & courses( const rcsc::WorldModel & wm )
       {
           generate( wm );
@@ -160,7 +225,8 @@ public:
 
 private:
 
-    //! 清空上次的候选路线与计数
+    // ! clear last candidate routes and counts
+    // 中文：! 清空上次的候选路线与计数
     void clear();
 
     /*!
@@ -169,26 +235,33 @@ private:
      */
     void updatePasser( const rcsc::WorldModel & wm );
 
-    //! 根据本地 wm 更新接球者候选
+    // ! update receiver candidates from local wm
+    // 中文：! 根据本地 wm 更新接球者候选
     void updateReceivers( const rcsc::WorldModel & wm );
-    //! 根据本地 wm 更新防守对手集合
+    // ! update defended opponents set from local wm
+    // 中文：! 根据本地 wm 更新防守对手集合
     void updateOpponents( const rcsc::WorldModel & wm );
 
-    //! 枚举并构造所有传球候选路线（调用三类 create*Pass）
+    // ! enumerate and build all pass candidate routes (calls three create*Pass)
+    // 中文：! 枚举并构造所有传球候选路线（调用三类 create*Pass）
     void createCourses( const rcsc::WorldModel & wm );
 
-    //! 为指定接球者构造一条直传（direct pass）候选
+    // ! build a direct pass candidate for the given receiver
+    // 中文：! 为指定接球者构造一条直传（direct pass）候选
     void createDirectPass( const rcsc::WorldModel & wm ,
                            const Receiver & receiver );
-    //! 为指定接球者构造一条领传（leading pass，传到其跑动前方）候选
+    // ! build a leading pass candidate (ahead of receiver movement) for the given receiver
+    // 中文：! 为指定接球者构造一条领传（leading pass，传到其跑动前方）候选
     void createLeadingPass( const rcsc::WorldModel & wm ,
                             const Receiver & receiver );
 
-    //! 为指定接球者构造一条穿透球（through pass，越过防线）候选
+    // ! build a through pass candidate (behind defense) for the given receiver
+    // 中文：! 为指定接球者构造一条穿透球（through pass，越过防线）候选
     void createThroughPass( const rcsc::WorldModel & wm ,
                             const Receiver & receiver );
 
-    //! 统一构造一条传球候选：计算首拍球速/角度范围与接球点等参数
+    // ! Build a pass candidate: compute first-kick ball-speed/angle range and receive point
+    // 中文：! 统一构造一条传球候选：计算首拍球速/角度范围与接球点等参数
     void createPassCommon( const rcsc::WorldModel & wm,
                            const Receiver & receiver,
                            const rcsc::Vector2D & receive_point,
@@ -202,15 +275,18 @@ private:
                            const rcsc::AngleDeg & ball_move_angle,
                            const char * description );
 
-    //! 返回距离给定点最近的接球者号码
+    // ! Return the receiver number nearest to a given point
+    // 中文：! 返回距离给定点最近的接球者号码
     int getNearestReceiverUnum( const rcsc::Vector2D & pos );
 
-    //! 预测接球者到达给定点所需步数（use_penalty 表示是否计入惩罚步数）
+    // ! Predict steps for the receiver to reach a given point (use_penalty flags whether to count penalty steps)
+    // 中文：! 预测接球者到达给定点所需步数（use_penalty 表示是否计入惩罚步数）
     int predictReceiverReachStep( const Receiver & receiver,
                                   const rcsc::Vector2D & pos,
                                   const bool use_penalty );
 
-    //! 预测所有对手中最先到达传球路线的步数（取最小），并输出最先到达的对手指针
+    // ! Predict the earliest opponent to reach the pass route (min steps), returning the first-reached opponent pointer
+    // 中文：! 预测所有对手中最先到达传球路线的步数（取最小），并输出最先到达的对手指针
     int predictOpponentsReachStep( const rcsc::WorldModel & wm,
                                    const rcsc::Vector2D & first_ball_pos,
                                    const double & first_ball_speed,
@@ -218,7 +294,8 @@ private:
                                    const rcsc::Vector2D & receive_point,
                                    const int max_cycle,
                                    const rcsc::AbstractPlayerObject ** opponent );
-    //! 预测单个对手到达给定传球路线所需步数（max_cycle 为搜索上限）
+    // ! Predict steps for a single opponent to reach a given pass route (max_cycle as search limit)
+    // 中文：! 预测单个对手到达给定传球路线所需步数（max_cycle 为搜索上限）
     int predictOpponentReachStep( const rcsc::WorldModel & wm,
                                   const Opponent & opponent,
                                   const rcsc::Vector2D & first_ball_pos,

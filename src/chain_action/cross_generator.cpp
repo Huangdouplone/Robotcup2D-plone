@@ -293,7 +293,9 @@ CrossGenerator::updatePasser( const WorldModel & wm )
 void
 CrossGenerator::updateReceivers( const WorldModel & wm )
 {
-    static const double shootable_dist2 = std::pow( 16.0, 2 ); // Magic Number
+    static const double shootable_dist2 = std::pow( 16.0, 2 );
+    // Magic Number
+    // 中文：魔法数
     static const double min_cross_dist2
         = std::pow( ServerParam::i().defaultKickableArea() * 2.2, 2 );
     static const double max_cross_dist2
@@ -322,7 +324,8 @@ CrossGenerator::updateReceivers( const WorldModel & wm )
         }
         else
         {
-            // 忽略其他球员（只把"自身"作为接球者）
+            // Ignore other players (treat only "self" as receiver)
+            // 中文：忽略其他球员（只把"自身"作为接球者）
             if ( (*p)->unum() != wm.self().unum() )
             {
                 continue;
@@ -420,7 +423,9 @@ CrossGenerator::createCross( const WorldModel & wm,
                              const AbstractPlayerObject * receiver )
 {
     static const int MIN_RECEIVE_STEP = 2;
-    static const int MAX_RECEIVE_STEP = 12; // Magic Number
+    static const int MAX_RECEIVE_STEP = 12;
+    // Magic Number
+    // 中文：魔法数
 
     static const double MIN_RECEIVE_BALL_SPEED
         = ServerParam::i().defaultPlayerSpeedMax();
@@ -436,7 +441,9 @@ CrossGenerator::createCross( const WorldModel & wm,
 
     const ServerParam & SP = ServerParam::i();
 
-    const double min_first_ball_speed = SP.ballSpeedMax() * 0.67; // Magic Number
+    const double min_first_ball_speed = SP.ballSpeedMax() * 0.67;
+    // Magic Number
+    // 中文：魔法数
     const double max_first_ball_speed = ( wm.gameMode().type() == GameMode::PlayOn
                                           ? SP.ballSpeedMax()
                                           : wm.self().isKickable()
@@ -454,14 +461,16 @@ CrossGenerator::createCross( const WorldModel & wm,
 #endif
 
     //
-    // 角度循环（在接球者方向附近 ±2 个角度采样）
+    // angle loop (sample +/-2 angles near receiver direction)
+    // 中文：角度循环（在接球者方向附近 ±2 个角度采样）
     //
     for ( int a = -2; a < 3; ++a )
     {
         const AngleDeg cross_angle = receiver_angle_from_ball + ( ANGLE_STEP * a );
 
         //
-        // 距离循环（不同接球点偏移）
+        // Distance loop (different receiver point offsets)
+        // 中文：距离循环（不同接球点偏移）
         //
         for ( int d = 0; d < 5; ++d )
         {
@@ -495,7 +504,8 @@ CrossGenerator::createCross( const WorldModel & wm,
             const int receiver_step = ptype->cyclesToReachDistance( sub_dist ) + 1;
 
             //
-            // 步数循环（到达接球点所需周期）
+            // Cycle loop (cycles required to reach the receive point)
+            // 中文：步数循环（到达接球点所需周期）
             //
 
             for ( int step = std::max( MIN_RECEIVE_STEP, receiver_step );
@@ -652,7 +662,9 @@ CrossGenerator::checkOpponent( const Vector2D & first_ball_pos,
                                const AngleDeg & ball_move_angle,
                                const int max_cycle )
 {
-    static const double CONTROL_AREA_BUF = 0.15;  // buffer for kick table
+    static const double CONTROL_AREA_BUF = 0.15;
+    // buffer for kick table
+    // 中文：踢球表缓冲区
 
     const ServerParam & SP = ServerParam::i();
 
@@ -730,10 +742,13 @@ CrossGenerator::checkOpponent( const Vector2D & first_ball_pos,
             }
 
             //
-            // 冲刺（dash）到达球
+            // Dash to the ball
+            // 中文：冲刺（dash）到达球
             //
 
-            int n_dash = ptype->cyclesToReachDistance( dash_dist * 1.05 ); // 乘以 1.05 留惩罚余量
+            int n_dash = ptype->cyclesToReachDistance( dash_dist * 1.05 );
+            // Multiply by 1.05 to leave margin for penalty
+            // 中文：乘以 1.05 留惩罚余量
 
             if ( n_dash > cycle )
             {
@@ -741,7 +756,8 @@ CrossGenerator::checkOpponent( const Vector2D & first_ball_pos,
             }
 
             //
-            // 转身（turn）朝向球
+            // Turn toward ball
+            // 中文：转身（turn）朝向球
             //
             int n_turn = ( (*o)->bodyCount() >= 3
                            ? 2
@@ -756,7 +772,9 @@ CrossGenerator::checkOpponent( const Vector2D & first_ball_pos,
             int n_step = n_turn + n_dash + 1; // 1 step penalty for observation delay
             if ( (*o)->isTackling() )
             {
-                n_step += 5; // Magic Number
+                n_step += 5;
+                // Magic Number
+                // 中文：魔法数
             }
 
             if ( n_step <= cycle )

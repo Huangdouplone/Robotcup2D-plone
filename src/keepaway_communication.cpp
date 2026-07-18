@@ -92,17 +92,20 @@ KeepawayCommunication::~KeepawayCommunication()
 bool
 KeepawayCommunication::execute( PlayerAgent * agent )
 {
-    // 仅在“启用通信”且“比赛处于 PlayOn（正常进行）”时才进行通信
+    // Communicate only when communication is enabled and play is in PlayOn
+    // 中文：仅在“启用通信”且“比赛处于 PlayOn（正常进行）”时才进行通信
     if ( ! agent->config().useCommunication()
          || agent->world().gameMode().type() != GameMode::PlayOn )
     {
         return false;
     }
 
-    // 播报本队战术计划（当前实现为空，恒返回 false）
+    // Broadcast team tactical plan (currently empty, always returns false)
+    // 中文：播报本队战术计划（当前实现为空，恒返回 false）
     sayPlan( agent );
 
-    // 根据本地态势把注意力集中到关键队友身上
+    // Focus attention on key teammates by local situation
+    // 中文：根据本地态势把注意力集中到关键队友身上
     attentiontoSomeone( agent );
 
     return true;
@@ -135,13 +138,15 @@ KeepawayCommunication::attentiontoSomeone( PlayerAgent * agent )
 {
     const WorldModel & wm = agent->world();
 
-    // 取本地截球表：最快到达球的队友、以及我方/队友/对手的最短截球周期
+    // Get local intercept table: fastest teammate to ball, and shortest intercept cycles for us/teammates/opponents
+    // 中文：取本地截球表：最快到达球的队友、以及我方/队友/对手的最短截球周期
     const PlayerObject * fastest_teammate = wm.interceptTable()->fastestTeammate();
     const int self_min = wm.interceptTable()->selfReachCycle();
     const int mate_min = wm.interceptTable()->teammateReachCycle();
     const int opp_min = wm.interceptTable()->opponentReachCycle();
 
-    // 情况1：若最快到达球的队友比自己更快、且不会明显慢于对手，则关注该持球队友
+    // Case 1: if fastest teammate to ball is faster than self and not much slower than opp, watch that ball holder
+    // 中文：情况1：若最快到达球的队友比自己更快、且不会明显慢于对手，则关注该持球队友
     if ( fastest_teammate
          && fastest_teammate->unum() != Unum_Unknown )
     {
@@ -151,17 +156,20 @@ KeepawayCommunication::attentiontoSomeone( PlayerAgent * agent )
              && wm.ball().inertiaPoint( mate_min ).dist2( agent->effector().queuedNextSelfPos() )
              < std::pow( 35.0, 2 ) )
         {
-            // 将注意力集中到离球最近的队友（持球者）身上
+            // Focus attention on teammate nearest to ball (ball holder)
+            // 中文：将注意力集中到离球最近的队友（持球者）身上
             agent->debugClient().addMessage( "AttBallOwner%d", fastest_teammate->unum() );
             agent->doAttentionto( wm.ourSide(), fastest_teammate->unum() );
             return;
         }
     }
 
-    // 取离球最近的队友（搜索半径 5 个周期）
+    // Get the teammate closest to the ball (search radius: 5 cycles)
+    // 中文：取离球最近的队友（搜索半径 5 个周期）
     const PlayerObject * nearest_teammate = wm.getTeammateNearestToBall( 5 );
 
-    // 情况2：对手逼近（≤3 周期）且我方/队友更快，且距离合理 → 关注最近球队友
+    // Case 2: opp approaching (<=3 cycles) and we/teammate faster, reasonable distance -> watch nearest teammate
+    // 中文：情况2：对手逼近（≤3 周期）且我方/队友更快，且距离合理 → 关注最近球队友
     if ( nearest_teammate
          && nearest_teammate->unum() != Unum_Unknown
          && opp_min <= 3
@@ -175,7 +183,8 @@ KeepawayCommunication::attentiontoSomeone( PlayerAgent * agent )
         return;
     }
 
-    // 情况3：球已较长时间未被看到（posCount>=3），且最近球队友离球较近 → 关注
+    // Case 3: ball unseen for a while (posCount>=3) and nearest teammate near ball -> watch
+    // 中文：情况3：球已较长时间未被看到（posCount>=3），且最近球队友离球较近 → 关注
     if ( nearest_teammate
          && nearest_teammate->unum() != Unum_Unknown
          && wm.ball().posCount() >= 3
@@ -186,7 +195,8 @@ KeepawayCommunication::attentiontoSomeone( PlayerAgent * agent )
         return;
     }
 
-    // 情况4：最近球队友离球极近（<2.0）→ 关注
+    // Case 4: nearest teammate extremely close to ball (<2.0) -> watch
+    // 中文：情况4：最近球队友离球极近（<2.0）→ 关注
     if ( nearest_teammate
          && nearest_teammate->unum() != Unum_Unknown
          && nearest_teammate->distFromSelf() < 45.0
@@ -197,7 +207,8 @@ KeepawayCommunication::attentiontoSomeone( PlayerAgent * agent )
         return;
     }
 
-    // 其他情况：关闭注意力（不再聚焦特定队友），转由视线扫描获取信息
+    // Otherwise: turn off attention (stop focusing a specific teammate), rely on view scan for info
+    // 中文：其他情况：关闭注意力（不再聚焦特定队友），转由视线扫描获取信息
     agent->debugClient().addMessage( "AttOff" );
     agent->doAttentiontoOff();
 }

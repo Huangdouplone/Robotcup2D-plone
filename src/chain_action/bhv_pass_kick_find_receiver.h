@@ -64,42 +64,53 @@ class Bhv_PassKickFindReceiver
     : public rcsc::SoccerBehavior {
 
 private:
-    const ActionChainGraph & M_chain_graph; //!< 动作链图（只读引用，来自本地动作链结果）
+    const ActionChainGraph & M_chain_graph;
+    //!< !< Action-chain graph (read-only reference, from local action-chain result)
+    //!< 中文：动作链图（只读引用，来自本地动作链结果）
 
 public:
 
-    //! 以动作链图构造行为（持有其只读引用）
+    // ! construct behavior from action-chain graph (holds a read-only reference)
+    // 中文：! 以动作链图构造行为（持有其只读引用）
     Bhv_PassKickFindReceiver( const ActionChainGraph & chain_graph );
 
-    //! 执行该行为：寻找接球者并尽可能完成传球（返回是否执行了某动作）
+    // ! execute behavior: find receiver and complete pass if possible (returns whether an action was executed)
+    // 中文：! 执行该行为：寻找接球者并尽可能完成传球（返回是否执行了某动作）
     bool execute( rcsc::PlayerAgent * agent );
 
 private:
 
-    //! 计算执行该传球所需的踢球步数
+    // ! Compute the number of kicks needed to execute this pass
+    // 中文：! 计算执行该传球所需的踢球步数
     int kickStep( const rcsc::WorldModel & wm,
                   const CooperativeAction & pass );
 
-    //! 实际执行传球踢球动作
+    // ! actually execute the pass kick action
+    // 中文：! 实际执行传球踢球动作
     bool doPassKick( rcsc::PlayerAgent * agent,
                      const CooperativeAction & pass );
 
-    //! 检查/确认接球者是否处于可接球状态
+    // ! check/confirm receiver is in a receivable state
+    // 中文：! 检查/确认接球者是否处于可接球状态
     bool doCheckReceiver( rcsc::PlayerAgent * agent,
                           const CooperativeAction & pass );
 
-    //! 若暂不能传球则护球（保持控球等待时机）
+    // ! Hold the ball when a pass is not yet possible (keep possession and wait)
+    // 中文：! 若暂不能传球则护球（保持控球等待时机）
     bool doKeepBall( rcsc::PlayerAgent * agent,
                      const CooperativeAction & pass );
 
-    //! 计算护球时的带球速度向量
+    // ! Compute the dribble velocity vector when holding the ball
+    // 中文：! 计算护球时的带球速度向量
     rcsc::Vector2D getKeepBallVel( const rcsc::WorldModel & wm );
 
-    //! 转身/转头朝向接球者以便观察与后续传球
+    // ! Turn body/head toward the receiver for observation and follow-up pass
+    // 中文：! 转身/转头朝向接球者以便观察与后续传球
     bool doTurnBodyNeckToReceiver( rcsc::PlayerAgent * agent,
                                    const CooperativeAction & pass );
 
-    //! 通过听觉向队友播报传球意图（告知接球者）
+    // ! Broadcast pass intent to teammates via audio (inform the receiver)
+    // 中文：! 通过听觉向队友播报传球意图（告知接球者）
     void doSayPass( rcsc::PlayerAgent * agent,
                     const CooperativeAction & pass );
 

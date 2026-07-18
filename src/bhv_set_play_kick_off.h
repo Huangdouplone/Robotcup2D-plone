@@ -42,7 +42,8 @@
 #include <rcsc/geom/vector_2d.h>
 #include <rcsc/player/soccer_action.h>
 
-// 我方开球
+// Our kick-off
+// 中文：我方开球
 
 class Bhv_SetPlayKickOff
     : public rcsc::SoccerBehavior {

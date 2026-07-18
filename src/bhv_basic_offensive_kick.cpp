@@ -88,7 +88,8 @@ sendPassMessage( PlayerAgent * agent )
         return;
     }
 
-    // 计算球速：优先取动作队列中下一周期的球速，否则根据传球方向估算
+    // Compute ball speed: prefer next-cycle ball speed from action queue, else estimate from pass direction
+    // 中文：计算球速：优先取动作队列中下一周期的球速，否则根据传球方向估算
     Vector2D ball_vel = agent->effector().queuedNextBallVel();
     if ( ball_vel.r() < 0.01 )
     {
@@ -146,14 +147,21 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
     Vector2D pass_point;
 
     //
-    // 整合：先检查 ActionChainHolder 最佳动作链中是否包含一次传球（Pass），
-    // 即最佳动作链序列里是否存在传球。该链评估传球时会
-    // 考虑后续动作（如 传→射），因而比 Body_Pass 的
-    // 单步评估（get_best_pass）更具全局性。
+    // Integrate: first check if ActionChainHolder's best chain contains a pass,
+    // 中文：整合：先检查 ActionChainHolder 最佳动作链中是否包含一次传球（Pass），
+    // i.e. whether a pass exists in the best action-chain sequence. When evaluating passes this chain will
+    // 中文：即最佳动作链序列里是否存在传球。该链评估传球时会
+    // consider follow-up actions (e.g. pass->shoot), thus higher than Body_Pass's
+    // 中文：考虑后续动作（如 传→射），因而比 Body_Pass 的
+    // Single-step evaluation (get_best_pass) is more global.
+    // 中文：单步评估（get_best_pass）更具全局性。
     //
-    // 若链中包含传球，则信任其评估并直接
-    // 执行 Body_Pass()；若其失败或链中无传球，
-    // 则回退到原有的 get_best_pass() 逻辑。
+    // if chain includes pass, trust its evaluation and directly
+    // 中文：若链中包含传球，则信任其评估并直接
+    // Execute Body_Pass(); if it fails or no pass in chain,
+    // 中文：执行 Body_Pass()；若其失败或链中无传球，
+    // Then fall back to the original get_best_pass() logic.
+    // 中文：则回退到原有的 get_best_pass() 逻辑。
     //
     {
         bool chain_has_pass = false;
@@ -173,7 +181,8 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         if ( chain_has_pass
              && pass_point.x > wm.self().pos().x - 1.0 )
         {
-            // 校验整条链推荐的传球目标是否安全（附近 4m 内无对手）
+            // Verify chain's recommended pass target is safe (no opponent within 4m)
+            // 中文：校验整条链推荐的传球目标是否安全（附近 4m 内无对手）
             bool safety = true;
             const PlayerPtrCont::const_iterator opps_end = opps.end();
             for ( PlayerPtrCont::const_iterator it = opps.begin();
@@ -203,7 +212,8 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
     }
 
     //
-    // 兜底：使用 Body_Pass::get_best_pass() 进行单步传球评估
+    // Fallback: use Body_Pass::get_best_pass() for single-step pass evaluation
+    // 中文：兜底：使用 Body_Pass::get_best_pass() 进行单步传球评估
     //
     if ( Body_Pass::get_best_pass( wm, &pass_point, NULL, NULL ) )
     {
@@ -247,7 +257,8 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         }
     }
 
-    // 朝身体方向带球突破
+    // Dribble toward body direction to break through
+    // 中文：朝身体方向带球突破
     if ( nearest_opp_dist < 5.0
          && nearest_opp_dist > ( ServerParam::i().tackleDist()
                                  + ServerParam::i().defaultPlayerSpeedMax() * 1.5 )
@@ -265,13 +276,16 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
              && max_dir_count < 3
              )
         {
-            // 检查对手
-            // 10m 范围内，扇区 ±30 度
+            // Check opponent
+            // 中文：检查对手
+            // within 10m, sector +/-30 degrees
+            // 中文：10m 范围内，扇区 ±30 度
             const Sector2D sector( wm.self().pos(),
                                    0.5, 10.0,
                                    wm.self().body() - 30.0,
                                    wm.self().body() + 30.0 );
-            // 对手检查（含门将）
+            // Opponent check (including GK)
+            // 中文：对手检查（含门将）
             if ( ! wm.existOpponentIn( sector, 10, true ) )
             {
                 dlog.addText( Logger::TEAM,
@@ -294,16 +308,19 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
     if ( wm.self().pos().y < 0.0 ) drib_target.y *= -1.0;
     const AngleDeg drib_angle = ( drib_target - wm.self().pos() ).th();
 
-    // 对手在我身后
+    // Opponent is behind me
+    // 中文：对手在我身后
     if ( nearest_opp_pos.x < wm.self().pos().x + 1.0 )
     {
-        // 检查对手
+        // Check opponent
+        // 中文：检查对手
         // 15m, +-30 degree
         const Sector2D sector( wm.self().pos(),
                                0.5, 15.0,
                                drib_angle - 30.0,
                                drib_angle + 30.0 );
-        // 对手检查（含门将）
+        // Opponent check (including GK)
+        // 中文：对手检查（含门将）
         if ( ! wm.existOpponentIn( sector, 10, true ) )
         {
             const int max_dash_step
@@ -342,7 +359,8 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         return true;
     }
 
-    // 对手离我较远
+    // Opponent far from me
+    // 中文：对手离我较远
     if ( nearest_opp_dist > 5.0 )
     {
         dlog.addText( Logger::TEAM,
@@ -358,10 +376,13 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         return true;
     }
 
-    // 对手逼近
+    // Opponent approaching
+    // 中文：对手逼近
 
-    // 后卫被围时果断清球（不持球等死）
-    // 仅在本方半场执行——前场应尝试传球
+    // When defenders are surrounded, clear the ball decisively (don't hold and stall)
+    // 中文：后卫被围时果断清球（不持球等死）
+    // Execute only in own half—try passing in the attacking third
+    // 中文：仅在本方半场执行——前场应尝试传球
     {
         const int self_unum = wm.self().unum();
         if ( self_unum >= 2 && self_unum <= 5
@@ -377,7 +398,8 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         }
     }
 
-    // 仍可直接传球
+    // Can still pass directly
+    // 中文：仍可直接传球
     if ( Body_Pass().execute( agent ) )
     {
         dlog.addText( Logger::TEAM,
@@ -388,7 +410,8 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         return true;
     }
 
-    // 对手离我较远
+    // Opponent far from me
+    // 中文：对手离我较远
     if ( nearest_opp_dist > 3.0 )
     {
         dlog.addText( Logger::TEAM,

@@ -95,16 +95,22 @@ FieldAnalyzer::instance()
 double
 FieldAnalyzer::estimate_virtual_dash_distance( const rcsc::AbstractPlayerObject * player )
 {
-    const int pos_count = std::min( 10, // Magic Number
+    const int pos_count = std::min( 10,
+    // Magic Number
+    // 中文：魔法数
                                     std::min( player->seenPosCount(),
                                               player->posCount() ) );
-    const double max_speed = player->playerTypePtr()->realSpeedMax() * 0.8; // Magic Number
+    const double max_speed = player->playerTypePtr()->realSpeedMax() * 0.8;
+    // Magic Number
+    // 中文：魔法数
 
     double d = 0.0;
     for ( int i = 1; i <= pos_count; ++i ) // start_value==1 to set the initial_value<1
     {
         //d += max_speed * std::exp( - (i*i) / 20.0 ); // Magic Number
-        d += max_speed * std::exp( - (i*i) / 15.0 ); // Magic Number
+        d += max_speed * std::exp( - (i*i) / 15.0 );
+        // Magic Number
+        // 中文：魔法数
     }
 
     return d;
@@ -135,17 +141,23 @@ FieldAnalyzer::predict_player_turn_cycle( const rcsc::PlayerType * ptype,
     double angle_diff = ( target_angle - player_body ).abs();
 
     if ( use_back_dash
-         && target_dist < 5.0 // Magic Number
+         && target_dist < 5.0
+         // Magic Number
+         // 中文：魔法数
          && angle_diff > 90.0
          && SP.minDashPower() < -SP.maxDashPower() + 1.0 )
     {
-        angle_diff = std::fabs( angle_diff - 180.0 );    // assume backward dash
+        angle_diff = std::fabs( angle_diff - 180.0 );
+        // assume backward dash
+        // 中文：假定向后冲刺
     }
 
     double turn_margin = 180.0;
     if ( dist_thr < target_dist )
     {
-        turn_margin = std::max( 15.0, // Magic Number
+        turn_margin = std::max( 15.0,
+        // Magic Number
+        // 中文：魔法数
                                 rcsc::AngleDeg::asin_deg( dist_thr / target_dist ) );
     }
 
@@ -220,7 +232,8 @@ FieldAnalyzer::predict_self_reach_cycle( const WorldModel & wm,
         AngleDeg target_angle = ( target_point - inertia_pos ).th();
 
         //
-        // 转身
+        // Turn body
+        // 中文：转身
         //
 
         int n_turn = predict_player_turn_cycle( &ptype,
@@ -242,7 +255,8 @@ FieldAnalyzer::predict_self_reach_cycle( const WorldModel & wm,
         }
 
         //
-        // 冲刺
+        // Dash
+        // 中文：冲刺
         //
 
         int n_dash = ptype.cyclesToReachDistance( dash_dist );
@@ -349,7 +363,9 @@ FieldAnalyzer::predict_player_reach_cycle( const AbstractPlayerObject * player,
         final_reach_cycle = wait_cycle + n_turn + n_dash;
     }
 
-    const int max_cycle = 6; // Magic Number
+    const int max_cycle = 6;
+    // Magic Number
+    // 中文：魔法数
 
     if ( final_reach_cycle > max_cycle )
     {
@@ -611,11 +627,17 @@ FieldAnalyzer::can_shoot_from( const bool is_self,
                                const AbstractPlayerCont & opponents,
                                const int valid_opponent_threshold )
 {
-    static const double SHOOT_DIST_THR2 = std::pow( 25.0, 2 );  // 从17米扩大到25米，支持禁区外射门
+    static const double SHOOT_DIST_THR2 = std::pow( 25.0, 2 );
+    // Extended from 17m to 25m to allow shots outside the box
+    // 中文：从17米扩大到25米，支持禁区外射门
     //static const double SHOOT_ANGLE_THRESHOLD = 12.0;
     static const double SHOOT_ANGLE_THRESHOLD = ( is_self
-                                                  ? 12.0  // 自我射门角度阈值从20度降到12度，增加射门机会
-                                                  : 12.0 ); // 对手射门角度阈值也降到12度
+                                                  ? 12.0
+                                                  // own shoot-angle threshold lowered 20 deg->12 deg to increase shoot chances
+                                                  // 中文：自我射门角度阈值从20度降到12度，增加射门机会
+                                                  : 12.0 );
+                                                  // Opponent shooting-angle threshold also lowered to 12 degrees
+                                                  // 中文：对手射门角度阈值也降到12度
     static const double OPPONENT_DIST_THR2 = std::pow( 20.0, 2 );
 
     if ( ServerParam::i().theirTeamGoalPos().dist2( pos )
@@ -639,7 +661,8 @@ FieldAnalyzer::can_shoot_from( const bool is_self,
     const AngleDeg goal_plus_angle = ( goal_plus - pos ).th();
 
     //
-    // 创建对手列表
+    // Create opponent list
+    // 中文：创建对手列表
     //
 
     std::vector< Player > opponent_candidates;
@@ -673,7 +696,8 @@ FieldAnalyzer::can_shoot_from( const bool is_self,
     }
 
     //
-    // TODO: 改进搜索算法（例如只考虑对手之间的角度宽度）
+    // TODO: improve search algorithm (e.g. only consider angle width between opponents)
+    // 中文：TODO: 改进搜索算法（例如只考虑对手之间的角度宽度）
     //
     // std::sort( opponent_candidates.begin(), opponent_candidates.end(),
     //            Opponent::Compare() );
@@ -808,7 +832,8 @@ FieldAnalyzer::opponent_can_shoot_from( const Vector2D & pos,
     }
 
     //
-    // 创建队友列表
+    // Create teammate list
+    // 中文：创建队友列表
     //
     std::vector< Player > teammate_candidates;
     teammate_candidates.reserve( teammates.size() );
@@ -852,7 +877,8 @@ FieldAnalyzer::opponent_can_shoot_from( const Vector2D & pos,
     }
 
     //
-    // TODO: 改进搜索算法（例如只考虑对手之间的角度宽度）
+    // TODO: improve search algorithm (e.g. only consider angle width between opponents)
+    // 中文：TODO: 改进搜索算法（例如只考虑对手之间的角度宽度）
     //
     // std::sort( opponent_candidates.begin(), opponent_candidates.end(),
     //            Opponent::Compare() );
@@ -1191,13 +1217,15 @@ bool
 FieldAnalyzer::to_be_final_action( const Vector2D & ball_pos,
                                    const double their_defense_player_line_x )
 {
-    // 若已接近对方球门，仍需继续寻找下一步动作（如射门），不算最终动作
+    // if near opponent goal, still seek next action (e.g. shoot); not final action
+    // 中文：若已接近对方球门，仍需继续寻找下一步动作（如射门），不算最终动作
     if ( ball_pos.x > 30.0 )
     {
         return false;
     }
 
-    // 若已越过对方防守线（越位线），则判定为最终动作
+    // if crossed opponent defense line (offside line), treat as final action
+    // 中文：若已越过对方防守线（越位线），则判定为最终动作
     if ( ball_pos.x > their_defense_player_line_x )
     {
         return true;
@@ -1345,14 +1373,16 @@ FieldAnalyzer::updateVoronoiDiagram( const WorldModel & wm )
         }
     }
 
-    // 己方球门
+    // Own goal
+    // 中文：己方球门
     M_pass_voronoi_diagram.addPoint( Vector2D( - ServerParam::i().pitchHalfLength() + 5.5, 0.0 ) );
     //     M_pass_voronoi_diagram.addPoint( Vector2D( - ServerParam::i().pitchHalfLength() + 5.5,
     //                                                - ServerParam::i().goalHalfWidth() ) );
     //     M_pass_voronoi_diagram.addPoint( Vector2D( - ServerParam::i().pitchHalfLength() + 5.5,
     //                                                + ServerParam::i().goalHalfWidth() ) );
 
-    // 对方半场两角
+    // Two corners of opponent half
+    // 中文：对方半场两角
     M_pass_voronoi_diagram.addPoint( Vector2D( + ServerParam::i().pitchHalfLength() + 10.0,
                                                - ServerParam::i().pitchHalfWidth() - 10.0 ) );
     M_pass_voronoi_diagram.addPoint( Vector2D( + ServerParam::i().pitchHalfLength() + 10.0,

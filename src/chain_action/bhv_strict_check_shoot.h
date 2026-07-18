@@ -71,7 +71,8 @@ public:
 
 private:
 
-    //! 踢球前转头朝向射门点，确认射门方向与是否有封堵
+    // ! Turn head toward the shoot point before kicking, to confirm shoot direction and any blocking
+    // 中文：! 踢球前转头朝向射门点，确认射门方向与是否有封堵
     bool doTurnNeckToShootPoint( rcsc::PlayerAgent * agent,
                                  const rcsc::Vector2D & shoot_point );
 };

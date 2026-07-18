@@ -68,34 +68,41 @@ FormationCoordinator::beginCycle( const WorldModel & wm )
 {
     M_current_cycle = wm.cycle();
 
-    // ─── 1. 初始化所有槽位的阵型基准位 ───
+    // 1. initialize formation baseline for all slots
+    // 中文：─── 1. 初始化所有槽位的阵型基准位 ───
     for ( int unum = 1; unum <= 11; ++unum )
     {
         M_slots[unum].formation_pos = Strategy::i().getPosition( unum );
     }
 
-    // ─── 2. 阶段 B — 处理通信收到的角色状态消息 ───
+    // 2. phase B — process role-state messages received via comms
+    // 中文：─── 2. 阶段 B — 处理通信收到的角色状态消息 ───
     processReceivedStatus( wm );
 
-    // ─── 3. 更新自己（无需本地感知，直接用 self().pos()） ───
+    // 3. update self (no local perception needed, use self().pos() directly)
+    // 中文：─── 3. 更新自己（无需本地感知，直接用 self().pos()） ───
     int self_unum = wm.self().unum();
     Slot & self_s = M_slots[self_unum];
     self_s.actual_pos = wm.self().pos();
     self_s.is_valid = true;
     self_s.last_update_cycle = M_current_cycle;
-    // deviation 在下方的 Step 5 统一计算
+    // deviation computed uniformly in Step 5 below
+    // 中文：deviation 在下方的 Step 5 统一计算
 
-    // ─── 4. 对未被通信更新的槽位，回退到本地感知 ───
+    // 4. fall back to local perception for slots not updated via comms
+    // 中文：─── 4. 对未被通信更新的槽位，回退到本地感知 ───
     for ( int unum = 1; unum <= 11; ++unum )
     {
         if ( unum == self_unum ) continue;
 
         Slot & s = M_slots[unum];
 
-        // 已被 processReceivedStatus 更新过的跳过
+        // Skip those already updated by processReceivedStatus
+        // 中文：已被 processReceivedStatus 更新过的跳过
         if ( s.last_update_cycle == M_current_cycle ) continue;
 
-        // 从本地感知中查找
+        // Look up from local perception
+        // 中文：从本地感知中查找
         bool found = false;
         for ( PlayerCont::const_iterator it = wm.teammates().begin();
               it != wm.teammates().end();
@@ -111,7 +118,8 @@ FormationCoordinator::beginCycle( const WorldModel & wm )
             }
         }
 
-        // 看不见的队友：衰减偏移向阵型位回拉
+        // Invisible teammate: decay offset, pull back toward formation position
+        // 中文：看不见的队友：衰减偏移向阵型位回拉
         if ( ! found && s.is_valid )
         {
             s.deviation *= 0.8;
@@ -119,7 +127,8 @@ FormationCoordinator::beginCycle( const WorldModel & wm )
         }
     }
 
-    // ─── 5. 统一计算所有有效槽位的偏差 ───
+    // 5. compute deviations for all valid slots uniformly
+    // 中文：─── 5. 统一计算所有有效槽位的偏差 ───
     for ( int unum = 1; unum <= 11; ++unum )
     {
         Slot & s = M_slots[unum];
@@ -150,9 +159,12 @@ FormationCoordinator::updateSelf( const WorldModel & wm,
     s.last_update_cycle = M_current_cycle;
     s.is_valid = true;
 
-    // ─── 阶段 B：编码角色状态为 FreeMessage<5> 荷载 ───
-    // 格式: [role(1)] [dev_x_int16(2)] [dev_y_int16(2)] = 5 bytes
-    // dev 以 0.1m 分辨率编码为 int16，范围 ±3276.7m（远大于球场尺寸）
+    // --- Phase B: encode role state into FreeMessage<5> payload ---
+    // 中文：─── 阶段 B：编码角色状态为 FreeMessage<5> 荷载 ───
+    // Format: [role(1)] [dev_x_int16(2)] [dev_y_int16(2)] = 5 bytes
+    // 中文：格式: [role(1)] [dev_x_int16(2)] [dev_y_int16(2)] = 5 bytes
+    // dev encoded as int16 at 0.1m resolution, range +/-3276.7m (far larger than pitch)
+    // 中文：dev 以 0.1m 分辨率编码为 int16，范围 ±3276.7m（远大于球场尺寸）
     char buf[5];
     buf[0] = static_cast< char >( role );
     int16_t dx = static_cast< int16_t >(
@@ -183,9 +195,12 @@ FormationCoordinator::processReceivedStatus( const WorldModel & wm )
 
         if ( payload.size() != 5 ) continue;
         if ( sender_unum < 1 || sender_unum > 11 ) continue;
-        if ( sender_unum == wm.self().unum() ) continue; // 跳过自己的消息
+        if ( sender_unum == wm.self().unum() ) continue;
+        // Skip own messages
+        // 中文：跳过自己的消息
 
-        // 解码: [role(1)] [dev_x_int16(2)] [dev_y_int16(2)]
+        // Decode: [role(1)] [dev_x_int16(2)] [dev_y_int16(2)]
+        // 中文：解码: [role(1)] [dev_x_int16(2)] [dev_y_int16(2)]
         TacticalRole role = static_cast< TacticalRole >( payload[0] );
         int16_t dx_raw, dy_raw;
         std::memcpy( &dx_raw, payload.data() + 1, 2 );
@@ -211,21 +226,25 @@ Vector2D
 FormationCoordinator::getCoordinationOffset( int self_unum,
                                               const WorldModel & wm ) const
 {
-    // 自身不在关键偏移角色时才能填补
+    // only fill gap when self not in key offset role
+    // 中文：自身不在关键偏移角色时才能填补
     const Slot & self_slot = M_slots[self_unum];
     if ( ! self_slot.is_valid )
     {
         return Vector2D( 0.0, 0.0 );
     }
 
-    // 自身正处于大幅偏移时（BALL_CHASER/PRESSER/FINISH/RUNNER）
-    // 不应再填补他人位置
+    // self in large offset (BALL_CHASER/PRESSER/FINISH/RUNNER)
+    // 中文：自身正处于大幅偏移时（BALL_CHASER/PRESSER/FINISH/RUNNER）
+    // Should no longer fill others' positions
+    // 中文：不应再填补他人位置
     if ( self_slot.deviation.r() > GAP_THRESHOLD )
     {
         return Vector2D( 0.0, 0.0 );
     }
 
-    // 检测空位
+    // Detect open space (gap)
+    // 中文：检测空位
     int best_vacant = 0;
     double best_score = -1.0;
 
@@ -239,7 +258,8 @@ FormationCoordinator::getCoordinationOffset( int self_unum,
         const double dev = s.deviation.r();
         if ( dev <= GAP_THRESHOLD ) continue;
 
-        // 检查此空位附近 10m 内是否已有队友
+        // Check if a teammate is already within 10m of this gap
+        // 中文：检查此空位附近 10m 内是否已有队友
         bool has_neighbor = false;
         for ( int j = 1; j <= 11; ++j )
         {
@@ -254,14 +274,18 @@ FormationCoordinator::getCoordinationOffset( int self_unum,
             }
         }
 
-        if ( has_neighbor ) continue; // 已有人在附近，不需填补
+        if ( has_neighbor ) continue;
+        // Someone already nearby, no need to fill
+        // 中文：已有人在附近，不需填补
 
-        // 计算我填补这个空位的得分
+        // Compute our score for filling this gap
+        // 中文：计算我填补这个空位的得分
         const double dist = self_slot.actual_pos.dist( s.formation_pos );
         const double adj = formationAdjacency( self_unum, unum );
         const double score = ( 1.0 / ( dist + 1.0 ) ) * ( 0.6 + 0.4 * adj );
 
-        // 太远了就不填了（> 20m）
+        // Too far to fill (> 20m)
+        // 中文：太远了就不填了（> 20m）
         if ( dist > 20.0 ) continue;
 
         if ( score > best_score )
@@ -276,7 +300,8 @@ FormationCoordinator::getCoordinationOffset( int self_unum,
         return Vector2D( 0.0, 0.0 );
     }
 
-    // 计算填补偏移
+    // Compute fill offset
+    // 中文：计算填补偏移
     const Slot & vacant = M_slots[best_vacant];
     Vector2D toward_vacant = vacant.formation_pos - self_slot.formation_pos;
 
@@ -286,11 +311,13 @@ FormationCoordinator::getCoordinationOffset( int self_unum,
         return Vector2D( 0.0, 0.0 );
     }
 
-    // 填补强度 = min(max_offset / dist, 1.0)，越近填补越强
+    // Fill strength = min(max_offset / dist, 1.0); closer -> stronger fill
+    // 中文：填补强度 = min(max_offset / dist, 1.0)，越近填补越强
     double fill_strength = std::min( MAX_FILL_OFFSET / dist_to_vacant, 1.0 );
     toward_vacant *= fill_strength;
 
-    // 有界：不超过 MAX_FILL_OFFSET
+    // Bounded: does not exceed MAX_FILL_OFFSET
+    // 中文：有界：不超过 MAX_FILL_OFFSET
     if ( toward_vacant.r() > MAX_FILL_OFFSET )
     {
         toward_vacant.normalize();
@@ -322,7 +349,8 @@ FormationCoordinator::formationIntegrity() const
     if ( count == 0 ) return 1.0;
 
     double avg_dev = total_dev / count;
-    // 20m 平均偏移 = 完整度 0，0m = 完整度 1
+    // 20m avg offset = completeness 0, 0m = completeness 1
+    // 中文：20m 平均偏移 = 完整度 0，0m = 完整度 1
     double integrity = 1.0 - avg_dev / 20.0;
     if ( integrity < 0.0 ) integrity = 0.0;
     if ( integrity > 1.0 ) integrity = 1.0;
@@ -364,7 +392,8 @@ FormationCoordinator::estimateTeammateDeviation( int unum,
     if ( unum < 1 || unum > 11 || unum == wm.self().unum() )
         return Vector2D( 0.0, 0.0 );
 
-    // 从队友列表中找该球员
+    // Find the player from the teammate list
+    // 中文：从队友列表中找该球员
     for ( PlayerCont::const_iterator it = wm.teammates().begin();
           it != wm.teammates().end();
           ++it )
@@ -390,7 +419,8 @@ FormationCoordinator::estimateTeammateDeviation( int unum,
 int
 FormationCoordinator::getRoleDuration( int unum ) const
 {
-    // 委托给 TacticalContext
+    // Delegate to TacticalContext
+    // 中文：委托给 TacticalContext
     return TacticalContext::instance().getRoleDuration( unum );
 }
 
@@ -413,9 +443,11 @@ FormationCoordinator::isSlotVacated( int unum ) const
 double
 FormationCoordinator::formationAdjacency( int unum_a, int unum_b )
 {
-    // 简单启发式：位置编号越近 → 相邻性越高
+    // simple heuristic: closer position index -> higher adjacency
+    // 中文：简单启发式：位置编号越近 → 相邻性越高
     //
-    // 阵型位置分组:
+    // Formation position groups:
+    // 中文：阵型位置分组:
     //   1: GK
     //   2-3: CB
     //   4-5: SB
@@ -424,7 +456,8 @@ FormationCoordinator::formationAdjacency( int unum_a, int unum_b )
     //   9-10: SF
     //   11: CF
     //
-    // 相邻性 = 1.0 (同位组内) > 0.7 (邻组) > 0.4 (隔一组) > 0.1 (远)
+    // Adjacency = 1.0 (same group) > 0.7 (neighboring group) > 0.4 (one group apart) > 0.1 (far)
+    // 中文：相邻性 = 1.0 (同位组内) > 0.7 (邻组) > 0.4 (隔一组) > 0.1 (远)
 
     auto group = []( int u ) -> int {
         if ( u == 1 ) return 0;                  // GK
@@ -457,8 +490,10 @@ int
 FormationCoordinator::findBestFiller( int vacated_unum,
                                        const WorldModel & wm ) const
 {
-    // 这个方法是内部用的，与 getCoordinationOffset 逻辑一致
-    // 但这里只返回最佳填补者号码
+    // Internal method, same logic as getCoordinationOffset
+    // 中文：这个方法是内部用的，与 getCoordinationOffset 逻辑一致
+    // But here only return the best filler's number
+    // 中文：但这里只返回最佳填补者号码
 
     const Slot & vacant = M_slots[vacated_unum];
     int best_unum = 0;
@@ -471,7 +506,8 @@ FormationCoordinator::findBestFiller( int vacated_unum,
         const Slot & s = M_slots[unum];
         if ( ! s.is_valid ) continue;
 
-        // 排除正在执行关键偏移角色的球员
+        // Exclude players performing critical offset roles
+        // 中文：排除正在执行关键偏移角色的球员
         if ( s.role == TACTICAL_BALL_CHASER
              || s.role == TACTICAL_PRESSER
              || s.role == TACTICAL_FINISH )
@@ -479,7 +515,8 @@ FormationCoordinator::findBestFiller( int vacated_unum,
             continue;
         }
 
-        // 排除自己也在大幅偏移的球员
+        // Exclude players making large offsets themselves
+        // 中文：排除自己也在大幅偏移的球员
         if ( s.deviation.r() > GAP_THRESHOLD )
         {
             continue;

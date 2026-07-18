@@ -49,11 +49,13 @@ class SimplePassChecker
 
 public:
 
-    //! 默认构造函数
+    // ! Default constructor
+    // 中文：! 默认构造函数
     SimplePassChecker()
       { }
 
-    //! 判断从 from 经 receive_point 传给 to 的传球是否安全（简单几何判定）
+    // ! check whether the pass from->receive_point->to is safe (simple geometric check)
+    // 中文：! 判断从 from 经 receive_point 传给 to 的传球是否安全（简单几何判定）
     bool operator()( const PredictState & state,
                      const rcsc::AbstractPlayerObject & from,
                      const rcsc::AbstractPlayerObject & to,

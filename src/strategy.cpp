@@ -144,7 +144,8 @@ Strategy::Strategy()
 {
 #ifndef USE_GENERIC_FACTORY
     //
-    // 角色
+    // role
+    // 中文：角色
     //
 
     M_role_factory[RoleGoalie::name()] = &RoleGoalie::create;
@@ -156,12 +157,14 @@ Strategy::Strategy()
     M_role_factory[RoleSideForward::name()] = &RoleSideForward::create;
     M_role_factory[RoleCenterForward::name()] = &RoleCenterForward::create;
 
-    // 保持距离训练（keepaway）
+    // Keepaway training
+    // 中文：保持距离训练（keepaway）
     M_role_factory[RoleKeepawayKeeper::name()] = &RoleKeepawayKeeper::create;
     M_role_factory[RoleKeepawayTaker::name()] = &RoleKeepawayTaker::create;
 
     //
-    // 阵型
+    // Formation
+    // 中文：阵型
     //
 
     M_formation_factory[FormationStatic::name()] = &FormationStatic::create;
@@ -240,7 +243,8 @@ Strategy::read( const std::string & formation_dir )
         configpath += '/';
     }
 
-    // 开球前
+    // Before kick-off
+    // 中文：开球前
     M_before_kick_off_formation = readFormation( configpath + BEFORE_KICK_OFF_CONF );
     if ( ! M_before_kick_off_formation )
     {
@@ -330,12 +334,18 @@ Strategy::read( const std::string & formation_dir )
     }
 
     //
-    // 角球（我方进攻角球 / 对方角球）
-    // 注意：活动阵型目录是 data/formations-dt/（参见 data/start config_dir）。
-    //       有效的 DT 格式文件 corner-kick-our-formation.conf /
-    //       corner-kick-opp-formation.conf 已经存在；它们只是
-    //       从未被加载过。我们现在加载它们，以便 CornerKick_ 使用专用的
-    //       角球阵型，而不是回退到踢入阵型。
+    // corner kick (our attacking corner / opponent corner)
+    // 中文：角球（我方进攻角球 / 对方角球）
+    // Note: active formation dir is data/formations-dt/ (see data/start config_dir).
+    // 中文：注意：活动阵型目录是 data/formations-dt/（参见 data/start config_dir）。
+    // Valid DT-format file corner-kick-our-formation.conf /
+    // 中文：有效的 DT 格式文件 corner-kick-our-formation.conf /
+    // corner-kick-opp-formation.conf already exists; they are merely
+    // 中文：corner-kick-opp-formation.conf 已经存在；它们只是
+    // Never loaded before. Load them now so CornerKick_ can use the dedicated
+    // 中文：从未被加载过。我们现在加载它们，以便 CornerKick_ 使用专用的
+    // corner-kick formation, instead of falling back to kick-in formation.
+    // 中文：角球阵型，而不是回退到踢入阵型。
     //
     M_cornerkick_our_formation = readFormation( configpath + CORNERKICK_OUR_FORMATION_CONF );
     if ( ! M_cornerkick_our_formation )
@@ -375,7 +385,9 @@ Strategy::readFormation( const std::string & filepath )
     }
 
     std::string temp, type;
-    fin >> temp >> type; // 读取训练方法类型名称
+    fin >> temp >> type;
+    // Read training method type name
+    // 中文：读取训练方法类型名称
     fin.seekg( 0 );
 
     f = createFormation( type );
@@ -389,7 +401,8 @@ Strategy::readFormation( const std::string & filepath )
     }
 
     //
-    // 从文件读取数据
+    // Read data from file
+    // 中文：从文件读取数据
     //
     if ( ! f->read( fin ) )
     {
@@ -402,7 +415,8 @@ Strategy::readFormation( const std::string & filepath )
 
 
     //
-    // 检查角色名称
+    // Check role name
+    // 中文：检查角色名称
     //
     for ( int unum = 1; unum <= 11; ++unum )
     {
@@ -505,7 +519,8 @@ Strategy::update( const WorldModel & wm )
     }
     s_update_time = wm.time();
 
-    // v4.0: 更新仿生体力状态（每球员每周期一次）
+    // v4.0: update biomimetic stamina state (once per player per cycle)
+    // 中文：v4.0: 更新仿生体力状态（每球员每周期一次）
     StaminaManager::updatePlayer( wm );
 
     updateSituation( wm );
@@ -619,7 +634,8 @@ Strategy::createRole( const int unum,
 
     if ( ! role )
     {
-        // 防御性修复：角色创建失败时尝试返回后备角色，避免球员掉线
+        // Defensive fix: on failure, return fallback role to avoid disconnect.
+        // 中文：防御性修复：角色创建失败时尝试返回后备角色，避免球员掉线
         std::cerr << __FILE__ << ": " << __LINE__
                   << " ***ERROR*** unsupported role name ["
                   << role_name << "] for unum=" << unum
@@ -629,8 +645,10 @@ Strategy::createRole( const int unum,
                   << ". Attempting fallback..."
                   << std::endl;
 
-        // 根据号码返回默认后备角色
-        // 这比返回 null 导致球员掉线要好得多
+        // Return default backup role by number
+        // 中文：根据号码返回默认后备角色
+        // This is much better than returning null and causing the player to drop out
+        // 中文：这比返回 null 导致球员掉线要好得多
         if ( number == 1 )
         {
             role = SoccerRole::Ptr( new RoleGoalie() );
@@ -769,7 +787,8 @@ Strategy::updatePosition( const WorldModel & wm )
 
     Vector2D ball_pos = wm.ball().inertiaPoint( ball_step );
 
-    // ─── 场地钳位：进球后球可能在场外 (x<-52.5)，防止下游 NaN/crash ───
+    // --- Field clamp: after a goal the ball may be off-field (x<-52.5); prevent downstream NaN/crash ---
+    // 中文：─── 场地钳位：进球后球可能在场外 (x<-52.5)，防止下游 NaN/crash ───
     const double max_x = ServerParam::i().pitchHalfLength() + 3.0;
     const double max_y = ServerParam::i().pitchHalfWidth()  + 3.0;
     if ( ball_pos.absX() > max_x )
@@ -934,7 +953,8 @@ Formation::Ptr
 Strategy::getFormation( const WorldModel & wm ) const
 {
     //
-    // 比赛进行中
+    // Match in play
+    // 中文：比赛进行中
     //
     if ( wm.gameMode().type() == GameMode::PlayOn )
     {
@@ -950,7 +970,8 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // 踢入
+    // Kick in
+    // 中文：踢入
     //
     if ( wm.gameMode().type() == GameMode::KickIn_ )
     {
@@ -965,7 +986,8 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // 角球（专用角球阵型，不再回退到踢入阵型）
+    // corner kick (dedicated corner formation, no fallback to kick-in)
+    // 中文：角球（专用角球阵型，不再回退到踢入阵型）
     //
     if ( wm.gameMode().type() == GameMode::CornerKick_ )
     {
@@ -980,7 +1002,8 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // 我方间接任意球
+    // Our indirect free kick
+    // 中文：我方间接任意球
     //
     if ( ( wm.gameMode().type() == GameMode::BackPass_
            && wm.gameMode().side() == wm.theirSide() )
@@ -991,7 +1014,8 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // 对方间接任意球
+    // Opponent indirect free kick
+    // 中文：对方间接任意球
     //
     if ( ( wm.gameMode().type() == GameMode::BackPass_
            && wm.gameMode().side() == wm.ourSide() )
@@ -1002,7 +1026,8 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // 犯规之后
+    // After foul
+    // 中文：犯规之后
     //
     if ( wm.gameMode().type() == GameMode::FoulCharge_
          || wm.gameMode().type() == GameMode::FoulPush_ )
@@ -1010,7 +1035,8 @@ Strategy::getFormation( const WorldModel & wm ) const
         if ( wm.gameMode().side() == wm.ourSide() )
         {
             //
-            // 对方（间接）任意球
+            // Opponent (indirect) free kick
+            // 中文：对方（间接）任意球
             //
             if ( wm.ball().pos().x < ServerParam::i().ourPenaltyAreaLineX() + 1.0
                  && wm.ball().pos().absY() < ServerParam::i().penaltyAreaHalfWidth() + 1.0 )
@@ -1025,7 +1051,8 @@ Strategy::getFormation( const WorldModel & wm ) const
         else
         {
             //
-            // 我方（间接）任意球
+            // Our (indirect) free kick
+            // 中文：我方（间接）任意球
             //
             if ( wm.ball().pos().x > ServerParam::i().theirPenaltyAreaLineX()
                  && wm.ball().pos().absY() < ServerParam::i().penaltyAreaHalfWidth() )
@@ -1040,7 +1067,8 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // 球门球
+    // Goal kick
+    // 中文：球门球
     //
     if ( wm.gameMode().type() == GameMode::GoalKick_ )
     {
@@ -1055,7 +1083,8 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // 门将接球
+    // GK receives ball.
+    // 中文：门将接球
     //
     if ( wm.gameMode().type() == GameMode::GoalieCatch_ )
     {
@@ -1070,7 +1099,8 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // 开球前
+    // Before kick-off
+    // 中文：开球前
     //
     if ( wm.gameMode().type() == GameMode::BeforeKickOff
          || wm.gameMode().type() == GameMode::AfterGoal_ )
@@ -1079,7 +1109,8 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // 其他定位球
+    // Other set plays
+    // 中文：其他定位球
     //
     if ( wm.gameMode().isOurSetPlay( wm.ourSide() ) )
     {
@@ -1092,7 +1123,8 @@ Strategy::getFormation( const WorldModel & wm ) const
     }
 
     //
-    // 未知
+    // Unknown
+    // 中文：未知
     //
     switch ( M_current_situation ) {
     case Defense_Situation:
@@ -1220,7 +1252,8 @@ Strategy::get_ball_area( const Vector2D & ball_pos )
             return BA_DefMidField;
         }
     }
-    // 2009-06-17 akiyama：边界 -36.5 改为 -35.5
+    // 2009-06-17 akiyama: boundary -36.5 changed to -35.5
+    // 中文：2009-06-17 akiyama：边界 -36.5 改为 -35.5
     //else if ( ball_pos.x > -36.5 )
     else if ( ball_pos.x > -35.5 )
     {
@@ -1245,7 +1278,8 @@ Strategy::get_ball_area( const Vector2D & ball_pos )
                           //-36.5, -17.0, 36.5 - 30.0, 34.0,
                           -35.5, -17.0, 35.5 - 30.0, 34.0,
                           "#00ff00" );
-            // 2009-06-17 akiyama：Stopper 改为 DefMidField
+            // 2009-06-17 akiyama: Stopper renamed to DefMidField
+            // 中文：2009-06-17 akiyama：Stopper 改为 DefMidField
             //return BA_Stopper;
             return BA_DefMidField;
         }
@@ -1296,45 +1330,57 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
     const double stamina_rate = stamina / stamina_max;
     const int pos_cat = getPositionCategoryFromUnum( wm.self().unum() );
 
-    // ─── 物理极限: capacity empty ───
+    // --- Physical limits: capacity empty ---
+    // 中文：─── 物理极限: capacity empty ───
     if ( wm.self().staminaModel().capacityIsEmpty() )
     {
         return std::min( max_power,
                          wm.self().stamina() + wm.self().playerType().extraStamina() );
     }
 
-    // ─── 紧急检测 ───
+    // --- Emergency detection ---
+    // 中文：─── 紧急检测 ───
     bool is_urgent = false;
 
-    // 禁区防守紧急
+    // urgent penalty-box defense
+    // 中文：禁区防守紧急
     if ( wm.ball().pos().x < -36.0 && wm.ball().pos().absY() < 20.0 )
     {
         is_urgent = true;
         dlog.addText( Logger::TEAM,
                       __FILE__": (dash) DEF_EMERGENCY → max" );
-        return max_power; // 禁区防守 100% max — 无视所有体力策略
+        return max_power;
+        // Penalty area defense 100% max -- ignore all stamina strategies
+        // 中文：禁区防守 100% max — 无视所有体力策略
     }
 
-    // 防线被穿透回追
+    // Defense line breached; chase back.
+    // 中文：防线被穿透回追
     if ( wm.ourDefenseLineX() > wm.self().pos().x
          && wm.ball().pos().x < wm.ourDefenseLineX() + 20.0 )
     {
         is_urgent = true;
         dlog.addText( Logger::TEAM,
                       __FILE__": (dash) LINE_BREACH → max" );
-        return max_power; // 防线被穿透 100% max
+        return max_power;
+        // Defense line breached: 100% max.
+        // 中文：防线被穿透 100% max
     }
 
-    // 越位位置回撤
+    // Offside position retreat
+    // 中文：越位位置回撤
     if ( wm.self().pos().x > wm.offsideLineX() )
     {
         is_urgent = true;
         dlog.addText( Logger::TEAM,
                       __FILE__": (dash) OFFSIDE → max" );
-        return max_power; // 越位 100% max
+        return max_power;
+        // Offside 100% max
+        // 中文：越位 100% max
     }
 
-    // 空球抢球
+    // win loose ball
+    // 中文：空球抢球
     if ( ! wm.existKickableTeammate()
          && ! wm.existKickableOpponent()
          && wm.ball().distFromSelf() < 20.0 )
@@ -1344,7 +1390,8 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
                       __FILE__": (dash) FREE_BALL → urgent" );
     }
 
-    // 得分机会
+    // Scoring chance
+    // 中文：得分机会
     if ( wm.ball().pos().x > 30.0
          && wm.ball().pos().absY() < 20.0
          && wm.self().pos().x > 10.0
@@ -1355,7 +1402,8 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
                       __FILE__": (dash) SCORING_CHANCE → urgent" );
     }
 
-    // ─── 委托 StaminaManager v4.0 ───
+    // --- Delegate to StaminaManager v4.0 ---
+    // 中文：─── 委托 StaminaManager v4.0 ───
     const double ratio = StaminaManager::getDashPowerRatio(
         pos_cat, wm, is_urgent
     );
@@ -1383,16 +1431,19 @@ Strategy::get_normal_dash_power( const WorldModel & wm,
 {
     const double max_power = ServerParam::i().maxDashPower();
 
-    // BALL_CHASER 永远 max（紧急追球）
+    // BALL_CHASER always max (urgent chase ball)
+    // 中文：BALL_CHASER 永远 max（紧急追球）
     if ( role == TACTICAL_BALL_CHASER )
     {
         return max_power;
     }
 
-    // 获取基础 dash power
+    // get base dash power
+    // 中文：获取基础 dash power
     const double base = get_normal_dash_power( wm );
 
-    // 应用角色修饰符
+    // Apply role modifier
+    // 中文：应用角色修饰符
     const int pos_cat = getPositionCategoryFromUnum( wm.self().unum() );
     const double stamina_rate = wm.self().stamina() / ServerParam::i().staminaMax();
     const double modifier = StaminaManager::getRoleDashModifier(
@@ -1425,10 +1476,12 @@ Strategy::getDefensiveCenter( const WorldModel & wm )
 {
     const double ball_x = wm.ball().pos().x;
 
-    // X: 统一防线 X (来自 tactical_helpers)
+    // X: unified defensive-line X (from tactical_helpers)
+    // 中文：X: 统一防线 X (来自 tactical_helpers)
     double center_x = tactical::getDefensiveLineX( wm, ball_x );
 
-    // Y: 后卫阵型 Y 均值 + 横向平移
+    // Y: mean of defenders' formation Y + lateral shift
+    // 中文：Y: 后卫阵型 Y 均值 + 横向平移
     double anchor_y = 0.0;
     int cb_count = 0;
     for ( int unum = 2; unum <= 5; ++unum )
@@ -1445,7 +1498,8 @@ Strategy::getDefensiveCenter( const WorldModel & wm )
     double shift_y = tactical::getDefensiveShiftY( wm );
     double center_y = anchor_y + shift_y;
 
-    // 将 Y 钳制在场地边界内
+    // Clamp Y within field bounds
+    // 中文：将 Y 钳制在场地边界内
     center_y = std::max( -30.0, std::min( 30.0, center_y ) );
 
     dlog.addText( Logger::TEAM,

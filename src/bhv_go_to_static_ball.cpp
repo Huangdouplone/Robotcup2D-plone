@@ -75,11 +75,13 @@ Bhv_GoToStaticBall::execute( PlayerAgent * agent )
                                          + 0.08 )
          )
     {
-        // 已到达可踢球位置
+        // Reached kickable position
+        // 中文：已到达可踢球位置
         return false;
     }
 
-    // 计算子目标点（球后方，用于调整身体角）
+    // Compute sub-goal point (behind ball, for adjusting body angle)
+    // 中文：计算子目标点（球后方，用于调整身体角）
     Vector2D sub_target = wm.ball().pos()
                           + Vector2D::polar2vector( 2.0, M_ball_place_angle + 180.0 );
 
@@ -95,7 +97,8 @@ Bhv_GoToStaticBall::execute( PlayerAgent * agent )
         dash_power = wm.self().playerType().getDashPowerToKeepSpeed( dash_speed, wm.self().effort() );
     }
 
-    // 需要先移动到子目标点调整身体角
+    // First move to sub-target to adjust body angle.
+    // 中文：需要先移动到子目标点调整身体角
     if ( angle_diff.abs() > dir_margin )
     {
         dlog.addText( Logger::TEAM,
@@ -106,17 +109,20 @@ Bhv_GoToStaticBall::execute( PlayerAgent * agent )
                         dash_power,
                         dash_speed ).execute( agent );
     }
-    // 角度差较小：直接去触球
+    // small angle diff: go touch ball directly
+    // 中文：角度差较小：直接去触球
     else
     {
-        // 身体朝向不对
+        // Body facing wrong direction
+        // 中文：身体朝向不对
         if ( ( wm.ball().angleFromSelf() - wm.self().body() ).abs() > 1.5 )
         {
             dlog.addText( Logger::TEAM,
                                 __FILE__": turn to ball" );
             Body_TurnToBall().execute( agent );
         }
-        // 冲向球
+        // Charge toward the ball
+        // 中文：冲向球
         else
         {
             dlog.addText( Logger::TEAM,

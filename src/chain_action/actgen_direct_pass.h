@@ -40,20 +40,24 @@
 
 #include <vector>
 
-//! 直接传球（DirectPass）动作生成器：生成持球状态下的直接出球候选
+// ! DirectPass action generator: generate direct pass candidates while in possession
+// 中文：! 直接传球（DirectPass）动作生成器：生成持球状态下的直接出球候选
 class ActGen_DirectPass
     : public ActionGenerator {
 
 public:
-    //! 默认构造函数
+    // ! Default constructor
+    // 中文：! 默认构造函数
     ActGen_DirectPass();
 
     virtual
-    //! 虚析构函数
+    // ! Virtual destructor
+    // 中文：! 虚析构函数
     ~ActGen_DirectPass();
 
     virtual
-    //! 依据本地 current_wm 与当前预测状态 state，生成直接传球候选并追加到 result
+    // ! generate direct pass candidates from local current_wm and predicted state, append to result
+    // 中文：! 依据本地 current_wm 与当前预测状态 state，生成直接传球候选并追加到 result
     void generate( std::vector< ActionStatePair > * result,
                    const PredictState & state,
                    const rcsc::WorldModel & current_wm,

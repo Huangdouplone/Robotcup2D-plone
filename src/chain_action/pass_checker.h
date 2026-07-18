@@ -54,13 +54,20 @@ protected:
       { }
 
 public:
-    //! 判断从 from 经 receive_point 传给 to 的传球是否安全可行
-    //! \param state 当前预测状态（信息来自本地 wm）
-    //! \param from 传球发起者
-    //! \param to 传球目标（接球者）
-    //! \param receive_point 接球点
-    //! \param first_ball_speed 首拍球速
-    //! \return 若该传球路线安全可传则返回 true
+    // ! check whether the pass from->receive_point->to is safe and feasible
+    // 中文：! 判断从 from 经 receive_point 传给 to 的传球是否安全可行
+    // ! \param state current predicted state (from local wm)
+    // 中文：! \param state 当前预测状态（信息来自本地 wm）
+    // ! \param from pass initiator
+    // 中文：! \param from 传球发起者
+    // ! \param to pass target (receiver)
+    // 中文：! \param to 传球目标（接球者）
+    // ! \param receive_point receive point
+    // 中文：! \param receive_point 接球点
+    // ! \param first_ball_speed initial ball speed
+    // 中文：! \param first_ball_speed 首拍球速
+    // ! \return returns true if the pass route is safe to execute
+    // 中文：! \return 若该传球路线安全可传则返回 true
     virtual
     bool operator()( const PredictState & state,
                      const rcsc::AbstractPlayerObject & from,
