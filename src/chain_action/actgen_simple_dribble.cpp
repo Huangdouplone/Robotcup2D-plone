@@ -106,21 +106,21 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
 
     const int ANGLE_DIVS = 8;
     const double ANGLE_STEP = 360.0 / ANGLE_DIVS;
-    const int DIST_DIVS = 4;
-    // v5.1: was 3, max dribble 10m
-    // 中文：v5.1：原为 3，最大带球距离 10m
-    const double DIST_STEP = 2.5;
-    // v5.1: was 1.75
-    // 中文：v5.1：原值为 1.75
+    const int DIST_DIVS = 3;
+    // v13 R3: was 2 (v12.2, max 3m). Now 3×1.5=4.5m (compromise: v5.1=10m too much, v12.2=3m too dead)
+    // 中文：v13 R3: 原 2（v12.2，最大 3m）。现 3×1.5=4.5m（折中：v5.1=10m 过度，v12.2=3m 过死）
+    const double DIST_STEP = 1.5;
+    // v12.2: was 2.5 (v5.1). Shorter dribble = safer.
+    // 中文：v12.2：原为 2.5（v5.1）。更短盘带 = 更安全。
 
     const ServerParam & SP = ServerParam::i();
 
     const double max_x= SP.pitchHalfLength() - 1.0;
     const double max_y= SP.pitchHalfWidth() - 1.0;
 
-    const int bonus_step = 3;
-    // v5.1: was 2, give dribbler more benefit of doubt
-    // 中文：v5.1：原为 2，给予带球者更多宽容
+    const int bonus_step = 2;
+    // v12.2: was 3 (v5.1). Less benefit of doubt for dribbler.
+    // 中文：v12.2：原为 3（v5.1）。减少盘带者宽容。
 
     const PlayerType * ptype = holder->playerTypePtr();
 
@@ -162,6 +162,13 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
             const Vector2D target_point
                 = holder->pos()
                 + unit_vec.setLengthVector( holder_move_dist );
+
+            // v13 R3: Allow up to 2.5m backward adjustment (escape pressure), still ban long retreat
+            // 中文：v13 R3: 允许 ≤2.5m 后撤调整（摆脱逼抢），仍禁止长距离回带
+            if ( target_point.x < holder->pos().x - 2.5 )
+            {
+                continue;
+            }
 
             if ( target_point.absX() > max_x
                  || target_point.absY() > max_y )

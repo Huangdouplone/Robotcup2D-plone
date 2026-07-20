@@ -1415,6 +1415,16 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
                       __FILE__": (dash) SCORING_CHANCE → urgent" );
     }
 
+    // v13 S1: Defensive press urgency — opponent has ball and I'm within engagement distance
+    // 中文：v13 S1: 防守逼抢紧急 — 对手持球且我在交战距离内 → 满速
+    if ( wm.existKickableOpponent()
+         && wm.self().pos().dist( wm.ball().pos() ) < 12.0 )
+    {
+        is_urgent = true;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (dash) PRESS → urgent" );
+    }
+
     // --- Delegate to StaminaManager v4.0 ---
     // 中文：─── 委托 StaminaManager v4.0 ───
     const double ratio = StaminaManager::getDashPowerRatio(
@@ -1447,6 +1457,14 @@ Strategy::get_normal_dash_power( const WorldModel & wm,
     // BALL_CHASER always max (urgent chase ball)
     // 中文：BALL_CHASER 永远 max（紧急追球）
     if ( role == TACTICAL_BALL_CHASER )
+    {
+        return max_power;
+    }
+
+    // v13 S2: PRESSER also max when opponent has ball (symmetric with BALL_CHASER)
+    // 中文：v13 S2: PRESSER 在对手持球时也满速（与 BALL_CHASER 对称）
+    if ( role == TACTICAL_PRESSER
+         && wm.existKickableOpponent() )
     {
         return max_power;
     }

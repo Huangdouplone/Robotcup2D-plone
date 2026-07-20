@@ -198,16 +198,18 @@ RoleSideBack::doMove( PlayerAgent * agent )
     // Step 1: Tackle, SB tackle probability exported from FM (0.69)
     // 中文：步骤 1：抢断，FM 导出的边后卫抢断概率（0.69）
     //=============================================================
-    // v5.1: skip tackle within 25m of our goal to avoid fouls
-    if ( wm.ball().pos().dist( ServerParam::i().ourTeamGoalPos() ) > 25.0
-         && Bhv_BasicTackle( fm::tackleProb( fm::POS_SB ), 75.0 ).execute( agent ) )
-         // v5.1: was 85.0
-         // 中文：v5.1：原值为 85.0
+    // v13 R1: removed v5.1 ">25m" guard; distance-based probability
+    // 中文：v13 R1：移除 v5.1 ">25m" 守卫；距离递进概率
     {
-        dlog.addText( Logger::TEAM,
-                      __FILE__": (doMove) tackle" );
-        agent->debugClient().addMessage( "SBTackle" );
-        return;
+        const double goal_dist = wm.ball().pos().dist( ServerParam::i().ourTeamGoalPos() );
+        const double tackle_p = ( goal_dist < 16.5 ) ? 0.90 : fm::tackleProb( fm::POS_SB );
+        if ( Bhv_BasicTackle( tackle_p, 75.0 ).execute( agent ) )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": (doMove) tackle" );
+            agent->debugClient().addMessage( "SBTackle" );
+            return;
+        }
     }
 
     //=============================================================
@@ -218,6 +220,41 @@ RoleSideBack::doMove( PlayerAgent * agent )
     //=============================================================
     const int self_min = wm.interceptTable()->selfReachCycle();
     const int mate_min = wm.interceptTable()->teammateReachCycle();
+
+    // === v12.5 D-e: PREEMPTIVE SHOT BLOCK (SB) ===
+    // 中文：=== v12.5 D-e: 预判封堵 (SB) ===
+    if ( wm.existKickableOpponent()
+         && ball_pos.x < -20.0
+         && ball_pos.dist( ServerParam::i().ourTeamGoalPos() ) < 28.0 )
+    {
+        const AbstractPlayerObject * opp = wm.interceptTable()->fastestOpponent();
+        if ( opp && opp->pos().isValid() )
+        {
+            const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
+            const Vector2D opp_to_goal = our_goal - opp->pos();
+            const double opp_goal_dist = opp_to_goal.r();
+            const double opp_body = opp->body().degree();
+            const double goal_dir = opp_to_goal.th().degree();
+            const double angle_diff = std::fabs( AngleDeg::normalize_angle( opp_body - goal_dir ) );
+
+            if ( angle_diff < 60.0 && opp_goal_dist < 28.0 && opp_goal_dist > 1.0 )
+            {
+                const Vector2D block_pos = opp->pos()
+                    + ( opp_to_goal / opp_goal_dist ) * 2.0;
+                if ( wm.self().pos().dist( block_pos ) < 12.0 )
+                {
+                    dlog.addText( Logger::TEAM,
+                                  __FILE__": (doMove) SHOT_BLOCK_PREEMPT opp#%d",
+                                  opp->unum() );
+                    agent->debugClient().addMessage( "SB_BlockShot" );
+                    Body_GoToPoint( block_pos, 0.5,
+                                    ServerParam::i().maxDashPower() ).execute( agent );
+                    agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
+                    return;
+                }
+            }
+        }
+    }
 
     // === EMERGENCY SHOT INTERCEPT (v5.1+) ===
     // 中文：=== 紧急射门拦截 (v5.1+) ===
@@ -235,7 +272,9 @@ RoleSideBack::doMove( PlayerAgent * agent )
              && cos_angle > 0.3
              && dist_ball_goal < 35.0
              && ! wm.existKickableTeammate()
-             && self_min <= 10 )
+             && self_min <= 15 )
+             // v12.5 D-f: was 10. Relaxed to 15.
+             // 中文：v12.5 D-f: 原 10。放宽到 15。
         {
             const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
             const bool deep_in_box = ( intercept_est.x < -42.0
@@ -378,31 +417,14 @@ RoleSideBack::doMove( PlayerAgent * agent )
          && ball_on_my_flank
          && wm.ball().distFromSelf() < 15.0 )
     {
-        // PRESSER enhancement: block flank passing lanes on the goal side
-        // 中文：PRESSER 增强：在球门侧封堵边路传球线路
-        Vector2D press_target = ball_pos;
-
-        if ( wm.existKickableOpponent() )
-        {
-            const AbstractPlayerObject * opp = wm.interceptTable()->fastestOpponent();
-            if ( opp && opp->pos().isValid() )
-            {
-                const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
-                Vector2D opp_to_goal = our_goal - opp->pos();
-                double dist = opp_to_goal.r();
-                if ( dist < 0.1 ) dist = 0.1;
-                // position on opponent goal side to block forward pass
-                // 中文：站到对手球门侧以封堵向前传球
-                press_target = opp->pos() + ( opp_to_goal / dist ) * 2.0;
-            }
-        }
-
-        offset = press_target - home_pos;
+        // v13 FIX-6: PRESSER dynamic chase — run AT the ball, not to a static point
+        // 中文：v13 FIX-6: PRESSER 动态追球 — 直接跑向球，不再站预判点
+        offset = ball_pos - home_pos;
 
         dlog.addText( Logger::TEAM,
-                      __FILE__": (doMove) PRESSER offset=(%.1f %.1f)",
+                      __FILE__": (doMove) PRESSER chase offset=(%.1f %.1f)",
                       offset.x, offset.y );
-        agent->debugClient().addMessage( "SBPress_TC" );
+        agent->debugClient().addMessage( "SB_Press_Chase" );
     }
     else if ( tactical_role == TACTICAL_COVER )
     {
@@ -508,6 +530,20 @@ RoleSideBack::doMove( PlayerAgent * agent )
                       __FILE__": (doMove) FINISH offset=(%.1f %.1f)",
                       offset.x, offset.y );
         agent->debugClient().addMessage( "SBFinish" );
+    }
+
+    // === v12.5 D-d: DEFENSIVE THIRD CONTRACTION (SB) ===
+    // 中文：=== v12.5 D-d: 防三区收缩 (SB) ===
+    if ( ball_pos.x < -17.5
+         && tactical_role != TACTICAL_BALL_CHASER
+         && tactical_role != TACTICAL_PRESSER )
+    {
+        Vector2D to_ball = ball_pos - ( home_pos + offset );
+        double to_ball_dist = to_ball.r();
+        if ( to_ball_dist > 4.0 )
+        {
+            offset += to_ball * 0.35;
+        }
     }
 
     // --- Clamp offset within this role's allowed range ---

@@ -234,11 +234,15 @@ Bhv_SetPlayCornerKick::doKick( PlayerAgent * agent )
     const double goal_x = ServerParam::i().pitchHalfLength();   // 52.5
     // Near post = goal post on ball side; far post = opposite goal post
     // 中文：近柱 = 与球同侧的门柱；远柱 = 相反一侧的门柱
-    const double post_y = ( ball_pos.y > 0.0 ? 7.5 : -7.5 );
+    const double post_y = ( ball_pos.y > 0.0 ? 6.0 : -6.0 );
+    // v12.4 SP1: was 7.5. Narrowed to 6.0 to ensure within goal frame (half-width 7.32m).
+    // 中文：v12.4 SP1: 原 7.5。收到 6.0 确保在门框内（半宽 7.32m）。
     const double far_post_y = -post_y;
 
-    Vector2D near_post_target( goal_x - 4.0, post_y );
-    Vector2D far_post_target( goal_x - 4.0, far_post_y );
+    Vector2D near_post_target( goal_x - 3.0, post_y );
+    // v12.4 SP1: was goal_x-4.0. Closer to goal (3m) for more dangerous delivery.
+    // 中文：v12.4 SP1: 原 goal_x-4.0。更近门柱（3m）增加威胁。
+    Vector2D far_post_target( goal_x - 3.0, far_post_y );
 
     Vector2D target_point;
     double ball_speed = 0.0;

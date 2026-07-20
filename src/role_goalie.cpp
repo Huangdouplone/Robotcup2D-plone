@@ -179,9 +179,11 @@ computeGKReflex( const rcsc::WorldModel & wm )
         r.defending = true;
     }
 
-    // (2a) ball in our half -> always extend to big box (fixes GK stuck in small box)
-    // 中文：(2a) 球在我方半场 → 始终扩到大禁区 (修复门将 99% 时间困在小禁区)
-    if ( dist_goal_to_ball < SP.pitchHalfLength() )
+    // (2a) ball within 1.6× penalty area -> extend to big box
+    // 中文：(2a) 球在 1.6 倍禁区内 → 扩到大禁区
+    // v12.1 G5: was pitchHalfLength (52.5m, always defending); now 1.6*PA (~26.4m)
+    // 中文：v12.1 G5: 原为 pitchHalfLength（52.5m，全程 defending）；现为 1.6*PA（~26.4m）
+    if ( dist_goal_to_ball < 1.6 * SP.penaltyAreaLength() )
     {
         r.level = std::max( r.level, 0.3 );
         r.defending = true;
@@ -717,13 +719,13 @@ RoleGoalie::doMove( PlayerAgent * agent )
                 // Ball very close (< ~13m): aggressive rush to seal angles (was 0.55)
                 // 中文：球很近 (< ~13m): 激进前出封角度 (原 0.55)
             else if ( dist_goal_to_ball < 1.3 * SP.penaltyAreaLength() )
-                gk_advance_ratio = 0.50;
-                // Medium distance (~13-21m): come out to penalty spot (was 0.35)
-                // 中文：中距离 (~13-21m): 出击到点球点 (原 0.35)
+                gk_advance_ratio = 0.30;
+                // v12.1: Medium distance (~13-21m): reduced advance (was 0.50)
+                // 中文：v12.1: 中距离 (~13-21m): 减少前出（原 0.50）
             else
-                gk_advance_ratio = 0.35;
-                // v5.1: Ball far (> ~21m): advance more to act as sweeper (was 0.25)
-                // 中文：v5.1: 球远 (> ~21m): 更多前出充当清道夫 (原 0.25)
+                gk_advance_ratio = 0.10;
+                // v12.1: Ball far (> ~21m): stay near goal line (was 0.35, caused GK at x=-36.8)
+                // 中文：v12.1: 球远 (> ~21m): 贴近门线（原 0.35，导致 GK 冲到 x=-36.8）
         }
 
         const double advance_dist = dist_goal_to_ball * gk_advance_ratio;
@@ -760,6 +762,14 @@ RoleGoalie::doMove( PlayerAgent * agent )
         // Anti-lob: stay within ball x (kept).
         // 中文：防吊射: 站位不超过球所在 x (保留)
         if ( target_pos.x > ball_pos.x ) target_pos.x = ball_pos.x;
+
+        // v12.1 G4: Ball far → cap GK x at -44 (prevent sweeper-style冒险)
+        // 中文：v12.1 G4: 球远 → GK x 封顶 -44（杜绝清道夫式冒险）
+        if ( target_pos.x > -44.0
+             && dist_goal_to_ball > 1.3 * SP.penaltyAreaLength() )
+        {
+            target_pos.x = -44.0;
+        }
 
         // Hard safety: never leave the field
         // 中文：硬性安全: 绝不离开场地

@@ -236,10 +236,54 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     if ( cf_x > offside_x )
         cf_x = offside_x;
 
+    // v12.3c P-d: CF forward run — when we have ball and ball.x > -25,
+    // 中文：v12.3c P-d: CF 前插 — 我方持球且 ball.x > -25 时，
+    // run behind opponent's last defender, Y narrows to center
+    // 中文：跑对方最后后卫身后，Y 向中路收缩
+    if ( wm.existKickableTeammate() && ball_x > -25.0 )
+    {
+        double last_opp_x = 52.0;
+        for ( const auto & opp : wm.opponents() )
+        {
+            if ( opp.unum() == 1 ) continue;
+            if ( opp.posCount() > 10 ) continue;
+            if ( opp.pos().x < last_opp_x ) last_opp_x = opp.pos().x;
+        }
+        double run_x = std::min( last_opp_x - 2.0, 50.0 );
+        // Respect offside line
+        // 中文：尊重越位线
+        if ( run_x > offside_x ) run_x = offside_x;
+        cf_x = std::max( cf_x, run_x );
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) CF_RUN_BEHIND last_opp_x=%.1f cf_x=%.1f",
+                      last_opp_x, cf_x );
+        agent->debugClient().addMessage( "CF_RunBehind" );
+    }
+
+    // v13 FIX-8: CF pre-positioning — when opponent has ball in our half,
+    // 中文：v13 FIX-8: CF 预跑位 — 对手持球在我方半场时，
+    // still push up to near offside line (ready for counter-attack)
+    // 中文：仍前压到越位线附近（为反击做准备）
+    if ( wm.existKickableOpponent() && ball_x < 0.0 && ! wm.existKickableTeammate() )
+    {
+        double ready_x = std::min( offside_x - 2.0, 20.0 );
+        cf_x = std::max( cf_x, ready_x );
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) CF_PRE_POSITION ready_x=%.1f", ready_x );
+        agent->debugClient().addMessage( "CF_PrePos" );
+    }
+
     // --- Y coordinate: pull away from ball to open a gap (formation-based) ---
     // 中文：--- Y 坐标：与球反向拉开空当（以阵型为主）---
     const double home_y = home_pos.y;
     double target_y = home_y * 0.85 + ( -ball_y ) * 0.15;
+
+    // v12.3c P-d: When running behind, narrow Y toward center (home_y * 0.4)
+    // 中文：v12.3c P-d: 前插时 Y 向中路收缩（home_y * 0.4）
+    if ( wm.existKickableTeammate() && ball_x > -25.0 )
+    {
+        target_y = home_y * 0.4;
+    }
 
     if ( target_y < -20.0 ) target_y = -20.0;
     if ( target_y > 20.0 ) target_y = 20.0;

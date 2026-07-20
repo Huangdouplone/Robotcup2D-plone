@@ -744,6 +744,16 @@ Bhv_NormalDribble::execute( PlayerAgent * agent )
         return false;
     }
 
+    // v12.2 B2: Hard cap on single dribble distance (5m). Cancel if exceeded.
+    // 中文：v12.2 B2: 单次盘带距离硬上限（5m）。超过则取消。
+    if ( wm.self().pos().dist( M_target_point ) > 5.0 )
+    {
+        dlog.addText( Logger::DRIBBLE,
+                      __FILE__": (execute). dribble too long (%.1fm > 5m), cancel.",
+                      wm.self().pos().dist( M_target_point ) );
+        return false;
+    }
+
     const ServerParam & SP = ServerParam::i();
 
     if ( M_kick_step > 0 )

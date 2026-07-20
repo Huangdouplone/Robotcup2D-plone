@@ -221,12 +221,55 @@ evaluate_state( const PredictState & state )
     // and backward pass.
     // 中文：及向后传球。
     //
-    double point = state.ball().pos().x * 2.0;
+    // v12.9 FIX-4: Softened from 4x to 3x (4x caused forced forward passes → interceptions → lost possession 62%→47%)
+    // 中文：v12.9 FIX-4: 从 4x 缓和到 3x（4x 导致强行前传→被断→控球 62%→47%）
+    double point = state.ball().pos().x * 3.0;
+
+    // v13 FIX-7: Back-pass penalty CONDITIONAL — only when NOT under immediate pressure
+    // 中文：v13 FIX-7: 回传惩罚条件化 — 仅在未被紧逼时惩罚
+    // When pressed (opponent <5m), retaining possession via lateral/back pass is correct
+    // 中文：被紧逼时（对手<5m），横传/短回传保持控球是正确选择
+    {
+        bool under_pressure = false;
+        const rcsc::PlayerCont & opps_check = state.opponents();
+        for ( rcsc::PlayerCont::const_iterator o = opps_check.begin();
+              o != opps_check.end(); ++o )
+        {
+            if ( o->pos().dist( state.ball().pos() ) < 5.0 )
+            {
+                under_pressure = true;
+                break;
+            }
+        }
+        if ( ! under_pressure && state.ball().pos().x < -10.0 )
+        {
+            point -= ( -10.0 - state.ball().pos().x ) * 1.5;
+        }
+    }
 
     // Reward score when near opponent goal
     // 中文：接近对方球门时的奖励分
     point += std::max( 0.0,
                        40.0 - ServerParam::i().theirTeamGoalPos().dist( state.ball().pos() ) );
+
+    // v12.3b A2: Penalty area entry bonus
+    // 中文：v12.3b A2: 禁区进入奖励
+    {
+        const double pen_x = SP.pitchHalfLength() - SP.penaltyAreaLength();
+        const double pen_hy = SP.penaltyAreaHalfWidth();
+        if ( state.ball().pos().x > pen_x
+             && state.ball().pos().absY() < pen_hy )
+        {
+            point += 80.0;
+            // 中文：球进对方禁区 +80
+        }
+        else if ( state.ball().pos().x > pen_x - 5.0
+                  && state.ball().pos().absY() < pen_hy + 5.0 )
+        {
+            point += 30.0;
+            // 中文：禁区前沿 5m +30
+        }
+    }
 
     // Penalty for being in our own defensive third (suppress back-pass
     // 中文：处于本方防守三区的惩罚（抑制回传
@@ -285,6 +328,20 @@ evaluate_state( const PredictState & state )
             dlog.addText( Logger::ACTION_CHAIN,
                           "(eval) bonus for goal self %f (%f)", 5.0e+5, point );
 #endif
+        }
+    }
+
+    // v12.3a S5: Heavy penalty for states far from goal (prevent wasted long shots)
+    // 中文：v12.3a S5: 远离球门的状态重罚（防止废远射被选中）
+    // If ball is >22m from opponent goal, penalize progressively
+    // 中文：球距对方球门 >22m 时递进惩罚
+    {
+        const double dist_to_opp_goal = state.ball().pos().dist(
+            ServerParam::i().theirTeamGoalPos() );
+        if ( dist_to_opp_goal > 22.0 )
+        {
+            point -= ( dist_to_opp_goal - 22.0 ) * 50.0;
+            // 中文：每超出 22m 一米扣 50 分（38.7m 时扣 ~835 分）
         }
     }
 
@@ -366,9 +423,9 @@ evaluate_state( const PredictState & state )
                 break;
             }
         }
-        point += support_value * 5.0;
-        // v5.1: was 2.0, stronger support structure reward
-        // 中文：v5.1：原为 2.0，更强的支援结构奖励
+        point += support_value * 2.0;
+        // v12.3b A3: was 5.0 (v5.1). Reduced to 2.0 so "pass back to nearby mate" doesn't override forward advance.
+        // 中文：v12.3b A3: 原 5.0（v5.1）。降到 2.0，使"回传找队友"不再压过前向推进。
 
         // Isolation penalty
         // 中文：孤立惩罚

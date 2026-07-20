@@ -254,6 +254,40 @@ Bhv_ChainAction::execute( PlayerAgent * agent )
     const ServerParam & SP = ServerParam::i();
     const WorldModel & wm = agent->world();
 
+    // === v12.7 P2-2: PRESSURE ESCAPE ===
+    // 中文：=== v12.7 P2-2: 遇压强制出球 ===
+    // When holder is surrounded (3+ opps <8m or nearest <3m), skip chain search,
+    // 中文：持球者被包围（3+对手<8m 或最近<3m）时，跳过 chain 搜索，
+    // force immediate pass or clearance to avoid being tackled.
+    // 中文：强制立即传球或解围，避免被断。
+    {
+        int nearby_opps = 0;
+        double nearest_opp_dist = 100.0;
+        for ( const auto & opp : wm.opponentsFromBall() )
+        {
+            const double d = opp->distFromBall();
+            if ( d < 8.0 ) ++nearby_opps;
+            if ( d < nearest_opp_dist ) nearest_opp_dist = d;
+        }
+
+        if ( nearby_opps >= 3 || nearest_opp_dist < 3.0 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": PRESSURE_ESCAPE opps=%d nearest=%.1f",
+                          nearby_opps, nearest_opp_dist );
+            agent->debugClient().addMessage( "Chain_PressureEscape" );
+
+            if ( Body_Pass().execute( agent ) )
+            {
+                agent->setNeckAction( new Neck_TurnToBall() );
+                return true;
+            }
+            Body_ClearBall().execute( agent );
+            agent->setNeckAction( new Neck_TurnToBall() );
+            return true;
+        }
+    }
+
     const CooperativeAction & first_action = M_chain_graph.getFirstAction();
 
     ActionChainGraph::debug_send_chain( agent, M_chain_graph.getAllChain() );

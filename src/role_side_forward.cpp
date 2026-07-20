@@ -348,6 +348,31 @@ RoleSideForward::doMove( PlayerAgent * agent )
     double sf_y = home_y * 0.85 + ball_pos.y * 0.15;
     sf_y = std::max( -30.0, std::min( sf_y, 30.0 ) );
 
+    // v12.3c P-e: When we have ball, SF narrows Y and pushes X further forward
+    // 中文：v12.3c P-e: 我方持球时，SF 收窄 Y 并更积极前插
+    if ( wm.existKickableTeammate() )
+    {
+        sf_x = std::max( sf_x, std::min( ball_pos.x + 15.0,
+                                         wm.offsideLineX() - 1.0 ) );
+        sf_y = home_y * 0.5;
+        // 中文：Y 收窄到 home_y 的 50%（从 y≈±24 收到 y≈±12）
+        dlog.addText( Logger::TEAM,
+                      __FILE__": doMove() SF_PUSH sf=(%.1f,%.1f)", sf_x, sf_y );
+        agent->debugClient().addMessage( "SF_Push" );
+    }
+
+    // v13 FIX-8: SF pre-positioning — opponent has ball in our half, push up for counter
+    // 中文：v13 FIX-8: SF 预跑位 — 对手持球在我方半场时，前压准备反击
+    if ( wm.existKickableOpponent() && ball_pos.x < 0.0 && ! wm.existKickableTeammate() )
+    {
+        double ready_x = std::min( wm.offsideLineX() - 2.0, 25.0 );
+        sf_x = std::max( sf_x, ready_x );
+        sf_y = home_y * 0.6;
+        dlog.addText( Logger::TEAM,
+                      __FILE__": doMove() SF_PRE_POS sf=(%.1f,%.1f)", sf_x, sf_y );
+        agent->debugClient().addMessage( "SF_PrePos" );
+    }
+
     Vector2D base_target( sf_x, sf_y );
 
     // --- Offset relative to formation position (offset) ---

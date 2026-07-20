@@ -132,9 +132,13 @@ TacticalContext::evaluate( const WorldModel & wm,
 
     // --- Threshold for aggression adjustment ---
     // 中文：─── 激进度调整的阈值 ───
-    // PRESSER press distance: tighten press range to stop defenders over-committing and getting beaten by through passes (5~10m)
-    // 中文：PRESSER 逼抢距离: 收紧逼抢范围，防止后卫盲目压上被打直塞 (5~10m)
-    const double press_dist = 8.0 + ( M_aggression - 0.5 ) * 14.0;  // v5.1: was 5+...*10, range 8-22m
+    // PRESSER press distance: balanced range (4-10m) for effective closing down
+    // 中文：PRESSER 逼抢距离: 平衡范围（4-10m），有效贴近
+    const double press_dist = 7.0 + ( M_aggression - 0.5 ) * 6.0;
+    // v12.9 FIX-2: was 4.5+(agg-0.5)*3 (range 3-6m, v12.5). Too tight — defenders at 7-8m never triggered.
+    // 中文：v12.9 FIX-2: 原 4.5+(agg-0.5)*3（范围 3-6m，v12.5）。太紧——防守者在 7-8m 永远不触发。
+    // Now 4-10m: triggers at realistic engagement distance.
+    // 中文：现 4-10m：在真实交战距离触发。
 
     // RUNNER forward-run condition: higher aggression -> more eager forward runs
     // 中文：RUNNER 前插条件: 激进度越高，前插越积极
@@ -163,8 +167,10 @@ TacticalContext::evaluate( const WorldModel & wm,
                           self_unum, self_min, mate_min );
             raw = TACTICAL_BALL_CHASER;
         }
-        // Am I a defender within press_dist of ball and the second-nearest defender? -> presser
-        // 中文：我是后卫，距球 press_dist 以内，且是第二近防守者？→ 逼抢者
+        // v12.9 FIX-3: REVERT D-b. Multi-presser in def third created gaps for through passes.
+        // 中文：v12.9 FIX-3: 回退 D-b。三区多人逼抢导致直塞空当。
+        // Restore isSecondClosestDefender for ALL situations (1 chaser + 1 presser structure).
+        // 中文：恢复所有情况下 isSecondClosestDefender（1追球+1逼抢结构）。
         else if ( isDefender( self_unum )
                   && self_pos.dist( ball_pos ) < press_dist
                   && isSecondClosestDefender( wm, self_unum, ball_pos ) )
@@ -174,8 +180,8 @@ TacticalContext::evaluate( const WorldModel & wm,
                           self_unum, self_pos.dist( ball_pos ), press_dist );
             raw = TACTICAL_PRESSER;
         }
-        // v5.1: OH press threshold widened (agg>0.5, dist<18) — keep isSecondClosestDefender
-        // 中文：v5.1: OH 逼抢门槛放宽 (agg>0.5, dist<18) — 保留 isSecondClosestDefender
+        // v12.9 FIX-3: OH press also restored to require isSecondClosestDefender
+        // 中文：v12.9 FIX-3: OH 逼抢也恢复要求 isSecondClosestDefender
         else if ( M_aggression > 0.5
                   && ( self_unum == 7 || self_unum == 8 )
                   && self_pos.dist( ball_pos ) < 18.0
@@ -197,7 +203,9 @@ TacticalContext::evaluate( const WorldModel & wm,
             {
                 const AbstractPlayerObject * opp = wm.theirPlayer( mark_target );
                 if ( opp
-                     && opp->posCount() <= 5
+                     && opp->posCount() <= 10
+                     // v12.8 P0-2: was <=5. Relaxed to <=10 for stale-ball tolerance.
+                     // 中文：v12.8 P0-2: 原 <=5。放宽到 <=10 容忍球位陈旧。
                      && opp->pos().dist( self_pos ) < 15.0
                      && opp->pos().x > -48.0 )
                 {
@@ -240,10 +248,12 @@ TacticalContext::evaluate( const WorldModel & wm,
 
             // --- Counter-press mode: immediate pressure after losing the ball ---
             // 中文：─── 反抢模式: 丢球后立即施压 ───
-            // High counter-press urgency (> 0.5) + distance to ball < 10m -> force PRESSER
-            // 中文：反抢紧迫度高 (> 0.5) + 距球 < 10m → 强制 PRESSER
+            // v12.7 P2-3: Lowered thresholds for more aggressive counter-pressing
+            // 中文：v12.7 P2-3: 降低门槛以更积极反抢
             const double press_urgency = tactical::getCounterPressUrgency( wm, self_unum );
-            if ( press_urgency > 0.5 && ball_dist < 10.0 )
+            if ( press_urgency > 0.3 && ball_dist < 15.0 )
+            // v12.7 P2-3: was >0.5 && <10.0
+            // 中文：v12.7 P2-3: 原 >0.5 && <10.0
             {
                 dlog.addText( Logger::TEAM,
                               __FILE__": [TC] #%d -> PRESSER (counter-press! urgency=%.2f dist=%.1f)",
@@ -1245,9 +1255,11 @@ TacticalContext::isBallFree( const rcsc::WorldModel & wm )
         return false;
     }
 
-    // If ball position confidence is very low (> 5 cycles since update), don't risk it
-    // 中文：如果球位置置信度极低（> 5 周期未更新），不冒险
-    if ( wm.ball().posCount() > 5 )
+    // If ball position confidence is very low, don't risk it
+    // 中文：如果球位置置信度极低，不冒险
+    // v12.8 P0-2: Relaxed from >5 to >10 (ball slightly stale shouldn't freeze decisions)
+    // 中文：v12.8 P0-2: 从 >5 放宽到 >10（球略陈旧不应冻结决策）
+    if ( wm.ball().posCount() > 10 )
     {
         return false;
     }
@@ -1397,9 +1409,9 @@ TacticalContext::getRoleMaxOffsetX( TacticalRole role )
     switch ( role )
     {
     case TACTICAL_BALL_CHASER:   return 50.0;
-    case TACTICAL_PRESSER:       return 20.0;
-    // v5.1: was 8.0
-    // 中文：v5.1：原值为 8.0
+    case TACTICAL_PRESSER:       return 35.0;
+    // v12.5 D-c: was 20.0 (v5.1). Increased for aggressive closing down.
+    // 中文：v12.5 D-c: 原 20.0（v5.1）。增大以支持积极贴近。
     case TACTICAL_COVER:         return 5.0;
     case TACTICAL_HOLD_POSITION: return 2.0;
     case TACTICAL_SUPPORT:       return 8.0;
@@ -1422,9 +1434,9 @@ TacticalContext::getRoleMaxOffsetY( TacticalRole role )
     switch ( role )
     {
     case TACTICAL_BALL_CHASER:   return 35.0;
-    case TACTICAL_PRESSER:       return 12.0;
-    // v5.1: was 6.0
-    // 中文：v5.1：原值为 6.0
+    case TACTICAL_PRESSER:       return 25.0;
+    // v12.5 D-c: was 12.0 (v5.1). Increased for lateral chase.
+    // 中文：v12.5 D-c: 原 12.0（v5.1）。增大以支持横向追抢。
     case TACTICAL_COVER:         return 4.0;
     case TACTICAL_HOLD_POSITION: return 2.0;
     case TACTICAL_SUPPORT:       return 8.0;

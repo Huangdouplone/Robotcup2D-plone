@@ -77,34 +77,38 @@ getDefensiveLineX( const WorldModel & wm,
 
     // Base formula: 80% formation anchor + 20% goal + forward offset
     // 中文：基础公式: 80% 阵型锚点 + 20% 球门 + 前推偏移
-    // This ensures CBs stay near penalty area (~x=-25 with anchor at -25)
-    // 中文：确保 CB 在禁区前沿 (锚点 -25 时 CB 约在 x=-25)
+    // v12.9 FIX-1: REVERT P2-3. High line (anchor*0.70+goal*0.30+8) caused CB at x=-15,
+    // 中文：v12.9 FIX-1: 回退 P2-3。高防线导致 CB 在 x=-15，
+    // opponent through passes exploited 35m gap behind. Restore safe depth.
+    // 中文：对手直塞打穿身后 35m 空间。恢复安全深度。
     double line_x = anchor_x * 0.80 + goal_x * 0.20 + 5.0;
+    // v12.9 FIX-1: restored from v5.1 (was anchor*0.70+goal*0.30+8 in v12.7)
+    // 中文：v12.9 FIX-1: 恢复 v5.1 值（v12.7 为 anchor*0.70+goal*0.30+8）
 
     // Ball influence: pull line slightly toward ball, but capped
     // 中文：球位影响: 轻微拉向球方向，但有上限
+    // v13 FIX-5: Reduced from 0.20 to 0.10 (less forward drift)
+    // 中文：v13 FIX-5: 从 0.20 降到 0.10（减少前移漂移）
     const double ball_influence = std::max( -pen_len, std::min( pen_len, ball_x ) );
-    line_x += ball_influence * 0.20;
+    line_x += ball_influence * 0.10;
 
-    // Offside trap: ball in mid/front field → push defensive line forward
-    // 中文：越位陷阱: 球在中前场 → 防线前推
-    if ( ball_x > 10.0 )
+    // v13 FIX-5: REMOVED offside trap logic. 23 through passes in 0-32 match prove
+    // 中文：v13 FIX-5: 移除越位陷阱逻辑。0-32 比赛中 23 次直塞证明
+    // the trap is completely ineffective against YuShan's pace. CBs stay deep.
+    // 中文：越位陷阱对 YuShan 的速度完全无效。CB 保持深度。
+    // (was: ball_x>10 → +8.25m, ball_x>-5 → +4.125m — pushed CB to x=-17!)
+    // 中文：（原：ball_x>10 → +8.25m，ball_x>-5 → +4.125m — 把 CB 推到 x=-17！）
+
+    // v13 FIX-5: HARD CAP — defensive line never higher than x=-25
+    // 中文：v13 FIX-5: 硬封顶 — 防线绝不超过 x=-25
+    if ( line_x > -25.0 )
     {
-        line_x += pen_len * 0.5;
-        // ~8m forward
-        // 中文：向前约 8 米
+        line_x = -25.0;
     }
-    // Front-field pressure: ball near halfway line
-    // 中文：前场施压: 球在中圈附近
-    else if ( ball_x > -5.0 )
-    {
-        line_x += pen_len * 0.25;
-        // ~4m forward
-        // 中文：向前约 4 米
-    }
+
     // Deep defense: ball deep in our half → contract toward goal
     // 中文：深度防守: 球在我方深处 → 向球门收缩
-    else if ( ball_x < -SP.pitchHalfLength() * 0.6 )
+    if ( ball_x < -SP.pitchHalfLength() * 0.6 )
     {
         line_x = anchor_x * 0.90 + goal_x * 0.10 + 2.0;
     }

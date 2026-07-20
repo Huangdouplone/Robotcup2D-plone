@@ -508,10 +508,54 @@ SampleCommunication::shouldSayBall( const PlayerAgent * agent )
 {
     const WorldModel & wm = agent->world();
 
-    if ( wm.ball().seenPosCount() > 0
-         || wm.ball().seenVelCount() > 2 )
+    // v12.8 P0-1: Relax ball broadcast — nearest player broadcasts even without seeing ball
+    // 中文：v12.8 P0-1: 放宽球位广播 — 最近者即使没看到球也广播
+    // Old: seenPosCount>0 → return false (ALL non-seers silenced)
+    // 中文：旧：seenPosCount>0 → 全部不广播（过度收紧）
+    // New: Only suppress if ball is fresh (posCount<=2) AND not seen
+    // 中文：新：仅在球位新鲜(posCount<=2)且没看到时抑制
+    const bool saw_ball_this_cycle = ( wm.ball().seenPosCount() == 0 );
+    const bool ball_is_stale = ( wm.ball().posCount() > 2 );
+    const bool i_am_nearest = ( wm.interceptTable()->selfReachCycle()
+                                <= wm.interceptTable()->teammateReachCycle() );
+
+    if ( ! saw_ball_this_cycle )
     {
-        return false;
+        // Didn't see ball this cycle
+        // 中文：本周期没看到球
+        if ( ! ball_is_stale )
+        {
+            // Ball is still fresh (someone else saw it recently), don't spam
+            // 中文：球位仍新鲜（最近有人看到），不刷广播
+            return false;
+        }
+        if ( ! i_am_nearest )
+        {
+            // I'm not nearest and didn't see it — let nearest handle it
+            // 中文：我不是最近者且没看到 — 让最近者处理
+            return false;
+        }
+        // I'm nearest AND ball is stale → broadcast as fallback
+        // 中文：我是最近者且球位陈旧 → 兜底广播
+        if ( wm.existKickableTeammate() )
+        {
+            return false;
+        }
+        dlog.addText( Logger::COMMUNICATION,
+                      __FILE__": (shouldSayBall) nearest+stale fallback broadcast (posCount=%d)",
+                      wm.ball().posCount() );
+        return true;
+    }
+
+    // saw_ball_this_cycle == true from here on
+    // 中文：从此处起 saw_ball_this_cycle == true
+
+    if ( wm.ball().seenVelCount() > 2 )
+    {
+        // Velocity too stale — only suppress vel broadcast, still allow position
+        // 中文：速度太陈旧 — 仅抑制速度广播，仍允许位置广播
+        // (position broadcast is more important than velocity)
+        // 中文：（位置广播比速度更重要）
     }
 
     if ( wm.gameMode().type() != GameMode::PlayOn )
@@ -530,13 +574,8 @@ SampleCommunication::shouldSayBall( const PlayerAgent * agent )
     //
     // Key fix: any player that saw ball this cycle and no teammate is holding ball must broadcast ball position.
     // 中文：关键修复：任何"本周期看到球"且"无队友正在控球"的球员，必须广播球位。
-    // Purpose: notify the player nearest ball (and all) of real ball position, prevent whole team from relying on stale dead reckoning
-    // 中文：目的：把真实球位通知给离球最近的球员（及全体），防止全队靠陈旧死推算
-    // Fully lost the ball, yet self falsely thinks it can kick it (isKickable misjudged).
-    // 中文：既彻底丢球、又让刚踢出球的自己产生"带球幻觉"（误判 isKickable）。
     //
-    if ( wm.ball().seenPosCount() == 0
-         && ! wm.existKickableTeammate() )
+    if ( ! wm.existKickableTeammate() )
     {
         dlog.addText( Logger::COMMUNICATION,
                       __FILE__": (shouldSayBall) I see ball -> notify all" );
@@ -1383,12 +1422,31 @@ SampleCommunication::sayBall( PlayerAgent * agent )
         return false;
     }
 
-    if ( wm.ball().seenPosCount() > 0
-         || wm.ball().seenVelCount() > 1 )
+    // v12.8 P0-1: Allow fallback broadcast when nearest + stale
+    // 中文：v12.8 P0-1: 最近者+球位陈旧时允许兜底广播
+    if ( wm.ball().seenPosCount() > 0 )
     {
-        // Ball position/speed not seen this cycle; info unreliable, do not broadcast
-        // 中文：本周期未看到球位置或球速，信息不可靠，不广播
-        return false;
+        // Didn't see ball this cycle — only allow if ball is stale and I'm nearest
+        // 中文：本周期没看到球 — 仅在球位陈旧且我是最近者时允许
+        const bool ball_is_stale = ( wm.ball().posCount() > 2 );
+        const bool i_am_nearest = ( wm.interceptTable()->selfReachCycle()
+                                    <= wm.interceptTable()->teammateReachCycle() );
+        if ( ! ball_is_stale || ! i_am_nearest )
+        {
+            return false;
+        }
+        // Fallback: broadcast estimated position (better than silence)
+        // 中文：兜底：广播估算球位（比沉默好）
+        dlog.addText( Logger::COMMUNICATION,
+                      __FILE__": (sayBall) fallback broadcast estimated pos (posCount=%d)",
+                      wm.ball().posCount() );
+    }
+    else if ( wm.ball().seenVelCount() > 1 )
+    {
+        // Saw position but velocity stale — still broadcast position (skip vel)
+        // 中文：看到位置但速度陈旧 — 仍广播位置（跳过速度）
+        // Don't return false; let the message be constructed with position only
+        // 中文：不 return false；让消息仅用位置构造
     }
 
     if ( wm.gameMode().type() != GameMode::PlayOn )

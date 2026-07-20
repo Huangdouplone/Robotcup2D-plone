@@ -980,9 +980,9 @@ void
 StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
                                              const Receiver & receiver )
 {
-    static const int MIN_RECEIVE_STEP = 4;
-    // v5.1: was 6, allow shorter through passes
-    // 中文：v5.1：原为 6，允许更短距离的直塞球
+    static const int MIN_RECEIVE_STEP = 3;
+    // v12.6 A4: was 4 (v5.1), was 6 (original). Allow tighter through passes.
+    // 中文：v12.6 A4: 原 4（v5.1），原 6（最初）。允许更紧凑的直塞球。
 #ifdef CREATE_SEVERAL_CANDIDATES_ON_SAME_POINT
     static const int MAX_RECEIVE_STEP = 35;
 #endif

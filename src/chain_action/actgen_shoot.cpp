@@ -88,6 +88,13 @@ ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
         return;
     }
 
+    // v13 R2: Relaxed from 22m to 25m (22m too strict; 30m caused 38.7m waste shots)
+    // 中文：v13 R2: 从 22m 放宽到 25m（22m 过严；30m 会导致 38.7m 废远射）
+    if ( holder->pos().dist( ServerParam::i().theirTeamGoalPos() ) > 25.0 )
+    {
+        return;
+    }
+
     if ( holder->posCount() > VALID_PLAYER_THRESHOLD
          || holder->isGhost() )
     {
