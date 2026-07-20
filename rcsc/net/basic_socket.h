@@ -140,8 +140,8 @@ protected:
       \brief receive stream data from the connected remote host.
       \param buf buffer to receive data
       \param len maximam length of receive buffer
-      \retval 0 error occured and errno is EWOULDBLOCK
-      \retval -1 error occured
+      \retval 0 error occurred and errno is EWOULDBLOCK
+      \retval -1 error occurred
       \return the length of received data.
     */
     int readFromStream( char * buf,
@@ -162,8 +162,8 @@ protected:
       \param len maximal length of buffer buf
       \param overwrite_dist_addr if this value is true,
       set distination address to sender address of this packet.
-      \retval 0 error occured and errno is EWOULDBLOCK
-      \retval -1 error occured
+      \retval 0 error occurred and errno is EWOULDBLOCK
+      \retval -1 error occurred
       \return the length of received data.
     */
     int receiveDatagramPacket( char * buf,
@@ -202,8 +202,8 @@ public:
       \brief receive stream data from the connected remote host.
       \param buf buffer to receive data
       \param len maximal length of buffer buf
-      \retval 0 error occured and errno is EWOULDBLOCK
-      \retval -1 error occured
+      \retval 0 error occurred and errno is EWOULDBLOCK
+      \retval -1 error occurred
       \return the length of received data.
      */
     virtual

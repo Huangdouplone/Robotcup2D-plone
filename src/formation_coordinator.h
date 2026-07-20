@@ -141,7 +141,9 @@ private:
         rcsc::Vector2D actual_pos;
         // Current perceived position
         // 中文：当前感知位置
-        rcsc::Vector2D deviation;       // actual - formation
+        rcsc::Vector2D deviation;
+        // actual - formation
+        // 中文：实际值 - 阵型
         long last_update_cycle;
         bool is_valid;
         // Whether this slot data is valid

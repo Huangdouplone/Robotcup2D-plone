@@ -198,7 +198,11 @@ RoleSideBack::doMove( PlayerAgent * agent )
     // Step 1: Tackle, SB tackle probability exported from FM (0.69)
     // 中文：步骤 1：抢断，FM 导出的边后卫抢断概率（0.69）
     //=============================================================
-    if ( Bhv_BasicTackle( fm::tackleProb( fm::POS_SB ), 85.0 ).execute( agent ) )
+    // v5.1: skip tackle within 25m of our goal to avoid fouls
+    if ( wm.ball().pos().dist( ServerParam::i().ourTeamGoalPos() ) > 25.0
+         && Bhv_BasicTackle( fm::tackleProb( fm::POS_SB ), 75.0 ).execute( agent ) )
+         // v5.1: was 85.0
+         // 中文：v5.1：原值为 85.0
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": (doMove) tackle" );
@@ -214,6 +218,40 @@ RoleSideBack::doMove( PlayerAgent * agent )
     //=============================================================
     const int self_min = wm.interceptTable()->selfReachCycle();
     const int mate_min = wm.interceptTable()->teammateReachCycle();
+
+    // === EMERGENCY SHOT INTERCEPT (v5.1+) ===
+    // 中文：=== 紧急射门拦截 (v5.1+) ===
+    {
+        const Vector2D ball_vel = wm.ball().vel();
+        const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
+        const Vector2D ball_to_goal = our_goal - ball_pos;
+        const double dist_ball_goal = ball_to_goal.r();
+        const double ball_speed = ball_vel.r();
+        const double cos_angle = ( ball_speed > 0.1 && dist_ball_goal > 0.1 )
+            ? ball_vel.innerProduct( ball_to_goal ) / ( ball_speed * dist_ball_goal )
+            : 0.0;
+
+        if ( ball_speed > 1.5
+             && cos_angle > 0.3
+             && dist_ball_goal < 35.0
+             && ! wm.existKickableTeammate()
+             && self_min <= 10 )
+        {
+            const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
+            const bool deep_in_box = ( intercept_est.x < -42.0
+                                       && std::fabs( intercept_est.y ) < 12.0 );
+            if ( ! deep_in_box )
+            {
+                dlog.addText( Logger::TEAM,
+                              __FILE__": (doMove) SHOT_BLOCK: self_min=%d spd=%.1f",
+                              self_min, ball_speed );
+                agent->debugClient().addMessage( "SB_ShotBlock" );
+                Body_Intercept().execute( agent );
+                agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
+                return;
+            }
+        }
+    }
 
     // === BALL_CHASER: aggressive intercept ===
     // 中文：=== BALL_CHASER：激进拦截 ===

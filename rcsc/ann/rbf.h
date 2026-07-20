@@ -154,7 +154,7 @@ private:
     // 中文：最小连接权重
     double M_max_weight; //!< maximum connection weight
     // 中文：最大连接权重
-    double M_initial_sigma; //!< basis fucntion's initial sigma
+    double M_initial_sigma; //!< basis function's initial sigma
     // 中文：基函数的初始 sigma
 
     std::vector< Unit > M_units; //!< all units

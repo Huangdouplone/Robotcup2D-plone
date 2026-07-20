@@ -251,9 +251,11 @@ const ActionChainGraph &
 ActionChainHolder::graph() const
 {
     // Protect against M_graph being null (if update hasn't been called yet)
+    // 中文：防止 M_graph 为空（若尚未调用 update）
     if ( !M_graph )
     {
         // Create a temporary dummy graph with minimal valid parameters
+        // 中文：用最小有效参数创建临时占位图
         static const ActionChainGraph dummy_graph(
             FieldEvaluator::ConstPtr(),
             ActionGenerator::ConstPtr(),

@@ -1556,7 +1556,7 @@ ActionEffector::makeSayCommand()
                       << (*it)->header() << ']'
                       << std::endl;
             dlog.addText( Logger::ACTION,
-                          __FILE__" (makeSayCommand) error occured." );
+                          __FILE__" (makeSayCommand) error occurred." );
         }
     }
 

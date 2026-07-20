@@ -366,7 +366,9 @@ evaluate_state( const PredictState & state )
                 break;
             }
         }
-        point += support_value * 2.0;
+        point += support_value * 5.0;
+        // v5.1: was 2.0, stronger support structure reward
+        // 中文：v5.1：原为 2.0，更强的支援结构奖励
 
         // Isolation penalty
         // 中文：孤立惩罚
@@ -480,7 +482,9 @@ evaluate_state( const PredictState & state )
 
                     if ( lane_clear )
                     {
-                        point += 3.0 * dot;
+                        point += 8.0 * dot;
+                        // v5.1: was 3.0, stronger forward lane reward
+                        // 中文：v5.1：原为 3.0，更强的前向通道奖励
                     }
                 }
             }

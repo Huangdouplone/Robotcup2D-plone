@@ -307,6 +307,7 @@ Body_HoldBall2008::createKeepPoints( const WorldModel & wm,
         }
 
         // middle point
+        // 中文：中点
         {
         const Vector2D mid_pos = my_next + unit_pos.setLengthVector( mid_dist );
         if ( mid_pos.absX() < max_pitch_x

@@ -54,6 +54,9 @@
 #include "bhv_pass_kick_find_receiver.h"
 #include "bhv_normal_dribble.h"
 #include "body_force_shoot.h"
+#include "bhv_strict_check_shoot.h"
+// v5.1: goal-aware shot selection
+// 中文：v5.1：基于球门位置的射门选择
 
 #include "neck_turn_to_receiver.h"
 
@@ -263,7 +266,9 @@ Bhv_ChainAction::execute( PlayerAgent * agent )
         {
             dlog.addText( Logger::TEAM,
                           __FILE__" (Bhv_ChainAction) shoot" );
-            if ( Body_ForceShoot().execute( agent ) )
+            // v5.1: Bhv_StrictCheckShoot — goalie-aware, picks optimal shot direction
+            // 中文：v5.1: Bhv_StrictCheckShoot — 感知门将位置，选最优射门方向
+            if ( Bhv_StrictCheckShoot().execute( agent ) )
             {
                 agent->setNeckAction( new Neck_TurnToGoalieOrScan() );
                 return true;

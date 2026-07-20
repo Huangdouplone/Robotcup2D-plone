@@ -181,7 +181,12 @@ RoleCenterBack::doMove( PlayerAgent * agent )
     /*--------------------------------------------------------*/
     // 1) tackle: use FM-database-exported center-back tackle probability (tackleProb(POS_CB))
     // 中文：1) 抢断：使用 FM 数据库导出的中后卫抢断概率（tackleProb(POS_CB)）
-    if ( Bhv_BasicTackle( fm::tackleProb( fm::POS_CB ), 90.0 ).execute( agent ) )
+    // v5.1: skip tackle within 25m of our goal to avoid penalty-area fouls
+    // 中文：v5.1: 距我方球门 25m 内不铲球，避免禁区犯规
+    if ( wm.ball().pos().dist( ServerParam::i().ourTeamGoalPos() ) > 25.0
+         && Bhv_BasicTackle( fm::tackleProb( fm::POS_CB ), 70.0 ).execute( agent ) )
+         // v5.1: was 90.0
+         // 中文：v5.1：原值为 90.0
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": (doMove) tackle" );
@@ -198,6 +203,47 @@ RoleCenterBack::doMove( PlayerAgent * agent )
     const int self_min = wm.interceptTable()->selfReachCycle();
     const Vector2D home_pos = Strategy::i().getPosition( self_unum );
     const Vector2D ball_pos = wm.ball().pos();
+
+    // === EMERGENCY SHOT INTERCEPT (v5.1+) ===
+    // 中文：=== 紧急射门拦截 (v5.1+) ===
+    // When ball is in fast flight toward our goal, ALL defenders must attempt intercept
+    // regardless of tactical role. This is the highest priority defensive action.
+    // 中文：当球快速飞向我方球门时，所有后卫必须尝试拦截，无论战术角色。最高优先级防守动作。
+    {
+        const Vector2D ball_vel = wm.ball().vel();
+        const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
+        const Vector2D ball_to_goal = our_goal - ball_pos;
+        const double dist_ball_goal = ball_to_goal.r();
+        const double ball_speed = ball_vel.r();
+        const double cos_angle = ( ball_speed > 0.1 && dist_ball_goal > 0.1 )
+            ? ball_vel.innerProduct( ball_to_goal ) / ( ball_speed * dist_ball_goal )
+            : 0.0;
+
+        // Shot detected: fast ball heading toward goal within 35m
+        // 中文：检测到射门: 快速球飞向球门且距门 35m 内
+        if ( ball_speed > 1.5
+             && cos_angle > 0.3
+             && dist_ball_goal < 35.0
+             && ! wm.existKickableTeammate()
+             && self_min <= 10 )
+        {
+            const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
+            // Don't intercept deep in our penalty area (let GK handle)
+            // 中文：不在禁区深处拦截（交给门将处理）
+            const bool deep_in_box = ( intercept_est.x < -42.0
+                                       && std::fabs( intercept_est.y ) < 12.0 );
+            if ( ! deep_in_box )
+            {
+                dlog.addText( Logger::TEAM,
+                              __FILE__": (doMove) SHOT_BLOCK: self_min=%d int=(%.1f,%.1f) spd=%.1f",
+                              self_min, intercept_est.x, intercept_est.y, ball_speed );
+                agent->debugClient().addMessage( "CB_ShotBlock" );
+                Body_Intercept().execute( agent );
+                agent->setNeckAction( new Neck_TurnToBall() );
+                return;
+            }
+        }
+    }
 
     // === BALL_CHASER: aggressive intercept -- range expanded to 5 cycles, no position limit ===
     // 中文：=== BALL_CHASER: 激进拦截 — 范围扩大到5 cycles，无位置限制 ===

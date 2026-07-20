@@ -81,7 +81,8 @@ public:
         // 中文：< 全局速度
         double body_; //!< 身体角度
         // 中文：< 身体角度
-        double face_; //!< 面向角度
+        double face_;
+        //!< Target facing angle
         // 中文：< 面向角度
         bool has_face_; //!< 若观测到面向角则为 true
         // 中文：< 若观测到面向角则为 true

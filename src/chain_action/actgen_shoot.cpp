@@ -131,19 +131,33 @@ ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
                   holder->unum() );
 #endif
 
-    const long shoot_spend_time
-        = ( holder->pos().dist( ServerParam::i().theirTeamGoalPos() ) / 1.5 );
+    // v5.1: Multi-direction shoot candidates — center, left post, right post
+    // 中文：v5.1: 多方向射门候选 — 门中心、左柱、右柱
+    const Vector2D goal = ServerParam::i().theirTeamGoalPos();
+    const double ghw = ServerParam::i().goalHalfWidth();
+    const Vector2D targets[3] = {
+        goal,
+        goal + Vector2D( 0.0, -( ghw - 1.0 ) ),
+        goal + Vector2D( 0.0,  ( ghw - 1.0 ) )
+    };
 
-    PredictState::ConstPtr result_state( new PredictState( state,
-                                                           shoot_spend_time,
-                                                           ServerParam::i().theirTeamGoalPos() ) );
+    for ( int i = 0; i < 3; ++i )
+    {
+        const double dist = holder->pos().dist( targets[i] );
+        const double speed = ( dist < 18.0 )
+            ? ServerParam::i().ballSpeedMax() * 0.80
+            : ServerParam::i().ballSpeedMax() * 0.95;
+        const long spend_time = static_cast<long>( dist / 1.5 );
 
-    CooperativeAction::Ptr action( new Shoot( holder->unum(),
-                                              ServerParam::i().theirTeamGoalPos(),
-                                              ServerParam::i().ballSpeedMax(),
-                                              shoot_spend_time,
-                                              1,
-                                              "shoot" ) );
-
-    result->push_back( ActionStatePair( action, result_state ) );
+        PredictState::ConstPtr result_state( new PredictState( state,
+                                                               spend_time,
+                                                               targets[i] ) );
+        CooperativeAction::Ptr action( new Shoot( holder->unum(),
+                                                  targets[i],
+                                                  speed,
+                                                  spend_time,
+                                                  1,
+                                                  "shoot" ) );
+        result->push_back( ActionStatePair( action, result_state ) );
+    }
 }

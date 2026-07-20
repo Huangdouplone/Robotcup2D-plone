@@ -78,7 +78,7 @@ Bhv_GoToPointLookBall::execute( PlayerAgent * agent )
 
     // check angle difference between target and ball
     // 中文：检查目标与球之间的角度差
-    // if defference angle is out of my view cone width
+    // if difference angle is out of my view cone width
     // 中文：若差异角度超出我的视野扇形宽度
     //   -> back dash is required
     // 中文：需要进行后退冲刺

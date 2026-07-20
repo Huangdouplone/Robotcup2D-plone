@@ -76,9 +76,9 @@ ActGen_StrictCheckPass::generate( std::vector< ActionStatePair > * result,
                                   const WorldModel & wm,
                                   const std::vector< ActionStatePair > & path ) const
 {
-    // Generate candidates only at the first step of the action chain
-    // 中文：仅在动作链第一步生成候选
-    if ( ! path.empty() )
+    // v5.1: Generate candidates at first TWO steps (was step 0 only)
+    // 中文：v5.1: 在链步 0 和 1 生成候选（原仅步 0）
+    if ( path.size() > 1 )
     {
         return;
     }

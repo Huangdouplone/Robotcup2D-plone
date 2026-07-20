@@ -134,8 +134,30 @@ Neck_TurnToReceiver::executeImpl( PlayerAgent * agent )
 
     const WorldModel & wm = agent->world();
 
+    // Guard: action chain not yet computed (early cycles before kick-off).
+    // 中文：护栏：动作链尚未计算 (开球前早期周期)
+    // getFirstAction() would dereference end() on an empty M_result → SIGSEGV.
+    // 中文：空链时 getFirstAction() 会解引用 end() → SIGSEGV。
+    if ( M_chain_graph.getAllChain().empty() )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": Neck_TurnToReceiver: action chain empty, skip" );
+        Neck_TurnToBall().execute( agent );
+        return false;
+    }
+
     const CooperativeAction & pass = M_chain_graph.getFirstAction();
     const AbstractPlayerObject * receiver = wm.ourPlayer( pass.targetPlayerUnum() );
+
+    // Receiver may be NULL if targetPlayerUnum is Unum_Unknown (default empty chain action)
+    // 中文：若 targetPlayerUnum 未设置，receiver 可能为 NULL
+    if ( ! receiver )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": Neck_TurnToReceiver: NULL receiver" );
+        Neck_TurnToBall().execute( agent );
+        return false;
+    }
 
     // if ( receiver->posCount() == 0 )
     // {

@@ -980,7 +980,9 @@ void
 StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
                                              const Receiver & receiver )
 {
-    static const int MIN_RECEIVE_STEP = 6;
+    static const int MIN_RECEIVE_STEP = 4;
+    // v5.1: was 6, allow shorter through passes
+    // 中文：v5.1：原为 6，允许更短距离的直塞球
 #ifdef CREATE_SEVERAL_CANDIDATES_ON_SAME_POINT
     static const int MAX_RECEIVE_STEP = 35;
 #endif
@@ -1006,9 +1008,11 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
     const PlayerType * ptype = receiver.player_->playerTypePtr();
     const AngleDeg receiver_vel_angle = receiver.vel_.th();
 
-    const double min_receive_x = std::min( std::min( std::max( 10.0, M_first_point.x + 10.0 ),
-                                                     wm.offsideLineX() - 10.0 ),
-                                           SP.theirPenaltyAreaLineX() - 5.0 );
+    // v5.1: removed theirPenaltyAreaLineX-5 cap — allow through passes into penalty area
+    // 中文：v5.1: 去掉 theirPenaltyAreaLineX-5 截断 — 允许直塞球进入禁区
+    // Offside/out-of-bounds filters below still provide safety
+    // 中文：下方越位/出界过滤仍提供安全保障
+    const double min_receive_x = std::max( 5.0, M_first_point.x + 6.0 );
 
     if ( receiver.pos_.x < min_receive_x - MAX_MOVE_DIST
          || receiver.pos_.x < 1.0 )

@@ -1106,7 +1106,7 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
             ? fullstate.rightTeam()
             : fullstate.leftTeam() );
 
-    // clean unkown players
+    // clean unknown players
     // 中文：清理未知球员
     M_unknown_players.clear();
 

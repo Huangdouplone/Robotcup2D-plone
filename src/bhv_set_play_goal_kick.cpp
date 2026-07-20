@@ -290,7 +290,9 @@ Bhv_SetPlayGoalKick::doKickWait( PlayerAgent * agent )
         return true;
     }
 
-    if ( wm.setplayCount() >= 15
+    if ( wm.setplayCount() >= 8
+    // v5.1: was 15, force kick earlier
+    // 中文：v5.1：原为 15，更早强制起脚
          && wm.seeTime() == wm.time()
          && wm.self().stamina() > ServerParam::i().staminaMax() * 0.6 )
     {
@@ -300,7 +302,9 @@ Bhv_SetPlayGoalKick::doKickWait( PlayerAgent * agent )
         return false;
     }
 
-    if ( wm.setplayCount() <= 3
+    if ( wm.setplayCount() <= 2
+    // v5.1: was <= 3
+    // 中文：v5.1：原为 <= 3
          || wm.seeTime() != wm.time()
          || wm.self().stamina() < ServerParam::i().staminaMax() * 0.9 )
     {

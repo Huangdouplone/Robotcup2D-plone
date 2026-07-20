@@ -370,7 +370,7 @@ KickTable::read( const std::string & file_path )
     std::string line_buf;
 
     //
-    // read simulator paramters
+    // read simulator parameters
     // 中文：读取仿真器参数
     //
     double player_size = 0.0;

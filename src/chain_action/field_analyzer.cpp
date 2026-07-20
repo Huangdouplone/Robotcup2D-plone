@@ -105,7 +105,9 @@ FieldAnalyzer::estimate_virtual_dash_distance( const rcsc::AbstractPlayerObject 
     // 中文：魔法数
 
     double d = 0.0;
-    for ( int i = 1; i <= pos_count; ++i ) // start_value==1 to set the initial_value<1
+    for ( int i = 1; i <= pos_count; ++i )
+    // start_value==1 to set the initial_value<1
+    // 中文：start_value==1 用于设置 initial_value<1
     {
         //d += max_speed * std::exp( - (i*i) / 20.0 ); // Magic Number
         d += max_speed * std::exp( - (i*i) / 15.0 );
@@ -627,17 +629,16 @@ FieldAnalyzer::can_shoot_from( const bool is_self,
                                const AbstractPlayerCont & opponents,
                                const int valid_opponent_threshold )
 {
-    static const double SHOOT_DIST_THR2 = std::pow( 25.0, 2 );
-    // Extended from 17m to 25m to allow shots outside the box
-    // 中文：从17米扩大到25米，支持禁区外射门
-    //static const double SHOOT_ANGLE_THRESHOLD = 12.0;
+    static const double SHOOT_DIST_THR2 = std::pow( 30.0, 2 );
+    // v5.1: was 25.0
+    // 中文：v5.1：原值为 25.0
+    // v5.1: Extended from 25m to 30m for more shooting opportunities
+    // 中文：v5.1: 从 25m 扩到 30m，增加射门机会
     static const double SHOOT_ANGLE_THRESHOLD = ( is_self
-                                                  ? 12.0
-                                                  // own shoot-angle threshold lowered 20 deg->12 deg to increase shoot chances
-                                                  // 中文：自我射门角度阈值从20度降到12度，增加射门机会
+                                                  ? 8.0
+                                                  // v5.1: was 12.0, allow tighter-angle shots
+                                                  // 中文：v5.1：原为 12.0，允许更刁钻角度的射门
                                                   : 12.0 );
-                                                  // Opponent shooting-angle threshold also lowered to 12 degrees
-                                                  // 中文：对手射门角度阈值也降到12度
     static const double OPPONENT_DIST_THR2 = std::pow( 20.0, 2 );
 
     if ( ServerParam::i().theirTeamGoalPos().dist2( pos )

@@ -852,7 +852,9 @@ TackleGenerator::predictOpponentReachStep( const AbstractPlayerObject * opponent
 
         int n_step = ( n_turn == 0
                        ? n_turn + n_dash
-                       : n_turn + n_dash + 1 ); // 1 step penalty for observation delay
+                       : n_turn + n_dash + 1 );
+                       // 1 step penalty for observation delay
+                       // 中文：观测延迟的 1 步惩罚
         if ( opponent->isTackling() )
         {
             n_step += 5;

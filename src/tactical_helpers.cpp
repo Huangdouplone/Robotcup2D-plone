@@ -53,8 +53,12 @@ getDefensiveLineX( const WorldModel & wm,
                    double ball_x )
 {
     const ServerParam & SP = ServerParam::i();
-    const double goal_x = -SP.pitchHalfLength(); // our goal line
-    const double pen_len = SP.penaltyAreaLength(); // 16.5m
+    const double goal_x = -SP.pitchHalfLength();
+    // our goal line
+    // 中文：我方球门线
+    const double pen_len = SP.penaltyAreaLength();
+    // 16.5m
+    // 中文：16.5 米
 
     // Use mean formation X of all defenders (unum 2-5) as anchor
     // 中文：取所有后卫 (unum 2-5) 的阵型 X 均值作为锚点
@@ -86,13 +90,17 @@ getDefensiveLineX( const WorldModel & wm,
     // 中文：越位陷阱: 球在中前场 → 防线前推
     if ( ball_x > 10.0 )
     {
-        line_x += pen_len * 0.5; // ~8m forward
+        line_x += pen_len * 0.5;
+        // ~8m forward
+        // 中文：向前约 8 米
     }
     // Front-field pressure: ball near halfway line
     // 中文：前场施压: 球在中圈附近
     else if ( ball_x > -5.0 )
     {
-        line_x += pen_len * 0.25; // ~4m forward
+        line_x += pen_len * 0.25;
+        // ~4m forward
+        // 中文：向前约 4 米
     }
     // Deep defense: ball deep in our half → contract toward goal
     // 中文：深度防守: 球在我方深处 → 向球门收缩
@@ -103,9 +111,15 @@ getDefensiveLineX( const WorldModel & wm,
 
     // Clamp: line must be behind ball, within reasonable range
     // 中文：钳制: 防线必须在球后方，且在合理范围内
-    line_x = std::min( line_x, ball_x - 5.0 ); // at least 5m behind ball
-    line_x = std::max( line_x, goal_x + 5.0 );  // never on goal line
-    line_x = std::min( line_x, SP.pitchHalfLength() * 0.3 ); // cap at ~15m
+    line_x = std::min( line_x, ball_x - 5.0 );
+    // at least 5m behind ball
+    // 中文：至少在球后方 5 米
+    line_x = std::max( line_x, goal_x + 5.0 );
+    // never on goal line
+    // 中文：绝不在球门线上
+    line_x = std::min( line_x, SP.pitchHalfLength() * 0.3 );
+    // cap at ~15m
+    // 中文：上限约 15 米
 
     return line_x;
 }
@@ -178,7 +192,9 @@ getWeakSideTuckOffset( const WorldModel & wm,
     const double max_tuck = 6.0;
     // Max inward shift 6m
     // 中文：最大内收 6m
-    const double pitch_half_width = ServerParam::i().pitchHalfWidth(); // 34m
+    const double pitch_half_width = ServerParam::i().pitchHalfWidth();
+    // 34m
+    // 中文：34 米
 
     // Normalize: max tuck-in when ball at farthest point on other side
     // 中文：归一化: 球在场地另一侧最远处时内收最大
@@ -442,9 +458,9 @@ getCounterPressUrgency( const WorldModel & wm,
     const Vector2D self_pos = wm.self().pos();
     const double self_ball_dist = self_pos.dist( ball_pos );
 
-    // Condition 1: too far from ball (> 15m) -> not worth counter-pressing
-    // 中文：条件 1: 距球太远 (> 15m) → 不值得反抢
-    if ( self_ball_dist > 15.0 )
+    // Condition 1: too far from ball (> 22m) -> not worth counter-pressing
+    // 中文：条件 1: 距球太远 (> 22m) → 不值得反抢（v5.1: 从 15m 扩到 22m，覆盖 13m 真空）
+    if ( self_ball_dist > 22.0 )
     {
         return 0.0;
     }

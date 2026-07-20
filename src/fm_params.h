@@ -346,6 +346,8 @@ namespace fm {
         // Base threshold
         // 中文：基础阈值
         const double base = 0.25;
+        ( void ) pos_cat; // 位置画像通过 role_threshold_offset 叠加，此处暂不直接使用
+        // 中文：位置画像通过 role_threshold_offset 叠加，此处暂不直接使用
 
         switch ( tactical_role )
         {

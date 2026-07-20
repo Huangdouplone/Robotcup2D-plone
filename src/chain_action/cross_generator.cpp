@@ -574,7 +574,9 @@ CrossGenerator::createCross( const WorldModel & wm,
                                       receive_point,
                                       first_ball_speed,
                                       cross_angle,
-                                      step + kick_count - 1 ) ) // 1 step penalty for observation delay
+                                      step + kick_count - 1 ) )
+                                      // 1 step penalty for observation delay
+                                      // 中文：观测延迟的 1 步惩罚
                 {
 
                     break;
@@ -769,7 +771,9 @@ CrossGenerator::checkOpponent( const Vector2D & first_ball_pos,
                                                                        control_area,
                                                                        true ) );
 
-            int n_step = n_turn + n_dash + 1; // 1 step penalty for observation delay
+            int n_step = n_turn + n_dash + 1;
+            // 1 step penalty for observation delay
+            // 中文：观测延迟的 1 步惩罚
             if ( (*o)->isTackling() )
             {
                 n_step += 5;

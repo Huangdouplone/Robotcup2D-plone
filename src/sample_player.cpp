@@ -1090,9 +1090,9 @@ SamplePlayer::createActionGenerator() const
     // 中文：严格检查传球（StrictCheckPass）
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
-                     ( new ActGen_StrictCheckPass(), 2 ) );
-                     // Original 1->2, allow up to 2 steps
-                     // 中文：原1→2，允许最多2步
+                     ( new ActGen_StrictCheckPass(), 3 ) );
+                     // v5.1: 2->3, allow pass→pass→shoot sequences
+                     // 中文：v5.1: 2→3，允许 传球→传球→射门 序列
 
     //
     // Cross

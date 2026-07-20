@@ -165,6 +165,36 @@ RoleOffensiveHalf::doKick( PlayerAgent * agent )
         }
     }
 
+    // v5.1: OH explicit through pass — bypass chain for direct forward ball
+    // 中文：v5.1: OH 显式直塞 — 绕过 chain 直接向前传球
+    {
+        const Vector2D self_pos = wm.self().pos();
+        if ( self_pos.x > 5.0 )
+        {
+            for ( const auto & mate : wm.teammates() )
+            {
+                if ( mate.unum() == 1 ) continue;
+                if ( mate.unum() == wm.self().unum() ) continue;
+                if ( mate.pos().x < self_pos.x + 8.0 ) continue;
+                // must be ahead
+                // 中文：必须在前侧
+                if ( mate.pos().x > ServerParam::i().pitchHalfLength() - 5.0 ) continue;
+                const double dist = self_pos.dist( mate.pos() );
+                if ( dist > 5.0 && dist < 30.0 )
+                {
+                    const double pass_speed = ServerParam::i().ballSpeedMax() * 0.7;
+                    dlog.addText( Logger::TEAM,
+                                  __FILE__": OH_ThroughPass to #%d (%.1f,%.1f)",
+                                  mate.unum(), mate.pos().x, mate.pos().y );
+                    agent->debugClient().addMessage( "OH_Through" );
+                    Body_KickOneStep( mate.pos(), pass_speed, true ).execute( agent );
+                    agent->setNeckAction( new Neck_TurnToBall() );
+                    return;
+                }
+            }
+        }
+    }
+
     /*--------------------------------------------------------*/
     // 1) Chain action -- unified shoot/through-pass/dribble planning
     // 中文：1) Chain action —— 统一的射门/直塞/盘带规划

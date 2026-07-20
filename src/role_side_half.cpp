@@ -151,6 +151,7 @@ RoleSideHalf::doMove( PlayerAgent * agent )
     }
 
     // === BALL_CHASER: aggressive intercept ===
+    // 中文：=== 球权追逐者：积极拦截 ===
     const int self_min = wm.interceptTable()->selfReachCycle();
 
     if ( tactical_role == TACTICAL_BALL_CHASER

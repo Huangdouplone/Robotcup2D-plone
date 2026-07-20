@@ -106,15 +106,21 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
 
     const int ANGLE_DIVS = 8;
     const double ANGLE_STEP = 360.0 / ANGLE_DIVS;
-    const int DIST_DIVS = 3;
-    const double DIST_STEP = 1.75;
+    const int DIST_DIVS = 4;
+    // v5.1: was 3, max dribble 10m
+    // 中文：v5.1：原为 3，最大带球距离 10m
+    const double DIST_STEP = 2.5;
+    // v5.1: was 1.75
+    // 中文：v5.1：原值为 1.75
 
     const ServerParam & SP = ServerParam::i();
 
     const double max_x= SP.pitchHalfLength() - 1.0;
     const double max_y= SP.pitchHalfWidth() - 1.0;
 
-    const int bonus_step = 2;
+    const int bonus_step = 3;
+    // v5.1: was 2, give dribbler more benefit of doubt
+    // 中文：v5.1：原为 2，给予带球者更多宽容
 
     const PlayerType * ptype = holder->playerTypePtr();
 

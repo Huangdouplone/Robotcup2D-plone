@@ -281,7 +281,7 @@ FullstateSensor::parseV8( const char * msg )
     M_left_score = static_cast< int >( std::strtol( msg, &next, 10) ); msg = next;
     M_right_score = static_cast< int >( std::strtol( msg, &next, 10 ) ); msg = next;
 
-    // 球信息
+    // Ball info
     // 中文：球信息
     // ((b) <pos.x> <pos.y> <vel.x> <vel.y>)
     while ( *msg != '\0' && *msg != '(' ) ++msg; // 跳到 (ball
@@ -375,14 +375,16 @@ FullstateSensor::parseV8( const char * msg )
         while ( *msg == ')' ) ++msg;
         while ( *msg == ' ' ) ++msg;
 
-        if ( *msg == 'k' ) // 踢球
+        if ( *msg == 'k' )
+        // Kick ball
         // 中文：踢球
         {
             player.kicked_ = true;
             ++msg;
             while ( *msg == ' ' ) ++msg;
         }
-        else if ( *msg == 't' ) // 抢断
+        else if ( *msg == 't' )
+        // Tackle
         // 中文：抢断
         {
             player.tackle_ = true;

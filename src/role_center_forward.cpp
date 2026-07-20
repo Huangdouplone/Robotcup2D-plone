@@ -181,6 +181,7 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     const int self_min = wm.interceptTable()->selfReachCycle();
 
     // === BALL_CHASER: aggressive intercept ===
+    // 中文：=== 球权追逐者：积极拦截 ===
     if ( tactical_role == TACTICAL_BALL_CHASER
          && ! wm.existKickableTeammate()
          && self_min <= 4
@@ -221,7 +222,9 @@ RoleCenterForward::doMove( PlayerAgent * agent )
 
     // --- X coordinate: strongly anchored to formation, ball only a slight tracking correction ---
     // 中文：--- X 坐标：强烈锚定阵型，球仅作轻微追踪修正 ---
-    double cf_x = home_pos.x * 0.85 + ( ball_x + 5.0 ) * 0.15;
+    // v5.1: forward weight 0.15→0.25 — CF tracks ball more aggressively
+    // 中文：v5.1: 前插权重 0.15→0.25 — CF 更积极跟球
+    double cf_x = home_pos.x * 0.75 + ( ball_x + 5.0 ) * 0.25;
 
     if ( cf_x < -5.0 ) cf_x = -5.0;
     if ( cf_x > 42.0 ) cf_x = 42.0;

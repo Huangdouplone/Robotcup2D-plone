@@ -139,7 +139,9 @@ StaminaManager::StaminaManager()
     */
     M_profiles[3] = {
         // v3.0
-        0.60, 0.35, 0.05,  1.00, 0.82, 0.60,
+        0.60, 0.45, 0.05,  1.00, 0.82, 0.60,
+        // v5.1: conserve 0.35→0.45
+        // 中文：v5.1：保留体力阈值由 0.35→0.45
         0.68, 1.20, 2, 1.15, 0.88, 1.22, -0.05,
         // v4.0 anaerobic — highest reserve, lowest drain rate
         // 中文：v4.0 无氧 — 最高储备，最低消耗率
@@ -927,7 +929,9 @@ StaminaManager::isDMLowStamina( const WorldModel & wm )
     const double stamina = wm.self().stamina();
     const double stamina_max = ServerParam::i().staminaMax();
 
-    return stamina < 0.4 * stamina_max;
+    return stamina < 0.50 * stamina_max;
+    // v5.1: was 0.4, DM conserves earlier
+    // 中文：v5.1：原为 0.4，防守中场更早进入保留体力
 }
 
 /*===================================================================*/

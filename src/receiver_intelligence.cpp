@@ -146,24 +146,31 @@ ReceiverIntelligence::plan( const ReceiveContext & ctx )
     // 中文：─── 3. 卡位防截定位 ───
     // Only enable blocking when an opponent is near the receive point and not in direct intercept mode
     // 中文：只有当有对手在接球点附近,且不在直接截球模式下,才启用卡位
-    Vector2D shield_pos = computeShieldPosition( ctx );
-
-    // Decide whether to block: if block position deviates from original target by over 0.3m
-    // 中文：判断是否需要卡位：如果卡位位置与原始目标偏差超过 0.3 米
-    if ( shield_pos.dist( ctx.heard_pos_ ) > 0.3
-         && ctx.near_opp_count_ > 0 )
-    {
-        plan.optimal_position_ = shield_pos;
-        plan.use_shield_position_ = true;
-        plan.shield_offset_ = shield_pos - ctx.heard_pos_;
-        dlog.addText( Logger::TEAM,
-                      "ReceiverIntel: shield enabled. offset=(%.2f %.2f)",
-                      plan.shield_offset_.x, plan.shield_offset_.y );
-    }
-    else
+    // v5.1: Scoring chance bypass — go directly to ball landing point
+    // 中文：v5.1: 得分机会短路 — 直冲接球落点，不计算卡位
+    if ( ctx.is_scoring_chance_ )
     {
         plan.optimal_position_ = ctx.heard_pos_;
         plan.use_shield_position_ = false;
+    }
+    else
+    {
+        Vector2D shield_pos = computeShieldPosition( ctx );
+        if ( shield_pos.dist( ctx.heard_pos_ ) > 0.3
+             && ctx.near_opp_count_ > 0 )
+        {
+            plan.optimal_position_ = shield_pos;
+            plan.use_shield_position_ = true;
+            plan.shield_offset_ = shield_pos - ctx.heard_pos_;
+            dlog.addText( Logger::TEAM,
+                          "ReceiverIntel: shield enabled. offset=(%.2f %.2f)",
+                          plan.shield_offset_.x, plan.shield_offset_.y );
+        }
+        else
+        {
+            plan.optimal_position_ = ctx.heard_pos_;
+            plan.use_shield_position_ = false;
+        }
     }
 
     // 4. stamina strategy

@@ -69,9 +69,11 @@ public:
       \brief 全场状态中的球信息
     */
     struct BallT {
-        Vector2D pos_; //!< 球的位置
+        Vector2D pos_;
+        //!< ball position
         // 中文：< 球的位置
-        Vector2D vel_; //!< 球的速度
+        Vector2D vel_;
+        //!< ball velocity
         // 中文：< 球的速度
     };
 

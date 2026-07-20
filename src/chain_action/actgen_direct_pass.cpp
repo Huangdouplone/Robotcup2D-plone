@@ -84,24 +84,10 @@ namespace {
 double
 s_get_ball_speed_for_pass( const double & distance )
 {
-    if ( distance >= 20.0 )
-    {
-        //return 3.0;
-        return 2.5;
-    }
-    else if ( distance >= 8.0 )
-    {
-        //return 2.5;
-        return 2.0;
-    }
-    else if ( distance >= 5.0 )
-    {
-        return 1.8;
-    }
-    else
-    {
-        return 1.5;
-    }
+    // v5.1: adaptive speed — smooth function of distance (was 4-tier fixed)
+    // 中文：v5.1: 自适应球速 — 距离的平滑函数（原为 4 档固定值）
+    return std::min( ServerParam::i().ballSpeedMax(),
+                     std::max( 1.5, distance / 7.0 ) );
 }
 
 }
@@ -324,6 +310,19 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
 
         const unsigned long kick_step = 2;
 
+        // v5.1: Leading pass — offset target 2m toward goal for receivers ahead
+        // 中文：v5.1: 引导传球 — 对前方接球者向球门方向偏移 2m
+        Vector2D target_point = (*it)->pos();
+        if ( (*it)->pos().x > holder->pos().x )
+        {
+            const Vector2D goal_dir = ServerParam::i().theirTeamGoalPos() - target_point;
+            const double goal_dist = goal_dir.r();
+            if ( goal_dist > 1.0 )
+            {
+                target_point += ( goal_dir / goal_dist ) * 2.0;
+            }
+        }
+
         const unsigned long spend_time
             = calc_length_geom_series( ball_speed,
                                        dist,
@@ -333,7 +332,7 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
         PredictState::ConstPtr result_state( new PredictState( state,
                                                                spend_time,
                                                                (*it)->unum(),
-                                                               (*it)->pos() ) );
+                                                               target_point ) );
 
         CooperativeAction::Ptr action( new Pass( holder->unum(),
                                                  (*it)->unum(),

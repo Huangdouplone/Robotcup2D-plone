@@ -566,7 +566,7 @@ private:
     // 中文：初始超级三角形的顶点实例
     Vertex M_initial_vertex[3];
 
-    //! edge reference of inital super triangle
+    //! edge reference of initial super triangle
     // 中文：初始超级三角形的边引用
     EdgePtr M_initial_edge[3];
 

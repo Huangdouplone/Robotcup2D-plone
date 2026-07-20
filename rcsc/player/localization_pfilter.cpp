@@ -1127,7 +1127,7 @@ LocalizationPFilter::Impl::getDistRange( const double & seen_dist,
 
     // first +-0.5 is ignored,
     // 中文：首个 ±0.5 被忽略，
-    // because important error is occured in close distance case.
+    // because important error is occurred in close distance case.
     // 中文：因为在近距离情形下发生了重大误差。
 
     double min_dist = ( std::round( std::log( seen_dist ) / qstep ) - 0.5 ) * qstep;

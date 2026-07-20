@@ -157,6 +157,9 @@ private:
     // Situation type
     // 中文：情境类型
     SituationType M_current_situation;
+    int M_situation_change_count;
+    // v5.1: hysteresis counter for situation switching
+    // 中文：v5.1：用于情境切换的磁滞计数器
 
     // role assignment
     // 中文：角色分配

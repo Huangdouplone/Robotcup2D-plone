@@ -246,7 +246,11 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     /*------------------------------------------------------------------*/
     // 1) tackle: FM-exported defensive midfielder tackle probability (0.79), body-angle threshold 85
     // 中文：1) 抢断：FM 导出的后腰抢断概率（0.79），身体朝向阈值 85
-    if ( Bhv_BasicTackle( fm::tackleProb( fm::POS_DM ), 85.0 ).execute( agent ) )
+    // v5.1: skip tackle within 25m of our goal to avoid fouls
+    if ( wm.ball().pos().dist( ServerParam::i().ourTeamGoalPos() ) > 25.0
+         && Bhv_BasicTackle( fm::tackleProb( fm::POS_DM ), 75.0 ).execute( agent ) )
+         // v5.1: was 85.0
+         // 中文：v5.1：原值为 85.0
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": (doMove) tackle (prob=%.2f)",
@@ -261,6 +265,40 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     // Requires self_min <= 4 and interception within 15m of home.
     // 中文：需 self_min <= 4 且拦截点在 home 位置 15m 内
     const int self_min = wm.interceptTable()->selfReachCycle();
+
+    // === EMERGENCY SHOT INTERCEPT (v5.1+) ===
+    // 中文：=== 紧急射门拦截 (v5.1+) ===
+    {
+        const Vector2D ball_vel = wm.ball().vel();
+        const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
+        const Vector2D ball_to_goal = our_goal - ball_pos;
+        const double dist_ball_goal = ball_to_goal.r();
+        const double ball_speed = ball_vel.r();
+        const double cos_angle = ( ball_speed > 0.1 && dist_ball_goal > 0.1 )
+            ? ball_vel.innerProduct( ball_to_goal ) / ( ball_speed * dist_ball_goal )
+            : 0.0;
+
+        if ( ball_speed > 1.5
+             && cos_angle > 0.3
+             && dist_ball_goal < 35.0
+             && ! wm.existKickableTeammate()
+             && self_min <= 10 )
+        {
+            const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
+            const bool deep_in_box = ( intercept_est.x < -42.0
+                                       && std::fabs( intercept_est.y ) < 12.0 );
+            if ( ! deep_in_box )
+            {
+                dlog.addText( Logger::TEAM,
+                              __FILE__": (doMove) SHOT_BLOCK: self_min=%d spd=%.1f",
+                              self_min, ball_speed );
+                agent->debugClient().addMessage( "DM_ShotBlock" );
+                Body_Intercept().execute( agent );
+                agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
+                return;
+            }
+        }
+    }
 
     // === BALL_CHASER: DM as first line of defense, aggressive intercept (expanded to 6 cycles) ===
     // 中文：=== BALL_CHASER: DM 作为第一道防线，激进拦截（扩大到6 cycles）===
@@ -509,7 +547,9 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     // 中文：4) 中场逼抢: 仅在我方半场、禁区长度距离内逼抢 (DM 不能深入对方半场)
     if ( ! dm_low_stamina
          && ball_pos.x > -ServerParam::i().pitchHalfLength() * 0.6
-         && ball_pos.x < 5.0
+         && ball_pos.x < 25.0
+         // v5.1: was 5.0, allow DM press in shooting zone
+         // 中文：v5.1：原为 5.0，允许防守中场在射门区压迫
          // Only press when ball is in our half or near halfway
          // 中文：仅当球在我方半场或中圈附近时逼抢
          && wm.existKickableOpponent()

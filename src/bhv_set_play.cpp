@@ -51,6 +51,9 @@
 #include "bhv_set_play.h"
 
 #include "strategy.h"
+#include "tactical_context.h"
+// v5.1: for findMarkTarget in set play defense
+// 中文：v5.1：用于定位球防守中的 findMarkTarget
 
 #include "bhv_goalie_free_kick.h"
 #include "bhv_set_play_free_kick.h"
@@ -676,6 +679,92 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
     dlog.addText( Logger::TEAM,
                   __FILE__": their set play. HomePosition=(%.2f, %.2f)",
                   target_point.x, target_point.y );
+
+    // v5.1: Set play defense — marking and zonal assignments
+    // 中文：v5.1: 定位球防守 — 盯人与区域分配
+    {
+        const int unum = wm.self().unum();
+        const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
+        const Rect2D our_pen = ServerParam::i().ourPenaltyArea();
+        bool mark_done = false;
+
+        if ( unum == 2 || unum == 3 )
+        {
+            // CB: mark nearest opponent in our penalty area (goal-side 1m)
+            // 中文：CB: 盯禁区内最近对手 (球门方向偏移 1m)
+            double nearest_dist = 999.0;
+            Vector2D nearest_opp_pos;
+            bool found = false;
+            for ( const auto & opp : wm.opponents() )
+            {
+                if ( opp.unum() == 1 ) continue;
+                if ( ! our_pen.contains( opp.pos() ) ) continue;
+                double d = opp.pos().dist( our_goal );
+                if ( d < nearest_dist ) { nearest_dist = d; nearest_opp_pos = opp.pos(); found = true; }
+            }
+            if ( found )
+            {
+                Vector2D goal_dir = ( our_goal - nearest_opp_pos );
+                double gl = goal_dir.r();
+                if ( gl > 0.1 ) target_point = nearest_opp_pos + ( goal_dir / gl ) * 1.0;
+                else target_point = nearest_opp_pos;
+                mark_done = true;
+            }
+        }
+        else if ( unum == 6 )
+        {
+            // DM: cover penalty arc top
+            // 中文：DM: 站禁区弧顶
+            target_point = Vector2D( ServerParam::i().ourPenaltyAreaLineX() + 2.0, 0.0 );
+            mark_done = true;
+        }
+        else if ( unum == 4 || unum == 5 )
+        {
+            // SB: cover near/far post
+            // 中文：SB: 封近/远门柱
+            double post_y = ( unum == 4 )
+                ? -ServerParam::i().goalHalfWidth()
+                : ServerParam::i().goalHalfWidth();
+            target_point = Vector2D( our_goal.x + 1.0, post_y );
+            mark_done = true;
+        }
+        else if ( unum == 7 || unum == 8 )
+        {
+            // OH: mark nearest opponent outside box (midfield support)
+            // 中文：OH: 盯禁区外最近对手 (中场接应者)
+            double nearest_dist = 999.0;
+            Vector2D nearest_opp_pos;
+            bool found = false;
+            for ( const auto & opp : wm.opponents() )
+            {
+                if ( opp.unum() == 1 ) continue;
+                if ( our_pen.contains( opp.pos() ) ) continue;
+                // skip in-box (CB handles)
+                // 中文：禁区内跳过（由中后卫处理）
+                if ( opp.pos().x > 0.0 ) continue;
+                // skip opponents in their half
+                // 中文：跳过对方半场的对手
+                double d = wm.self().pos().dist( opp.pos() );
+                if ( d < nearest_dist && d < 20.0 ) { nearest_dist = d; nearest_opp_pos = opp.pos(); found = true; }
+            }
+            if ( found )
+            {
+                Vector2D goal_dir = ( our_goal - nearest_opp_pos );
+                double gl = goal_dir.r();
+                if ( gl > 0.1 ) target_point = nearest_opp_pos + ( goal_dir / gl ) * 1.5;
+                else target_point = nearest_opp_pos;
+                mark_done = true;
+            }
+        }
+
+        if ( mark_done )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": set play defense mark. unum=%d target=(%.1f,%.1f)",
+                          unum, target_point.x, target_point.y );
+            agent->debugClient().addMessage( "SetPlayMark" );
+        }
+    }
 
     double dash_power = Bhv_SetPlay::get_set_play_dash_power( agent );
 

@@ -72,7 +72,7 @@ private:
     bool M_back_mode;
 public:
     /*!
-      \brief construct with all paramters
+      \brief construct with all parameters
       \param point target point to be reached
       \param dist_thr distance threshold to the target point
       \param max_dash_power maximum dash power parameter (have to be a positive value)

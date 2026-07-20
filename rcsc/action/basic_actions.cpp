@@ -349,7 +349,7 @@ Neck_TurnToBall::execute( PlayerAgent * agent )
     //
     // if possible,
     // 中文：若可能，
-    // face to the angle that contans the largest number of players.
+    // face to the angle that contains the largest number of players.
     // 中文：朝向包含最多球员的角度。
     //
     if ( wm.opponentsFromSelf().size() >= 11
@@ -624,6 +624,7 @@ Bhv_NeckBodyToPoint::execute( PlayerAgent * agent )
     }
 
     // max turn angle with current my speed
+    // 中文：当前速度下的最大转身角
     double max_turn
         = wm.self().playerType().effectiveTurn( ServerParam::i().maxMoment(),
                                                 wm.self().vel().r() );

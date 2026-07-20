@@ -128,7 +128,7 @@ enum PlayMode {
     PM_AfterGoal_Right, // - sserver-2.94
     PM_Drop_Ball, // - sserver-3.29
     PM_OffSide_Left,
-    PM_OffSide_Right, // untill sserver-5.27
+    PM_OffSide_Right, // until sserver-5.27
     // 中文：直至 sserver-5.27
     // [I.Noda:00/05/13] added for 3D viewer/commentator/small league
     // 中文：[I.Noda:00/05/13] 为 3D 观众/解说/小型联赛而添加

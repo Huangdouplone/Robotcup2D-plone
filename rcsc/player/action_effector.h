@@ -176,7 +176,7 @@ private:
     // 中文：< 上一次 pointto 坐标
 
 
-    // 未使用
+    // Unused
     // 中文：未使用
     ActionEffector();
     // 禁止拷贝

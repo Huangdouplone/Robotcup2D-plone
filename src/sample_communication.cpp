@@ -340,6 +340,9 @@ SampleCommunication::execute( PlayerAgent * agent )
     sayIntercept( agent );
     // PRESSER broadcasts intercept claim → prevents double-pressing
     // 中文：PRESSER 广播拦截认领 → 避免两人同时上抢导致防线空虚
+    sayDefenseLine( agent );
+    // v5.1: activate — CB broadcasts defense line position
+    // 中文：v5.1：激活——中后卫广播防线位置
     sayBallAndPlayers( agent );
     sayStamina( agent );
 #else

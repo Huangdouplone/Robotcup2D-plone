@@ -45,7 +45,7 @@ namespace rcsc {
 class Body_AdvanceBall2009
     : public BodyAction {
 private:
-    //! last game time when calcuration is done.
+    //! last game time when calculation is done.
     // 中文：上一次完成计算的比赛时刻。
     static GameTime S_last_calc_time;
     //! last calculated result

@@ -138,6 +138,9 @@ const std::string Strategy::CORNERKICK_OPP_FORMATION_CONF = "corner-kick-opp-for
 Strategy::Strategy()
     : M_goalie_unum( Unum_Unknown ),
       M_current_situation( Normal_Situation ),
+      M_situation_change_count( 0 ),
+      // v5.1: hysteresis counter
+      // 中文：v5.1：磁滞计数器
       M_role_number( 11, 0 ),
       M_position_types( 11, Position_Center ),
       M_positions( 11 )
@@ -733,24 +736,34 @@ Strategy::updateSituation( const WorldModel & wm )
     int opp_min = wm.interceptTable()->opponentReachCycle();
     int our_min = std::min( self_min, mate_min );
 
+    // v5.1: Situation hysteresis — only switch after 5 consecutive cycles of new state
+    // 中文：v5.1: Situation 滞回 — 新状态连续 5 周期才切换，消除边界翻转
+    SituationType new_sit;
     if ( opp_min <= our_min - 2 )
-    {
-        dlog.addText( Logger::TEAM,
-                      __FILE__": Situation Defense" );
-        M_current_situation = Defense_Situation;
-        return;
-    }
+        new_sit = Defense_Situation;
+    else if ( our_min <= opp_min - 2 )
+        new_sit = Offense_Situation;
+    else
+        new_sit = Normal_Situation;
 
-    if ( our_min <= opp_min - 2 )
+    if ( new_sit != M_current_situation )
     {
-        dlog.addText( Logger::TEAM,
-                      __FILE__": Situation Offense" );
-        M_current_situation = Offense_Situation;
-        return;
+        ++M_situation_change_count;
+        if ( M_situation_change_count >= 5 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": Situation %s (after %d cycles)",
+                          ( new_sit == Defense_Situation ? "Defense"
+                            : new_sit == Offense_Situation ? "Offense" : "Normal" ),
+                          M_situation_change_count );
+            M_current_situation = new_sit;
+            M_situation_change_count = 0;
+        }
     }
-
-    dlog.addText( Logger::TEAM,
-                  __FILE__": Situation Normal" );
+    else
+    {
+        M_situation_change_count = 0;
+    }
 }
 
 /*-------------------------------------------------------------------*/

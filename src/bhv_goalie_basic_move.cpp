@@ -176,7 +176,9 @@ Bhv_GoalieBasicMove::execute( PlayerAgent * agent )
 Vector2D
 Bhv_GoalieBasicMove::getTargetPoint( PlayerAgent * agent )
 {
-    const double base_move_x = -49.8;
+    const double base_move_x = -48.0;
+    // v5.1: was -49.8, move 1.8m forward for better angle coverage
+    // 中文：v5.1：原为 -49.8，向前移动 1.8m 以获得更好的角度覆盖
     const double danger_move_x = -51.5;
     const WorldModel & wm = agent->world();
 

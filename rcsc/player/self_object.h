@@ -487,7 +487,7 @@ public:
 
     /*!
       \brief get a certain collistion status with ball
-      \return true collision occured
+      \return true collision occurred
     */
     bool collidesWithBall() const
       {
@@ -496,7 +496,7 @@ public:
 
     /*!
       \brief get a certain collistion status with players
-      \return true collision occured
+      \return true collision occurred
     */
     bool collidesWithPlayer() const
       {
@@ -505,7 +505,7 @@ public:
 
     /*!
       \brief get a certain collistion status with posts
-      \return true collision occured
+      \return true collision occurred
     */
     bool collidesWithPost() const
       {

@@ -153,6 +153,17 @@ Neck_DefaultInterceptNeck::doTurnToReceiver( PlayerAgent * agent )
     }
 
 
+    // Guard: action chain not yet computed (e.g. early cycles before kick-off).
+    // 中文：护栏：动作链尚未计算 (如开球前早期周期)
+    // getFirstAction() would dereference end() on an empty M_result → SIGSEGV.
+    // 中文：空链时 getFirstAction() 会解引用 end() → SIGSEGV。
+    if ( M_chain_graph.getAllChain().empty() )
+    {
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doTurnToReceiver) action chain empty, skip" );
+        return false;
+    }
+
     // Get the first action of the local action-chain graph
     // 中文：取本地动作链图的首个动作
     const CooperativeAction & first_action = M_chain_graph.getFirstAction();

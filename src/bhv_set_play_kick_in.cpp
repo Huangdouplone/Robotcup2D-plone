@@ -242,7 +242,9 @@ Bhv_SetPlayKickIn::doKick( PlayerAgent * agent )
                 if ( advance < 5.0 ) continue;
                 // Must advance toward opponent goal
                 // 中文：必须向对方球门方向推进
-                score = advance * 2.0 - d * 0.3 - m->posCount() * 1.0;
+                score = advance * 3.0 - d * 0.3 - m->posCount() * 1.0;
+                // v5.1: was 2.0, stronger forward preference
+                // 中文：v5.1：原为 2.0，更强的向前倾向
             }
             else
             {

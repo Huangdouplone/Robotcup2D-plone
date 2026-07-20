@@ -208,6 +208,9 @@ public:
 
     // ! Get the first (immediately executable) cooperative action in the action chain
     // 中文：! 获取动作链中的第一个（即应立即执行的）协同动作
+    // \note 调用方须先确认 M_result 非空 (动作链已计算), 否则解引用 end() 为未定义行为.
+    //       开球前早期周期动作链尚未计算, 此时不应调用本函数.
+    // 中文：\note 调用前须确保动作链已计算 (M_result 非空), 否则解引用 end() 为 UB.
     const CooperativeAction & getFirstAction() const
       {
           return (*(M_result.begin())).action();

@@ -446,7 +446,7 @@ DebugClient::toStr( const WorldModel & world,
         ostr << "\"))";
     }
 
-    // 球
+    // Ball
     // 中文：球
     /*
       BALL_INFO ::=  (b POS_X POS_Y [VEL_X VEL_Y] [(c "COMMENT")])

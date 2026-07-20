@@ -134,11 +134,13 @@ TacticalContext::evaluate( const WorldModel & wm,
     // 中文：─── 激进度调整的阈值 ───
     // PRESSER press distance: tighten press range to stop defenders over-committing and getting beaten by through passes (5~10m)
     // 中文：PRESSER 逼抢距离: 收紧逼抢范围，防止后卫盲目压上被打直塞 (5~10m)
-    const double press_dist = 5.0 + ( M_aggression - 0.5 ) * 10.0;
+    const double press_dist = 8.0 + ( M_aggression - 0.5 ) * 14.0;  // v5.1: was 5+...*10, range 8-22m
 
     // RUNNER forward-run condition: higher aggression -> more eager forward runs
     // 中文：RUNNER 前插条件: 激进度越高，前插越积极
-    const double run_x_threshold = 10.0 - ( M_aggression - 0.5 ) * 20.0;
+    const double run_x_threshold = 5.0 - ( M_aggression - 0.5 ) * 20.0;
+    // v5.1: was 10.0
+    // 中文：v5.1：原值为 10.0
     const int run_opp_max = ( M_aggression > 0.6 ) ? 4 : 3;
 
     // ============================================================
@@ -172,11 +174,11 @@ TacticalContext::evaluate( const WorldModel & wm,
                           self_unum, self_pos.dist( ball_pos ), press_dist );
             raw = TACTICAL_PRESSER;
         }
-        // High intensity (>0.7): let OH join pressing.
-        // 中文：高激进度(>0.7): 允许中场(OH)也参与逼抢
-        else if ( M_aggression > 0.7
+        // v5.1: OH press threshold widened (agg>0.5, dist<18) — keep isSecondClosestDefender
+        // 中文：v5.1: OH 逼抢门槛放宽 (agg>0.5, dist<18) — 保留 isSecondClosestDefender
+        else if ( M_aggression > 0.5
                   && ( self_unum == 7 || self_unum == 8 )
-                  && self_pos.dist( ball_pos ) < 12.0
+                  && self_pos.dist( ball_pos ) < 18.0
                   && isSecondClosestDefender( wm, self_unum, ball_pos ) )
         {
             dlog.addText( Logger::TEAM,
@@ -341,7 +343,9 @@ TacticalContext::evaluate( const WorldModel & wm,
         // Wing player + ball-holding teammate in front field → overlap
         // 中文：边路球员 + 持球队友在前场 → 套边
         else if ( isWingPlayer( self_unum )
-                  && holder_x > 15.0 )
+                  && holder_x > 8.0 )
+                  // v5.1: was 15.0, trigger overlap earlier
+                  // 中文：v5.1：原为 15.0，更早触发套边插上
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": [TC] #%d -> OVERLAP", self_unum );
@@ -462,6 +466,40 @@ TacticalContext::evaluate( const WorldModel & wm,
         applyDefensiveRetreat( self_unum, raw );
     }
 
+    // Step 2b.6: PRESSER fallback (v5.1) — if opponent has ball and no PRESSER was assigned,
+    // the closest defender within 20m becomes PRESSER as last resort
+    // 中文：Step 2b.6: PRESSER 兜底 (v5.1) — 对手持球且无人逼抢时，20m 内最近后卫强制 PRESSER
+    if ( wm.existKickableOpponent()
+         && isDefender( self_unum )
+         && raw != TACTICAL_PRESSER
+         && raw != TACTICAL_BALL_CHASER
+         && self_pos.dist( ball_pos ) < 20.0 )
+    {
+        // Check if I'm the closest defender to ball (among unum 2-6)
+        bool i_am_closest = true;
+        for ( int u = 2; u <= 6; ++u )
+        {
+            if ( u == self_unum ) continue;
+            const auto & mates = wm.teammates();
+            for ( const auto & m : mates )
+            {
+                if ( m.unum() == u && m.pos().dist( ball_pos ) < self_pos.dist( ball_pos ) )
+                {
+                    i_am_closest = false;
+                    break;
+                }
+            }
+            if ( ! i_am_closest ) break;
+        }
+        if ( i_am_closest )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": [TC] #%d -> PRESSER (fallback, dist=%.1f)",
+                          self_unum, self_pos.dist( ball_pos ) );
+            raw = TACTICAL_PRESSER;
+        }
+    }
+
     // Step 2c: hysteresis filter — prevent role flicker
     // 中文：Step 2c: 磁滞过滤 — 防止角色跳变
     return applyHysteresis( self_unum, raw );
@@ -550,7 +588,9 @@ TacticalContext::applyHysteresis( int unum,
 
     // 2. old role stable for > 3 cycles: allow natural switch
     // 中文：2. 旧角色已稳定超过 3 周期: 允许自然切换
-    const bool stable_enough = ( M_role_stability_count[idx] >= 3 );
+    const bool stable_enough = ( M_role_stability_count[idx] >= 2 );
+    // v5.1: was 3, faster transitions
+    // 中文：v5.1：原为 3，加快攻防转换
 
     if ( urgent_defense || stable_enough )
     {
@@ -1357,7 +1397,9 @@ TacticalContext::getRoleMaxOffsetX( TacticalRole role )
     switch ( role )
     {
     case TACTICAL_BALL_CHASER:   return 50.0;
-    case TACTICAL_PRESSER:       return 8.0;
+    case TACTICAL_PRESSER:       return 20.0;
+    // v5.1: was 8.0
+    // 中文：v5.1：原值为 8.0
     case TACTICAL_COVER:         return 5.0;
     case TACTICAL_HOLD_POSITION: return 2.0;
     case TACTICAL_SUPPORT:       return 8.0;
@@ -1380,7 +1422,9 @@ TacticalContext::getRoleMaxOffsetY( TacticalRole role )
     switch ( role )
     {
     case TACTICAL_BALL_CHASER:   return 35.0;
-    case TACTICAL_PRESSER:       return 6.0;
+    case TACTICAL_PRESSER:       return 12.0;
+    // v5.1: was 6.0
+    // 中文：v5.1：原值为 6.0
     case TACTICAL_COVER:         return 4.0;
     case TACTICAL_HOLD_POSITION: return 2.0;
     case TACTICAL_SUPPORT:       return 8.0;
