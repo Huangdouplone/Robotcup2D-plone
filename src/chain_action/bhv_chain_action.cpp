@@ -254,12 +254,12 @@ Bhv_ChainAction::execute( PlayerAgent * agent )
     const ServerParam & SP = ServerParam::i();
     const WorldModel & wm = agent->world();
 
-    // === v12.7 P2-2: PRESSURE ESCAPE ===
-    // 中文：=== v12.7 P2-2: 遇压强制出球 ===
-    // When holder is surrounded (3+ opps <8m or nearest <3m), skip chain search,
-    // 中文：持球者被包围（3+对手<8m 或最近<3m）时，跳过 chain 搜索，
-    // force immediate pass or clearance to avoid being tackled.
-    // 中文：强制立即传球或解围，避免被断。
+    // === v12.7 P2-2 (v13-plan tightened): PRESSURE ESCAPE ===
+    // 中文：=== v12.7 P2-2（v13-plan 收紧）: 遇压强制出球 ===
+    // v13-plan: 原触发过松（3+对手<8m 或最近<3m 高频触发），导致一被压就浪传/解围、
+    // 中文：v13-plan: 原触发过松，导致控球率崩到 18%。现仅当对手 2m 内（即将被断）才强制出球，
+    // skip chain search only when truly trapped, to avoid disrupting build-up.
+    // 中文：仅真正被困时才跳过 chain 搜索，避免破坏组织。
     {
         int nearby_opps = 0;
         double nearest_opp_dist = 100.0;
@@ -270,7 +270,9 @@ Bhv_ChainAction::execute( PlayerAgent * agent )
             if ( d < nearest_opp_dist ) nearest_opp_dist = d;
         }
 
-        if ( nearby_opps >= 3 || nearest_opp_dist < 3.0 )
+        // v13-plan: 仅在最近对手 2m 内（迫在眉睫的抢断）才强制出球；其余交给 chain 正常处理
+        // 中文：v13-plan: trigger only when an opponent is within 2m (imminent tackle)
+        if ( nearest_opp_dist < 2.0 )
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": PRESSURE_ESCAPE opps=%d nearest=%.1f",
