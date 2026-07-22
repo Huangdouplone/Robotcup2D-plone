@@ -4,7 +4,7 @@
   \file dribble.cpp
   \brief dribble object Source File.
 */
-
+// 中文：文件 dribble.cpp；盘带(dribble)动作对象的源文件。
 /*
  *Copyright:
 
@@ -38,7 +38,7 @@
  *   - 动作总耗时 = kick 次数 + turn 次数 + dash 次数。
  *   - 目标球员设为自己（setTargetPlayerUnum = dribbler），首球速设为给定球速。
  */
-
+// English: File: dribble.cpp. Subsystem: chain_action (action-chain decision system) / rcsc cooperative action. Implements the Dribble cooperative action object, representing a "dribble" cooperative behavior: the ball holder moves with the ball to the target point. Dribble is a concrete subclass of CooperativeAction. Key class: Dribble (inherits from CooperativeAction; its constructor sets the action type, the dribbler, the target point, and the kick/turn/dash sub-action counts). Design notes: - total duration = kick count + turn count + dash count. - the target player is set to self (setTargetPlayerUnum = dribbler) and the first ball speed is set to the given speed.
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -63,6 +63,7 @@ namespace rcsc {
  *   description   - 动作描述字符串
  * 说明：动作类型固定为 CooperativeAction::Dribble；总耗时(duration)为三者之和。
  */
+// English: Constructor: constructs a "dribble" cooperative action. Parameters: dribbler - the dribbler's number (also the target player, dribbling by self); target_point - the target point to reach while dribbling; ball_speed - ball speed after the first touch; kick_count - number of kicks; turn_count - number of turns; dash_count - number of dashes; description - action description string. Note: the action type is fixed to CooperativeAction::Dribble; the total duration is the sum of the three counts.
 Dribble::Dribble( const int dribbler,
                   const rcsc::Vector2D & target_point,
                   const double & ball_speed,

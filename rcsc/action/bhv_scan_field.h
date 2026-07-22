@@ -4,6 +4,7 @@
   \file bhv_scan_field.h
   \brief behavior to scan the field evenly header file
 */
+// 中文：均匀扫描球场的行为（头文件）
 
 /*
  *Copyright:
@@ -40,6 +41,7 @@ namespace rcsc {
   \class Bhv_ScanField
   \brief scan the field evenly
  */
+ // 中文：均匀扫描球场
 class Bhv_ScanField
     : public SoccerBehavior {
 private:
@@ -48,6 +50,7 @@ public:
     /*!
       \brief accessible from global.
      */
+     // 中文：可从全局访问（默认构造函数）
     Bhv_ScanField()
       { }
 
@@ -56,6 +59,7 @@ public:
       \param agent pointer to the agent itself
       \return true if action is performed
      */
+     // 中文：执行行为。参数 agent 为指向智能体自身的指针；若行为被执行则返回 true。
     bool execute( PlayerAgent * agent );
 
 private:

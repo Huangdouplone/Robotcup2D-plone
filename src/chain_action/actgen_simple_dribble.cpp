@@ -106,9 +106,8 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
 
     const int ANGLE_DIVS = 8;
     const double ANGLE_STEP = 360.0 / ANGLE_DIVS;
-    const int DIST_DIVS = 3;
-    // v13 R3: was 2 (v12.2, max 3m). Now 3×1.5=4.5m (compromise: v5.1=10m too much, v12.2=3m too dead)
-    // 中文：v13 R3: 原 2（v12.2，最大 3m）。现 3×1.5=4.5m（折中：v5.1=10m 过度，v12.2=3m 过死）
+    const int DIST_DIVS = 2;  // v14: was 3 (4.5m). Now 2×1.5=3.0m to reduce excessive dribbling
+    // 中文：v14: 原 3（4.5m）。现 2×1.5=3.0m，减少过度盘带
     const double DIST_STEP = 1.5;
     // v12.2: was 2.5 (v5.1). Shorter dribble = safer.
     // 中文：v12.2：原为 2.5（v5.1）。更短盘带 = 更安全。
@@ -163,9 +162,9 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
                 = holder->pos()
                 + unit_vec.setLengthVector( holder_move_dist );
 
-            // v13 R3: Allow up to 2.5m backward adjustment (escape pressure), still ban long retreat
-            // 中文：v13 R3: 允许 ≤2.5m 后撤调整（摆脱逼抢），仍禁止长距离回带
-            if ( target_point.x < holder->pos().x - 2.5 )
+            // v14: Tightened from -2.5 to -1.5 (less backward dribbling)
+            // 中文：v14: 从 -2.5 收紧到 -1.5（减少回带）
+            if ( target_point.x < holder->pos().x - 1.5 )
             {
                 continue;
             }

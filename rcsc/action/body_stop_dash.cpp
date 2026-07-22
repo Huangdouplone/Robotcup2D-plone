@@ -4,6 +4,7 @@
   \file body_stop_dash.cpp
   \brief try to change the agent's velocity to 0.
 */
+// 中文：尝试将智能体的速度降为 0（源文件）
 
 /*
  *Copyright:

@@ -1461,12 +1461,23 @@ Strategy::get_normal_dash_power( const WorldModel & wm,
         return max_power;
     }
 
-    // v13 S2: PRESSER also max when opponent has ball (symmetric with BALL_CHASER)
-    // 中文：v13 S2: PRESSER 在对手持球时也满速（与 BALL_CHASER 对称）
+    // v14 FIX-E1: PRESSER full speed when opponent has ball OR ball within 15m (loose ball)
+    // 中文：v14 FIX-E1: PRESSER 满速 — 对手持球或球在 15m 内（松球状态）
     if ( role == TACTICAL_PRESSER
-         && wm.existKickableOpponent() )
+         && ( wm.existKickableOpponent()
+              || wm.ball().distFromSelf() < 15.0 ) )
     {
         return max_power;
+    }
+
+    // v13 Design-A: Active roles (FINISH/RUNNER/OVERLAP) get near-sprint when stamina allows
+    // 中文：v13 Design-A: 活跃角色（FINISH/RUNNER/OVERLAP）体力允许时接近冲刺
+    // Solves "移动太慢": these roles were capped at NORMAL mode (0.70-0.82) for first 5000 cycles
+    // 中文：解决"移动太慢"：这些角色在前 5000 周期被限制在 NORMAL 模式（0.70-0.82）
+    if ( ( role == TACTICAL_FINISH || role == TACTICAL_RUNNER || role == TACTICAL_OVERLAP )
+         && wm.self().stamina() / ServerParam::i().staminaMax() > 0.40 )
+    {
+        return max_power * 0.92;
     }
 
     // get base dash power

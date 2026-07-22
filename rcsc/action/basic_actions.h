@@ -4,6 +4,7 @@
   \file basic_actions.h
   \brief header collection of basic actions
 */
+// 中文：基础动作头文件集合
 
 /*
  *Copyright:

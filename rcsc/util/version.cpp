@@ -4,6 +4,7 @@
   \file version.cpp
   \brief version number Source File
 */
+// 中文：版本号 源文件
 
 /*
  *Copyright:
@@ -47,6 +48,7 @@ copyright()
     /*
       Do NOT change the following copyright notice!
      */
+    // 中文：不要修改下面的版权声明！
     return
         "******************************************************************\n"
         " "PACKAGE_STRING"\n"

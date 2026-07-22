@@ -4,6 +4,7 @@
   \file geom.h
   \brief geometry library Header File
 */
+// 中文：几何库头文件
 
 /*
  *Copyright:

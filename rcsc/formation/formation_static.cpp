@@ -4,6 +4,7 @@
   \file formation_static.cpp
   \brief static type formation method classes Source File.
 */
+// 中文：静态类型阵型方法类源文件。
 
 /*
  *Copyright:

@@ -529,6 +529,58 @@ getCounterPressUrgency( const WorldModel & wm,
     return std::max( 0.0, std::min( 1.0, urgency ) );
 }
 
+/*-------------------------------------------------------------------*/
+// v14 D2: Shot lane blocking target position
+// 中文：v14 D2: 封堵射门线路目标位置
+rcsc::Vector2D
+getShotBlockTarget( const rcsc::WorldModel & wm,
+                    int self_unum )
+{
+    const ServerParam & SP = ServerParam::i();
+    const Vector2D our_goal = SP.ourTeamGoalPos();
+    const Vector2D ball_pos = wm.ball().pos();
+
+    // Only relevant when opponent has ball in shooting range
+    // 中文：仅在对手持球且在射门范围内时相关
+    if ( ! wm.existKickableOpponent() )
+        return Vector2D::INVALIDATED;
+
+    const double dist_ball_goal = ball_pos.dist( our_goal );
+    if ( dist_ball_goal > 28.0 || dist_ball_goal < 3.0 )
+        return Vector2D::INVALIDATED;
+
+    // Ball must be in our half
+    // 中文：球必须在我方半场
+    if ( ball_pos.x > 0.0 )
+        return Vector2D::INVALIDATED;
+
+    // Uniqueness: only the closest defender (unum 2-6) to ball executes
+    // 中文：唯一性：仅 unum 2-6 中距球最近的防守者执行
+    const double self_dist = wm.self().pos().dist( ball_pos );
+    for ( const auto & mate : wm.teammates() )
+    {
+        if ( mate.unum() < 2 || mate.unum() > 6 ) continue;
+        if ( mate.unum() == self_unum ) continue;
+        if ( mate.pos().dist( ball_pos ) < self_dist )
+            return Vector2D::INVALIDATED;
+    }
+
+    // Must be within 12m of ball to execute block
+    // 中文：必须在球 12m 内才执行封堵
+    if ( self_dist > 12.0 )
+        return Vector2D::INVALIDATED;
+
+    // Block position: on ball→goal line, 3m from ball toward goal
+    // 中文：封堵位置：在 ball→goal 连线上，距球 3m 朝球门方向
+    const Vector2D ball_to_goal = our_goal - ball_pos;
+    const double len = ball_to_goal.r();
+    if ( len < 0.1 )
+        return Vector2D::INVALIDATED;
+
+    const Vector2D block_pos = ball_pos + ( ball_to_goal / len ) * 3.0;
+    return block_pos;
+}
+
 }
 // namespace tactical
 // 中文：tactical 命名空间

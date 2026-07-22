@@ -1,4 +1,5 @@
 // -*-c++-*-
+// 中文：Emacs 模式行，声明本文件以 C++ 语法解析。
 
 /*
  *Copyright:
@@ -30,6 +31,13 @@
  *   execute() 与 clone()。详见对应 .cpp。
  * 关键设计点：所有信息来自本地 WorldModel（agent->world()）。
  */
+// File: neck_goalie_turn_neck.h
+// Purpose: Declares the goalkeeper-specific "turn neck / view" behavior class
+//   Neck_GoalieTurnNeck.
+// Subsystem: neck_* (view / turn-neck behaviors).
+// Key class: Neck_GoalieTurnNeck (derived from rcsc::NeckAction), providing
+//   execute() and clone(). See the .cpp.
+// Design notes: All information comes from the local WorldModel (agent->world()).
 
 /////////////////////////////////////////////////////////////////////
 
@@ -43,6 +51,7 @@
   \class Neck_GoalieTurnNeck
   \brief 守门员专用的转头（视线）行为类。
  */
+// English: Goalkeeper-specific turn-neck (view) behavior class.
 class Neck_GoalieTurnNeck
     : public rcsc::NeckAction {
 private:
@@ -54,12 +63,16 @@ public:
       \brief 守门员每周期的视线决策。
       \param agent 指向球员 Agent 自身的指针。
      */
+// English: The goalkeeper's view decision each cycle.
+//   \param agent pointer to the player's own PlayerAgent.
     bool execute( rcsc::PlayerAgent * agent );
 
     /*!
       \brief 创建本对象的副本。
       \return 新建的 Neck_GoalieTurnNeck 副本指针。
      */
+// English: Creates a copy of this object.
+//   \return pointer to a newly created Neck_GoalieTurnNeck copy.
     NeckAction * clone() const
       {
           return new Neck_GoalieTurnNeck;

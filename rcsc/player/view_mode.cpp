@@ -4,6 +4,7 @@
   \file view_mode.cpp
   \brief player view mode data classes Header File
 */
+// 中文：player view mode 数据类 头文件
 
 /*
  *Copyright:

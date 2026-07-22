@@ -4,6 +4,7 @@
   \file body_stop_dash.h
   \brief try to change the agent's velocity to 0.
 */
+// 中文：尝试将智能体的速度降为 0（头文件）
 
 /*
  *Copyright:
@@ -40,6 +41,7 @@ namespace rcsc {
   \class Body_StopDash
   \brief try to change the agent's velocity to 0.
  */
+ // 中文：尝试将智能体的速度降为 0
 class Body_StopDash
     : public BodyAction {
 private:
@@ -50,6 +52,7 @@ public:
       \brief constructor
       \param save_recovery if true, agent will keep the recovery.
      */
+     // 中文：构造函数。参数 save_recovery 为 true 时，智能体会保留恢复值（recovery）。
     explicit
     Body_StopDash( const bool save_recovery )
         : M_save_recovery( save_recovery )
@@ -60,6 +63,7 @@ public:
       \param agent pointer to the agent itself
       \return true if action is performed
      */
+     // 中文：执行行为。参数 agent 为指向智能体自身的指针；若行为被执行则返回 true。
     bool execute( PlayerAgent * agent );
 };
 

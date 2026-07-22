@@ -38,7 +38,7 @@
  * 关键设计点：本类是各类定位球行为的“路由/基类”，统一处理通用逻辑，子类
  *            专注各自 playmode 的踢球与跑位；全部基于本地 wm 决策。
  */
-
+// English: File: bhv_set_play.h. Purpose: the total entry and branch behavior for dead-ball (set-piece) situations, dispatching control to each concrete set-piece bhv according to the current playmode (game mode), and providing common utility functions. Subsystem: the behavior layer (set-piece master control bhv_set_play*, located in the Strategy/Formation -> role -> concrete bhv decision chain). Key class/function: Bhv_SetPlay (inherits rcsc::SoccerBehavior). Public interface: execute( agent ). Static utilities: get_avoid_circle_point() computes a point on the avoidance circle (to avoid offside / clustering); get_set_play_dash_power() computes the set-piece dash power; is_kicker() determines whether the current agent is the kicker; is_delaying_tactics_situation() determines whether it is in a delay-tactics situation. Private: doBasicTheirSetPlayMove() is the basic movement when the opponent has a set piece. Key design points: this class is the 'router / base class' for various set-piece behaviors, uniformly handling common logic, while subclasses focus on kicking and moving for their respective playmode; all decisions are based on the local wm.
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_SET_PLAY_H

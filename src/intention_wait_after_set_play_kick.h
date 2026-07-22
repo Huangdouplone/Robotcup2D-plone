@@ -1,4 +1,5 @@
 // -*-c++-*-
+// 中文：Emacs 模式行，声明本文件以 C++ 语法解析。
 
 /*
  *Copyright:
@@ -31,6 +32,15 @@
  * 关键设计点：意图系统用于声明本周期“想做什么动作”，交由决策协调；
  *   本类在定位球开出后让球员保持面向球直到状态变化，详见对应 .cpp。
  */
+// File: intention_wait_after_set_play_kick.h
+// Purpose: Declares the intention class IntentionWaitAfterSetPlayKick, i.e.
+//   "wait in place after a set-play kick".
+// Subsystem: intention system (intention_*).
+// Key class: IntentionWaitAfterSetPlayKick (derived from rcsc::SoccerIntention),
+//   providing finished() and execute().
+// Design notes: The intention system declares what the agent "wants to do" this
+//   cycle and hands it to the decision coordinator; this class keeps the player
+//   facing the ball after a set-play kick until the state changes. See the .cpp.
 
 /////////////////////////////////////////////////////////////////////
 
@@ -46,6 +56,7 @@
   \class IntentionWaitAfterSetPlayKick
   \brief 定位球开球后原地等待的意图类，保持面向球直至状态变化。
  */
+// English: Intention class used right after a set-play kick; keeps the player facing the ball until the game state changes.
 class IntentionWaitAfterSetPlayKick
     : public rcsc::SoccerIntention {
 private:
@@ -54,18 +65,23 @@ public:
     /*!
       \brief 默认构造函数。
      */
+// English: Default constructor.
     IntentionWaitAfterSetPlayKick();
 
     /*!
       \brief 判断本意图是否已结束。
       \param agent 指向球员 Agent 自身的指针。
      */
+// English: Checks whether this intention has finished.
+//   \param agent pointer to the player's own PlayerAgent.
     bool finished( const rcsc::PlayerAgent * agent );
 
     /*!
       \brief 每周期执行的具体动作。
       \param agent 指向球员 Agent 自身的指针。
      */
+// English: The concrete action executed each cycle.
+//   \param agent pointer to the player's own PlayerAgent.
     bool execute( rcsc::PlayerAgent * agent );
 
 };

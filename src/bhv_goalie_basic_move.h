@@ -37,6 +37,7 @@
  *   危险球、位置与朝向校正等情形，体现门将的“占位防守”思想。
  */
 
+// English: File: bhv_goalie_basic_move.h. Purpose: the goalkeeper's basic movement behavior, deciding the goalkeeper's positioning and movement when the ball is not under its control (not chasing / not receiving the ball); it is the core movement module of the goalkeeper's defensive system. Subsystem: the behavior layer (goalkeeper-specific behavior bhv_goalie*). Key class/function: Bhv_GoalieBasicMove (inherits rcsc::SoccerBehavior). Main private methods: getTargetPoint() computes the movement target point; getBasicDashPower() computes the basic dash power; doPrepareDeepCross() handles cross-ball preparation; doStopAtMovePoint() stops at the target point; doMoveForDangerousState() handles dangerous states; doCorrectX() corrects the X coordinate; doCorrectBodyDir() corrects the body orientation; doGoToMovePoint() moves toward the target point; doGoToPointLookBall() moves to a specified point while watching the ball. Key design points: all movement targets are computed based on the local wm and the formation (Formation), handling crosses, dangerous balls, and position/orientation corrections, reflecting the goalkeeper's 'occupy-and-defend' idea.
 /////////////////////////////////////////////////////////////////////
 
 #ifndef AGENT2D_BHV_GOALIE_BASIC_MOVE_H

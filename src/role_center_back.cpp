@@ -285,10 +285,10 @@ RoleCenterBack::doMove( PlayerAgent * agent )
         }
     }
 
-    // === BALL_CHASER: aggressive intercept -- range expanded to 5 cycles, no position limit ===
-    // 中文：=== BALL_CHASER: 激进拦截 — 范围扩大到5 cycles，无位置限制 ===
-    // But if ball is in our box and GK is closer, let GK handle (avoid GK-CB conflict)
-    // 中文：但如果球在我方禁区内且门将更近，让门将处理（避免门将-CB 抢球冲突）
+    // === BALL_CHASER: intercept with position limit (v14 FIX-A2) ===
+    // 中文：=== BALL_CHASER: 带位置限制的拦截 (v14 FIX-A2) ===
+    // v14: Added intercept_est.x < -15.0 to prevent CB chasing past midfield
+    // 中文：v14: 新增 intercept_est.x < -15.0 防止 CB 追过中场
     if ( tactical_role == TACTICAL_BALL_CHASER
          && ! wm.existKickableTeammate()
          && self_min <= 5
@@ -303,11 +303,15 @@ RoleCenterBack::doMove( PlayerAgent * agent )
         const bool goalie_closer = ( wm.self().pos().dist( intercept_est )
                                      > wm.self().pos().dist( our_goal ) * 0.3 + 5.0
                                      && intercept_est.x < -30.0 );
+        // v14 FIX-A2: position limit — don't chase past x=-15
+        // 中文：v14 FIX-A2: 位置限制 — 不追过 x=-15
+        const bool past_midfield = ( intercept_est.x > -15.0 );
 
-        if ( in_our_box && goalie_closer )
+        if ( ( in_our_box && goalie_closer ) || past_midfield )
         {
             dlog.addText( Logger::TEAM,
-                          __FILE__": (doMove) BALL_CHASER skip: goalie handles in box" );
+                          __FILE__": (doMove) BALL_CHASER skip: %s",
+                          past_midfield ? "past midfield" : "goalie handles" );
             // Do not return; continue with the offset positioning logic below
             // 中文：不 return，继续走下面的 offset 定位逻辑
         }
@@ -323,28 +327,25 @@ RoleCenterBack::doMove( PlayerAgent * agent )
         }
     }
 
-    // Normal intercept: relaxed condition — allow wide-range intercept of through balls when ball in our half
-    // 中文：常规拦截: 放宽条件 — 球在我方半场时允许大范围拦截直塞球
+    // v14 FIX-A1: Tightened intercept — only in defensive third, within 15m of home
+    // 中文：v14 FIX-A1: 收紧拦截 — 仅防守三区、距 home 15m 内
     if ( ! wm.existKickableTeammate()
-         && self_min <= 6
-         // Relaxed from 2 to 6 cycles—intercept if catchable
-         // 中文：从2放宽到6周期，能追上就拦截
+         && self_min <= 3
          && self_min <= wm.interceptTable()->teammateReachCycle() + 1 )
-         // Allow slightly slower than teammates but must intercept goal threats
-         // 中文：允许比队友稍慢一点但威胁球门必须拦截
     {
-        // Estimate intercept point: ball pos + velocity * cycles (linear approx)
-        // 中文：估算拦截点：球位置 + 速度 * 周期数（线性近似）
         const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
 
-        // Allow interception whenever the intercept point is in our half (x < 0); no distance limit from home
-        // 中文：只要拦截点在我方半场（x < 0）就允许拦截，不限制距离home位置
-        const bool threat_to_goal = ( intercept_est.x < 0.0 );
-        // Or interception point within 35m of goal is also a threat
-        // 中文：或者拦截点离球门小于35m也是威胁
-        const bool near_goal = ( intercept_est.dist( ServerParam::i().ourTeamGoalPos() ) < 35.0 );
+        // v14: Only intercept in defensive third (x < -25), not entire half
+        // 中文：v14: 仅在防守三区（x < -25）拦截，不再覆盖整个半场
+        const bool in_def_third = ( intercept_est.x < -25.0 );
+        // v14: Tightened from 35m to 25m
+        // 中文：v14: 从 35m 收紧到 25m
+        const bool near_goal = ( intercept_est.dist( ServerParam::i().ourTeamGoalPos() ) < 25.0 );
+        // v14: Must be within 15m of home position (prevent CB running from -35 to -5)
+        // 中文：v14: 拦截点必须在 home 位置 15m 内（防止 CB 从 -35 冲到 -5）
+        const bool near_home = ( intercept_est.dist( home_pos ) < 15.0 );
 
-        if ( threat_to_goal || near_goal )
+        if ( ( in_def_third || near_goal ) && near_home )
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": (doMove) intercept threat ball self_min=%d int_pt=(%.1f,%.1f)",
@@ -755,6 +756,12 @@ RoleCenterBack::doMove( PlayerAgent * agent )
     agent->debugClient().addMessage( "CB_Move" );
     agent->debugClient().setTarget( target_point );
     agent->debugClient().addCircle( target_point, dist_thr );
+
+    // v14 FIX-C: HARD CAP — CB never goes past x=-15 regardless of role/offset
+    // 中文：v14 FIX-C: 硬帽 — CB 绝不超过 x=-15，无论角色/偏移如何
+    // This blocks PRESSER offset (max 35m), pressing block, and any other forward pull
+    // 中文：封堵 PRESSER 偏移（最大35m）、逼抢块、及所有其他前向拉力
+    if ( target_point.x > -15.0 ) target_point.x = -15.0;
 
     // Final field-boundary clamp (field range: x=[-52.5,52.5] y=[-34,34])
     // 中文：最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）

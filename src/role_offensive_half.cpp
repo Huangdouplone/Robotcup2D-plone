@@ -318,9 +318,19 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
 
     double target_x;
 
-    if ( ball_pos.x < -10.0 )
+    // v14 FIX-L3: Deeper OH retreat segments to fill DM-OH gap
+    // 中文：v14 FIX-L3: OH 更深回撤分段，填充 DM-OH 间隙
+    if ( ball_pos.x < -20.0 )
     {
-        target_x = home_x - 3.0;
+        // Deep defense: OH drops 10m behind home (≈x=-10 when home≈0)
+        // 中文：深度防守: OH 回撤到 home 后方 10m
+        target_x = home_x - 10.0;
+    }
+    else if ( ball_pos.x < -10.0 )
+    {
+        // Moderate retreat: OH drops 6m behind home
+        // 中文：中度回防: OH 回撤到 home 后方 6m
+        target_x = home_x - 6.0;
     }
     else if ( ball_pos.x <= 10.0 )
     {

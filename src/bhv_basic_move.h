@@ -27,7 +27,7 @@
  * 作用：定义基础移动行为类 Bhv_BasicMove，该类实现了球员的基本移动逻辑，包括
  * 球员的站位、跑位和冲刺功率计算等功能。
  */
-
+// English: File: bhv_basic_move.h. Purpose: defines the basic movement behavior class Bhv_BasicMove, which implements the player's fundamental movement logic, including positioning, move/run-off-the-ball, and dash power calculation.
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_BASIC_MOVE_H

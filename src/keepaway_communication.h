@@ -5,6 +5,7 @@
   \brief keepaway（抢圈）模式的通信规划器 头文件
 */
 
+// English: File: keepaway_communication.h. Brief: header file for the communication planner used in the keepaway (keep-away / rondo) training mode.
 /*
  *Copyright:
 
@@ -37,6 +38,7 @@
  * 关键设计点：所有信息均来自本地 WorldModel（agent->world()）。
  */
 
+// English: File: keepaway_communication.h. Purpose: declares the KeepawayCommunication class, the communication planner for the keepaway mode. Subsystem: the communication subsystem (communication), belonging to the keepaway / trainer fallback mode. Key class/function: KeepawayCommunication (inherits Communication), providing execute() (main communication logic), sayPlan() (broadcast plan) and attentiontoSomeone() (attention allocation). See the corresponding .cpp for details. Key design point: all information comes from the local WorldModel (agent->world()).
 /////////////////////////////////////////////////////////////////////
 
 #ifndef KEEPAWAY_COMMUNICATION_H
@@ -55,6 +57,7 @@ class WorldModel;
   \class KeepawayCommunication
   \brief keepaway 模式下的通信规划器，决定“说什么”和“关注谁”。
  */
+// English: Class: KeepawayCommunication. Brief: the communication planner for the keepaway mode, which decides 'what to say' and 'whom to pay attention to'.
 class KeepawayCommunication
     : public Communication {
 public:
@@ -62,10 +65,12 @@ public:
     /*!
       \brief 默认构造函数。
      */
+// English: Brief: default constructor.
     KeepawayCommunication();
     /*!
       \brief 析构函数。
      */
+// English: Brief: destructor.
     ~KeepawayCommunication();
 
     /*!
@@ -73,6 +78,7 @@ public:
       \param agent 指向球员 Agent 自身的指针。
       \return 是否成功执行通信逻辑。
      */
+// English: Brief: main communication logic: performs speaking and attention allocation during PlayOn. \param agent pointer to the player agent itself. \return whether the communication logic was executed successfully.
     virtual
     bool execute( rcsc::PlayerAgent * agent );
 
@@ -82,12 +88,14 @@ private:
       \brief 播报本队战术计划（当前未实现）。
       \param agent 指向球员 Agent 自身的指针。
      */
+// English: Brief: broadcasts the team's tactical plan (currently not implemented). \param agent pointer to the player agent itself.
     bool sayPlan( rcsc::PlayerAgent * agent );
 
     /*!
       \brief 根据本地态势把注意力集中到关键队友身上。
       \param agent 指向球员 Agent 自身的指针。
      */
+// English: Brief: focuses attention on key teammates based on the local game situation. \param agent pointer to the player agent itself.
     void attentiontoSomeone( rcsc::PlayerAgent * agent );
 };
 

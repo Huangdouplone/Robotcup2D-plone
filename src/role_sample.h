@@ -27,7 +27,7 @@
  * 作用：声明角色抽象基类 RoleSample 的示例实现。该类提供了角色系统的基本结构
  * 和接口，其他具体角色类可以继承此类并实现自己的决策逻辑。
  */
-
+// English: File: role_sample.h. Purpose: declares the example implementation of the abstract role base class RoleSample. This class provides the basic structure and interface of the role system; other concrete role classes can inherit from it and implement their own decision logic.
 /////////////////////////////////////////////////////////////////////
 
 #ifndef AGENT2D_ROLE_SAMPLE_H

@@ -4,6 +4,7 @@
   \file version.h
   \brief version number Header File
 */
+// 中文：版本号头文件
 
 /*
  *Copyright:
@@ -39,6 +40,7 @@ namespace rcsc {
   \brief get the copyright message.
   \return copyright message.
  */
+// 中文：获取版权信息字符串。
 const char *
 copyright();
 
@@ -47,6 +49,7 @@ copyright();
   \brief get the package version number string.
   \return package version number string.
  */
+// 中文：获取软件包版本号字符串。
 const char *
 version();
 

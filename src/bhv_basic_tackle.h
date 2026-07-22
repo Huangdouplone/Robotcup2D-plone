@@ -39,7 +39,7 @@
  *            放弃以避免无谓失位；③ 抢断方向搜索基于本地 wm 的抢断概率、
  *            拦截周期与球速约束。
  */
-
+// English: File: bhv_basic_tackle.h. Purpose: the basic tackling behavior, encapsulating the judgment of 'whether a tackle should be performed' and 'in which direction to tackle (including the v14+ foul tackle)', to be called by defensive roles. Subsystem: the basic defensive action of the behavior layer (behavior). Key class/data structure: Bhv_BasicTackle (inherits rcsc::SoccerBehavior). Members: M_min_probability -- the minimum success-probability threshold required to trigger a tackle; M_body_thr -- the angle threshold between body orientation and ball direction (used for old-style front/back tackles). Public interface: execute( agent ). Private methods: executeOld() (v11 and earlier), executeV12() (v12-v13), executeV14() (v14+, supports the use_foul foul tackle). Key design points: (1) dispatches to different tackling algorithms according to the server protocol version; (2) only performs a tackle in necessary situations such as 'an opponent that can kick the ball exists / the ball will fly into our goal / the opponent's tackle is clearly better than ours and our teammates' / close to the opponent's goal and facing it directly', otherwise gives up to avoid a pointless loss of position; (3) the tackle-direction search is based on the local wm's tackle probability, interception cycles, and ball-speed constraints.
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BHV_BASIC_TACKLE_H

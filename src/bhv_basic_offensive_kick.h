@@ -38,7 +38,7 @@
  *            方半场时果断清球；④ 通过 sendPassMessage 通知队友来球意图，
  *            体现去中心化通信（而非全局共享状态）。
  */
-
+// English: File: bhv_basic_offensive_kick.h. Purpose: the basic offensive kicking behavior for the attacking side (when our team possesses the ball), deciding whether to pass, dribble past, or clear the ball when in possession; it is one of the core behaviors for offensive ball distribution. Subsystem: the behavior layer (behavior), located in the concrete action execution layer of the strategy/formation -> role -> bhv_* decision chain. Key class: Bhv_BasicOffensiveKick (inherits rcsc::SoccerBehavior), whose only public interface is execute( rcsc::PlayerAgent * agent ). Key design points: (1) strictly relies on the local WorldModel (wm) for information, without depending on any omniscient global singleton; (2) preferentially uses the best pass point obtained by ActionChainHolder which integrates evaluation of subsequent actions (e.g. pass -> shoot), falling back to Body_Pass::get_best_pass() for single-step evaluation; (3) tries passing, dribbling toward the body direction, and fast/slow dribble breakthroughs in order of opponent distance, and decisively clears the ball when a defender is pressured and in our own half; (4) notifies teammates of the incoming-ball intent via sendPassMessage, reflecting decentralized communication (rather than a globally shared state).
 /////////////////////////////////////////////////////////////////////
 
 #ifndef TOKYOTEC_BHV_BASIC_OFFENSIVE_KICK_H

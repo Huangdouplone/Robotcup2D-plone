@@ -28,7 +28,7 @@
  * 该类是动作链系统的核心组件，负责评估动作链执行后得到的预测场上状态的优劣，
  * 为动作选择提供评分依据。
  */
-
+// English: File: sample_field_evaluator.h. Purpose: declares the example field evaluator class SampleFieldEvaluator, implementing the FieldEvaluator interface. This class is a core component of the action chain system, responsible for evaluating the quality of the predicted field state produced after executing an action chain, providing a scoring basis for action selection.
 /////////////////////////////////////////////////////////////////////
 
 #ifndef SAMPLE_FIELD_EVALUATOR_H

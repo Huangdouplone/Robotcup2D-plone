@@ -4,7 +4,7 @@
   \file clear_ball.cpp
   \brief clar ball action object Source File.
 */
-
+// 中文：文件 clear_ball.cpp；解围(clear ball)动作对象的源文件。
 /*
  *Copyright:
 
@@ -37,7 +37,7 @@
  *   - 目标球员设为自己（解围者本人）。
  *   - 通过 setFinalAction(true) 标记为最终动作，动作链到此结束。
  */
-
+// English: File: clear_ball.cpp. Subsystem: chain_action (action-chain decision system) / rcsc cooperative action. Implements the ClearBall cooperative action object, representing one "clear ball": kicking the ball hard toward a target point to relieve danger in front of the goal, usually a final action. Key class: ClearBall (inherits from CooperativeAction, action type Clear). Design notes: - the target player is set to self (the clearer). - setFinalAction(true) marks it as a final action, ending the action chain.
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -58,6 +58,7 @@ namespace rcsc {
  *   description   - 动作描述字符串
  * 说明：动作类型固定为 CooperativeAction::Clear，并标记为最终动作(final)。
  */
+// English: Constructor: constructs a "clear ball" cooperative action. Parameters: kicker - the clearer (kicker) number; target_point - the clear target point (usually kicked toward open space in the mid/fore-front); ball_speed - ball release speed; duration_step - number of steps the action lasts; kick_count - number of kicks; description - action description string. Note: the action type is fixed to CooperativeAction::Clear and marked as a final action.
 ClearBall::ClearBall( const int kicker,
                       const Vector2D & target_point,
                       const double & ball_speed,

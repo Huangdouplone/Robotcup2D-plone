@@ -1,4 +1,5 @@
 // -*-c++-*-
+// 中文：Emacs 模式行，声明本文件以 C++ 语法解析。
 
 /*
  *Copyright:
@@ -34,6 +35,18 @@
  * 关键设计点：间接任意球必须“两步”完成（触球→传球），故流程与直接任意球
  *            不同；攻防跑位分离，全部基于本地 wm。
  */
+// File: bhv_set_play_indirect_free_kick.h
+// Purpose: Behavior when our team wins an indirect free kick; because the rules
+//   require at least two touches, the kicker must touch the ball first and then
+//   pass to the shooter.
+// Subsystem: behavior layer (set-play bhv_set_play*, our indirect-free-kick branch).
+// Key class: Bhv_SetPlayIndirectFreeKick (derived from rcsc::SoccerBehavior).
+//   Public: execute( agent ).
+//   Private: doKicker() first touch by kicker; doKickWait() waits; doKickToShooter()
+//     passes to the shooter; doOffenseMove()/doDefenseMove() positioning.
+// Design notes: An indirect free kick must be completed in two steps (touch then
+//   pass), so the flow differs from a direct free kick; offense/defense runs are
+//   separated and all rely on the local world model.
 
 /////////////////////////////////////////////////////////////////////
 

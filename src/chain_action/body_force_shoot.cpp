@@ -4,7 +4,7 @@
   \file body_force_shoot.cpp
   \brief kick ball to goal by force
 */
-
+// 中文：文件 body_force_shoot.cpp；以最大力量将球踢向对方球门（强行射门）。
 /*
  *Copyright:
 
@@ -40,7 +40,7 @@
  *   3) 否则用 Body_SmartKick 智能踢把球踢向球门，再用一步踢兜底。
  *   4) 目标点统一为对方球门中心（ServerParam::i().theirTeamGoalPos()）。
  */
-
+// English: File: body_force_shoot.cpp. Subsystem: chain_action (action-chain decision system), a low-level Body_* action primitive. Implements Body_ForceShoot, i.e. "force shoot": when no normal shooting lane exists, it still forces the ball toward the opponent's goal as a last attacking attempt. It first tries a normal shot, then falls back to one-step kick / smart kick to force the ball out.
 /////////////////////////////////////////////////////////////////////
 
 #ifdef HAVE_CONFIG_H
@@ -61,6 +61,7 @@
 /*!
  * 构造函数：Body_ForceShoot 无特殊成员，仅做默认初始化。
 */
+// English: Constructor: Body_ForceShoot has no special members and only performs default initialization.
 Body_ForceShoot::Body_ForceShoot()
 {
 }
@@ -75,6 +76,7 @@ Body_ForceShoot::Body_ForceShoot()
  *   2) 若身旁有可踢球对手，用一步踢争取立刻脱困射门。
  *   3) 否则用智能踢(Body_SmartKick)把球踢向对方球门，再用一步踢兜底。
  */
+// English: Function: execute the force-shoot action. Parameter: agent - the player agent (provides the world model world() and the action effector). Returns true once the action is initiated (this function always returns true, i.e. it tries its best to release the ball). Key steps: 1) first try the normal Bhv_Shoot; return on success. 2) if a kickable opponent is nearby, use a one-step kick to escape and shoot immediately. 3) otherwise use Body_SmartKick to kick the ball toward the opponent's goal, with a one-step kick as fallback.
 bool
 Body_ForceShoot::execute( rcsc::PlayerAgent * agent )
 {

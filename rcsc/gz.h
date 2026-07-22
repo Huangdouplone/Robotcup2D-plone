@@ -4,6 +4,7 @@
   \file gz.h
   \brief gzip library Header File.
 */
+// 中文：gzip 库头文件
 
 /*
  *Copyright:

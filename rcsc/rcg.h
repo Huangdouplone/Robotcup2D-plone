@@ -4,6 +4,7 @@
   \file rcg.h
   \brief RCG library Header File.
 */
+// 中文：RCG 库头文件
 
 /*
  *Copyright:

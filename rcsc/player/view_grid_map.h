@@ -4,6 +4,7 @@
   \file view_grid_map.h
   \brief field grid map scored by see info Header File
 */
+// 中文：以视觉信息打分的场地网格地图头文件。
 
 /*
  *Copyright:
@@ -44,6 +45,7 @@ class ViewArea;
   \class ViewGridMap
   \brief grid map that stores field accuracy information
  */
+// 中文：存储场地精度信息的网格地图。
 class ViewGridMap {
 private:
 
@@ -73,21 +75,25 @@ public:
     /*!
       \brief default constructor
     */
+      // 中文：默认构造函数。
     ViewGridMap();
 
     /*!
       \brief destructor.
      */
+      // 中文：析构函数。
     ~ViewGridMap();
 
     /*!
       \brief simply increment all grid values.
      */
+      // 中文：将所有网格值统一自增 1。
     void incrementAll();
 
     /*!
       \brief update by new see info
      */
+      // 中文：根据新的视觉信息更新地图。
     void update( const GameTime & time,
                  const ViewArea & view_area );
 
@@ -96,6 +102,7 @@ public:
       \param pos target point
       \return count value
      */
+      // 中文：获取自上次观测以来经过的计数。
     int seenCount( const Vector2D & pos );
 
 };

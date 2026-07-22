@@ -4,6 +4,7 @@
   \file body_stop_ball.h
   \brief kick the ball to keep a current positional relation.
 */
+// 中文：踢球以保持当前的位置关系（头文件）
 
 /*
  *Copyright:
@@ -42,6 +43,7 @@ class AngleDeg;
   \class Body_StopBall
   \brief stop the ball, as possible as.
 */
+// 中文：尽可能地将球停住
 class Body_StopBall
     : public BodyAction {
 private:
@@ -50,6 +52,7 @@ public:
     /*!
       \brief accessible from global.
     */
+    // 中文：可从全局访问（默认构造函数）
     Body_StopBall()
       { }
 
@@ -58,6 +61,7 @@ public:
       \param agent pointer to the agent itself
       \return true if action is performed
     */
+    // 中文：执行行为。参数 agent 为指向智能体自身的指针；若行为被执行则返回 true。
     bool execute( PlayerAgent * agent );
 
 private:

@@ -160,6 +160,17 @@ rcsc::Vector2D getCounterAttackTarget( const rcsc::WorldModel & wm,
 double getCounterPressUrgency( const rcsc::WorldModel & wm,
                                int self_unum );
 
+/*-------------------------------------------------------------------*/
+/*!
+  \brief v14 D2: 获取封堵射门线路的目标位置
+  \param wm 世界模型
+  \param self_unum 本球员号码（用于唯一性约束：仅最近防守者执行）
+  \return 封堵目标位置（ball→我门连线上，距球 3m 朝球门方向）。
+          若无射门威胁或本球员不是最近防守者，返回 Vector2D::INVALIDATED
+*/
+rcsc::Vector2D getShotBlockTarget( const rcsc::WorldModel & wm,
+                                   int self_unum );
+
 }
 // namespace tactical
 // 中文：tactical 命名空间

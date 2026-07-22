@@ -4,6 +4,7 @@
   \file soccer_action.cpp
   \brief abstract player action Source File
 */
+// 中文：抽象球员动作类的源文件。
 
 /*
  *Copyright:

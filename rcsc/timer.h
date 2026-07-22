@@ -4,6 +4,7 @@
   \file timer.h
   \brief milli second timer Header File
 */
+// 中文：毫秒级计时器头文件
 
 /*
  *Copyright:

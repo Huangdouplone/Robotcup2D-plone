@@ -1012,7 +1012,10 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
     // 中文：v5.1: 去掉 theirPenaltyAreaLineX-5 截断 — 允许直塞球进入禁区
     // Offside/out-of-bounds filters below still provide safety
     // 中文：下方越位/出界过滤仍提供安全保障
-    const double min_receive_x = std::max( 5.0, M_first_point.x + 6.0 );
+    // v14: Relaxed from +6.0 to +3.0 when ball in opp half (unlock through passes)
+    // 中文：v14: 球在对方半场时从 +6.0 放宽到 +3.0（解锁直塞球）
+    const double ahead_offset = ( M_first_point.x > 0.0 ) ? 3.0 : 6.0;
+    const double min_receive_x = std::max( 5.0, M_first_point.x + ahead_offset );
 
     if ( receiver.pos_.x < min_receive_x - MAX_MOVE_DIST
          || receiver.pos_.x < 1.0 )

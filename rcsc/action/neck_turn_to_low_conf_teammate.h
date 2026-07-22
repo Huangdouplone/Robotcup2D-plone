@@ -4,6 +4,7 @@
   \file neck_turn_to_low_conf_teammate.h
   \brief check teammate player that has low confidence value
 */
+// 中文：观察具有较低置信度值的队友球员。
 
 /*
  *Copyright:
@@ -40,6 +41,7 @@ namespace rcsc {
   \class Neck_TurnToLowConfTeammate
   \brief check teammate player that has low confidence value
 */
+// 中文：观察具有较低置信度值的队友球员。
 class Neck_TurnToLowConfTeammate
     : public NeckAction {
 private:
@@ -48,6 +50,7 @@ public:
     /*!
       \brief accessible from global.
      */
+    // 中文：可从全局访问。
     Neck_TurnToLowConfTeammate()
       { }
 
@@ -56,12 +59,14 @@ public:
       \param agent pointer to the agent itself
       \return true if action is performed
      */
+    // 中文：执行动作；agent 为指向智能体自身的指针；若动作被执行则返回 true。
     bool execute( PlayerAgent * agent );
 
     /*!
       \brief create cloned object
       \return pointer to the cloned object
      */
+    // 中文：创建克隆对象；返回指向克隆对象的指针。
     NeckAction * clone() const
       {
           return new Neck_TurnToLowConfTeammate;

@@ -35,7 +35,7 @@
  * 关键设计点：由上层（如 bhv_goalie_basic_move）在本地 wm 判定为追球/射门
  *            移动情形时调用，门将据此奔向预测接球点。
  */
-
+// English: File: bhv_goalie_chase_ball.h. Purpose: the goalkeeper's ball-chasing behavior, which decides how the goalkeeper approaches and reaches the catch point when the ball enters a 'goalkeeper should chase / receive' situation. Subsystem: the behavior layer (goalkeeper-specific behavior bhv_goalie*). Key class/function: Bhv_GoalieChaseBall (inherits rcsc::SoccerBehavior). Public interface: execute( agent ) as the main entry. Static checks: is_ball_chase_situation() checks whether it is a chase situation; is_ball_shoot_moving() checks whether the ball is in a shooting-movement state. Private: doGoToCatchPoint() moves to the catch point. Key design points: invoked by an upper layer (e.g. bhv_goalie_basic_move) when the local wm determines a chase / shooting-movement situation, upon which the goalkeeper rushes to the predicted catch point.
 /////////////////////////////////////////////////////////////////////
 
 #ifndef AGENT2D_BHV_GOALIE_CHASE_BALL_H

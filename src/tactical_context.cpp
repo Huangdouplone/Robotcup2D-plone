@@ -132,9 +132,9 @@ TacticalContext::evaluate( const WorldModel & wm,
 
     // --- Threshold for aggression adjustment ---
     // 中文：─── 激进度调整的阈值 ───
-    // PRESSER press distance: balanced range (4-10m) for effective closing down
-    // 中文：PRESSER 逼抢距离: 平衡范围（4-10m），有效贴近
-    const double press_dist = 7.0 + ( M_aggression - 0.5 ) * 6.0;
+    // v14 FIX-E3: Expanded press distance (5-13m range, was 4-10m)
+    // 中文：v14 FIX-E3: 扩大逼抢距离（范围 5-13m，原 4-10m）
+    const double press_dist = 9.0 + ( M_aggression - 0.5 ) * 8.0;
     // v12.9 FIX-2: was 4.5+(agg-0.5)*3 (range 3-6m, v12.5). Too tight — defenders at 7-8m never triggered.
     // 中文：v12.9 FIX-2: 原 4.5+(agg-0.5)*3（范围 3-6m，v12.5）。太紧——防守者在 7-8m 永远不触发。
     // Now 4-10m: triggers at realistic engagement distance.
@@ -483,7 +483,7 @@ TacticalContext::evaluate( const WorldModel & wm,
          && isDefender( self_unum )
          && raw != TACTICAL_PRESSER
          && raw != TACTICAL_BALL_CHASER
-         && self_pos.dist( ball_pos ) < 20.0 )
+         && self_pos.dist( ball_pos ) < 25.0 )  // v14 FIX-E4: was 20.0
     {
         // Check if I'm the closest defender to ball (among unum 2-6)
         bool i_am_closest = true;
@@ -507,6 +507,50 @@ TacticalContext::evaluate( const WorldModel & wm,
                           __FILE__": [TC] #%d -> PRESSER (fallback, dist=%.1f)",
                           self_unum, self_pos.dist( ball_pos ) );
             raw = TACTICAL_PRESSER;
+        }
+    }
+
+    // v14 Design B: Role concurrency limits (decentralized approximation)
+    // 中文：v14 Design B: 角色并发上限（去中心化近似）
+    // Each player independently checks if its role is over-subscribed
+    // 中文：每个球员独立检查自己的角色是否超额
+    {
+        const Vector2D opp_goal = ServerParam::i().theirTeamGoalPos();
+
+        if ( raw == TACTICAL_FINISH )
+        {
+            // FINISH limit = 2: only the 2 closest forwards (unum 9-11) to opp goal keep FINISH
+            // 中文：FINISH 上限=2: 仅 unum 9-11 中距对方球门最近的 2 人保留 FINISH
+            int closer_count = 0;
+            const double self_goal_dist = self_pos.dist( opp_goal );
+            for ( const auto & mate : wm.teammates() )
+            {
+                if ( mate.unum() < 9 || mate.unum() > 11 ) continue;
+                if ( mate.unum() == self_unum ) continue;
+                if ( mate.pos().dist( opp_goal ) < self_goal_dist )
+                    ++closer_count;
+            }
+            if ( closer_count >= 2 )
+            {
+                raw = TACTICAL_SUPPORT;  // 3rd+ forward becomes supporter
+            }
+        }
+        else if ( raw == TACTICAL_RUNNER || raw == TACTICAL_OVERLAP )
+        {
+            // RUNNER/OVERLAP limit = 2: only 2 most advanced players keep these roles
+            // 中文：RUNNER/OVERLAP 上限=2: 仅最靠前的 2 人保留
+            int ahead_count = 0;
+            for ( const auto & mate : wm.teammates() )
+            {
+                if ( mate.unum() == self_unum ) continue;
+                if ( mate.unum() == 1 ) continue;  // skip GK
+                if ( mate.pos().x > self_pos.x + 2.0 )
+                    ++ahead_count;
+            }
+            if ( ahead_count >= 2 )
+            {
+                raw = TACTICAL_SUPPORT;
+            }
         }
     }
 

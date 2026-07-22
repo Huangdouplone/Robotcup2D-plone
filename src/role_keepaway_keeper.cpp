@@ -1,4 +1,5 @@
 // -*-c++-*-
+// 中文：Emacs 模式行，声明本文件以 C++ 语法解析。
 
 /*
  *Copyright:
@@ -26,6 +27,9 @@
  * 文件：role_keepaway_keeper.cpp
  * 作用：实现 keepaway（抢圈/控球训练）模式下"持球方"角色的每周期决策逻辑。
  */
+// File: role_keepaway_keeper.cpp
+// Purpose: Implements the per-cycle decision logic of the "ball holder" role in
+//   keepaway (possession-drill) mode.
 
 /////////////////////////////////////////////////////////////////////
 
@@ -60,6 +64,8 @@ const std::string RoleKeepawayKeeper::NAME( "KeepawayKeeper" );
 /*!
   \brief 角色自动注册：把 RoleKeepawayKeeper 注册到 SoccerRole 工厂（按 NAME 查找）
  */
+// English: Automatic role registration: registers RoleKeepawayKeeper into the
+//   SoccerRole factory (looked up by NAME).
 namespace {
 rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleKeepawayKeeper::create,
                                                        RoleKeepawayKeeper::NAME );
@@ -99,6 +105,8 @@ RoleKeepawayKeeper::execute( PlayerAgent * agent )
 /*!
   \brief 持球出球（控球方）：交给 chain action 统一规划安全出球以保持球权
  */
+// English: Ball-out play (ball holder): delegates to chain action for a unified
+//   safe pass plan to keep possession.
 void
 RoleKeepawayKeeper::doKick( PlayerAgent * agent )
 {
@@ -114,6 +122,8 @@ RoleKeepawayKeeper::doKick( PlayerAgent * agent )
 /*!
   \brief 无球跑位（控球方）：能先于队友断球则拦截，否则回到阵型 home 位置并扫场观察
  */
+// English: Off-ball positioning (ball holder): intercept if able to reach the ball
+//   before teammates, otherwise return to the home formation position and scan.
 void
 RoleKeepawayKeeper::doMove( PlayerAgent * agent )
 {

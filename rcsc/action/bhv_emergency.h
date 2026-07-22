@@ -4,6 +4,7 @@
   \file bhv_emergency.h
   \brief behavior for emergency situation header file
 */
+// 中文：紧急状况下的行为头文件。
 
 /*
  *Copyright:
@@ -40,6 +41,7 @@ namespace rcsc {
   \class Bhv_Emergency
   \brief behavior for emergency situations. just scan field.
  */
+// 中文：紧急状况下的行为；仅扫描球场。
 class Bhv_Emergency
     : public SoccerBehavior {
 private:
@@ -48,6 +50,7 @@ public:
     /*!
       \brief accessible from global.
      */
+     // 中文：可从全局访问的构造函数。
     Bhv_Emergency()
       { }
 
@@ -56,6 +59,7 @@ public:
       \param agent pointer to the agent itself
       \return true if action is performed
      */
+     // 中文：执行动作；参数 agent 为指向智能体自身的指针；若动作成功执行则返回 true。
     bool execute( PlayerAgent* agent );
 };
 

@@ -1,4 +1,5 @@
 // -*-c++-*-
+// 中文：Emacs 模式行，声明本文件以 C++ 语法解析。
 
 /*
  *Copyright:
@@ -33,6 +34,16 @@
  * 关键设计点：我方边线球场景，开球者按战术执行、其余球员配合跑位；基于
  *            本地 wm 决策。
  */
+// File: bhv_set_play_kick_in.h
+// Purpose: Behavior when our team is awarded a throw-in (kick-in); handles the
+//   throw-in taker and teammates' positioning runs.
+// Subsystem: behavior layer (set-play bhv_set_play*, our sideline-ball branch).
+// Key class: Bhv_SetPlayKickIn (derived from rcsc::SoccerBehavior).
+//   Public: execute( agent ).
+//   Private: doKick() takes the throw-in; doKickWait() waits before kickoff;
+//     doMove() handles positioning.
+// Design notes: On our throw-in the kicker acts per tactics while others support;
+//   decisions use the local world model.
 
 /////////////////////////////////////////////////////////////////////
 

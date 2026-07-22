@@ -4,6 +4,7 @@
   \file bhv_emergency.cpp
   \brief behaviro for emergency situation.
 */
+// 中文：紧急状况下的行为处理。
 
 /*
  *Copyright:

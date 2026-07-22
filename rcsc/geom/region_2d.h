@@ -4,6 +4,7 @@
   \file region_2d.h
   \brief abstract 2D region class Header File.
 */
+// 中文：抽象 2D 区域类的头文件。
 
 /*
  *Copyright:
@@ -40,12 +41,14 @@ class Vector2D;
   \class Region2D
   \brief abstract 2D region class
 */
+// 中文：抽象的 2D 区域类。
 class Region2D {
 protected:
 
     /*!
       \brief accessible only from derived classes
      */
+      // 中文：只能由派生类访问（构造函数）。
     Region2D()
       { }
 
@@ -54,6 +57,7 @@ public:
     /*!
       \brief virtual destructor.
      */
+      // 中文：虚析构函数。
     virtual
     ~Region2D()
       { }
@@ -62,6 +66,7 @@ public:
       \brief get the area of this region
       \return value of the area
      */
+      // 中文：获取该区域的面积。
     virtual
     double area() const = 0;
 
@@ -70,6 +75,7 @@ public:
       \param point considerd point
       \return true or false
     */
+      // 中文：判断该区域是否包含给定点。
     virtual
     bool contains( const Vector2D & point ) const = 0;
 

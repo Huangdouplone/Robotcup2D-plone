@@ -4,6 +4,7 @@
   \file sector_2d.cpp
   \brief 2D sector region Source File.
 */
+// 中文：2D 扇区（sector）区域的源文件。
 
 /*
  *Copyright:

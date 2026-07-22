@@ -4,7 +4,7 @@
   \file pass.cpp
   \brief pass object Source File.
 */
-
+// 中文：文件 pass.cpp；传球(pass)动作对象的源文件。
 /*
  *Copyright:
 
@@ -37,7 +37,7 @@
  *   - 目标球员设接球者(receiver)，首球速设为给定球速。
  *   - 可标记该传球是否为最终动作(final_action)，例如致命一传。
  */
-
+// English: File: pass.cpp. Subsystem: chain_action (action-chain decision system) / rcsc cooperative action. Implements the Pass cooperative action object, representing a "pass": kicking the ball from one player toward a teammate (or a receiving point), one of the core actions in organizing an attack. Key class: Pass (inherits from CooperativeAction, action type Pass). Design notes: - the target player is set to the receiver, and the first ball speed is set to the given speed. - the pass can be marked as a final action (final_action), e.g. a killer pass.
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -63,6 +63,7 @@ namespace rcsc {
  *   description   - 动作描述字符串
  * 说明：动作类型固定为 CooperativeAction::Pass。
  */
+// English: Constructor: constructs a "pass" cooperative action. Parameters: passer - the passer's number; receiver - the receiver's number (target player); receive_point - the receiving point (target point); ball_speed - ball release speed; duration_step - number of steps the action lasts; kick_count - number of kicks; final_action - whether this is a final action (e.g. a killer pass); description - action description string. Note: the action type is fixed to CooperativeAction::Pass.
 Pass::Pass( const int passer,
             const int receiver,
             const Vector2D & receive_point,

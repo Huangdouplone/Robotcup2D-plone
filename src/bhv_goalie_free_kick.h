@@ -33,7 +33,7 @@
  * 关键设计点：门将作为开球者时，先选好踢球点，再视场上情况直接开球或短暂
  *            等待；所有决策基于本地 wm。
  */
-
+// English: File: bhv_goalie_free_kick.h. Purpose: the goalkeeper's free-kick behavior (when our team is awarded a free kick taken by the goalkeeper), deciding the kick point, executing the kick, or waiting for a better opportunity. Subsystem: the behavior layer (goalkeeper-specific behavior bhv_goalie*, the set-piece branch). Key class/function: Bhv_GoalieFreeKick (inherits rcsc::SoccerBehavior). Public interface: execute( agent ). Private: getKickPoint() computes the kick point; doKick() executes the kick; doWait() waits for the opportunity. Key design points: when the goalkeeper acts as the kicker, it first selects a good kick point, then either kicks off directly or waits briefly depending on the field situation; all decisions are based on the local wm.
 /////////////////////////////////////////////////////////////////////
 
 #ifndef AGENT2D_BHV_GOALIE_FREE_KICK_H

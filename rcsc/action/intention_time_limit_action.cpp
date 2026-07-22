@@ -4,6 +4,7 @@
   \file intention_time_limit_action.cpp
   \brief generic queued behavior that has a time limit.
 */
+// 中文：带有时间限制的通用排队行为（源文件）
 
 /*
  *Copyright:

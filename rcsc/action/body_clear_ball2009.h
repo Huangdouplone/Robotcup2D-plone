@@ -4,6 +4,7 @@
   \file body_clear_ball2009.h
   \brief kick the ball to escape from dangerous situation
 */
+// 中文：将球踢出以摆脱危险局面（头文件）
 
 /*
  *Copyright:
@@ -40,6 +41,7 @@ namespace rcsc {
   \class Body_ClearBall2009
   \brief kick the ball to escape from dangerous situation
 */
+// 中文：将球踢出以摆脱危险局面
 class Body_ClearBall2009
     : public BodyAction {
 
@@ -47,6 +49,7 @@ public:
     /*!
       \brief constructor
      */
+     // 中文：构造函数
     Body_ClearBall2009();
 
     /*!
@@ -54,6 +57,7 @@ public:
       \param agent agent pointer to the agent itself
       \return true with action, false if can't do clear
      */
+     // 中文：执行解围踢球。参数 agent 为指向智能体自身的指针；成功执行动作返回 true，无法解围则返回 false。
     bool execute( PlayerAgent * agent );
 };
 

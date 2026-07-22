@@ -1,9 +1,11 @@
 // -*-c++-*-
+// 中文：Emacs 模式行，声明本文件以 C++ 语法解析。
 
 /*!
   \file neck_offensive_intercept_neck.h
   \brief 进攻型截球场景下的转头（视线）行为 头文件
 */
+// English: Header file for the turn-neck (view) behavior in offensive interception scenarios.
 
 /*
  *Copyright:
@@ -36,6 +38,15 @@
  * 关键设计点：所有信息来自本地 WorldModel（agent->world()）与本地 effector 预测；
  *   射门候选取自 ShootGenerator 单例。
  */
+// File: neck_offensive_intercept_neck.h
+// Purpose: Declares the turn-neck / view behavior class for "offensive
+//   interception" scenarios, Neck_OffensiveInterceptNeck.
+// Subsystem: neck_* (view / turn-neck behaviors).
+// Key class: Neck_OffensiveInterceptNeck (derived from rcsc::NeckAction),
+//   providing execute(), clone(), doTurnNeckToShootPoint(). See the .cpp.
+// Design notes: All information comes from the local WorldModel (agent->world())
+//   and the local effector prediction; shoot candidates come from the
+//   ShootGenerator singleton.
 
 /////////////////////////////////////////////////////////////////////
 
@@ -53,12 +64,14 @@ class ViewAction;
   \class Neck_OffensiveInterceptNeck
   \brief 进攻型截球场景下的转头（视线）行为类
 */
+// English: Turn-neck (view) behavior class for offensive interception scenarios.
 class Neck_OffensiveInterceptNeck
     : public rcsc::NeckAction {
 public:
     /*!
       \brief 默认构造函数。
      */
+// English: Default constructor.
     Neck_OffensiveInterceptNeck()
       { }
 
@@ -67,12 +80,17 @@ public:
       \param agent 指向球员 Agent 自身的指针。
       \return 成功执行返回 true，否则返回 false。
      */
+// English: View decision in offensive interception scenarios.
+//   \param agent pointer to the player's own PlayerAgent.
+//   \return true on success, false otherwise.
     bool execute( rcsc::PlayerAgent * agent );
 
     /*!
       \brief 创建本对象的副本。
       \return 本对象的拷贝指针。
     */
+// English: Creates a copy of this object.
+//   \return pointer to a copy of this object.
     rcsc::NeckAction * clone() const
       {
           return new Neck_OffensiveInterceptNeck();
@@ -84,6 +102,8 @@ private:
       \brief 若存在射门机会，则把视线对准最优射门点。
       \param agent 指向球员 Agent 自身的指针。
      */
+// English: If a shooting chance exists, turns the view to the best shoot point.
+//   \param agent pointer to the player's own PlayerAgent.
     bool doTurnNeckToShootPoint( rcsc::PlayerAgent * agent );
 };
 

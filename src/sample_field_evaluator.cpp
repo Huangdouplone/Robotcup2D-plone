@@ -221,9 +221,13 @@ evaluate_state( const PredictState & state )
     // and backward pass.
     // 中文：及向后传球。
     //
-    // v12.9 FIX-4: Softened from 4x to 3x (4x caused forced forward passes → interceptions → lost possession 62%→47%)
-    // 中文：v12.9 FIX-4: 从 4x 缓和到 3x（4x 导致强行前传→被断→控球 62%→47%）
-    double point = state.ball().pos().x * 3.0;
+    // v14: Conditional forward incentive — 6x in attacking zone (x>=25), 3x elsewhere
+    // 中文：v14: 条件化前向激励 — 进攻三区(x>=25)用 6x，其余保持 3x
+    // Prevents forced forward passes in our half while rewarding penetration near goal
+    // 中文：防止我方半场强行前传，同时奖励门前渗透
+    const double ball_x = state.ball().pos().x;
+    const double fwd_weight = ( ball_x >= 25.0 ) ? 6.0 : 3.0;
+    double point = ball_x * fwd_weight;
 
     // v13 FIX-7: Back-pass penalty CONDITIONAL — only when NOT under immediate pressure
     // 中文：v13 FIX-7: 回传惩罚条件化 — 仅在未被紧逼时惩罚

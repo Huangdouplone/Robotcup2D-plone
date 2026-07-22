@@ -404,9 +404,11 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     {
         // DM retreat: position between ball and defensive line
         // 中文：DM 回撤: 站位于球与防线之间
-        // DM = ball_x * 0.4 + def_line_x * 0.6 + 3m forward
-        // 中文：DM = 球位 × 0.4 + 防线 × 0.6 + 前推 3m
-        dm_x = ball_pos.x * 0.4 + def_line_x * 0.6 + 3.0;
+        // v14 FIX-D1: DM anchors more to defensive line, less to ball
+        // 中文：v14 FIX-D1: DM 更锚定防线，减少跟球权重
+        // DM = ball_x * 0.15 + def_line_x * 0.85 + 2m forward
+        // 中文：DM = 球位 × 0.15 + 防线 × 0.85 + 前推 2m
+        dm_x = ball_pos.x * 0.15 + def_line_x * 0.85 + 2.0;
         dlog.addText( Logger::TEAM,
                       __FILE__": (doMove) DM retreat: ball_dist=%.1f dm_x=%.1f",
                       ball_dist_to_goal, dm_x );
@@ -429,6 +431,10 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     {
         dm_x = ball_pos.x - 2.0;
     }
+
+    // v14 FIX-D1 cap: DM never shallower than -18 (must be AFTER all dm_x assignments)
+    // 中文：v14 FIX-D1 上限: DM 不超过 -18（必须在所有 dm_x 赋值之后）
+    if ( dm_x > -18.0 ) dm_x = -18.0;
 
     // Y: formation Y + lateral shift
     // 中文：Y: 阵型 Y + 横向平移

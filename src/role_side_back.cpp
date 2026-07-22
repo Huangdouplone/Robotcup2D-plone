@@ -362,6 +362,15 @@ RoleSideBack::doMove( PlayerAgent * agent )
 
     Vector2D base_target( def_line_x, target_y );
 
+    // v14 FIX-L2: SB defensive sink — when ball in our half, SB drops 2m behind def line
+    // 中文：v14 FIX-L2: SB 防守沉收 — 球在我方半场时，SB 沉到防线后方 2m
+    // This ensures SB stays behind CB (CB at def_line+3/-3, SB at def_line-2)
+    // 中文：确保 SB 在 CB 身后（CB 在防线±3，SB 在防线-2），封肋部直塞
+    if ( ball_x < 0.0 )
+    {
+        base_target.x = def_line_x - 2.0;
+    }
+
     // --- SB recovery coordination: cap forward position when defending ---
     // 中文：─── SB 回收协防：防守时限制前压位置 ───
     // SB should not advance more than goalAreaLength × 1.5 ahead of defensive line
@@ -659,6 +668,10 @@ RoleSideBack::doMove( PlayerAgent * agent )
 
     agent->debugClient().setTarget( target );
     agent->debugClient().addCircle( target, 1.5 );
+
+    // v14 FIX-K: HARD CAP — SB never goes past x=-10 regardless of role/offset
+    // 中文：v14 FIX-K: 硬帽 — SB 绝不超过 x=-10，无论角色/偏移如何
+    if ( target.x > -10.0 ) target.x = -10.0;
 
     // Final field-boundary clamp (field range: x=[-52.5,52.5] y=[-34,34])
     // 中文：最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）

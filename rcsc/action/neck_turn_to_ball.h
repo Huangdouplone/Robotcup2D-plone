@@ -4,6 +4,7 @@
   \file neck_turn_to_ball.h
   \brief turn only neck to ball
 */
+// 中文：仅转动颈部（neck）朝向球（头文件）
 
 /*
  *Copyright:
@@ -40,6 +41,7 @@ namespace rcsc {
   \class Neck_TurnToBall
   \brief turn only neck to ball
 */
+// 中文：仅转动颈部朝向球
 class Neck_TurnToBall
     : public NeckAction {
 private:
@@ -48,6 +50,7 @@ public:
     /*!
       \brief accessible from global.
      */
+     // 中文：可从全局访问（默认构造函数）
     Neck_TurnToBall()
       { }
 
@@ -56,12 +59,14 @@ public:
       \param agent pointer to the agent itself
       \return true if action is performed
      */
+     // 中文：执行行为。参数 agent 为指向智能体自身的指针；若行为被执行则返回 true。
     bool execute( PlayerAgent * agent );
 
     /*!
       \brief create cloned object
       \return pointer to the cloned object
      */
+     // 中文：创建克隆对象。返回指向克隆对象的指针。
     NeckAction * clone() const
       {
           return new Neck_TurnToBall;

@@ -4,6 +4,7 @@
   \file neck_turn_to_ball_or_scan.h
   \brief check the ball or scan field with neck evenly
 */
+// 中文：用颈部均匀观察球或扫描球场。
 
 /*
  *Copyright:
@@ -42,6 +43,7 @@ namespace rcsc {
   if next ball position is NOT over view width ,scan field
   else face to ball
 */
+// 中文：用颈部均匀观察球或扫描球场；若下一帧球的位置未超出视野宽度则扫描场地，否则转向球。
 class Neck_TurnToBallOrScan
     : public NeckAction {
 private:
@@ -56,6 +58,7 @@ public:
       look the ball. if this value is negative, agent always try to
       look the ball.
      */
+    // 中文：可从全局访问。count_thr：若 ball::posCount() 小于等于该值，智能体始终扫描场地，否则尝试看球；若为负值则始终尝试看球。
     Neck_TurnToBallOrScan( const int count_thr = 0 )
         : M_count_thr( count_thr )
       { }
@@ -65,12 +68,14 @@ public:
       \param agent pointer to the agent itself
       \return true if action is performed
      */
+    // 中文：执行动作；agent 为指向智能体自身的指针；若动作被执行则返回 true。
     bool execute( PlayerAgent * agent );
 
     /*!
       \brief create cloned object
       \return pointer to the cloned object
      */
+    // 中文：创建克隆对象；返回指向克隆对象的指针。
     NeckAction * clone() const
       {
           return new Neck_TurnToBallOrScan;

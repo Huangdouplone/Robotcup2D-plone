@@ -4,7 +4,7 @@
   \file body_force_shoot.h
   \brief 以最大力量将球强行踢向对方球门.
 */
-
+// English: File body_force_shoot.h; kick the ball forcibly toward the opponent's goal with maximum power (force shoot).
 /*
  *Copyright:
 
@@ -38,7 +38,7 @@
  *    WorldModel::i() 等全局单例。
  *  - execute() 始终返回 true（动作必然执行）。
  */
-
+// English: This file defines the Body_ForceShoot action, which kicks the ball directly toward the opponent's goal with maximum power (force shoot), used when there is an obvious shooting chance and speed/penetration matter more than accuracy. Subsystem: chain_action action-chain decision system -> Body_* (rcsc low-level action primitive layer). Key class: Body_ForceShoot, inheriting from rcsc::BodyAction and overriding execute(agent) to perform the force shoot. Design notes: - as the low-level executor of the "shoot" action in the action chain, it is called by upper behaviors (e.g. Bhv_ChainAction) after deciding to shoot; it relies entirely on the local WorldModel (wm, from local perception) and must NOT use global singletons such as Ball::i()/WorldModel::i(). - execute() always returns true (the action is always performed).
 /////////////////////////////////////////////////////////////////////
 
 #ifndef BODY_FORCE_SHOOT_H
@@ -50,6 +50,7 @@
   \class Body_ForceShoot
   \brief 以最大力量将球直接踢向对方球门（强行射门）
 */
+// English: Class Body_ForceShoot: kick the ball directly toward the opponent's goal with maximum power (force shoot).
 class Body_ForceShoot
     : public rcsc::BodyAction {
 
@@ -57,6 +58,7 @@ public:
     /*!
       \brief 构造函数
      */
+    // English: Constructor.
     Body_ForceShoot();
 
     /*!
@@ -64,6 +66,7 @@ public:
       \param agent 指向智能体自身的指针
       \return 始终返回 true
      */
+    // English: Execute the shooting action. \param agent pointer to the agent itself. \return always returns true.
     bool execute( rcsc::PlayerAgent * agent );
 };
 

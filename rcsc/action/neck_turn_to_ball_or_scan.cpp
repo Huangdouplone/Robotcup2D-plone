@@ -4,6 +4,7 @@
   \file neck_turn_to_ball_or_scan.cpp
   \brief check the ball or scan field with neck evenly
 */
+// 中文：用颈部查看球，否则均匀地扫描球场（源文件）
 
 /*
  *Copyright:

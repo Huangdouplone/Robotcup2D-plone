@@ -1,4 +1,5 @@
 // -*-c++-*-
+// 中文：Emacs 模式行，声明本文件以 C++ 语法解析。
 
 /*
  *Copyright:
@@ -32,6 +33,16 @@
  * 关键设计点：我方角球时，开球者执行踢球、其余球员按战术跑位；决策基于
  *            本地 wm 与 Strategy 提供的信息。
  */
+// File: bhv_set_play_corner_kick.h
+// Purpose: Behavior executed when our team wins a corner kick; it handles the
+//   corner-kick taker and coordinates teammates' off-the-ball runs.
+// Subsystem: behavior layer (set-play bhv_set_play*, our corner-kick branch).
+// Key class: Bhv_SetPlayCornerKick (derived from rcsc::SoccerBehavior).
+//   Public interface: execute( agent ).
+//   Private: doKick() takes the corner kick; doKickWait() waits before kickoff;
+//     doMove() handles positioning runs.
+// Design notes: On our corner kick the kicker shoots while others make tactical
+//   runs; decisions use the local world model and Strategy information.
 
 /////////////////////////////////////////////////////////////////////
 

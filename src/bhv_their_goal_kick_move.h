@@ -1,4 +1,5 @@
 // -*-c++-*-
+// 中文：Emacs 模式行，声明本文件以 C++ 语法解析。
 
 /*
  *Copyright:
@@ -33,6 +34,15 @@
  * 关键设计点：当对方开球门球时，依本地 wm 判断是常规布阵还是上前施压，
  *            体现去中心化的本地决策。
  */
+// File: bhv_their_goal_kick_move.h
+// Purpose: Movement behavior for our players when the opponent takes a goal kick,
+//   deciding whether to hold normal formation or press the ball.
+// Subsystem: behavior layer (set-play bhv_set_play*, opponent goal-kick branch).
+// Key class: Bhv_TheirGoalKickMove (derived from rcsc::SoccerBehavior).
+//   Public: execute( agent ).
+//   Private: doNormal() holds normal positioning; doChaseBall() chases/presses.
+// Design notes: When the opponent takes a goal kick, the local world model decides
+//   between normal formation and pressing; reflects decentralized local decision.
 
 /////////////////////////////////////////////////////////////////////
 

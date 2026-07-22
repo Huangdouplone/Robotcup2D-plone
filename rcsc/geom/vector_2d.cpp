@@ -4,6 +4,7 @@
   \file vector_2d.cpp
   \brief 2D vector class Source File.
 */
+// 中文：2D 向量类的源文件。
 
 /*
  *Copyright:

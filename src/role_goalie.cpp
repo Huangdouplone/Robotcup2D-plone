@@ -556,9 +556,9 @@ RoleGoalie::doMove( PlayerAgent * agent )
         const double cos_angle = ( ball_speed > 0.1 && dist_ball_goal > 0.1 )
             ? ball_vel.innerProduct( ball_to_goal ) / ( ball_speed * dist_ball_goal )
             : 0.0;
-        // Detect shots: ball heading toward goal within 2x penalty area length
-        // 中文：检测射门: 球飞向球门且在 2 倍禁区长度内
-        const double save_dist_threshold = 2.5 * SP.penaltyAreaLength();
+        // v14 FIX-C3: Expanded save detection range (2.5→3.0 × penalty area length)
+        // 中文：v14 FIX-C3: 扩大扑救检测范围（2.5→3.0 倍禁区长度）
+        const double save_dist_threshold = 3.0 * SP.penaltyAreaLength();
 
         if ( ball_speed > 1.0
              && cos_angle > 0.3
@@ -603,7 +603,9 @@ RoleGoalie::doMove( PlayerAgent * agent )
                 // v5.1+: Prefer Body_Intercept (tracks ball trajectory) over fixed save_point
                 // 中文：v5.1+: 优先用 Body_Intercept（追踪球轨迹）而非固定扑救点
                 const Vector2D gk_intercept_est = wm.ball().inertiaPoint( self_min );
-                const bool can_intercept = ( self_min <= 8
+                // v14 FIX-C1: Relaxed from <=8 to <=12 for faster reaction to shots
+                // 中文：v14 FIX-C1: 从 <=8 放宽到 <=12，更快反应射门
+                const bool can_intercept = ( self_min <= 12
                     && gk_intercept_est.x > save_x_min
                     && std::fabs( gk_intercept_est.y ) < save_y_max
                     && field.contains( gk_intercept_est ) );
@@ -741,11 +743,33 @@ RoleGoalie::doMove( PlayerAgent * agent )
         const double gk_y_max = reflex.defending
             ? std::max( SP.goalWidth() * 0.5 * 1.1, SP.penaltyAreaHalfWidth() * 0.6 )
             : SP.goalWidth() * 0.5 * 1.1;
-        // v5.1: Y tracking — align directly with ball y (was ball_pos.y * 0.6, causing 7.6m lateral deviation)
-        // 中文：v5.1: Y 跟踪 — 直接对齐球 y（原为 ball_pos.y * 0.6，导致 7.6m 纵偏）
-        // Still clamped by gk_y_max to stay within box
-        // 中文：仍受 gk_y_max 约束以留在禁区内
+        // v14 FIX-L1: Y tracking — use predicted ball y when ball is in flight toward goal
+        // 中文：v14 FIX-L1: Y 跟踪 — 球飞向球门时用预测落点 y 替代当前球 y
+        // This lets GK pre-position at the predicted shot destination
+        // 中文：让门将预先移动到预测射门落点
         double target_y = ball_pos.y;
+        {
+            const Vector2D bvel = wm.ball().vel();
+            const double bspeed = bvel.r();
+            if ( bspeed > 1.0 )
+            {
+                const Vector2D ball_to_goal_dir = goal_center - ball_pos;
+                const double dbg = ball_to_goal_dir.r();
+                const double cos_ang = ( dbg > 0.1 )
+                    ? bvel.innerProduct( ball_to_goal_dir ) / ( bspeed * dbg )
+                    : 0.0;
+                if ( cos_ang > 0.3 && dbg > 1.0 )
+                {
+                    // Ball heading toward goal: predict where it arrives
+                    // 中文：球飞向球门：预测到达位置
+                    const double speed_toward = bspeed * cos_ang;
+                    int cycles = static_cast<int>( dbg / std::max( speed_toward, 0.5 ) );
+                    cycles = std::min( cycles, 20 );
+                    const Vector2D predicted = wm.ball().inertiaPoint( cycles );
+                    target_y = predicted.y;
+                }
+            }
+        }
         target_y = std::max( -gk_y_max, std::min( gk_y_max, target_y ) );
         target_pos.y = target_y;
 

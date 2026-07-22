@@ -4,6 +4,7 @@
   \file coach_command.cpp
   \brief coach command classes Source File
 */
+// 中文：教练命令类源文件。
 
 /*
  *Copyright:

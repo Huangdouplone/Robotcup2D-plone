@@ -4,6 +4,7 @@
   \file trainer_command.cpp
   \brief trainer command classes Source File
 */
+// 中文：trainer 命令类 源文件
 
 /*
  *Copyright:

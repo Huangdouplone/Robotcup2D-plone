@@ -4,6 +4,7 @@
   \file monitor_command.cpp
   \brief monitor command classes Source File
 */
+// 中文：监视器命令类的源文件。
 
 /*
  *Copyright:

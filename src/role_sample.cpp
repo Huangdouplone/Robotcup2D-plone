@@ -58,6 +58,7 @@ const std::string RoleSample::NAME( "Sample" );
 /*!
   \brief 角色自动注册：把 RoleSample 注册到 SoccerRole 工厂（按 NAME 查找）
  */
+// English: Brief: automatic role registration: registers RoleSample into the SoccerRole factory (looked up by NAME).
 namespace {
 rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleSample::create,
                                                        RoleSample::NAME );
@@ -67,6 +68,7 @@ rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleSample::create,
 /*!
   \brief 每周期决策入口：可踢球则 doKick，否则 doMove（示例骨架）
  */
+// English: Brief: per-cycle decision entry point: calls doKick if kickable, otherwise doMove (example skeleton).
 bool
 RoleSample::execute( PlayerAgent * agent )
 {
@@ -94,6 +96,7 @@ RoleSample::execute( PlayerAgent * agent )
 /*!
   \brief 持球出球（示例）：按球所在区域统一执行基础进攻踢
  */
+// English: Brief: ball-possession kicking-out (example): uniformly executes the basic offensive kick according to the ball's area.
 void
 RoleSample::doKick( PlayerAgent * agent )
 {
@@ -117,6 +120,7 @@ RoleSample::doKick( PlayerAgent * agent )
 /*!
   \brief 无球跑位（示例）：按球所在区域统一执行基础移动
  */
+// English: Brief: off-ball move/run-off-the-ball (example): uniformly executes the basic move according to the ball's area.
 void
 RoleSample::doMove( PlayerAgent * agent )
 {

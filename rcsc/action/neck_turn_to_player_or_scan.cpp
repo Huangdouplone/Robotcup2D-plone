@@ -4,6 +4,7 @@
   \file neck_turn_to_player_or_scan.cpp
   \brief check the player or scan field with neck evenly
 */
+// 中文：用颈部均匀观察指定球员或扫描球场。
 
 /*
  *Copyright:
