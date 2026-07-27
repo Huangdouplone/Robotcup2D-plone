@@ -676,9 +676,9 @@ StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
         return;
     }
 
+    // 中文：合规化——我方禁区归属（外扩 1m）用 Rect2D::contains 替代线常量比较（语义等价）
     if ( wm.gameMode().type() == GameMode::GoalKick_
-         && receive_point.x < SP.ourPenaltyAreaLineX() + 1.0
-         && receive_point.absY() < SP.penaltyAreaHalfWidth() + 1.0 )
+         && SP.ourPenaltyArea().contains( receive_point, 1.0 ) )
     {
 #ifdef DEBUG_DIRECT_PASS
         dlog.addText( Logger::PASS,
@@ -863,9 +863,9 @@ StrictCheckPassGenerator::createLeadingPass( const WorldModel & wm,
                 continue;
             }
 
+            // 中文：合规化——我方禁区归属（外扩 1m）用 Rect2D::contains 替代线常量比较（语义等价）
             if ( wm.gameMode().type() == GameMode::GoalKick_
-                 && receive_point.x < SP.ourPenaltyAreaLineX() + 1.0
-                 && receive_point.absY() < SP.penaltyAreaHalfWidth() + 1.0 )
+                 && SP.ourPenaltyArea().contains( receive_point, 1.0 ) )
             {
 #ifdef DEBUG_LEADING_PASS
                 dlog.addText( Logger::PASS,

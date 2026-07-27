@@ -158,8 +158,8 @@ SimplePassChecker::operator()( const PredictState & state,
         return false;
     }
 
-    if ( receive_point.x <= ServerParam::i().ourPenaltyAreaLineX() + 0.5
-         && receive_point.absY() <= ServerParam::i().penaltyAreaHalfWidth() + 0.5 )
+    // 中文：合规化——我方禁区归属（外扩 0.5m）用 Rect2D::contains 替代线常量比较（语义等价）
+    if ( ServerParam::i().ourPenaltyArea().contains( receive_point, 0.5 ) )
     {
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::PASS,
@@ -184,9 +184,9 @@ SimplePassChecker::operator()( const PredictState & state,
         return false;
     }
 
+    // 中文：合规化——我方禁区归属（外扩 1m）用 Rect2D::contains 替代线常量比较（语义等价）
     if ( to.goalie()
-         && receive_point.x < ServerParam::i().ourPenaltyAreaLineX() + 1.0
-         && receive_point.absY() < ServerParam::i().penaltyAreaHalfWidth() + 1.0 )
+         && ServerParam::i().ourPenaltyArea().contains( receive_point, 1.0 ) )
     {
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::PASS,

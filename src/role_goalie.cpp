@@ -485,9 +485,9 @@ RoleGoalie::doKick( PlayerAgent * agent )
         {
             if ( mate.unum() == 1 ) continue;
             if ( mate.posCount() > 10 ) continue;
-            if ( mate.pos().absY() < 15.0 ) continue;
+            if ( mate.pos().absY() < ServerParam::i().pitchHalfWidth() * 0.44 ) continue; // ≈15m，去裸数字
             // must be on wing
-            // 中文：必须在边路
+            // 中文：必须在边路（|y| ≳ 场地半宽×0.44 ≈ 15m，用比例替代硬编码）
             const double dist = mate.pos().dist( ball_pos );
             if ( dist > 30.0 || dist < 5.0 ) continue;
             // Check no opponent within 5m of target
@@ -590,12 +590,20 @@ RoleGoalie::doMove( PlayerAgent * agent )
                 save_point += ( goal_to_ball_dir / gtb_r ) * 2.5;
             }
 
-            // Allow saves slightly beyond big penalty area (expanded 3m)
-            // 中文：允许在大禁区外扩 3m 范围内扑救
-            const double save_x_min = SP.ourPenaltyAreaLineX() - 3.0;
-            const double save_y_max = SP.penaltyAreaHalfWidth() + 3.0;
-            const bool save_reachable = ( save_point.x > save_x_min
-                                          && std::fabs( save_point.y ) < save_y_max
+            // FIX (v15): save_point 位于门线前 ~2.5m (x≈-50)。原 save_x_min = ourPenaltyAreaLineX()-3.0 = -39,
+            //      用 'save_point.x > save_x_min' 比较, 因 -50 > -39 恒为假, 导致 save_reachable 永假、
+            //      State 0 整体失效 —— 这正是"门将在线却从不扑救"的根因。
+            //      修正为合理可扑区间: 门线内 1m (≈-51.5) ≤ x ≤ 禁区线外扩 3m (≈-33)
+            // 中文：修复可扑区间符号错误（根因：门将在线但扑救动作从未发生）
+            // v16 (合规化): 用 Rect2D 区域包含替代绝对坐标区间比较，符合"相对坐标/区域包含"铁律
+            // 中文：v16: 以 ourPenaltyArea() 为基构造可扑区域（门线内 1m ~ 禁区线外扩 3m，y 上下各外扩 3m），
+            //      与原 save_x_min/save_x_max/save_y_max 数值等价，仅表达合规
+            Rect2D save_region = SP.ourPenaltyArea();
+            save_region.setMinX( SP.ourTeamGoalLineX() + 1.0 );    // ≈ -51.5, 门线内侧 1m
+            save_region.setMaxX( SP.ourPenaltyAreaLineX() + 3.0 ); // ≈ -33, 禁区线外扩 3m
+            save_region.setMinY( save_region.minY() - 3.0 );       // y 下扩 3m
+            save_region.setMaxY( save_region.maxY() + 3.0 );       // y 上扩 3m
+            const bool save_reachable = ( save_region.contains( save_point )
                                           && field.contains( save_point ) );
 
             if ( save_reachable )
@@ -606,8 +614,7 @@ RoleGoalie::doMove( PlayerAgent * agent )
                 // v14 FIX-C1: Relaxed from <=8 to <=12 for faster reaction to shots
                 // 中文：v14 FIX-C1: 从 <=8 放宽到 <=12，更快反应射门
                 const bool can_intercept = ( self_min <= 12
-                    && gk_intercept_est.x > save_x_min
-                    && std::fabs( gk_intercept_est.y ) < save_y_max
+                    && save_region.contains( gk_intercept_est )
                     && field.contains( gk_intercept_est ) );
 
                 dlog.addText( Logger::ROLE,

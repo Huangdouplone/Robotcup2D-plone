@@ -184,13 +184,12 @@ Bhv_SetPlay::execute( PlayerAgent * agent )
         break;
     case GameMode::FoulCharge_:
     case GameMode::FoulPush_:
-        if ( wm.ball().pos().x < ServerParam::i().ourPenaltyAreaLineX() + 1.0
-             && wm.ball().pos().absY() < ServerParam::i().penaltyAreaHalfWidth() + 1.0 )
+        // 中文：合规化——用 Rect2D 区域包含（外扩 1m）替代绝对坐标区间比较，语义等价（球恒在场内）
+        if ( ServerParam::i().ourPenaltyArea().contains( wm.ball().pos(), 1.0 ) )
         {
             return Bhv_SetPlayIndirectFreeKick().execute( agent );
         }
-        else if ( wm.ball().pos().x > ServerParam::i().theirPenaltyAreaLineX() - 1.0
-                  && wm.ball().pos().absY() < ServerParam::i().penaltyAreaHalfWidth() + 1.0 )
+        else if ( ServerParam::i().theirPenaltyArea().contains( wm.ball().pos(), 1.0 ) )
         {
             return Bhv_SetPlayIndirectFreeKick().execute( agent );
         }

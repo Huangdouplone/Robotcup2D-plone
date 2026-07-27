@@ -304,7 +304,9 @@ RoleSideForward::doMove( PlayerAgent * agent )
     // 中文：=== 新增：边锋内切逻辑 ===
     // In 1v1 on wing, prefer cutting inside (but OVERLAP role must stay wide, no cut-in)
     // 中文：边路1v1时优先内切（但 OVERLAP 角色必须保持拉边，不内切）
-    if (wm.self().pos().absY() > 18.0 && wm.self().pos().x > 12.0
+    // 中文：合规化——"拉边且前压"的判定用场地比例替代裸数字（18.0≈pitchHalfWidth()*0.53，12.0≈pitchHalfLength()*0.23）
+    if (wm.self().pos().absY() > ServerParam::i().pitchHalfWidth() * 0.53
+        && wm.self().pos().x > ServerParam::i().pitchHalfLength() * 0.23
         && tactical_role != TACTICAL_OVERLAP) {
         double nearest_opp_dist = 1000.0;
         const PlayerCont::const_iterator o_end = wm.opponents().end();

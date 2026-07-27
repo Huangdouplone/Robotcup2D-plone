@@ -1321,6 +1321,9 @@ WorldModel::updateBallByHear( const ActionEffector & act )
     Vector2D heard_pos = Vector2D::INVALIDATED;
     Vector2D heard_vel = Vector2D::INVALIDATED;
 
+    // 多源融合候选：收集所有"已知发送者"的听觉球位置，用于一致性平均
+    // 中文：多源融合候选（已知发送者的听觉球位置）
+    std::vector< Vector2D > heard_candidates;
 
     double min_dist2 = 1000000.0;
     for ( std::vector< AudioMemory::Ball >::const_iterator b = M_audio_memory->ball().begin();
@@ -1356,6 +1359,12 @@ WorldModel::updateBallByHear( const ActionEffector & act )
                     heard_vel = b->vel_;
                 }
             }
+            // 收集已知发送者的听觉球位置用于多源一致性融合
+            // 中文：收集已知发送者的听觉球位置用于多源一致性融合
+            if ( b->pos_.isValid() )
+            {
+                heard_candidates.push_back( b->pos_ );
+            }
         }
         else if ( min_dist2 > 100000.0 )
         {
@@ -1376,12 +1385,51 @@ WorldModel::updateBallByHear( const ActionEffector & act )
         //heard_vel += b->vel_;
     }
 
-    //heard_pos /= static_cast< double >( M_audio_memory->ball().size() );
-    //heard_vel /= static_cast< double >( M_audio_memory->ball().size() );
-
-    if ( heard_pos.isValid() )
+    // 多源一致性融合：若有多名已知发送者且彼此接近，取共识平均值以降低单源噪声，
+    // 提升"我未自观测到球"时的球定位精度（相对距离策略的前提）
+    // 中文：多源一致性融合，提升未自观测时球定位精度
+    Vector2D fused_pos = heard_pos;
+    Vector2D fused_vel = heard_vel;
+    if ( heard_candidates.size() >= 2
+         && heard_pos.isValid() )
     {
-        M_ball.updateByHear( act, std::sqrt( min_dist2 ), heard_pos, heard_vel );
+        const double consensus = 4.0; // 共识半径（米）：超出此距离视为异常/不可信源
+        Vector2D sum;
+        int n = 0;
+        for ( std::vector< Vector2D >::const_iterator c = heard_candidates.begin();
+              c != heard_candidates.end();
+              ++c )
+        {
+            if ( c->dist( heard_pos ) < consensus )
+            {
+                sum += *c;
+                ++n;
+            }
+        }
+        if ( n >= 2 )
+        {
+            fused_pos = sum / static_cast< double >( n );
+            Vector2D vsum;
+            int vn = 0;
+            for ( std::vector< AudioMemory::Ball >::const_iterator b = M_audio_memory->ball().begin();
+                  b != M_audio_memory->ball().end();
+                  ++b )
+            {
+                if ( b->vel_.isValid()
+                     && b->pos_.isValid()
+                     && b->pos_.dist( heard_pos ) < consensus )
+                {
+                    vsum += b->vel_;
+                    ++vn;
+                }
+            }
+            if ( vn > 0 ) fused_vel = vsum / static_cast< double >( vn );
+        }
+    }
+
+    if ( fused_pos.isValid() )
+    {
+        M_ball.updateByHear( act, std::sqrt( min_dist2 ), fused_pos, fused_vel );
     }
 }
 

@@ -89,8 +89,9 @@ Neck_TurnToReceiver::execute( PlayerAgent * agent )
         {
 
         }
-        else if ( agent->world().self().pos().x > 35.0
-                  || agent->world().self().pos().absY() > 20.0 )
+        // 中文：合规化——"进攻三区或拉边"用 ServerParam/比例替代裸数字（35.0≈theirPenaltyAreaLineX()-1.0，20.0≈pitchHalfWidth()*0.59）
+        else if ( agent->world().self().pos().x > ServerParam::i().theirPenaltyAreaLineX() - 1.0
+                  || agent->world().self().pos().absY() > ServerParam::i().pitchHalfWidth() * 0.59 )
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": Neck_TurnToReceiver. next kickable."

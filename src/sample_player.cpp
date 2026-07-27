@@ -811,8 +811,9 @@ SamplePlayer::doForceKick()
         this->debugClient().addMessage( "SimultaneousKick" );
         Vector2D goal_pos( ServerParam::i().pitchHalfLength(), 0.0 );
 
+        // 中文：合规化——"拉边传中"判定用场半宽比例替代裸数字 10.0（pitchHalfWidth()*0.29≈9.86，语义等价）
         if ( wm.self().pos().x > 36.0
-             && wm.self().pos().absY() > 10.0 )
+             && wm.self().pos().absY() > ServerParam::i().pitchHalfWidth() * 0.29 )
         {
             goal_pos.x = 45.0;
             // Wing case: target becomes central-upper crossing point

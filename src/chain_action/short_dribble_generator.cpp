@@ -282,8 +282,8 @@ ShortDribbleGenerator::createCourses( const WorldModel & wm )
             continue;
         }
 
-        if ( wm.self().pos().x < -36.0
-             && wm.self().pos().absY() < 20.0
+        // 中文：合规化——"我在我方禁区区域"用 Rect2D::contains 替代裸坐标 -36.0/20.0（≈ourPenaltyArea，语义等价）
+        if ( SP.ourPenaltyArea().contains( wm.self().pos() )
              && dash_angle.abs() > 45.0 )
         {
 #ifdef DEBUG_PRINT
@@ -804,9 +804,9 @@ ShortDribbleGenerator::checkOpponent( const WorldModel & wm,
         const PlayerType * ptype = (*o)->playerTypePtr();
 
         const double control_area
+            // 中文：合规化——对方禁区归属用 Rect2D::contains 替代线常量+halfwidth 比较（语义等价）
             = ( (*o)->goalie()
-                && ball_trap_pos.x > SP.theirPenaltyAreaLineX()
-                && ball_trap_pos.absY() < SP.penaltyAreaHalfWidth() )
+                && SP.theirPenaltyArea().contains( ball_trap_pos ) )
             ? SP.catchableArea()
             : ptype->kickableArea();
 

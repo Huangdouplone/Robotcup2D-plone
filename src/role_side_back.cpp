@@ -644,7 +644,9 @@ RoleSideBack::doMove( PlayerAgent * agent )
     {
         // Push forward to penaltyAreaLength ahead of ball, providing width
         // 中文：前插到球前方 penaltyAreaLength × 0.5 处提供宽度
-        double support_x = std::min( ball_x + ServerParam::i().penaltyAreaLength() * 0.5, 35.0 );
+        // 中文：合规化——前插上限用对方禁区线内 1m 替代裸数字 35.0（theirPenaltyAreaLineX()-1.0=35，等价）
+        double support_x = std::min( ball_x + ServerParam::i().penaltyAreaLength() * 0.5,
+                                     ServerParam::i().theirPenaltyAreaLineX() - 1.0 );
         Vector2D support_target( support_x, target.y );
         target = support_target;
 

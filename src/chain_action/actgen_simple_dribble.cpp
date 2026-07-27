@@ -141,8 +141,8 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
             continue;
         }
 
-        if ( holder->pos().x < -36.0
-             && holder->pos().absY() < 20.0
+        // 中文：合规化——"持球者在我方禁区区域"用 Rect2D::contains 替代裸坐标 -36.0/20.0（≈ourPenaltyArea，语义等价）
+        if ( SP.ourPenaltyArea().contains( holder->pos() )
              && target_angle.abs() > 45.0 )
         {
 #ifdef DEBUG_PRINT

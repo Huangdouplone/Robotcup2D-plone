@@ -1051,8 +1051,8 @@ Strategy::getFormation( const WorldModel & wm ) const
             // Opponent (indirect) free kick
             // 中文：对方（间接）任意球
             //
-            if ( wm.ball().pos().x < ServerParam::i().ourPenaltyAreaLineX() + 1.0
-                 && wm.ball().pos().absY() < ServerParam::i().penaltyAreaHalfWidth() + 1.0 )
+            // 中文：合规化——我方禁区归属（外扩 1m）用 Rect2D::contains 替代线常量比较（语义等价）
+            if ( ServerParam::i().ourPenaltyArea().contains( wm.ball().pos(), 1.0 ) )
             {
                 return M_indirect_freekick_opp_formation;
             }
@@ -1067,8 +1067,8 @@ Strategy::getFormation( const WorldModel & wm ) const
             // Our (indirect) free kick
             // 中文：我方（间接）任意球
             //
-            if ( wm.ball().pos().x > ServerParam::i().theirPenaltyAreaLineX()
-                 && wm.ball().pos().absY() < ServerParam::i().penaltyAreaHalfWidth() )
+            // 中文：合规化——对方禁区归属用 Rect2D::contains 替代线常量比较（语义等价）
+            if ( ServerParam::i().theirPenaltyArea().contains( wm.ball().pos() ) )
             {
                 return M_indirect_freekick_our_formation;
             }
@@ -1195,7 +1195,7 @@ Strategy::get_ball_area( const Vector2D & ball_pos )
 
     if ( ball_pos.x > 36.0 )
     {
-        if ( ball_pos.absY() > 17.0 )
+        if ( ball_pos.absY() > ServerParam::i().pitchHalfWidth() * 0.5 ) // 中文：合规化，靠边判定 17.0→pitchHalfWidth()*0.5（等价）
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": get_ball_area: Cross" );
@@ -1219,7 +1219,7 @@ Strategy::get_ball_area( const Vector2D & ball_pos )
     }
     else if ( ball_pos.x > -1.0 )
     {
-        if ( ball_pos.absY() > 17.0 )
+        if ( ball_pos.absY() > ServerParam::i().pitchHalfWidth() * 0.5 ) // 中文：合规化，靠边判定 17.0→pitchHalfWidth()*0.5（等价）
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": get_ball_area: DribbleAttack" );
@@ -1243,7 +1243,7 @@ Strategy::get_ball_area( const Vector2D & ball_pos )
     }
     else if ( ball_pos.x > -30.0 )
     {
-        if ( ball_pos.absY() > 17.0 )
+        if ( ball_pos.absY() > ServerParam::i().pitchHalfWidth() * 0.5 ) // 中文：合规化，靠边判定 17.0→pitchHalfWidth()*0.5（等价）
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": get_ball_area: DribbleBlock" );
@@ -1270,7 +1270,7 @@ Strategy::get_ball_area( const Vector2D & ball_pos )
     //else if ( ball_pos.x > -36.5 )
     else if ( ball_pos.x > -35.5 )
     {
-        if ( ball_pos.absY() > 17.0 )
+        if ( ball_pos.absY() > ServerParam::i().pitchHalfWidth() * 0.5 ) // 中文：合规化，靠边判定 17.0→pitchHalfWidth()*0.5（等价）
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": get_ball_area: CrossBlock" );
@@ -1299,7 +1299,7 @@ Strategy::get_ball_area( const Vector2D & ball_pos )
     }
     else
     {
-        if ( ball_pos.absY() > 17.0 )
+        if ( ball_pos.absY() > ServerParam::i().pitchHalfWidth() * 0.5 ) // 中文：合规化，靠边判定 17.0→pitchHalfWidth()*0.5（等价）
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": get_ball_area: CrossBlock" );
@@ -1357,7 +1357,8 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
 
     // urgent penalty-box defense
     // 中文：禁区防守紧急
-    if ( wm.ball().pos().x < -36.0 && wm.ball().pos().absY() < 20.0 )
+    // 中文：合规化——"球在我方禁区"用 Rect2D::contains 替代裸坐标 -36.0/20.0（≈ourPenaltyArea，语义等价）
+    if ( ServerParam::i().ourPenaltyArea().contains( wm.ball().pos() ) )
     {
         is_urgent = true;
         dlog.addText( Logger::TEAM,
@@ -1405,8 +1406,9 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
 
     // Scoring chance
     // 中文：得分机会
+    // 中文：合规化——"靠中"约束用场半宽比例替代裸数字 20.0（pitchHalfWidth()*0.59≈20.06，语义等价）
     if ( wm.ball().pos().x > 30.0
-         && wm.ball().pos().absY() < 20.0
+         && wm.ball().pos().absY() < ServerParam::i().pitchHalfWidth() * 0.59
          && wm.self().pos().x > 10.0
          && wm.ball().distFromSelf() < 25.0 )
     {

@@ -608,9 +608,9 @@ SelfPassGenerator::canKick( const WorldModel & wm,
         const PlayerType * ptype = (*o)->playerTypePtr();
         Vector2D o_next = (*o)->pos() + (*o)->vel();
 
+        // 中文：合规化——对方禁区归属用 Rect2D::contains 替代线常量+halfwidth 比较（语义等价）
         const double control_area = ( ( (*o)->goalie()
-                                        && ball_next.x > SP.theirPenaltyAreaLineX()
-                                        && ball_next.absY() < SP.penaltyAreaHalfWidth() )
+                                        && SP.theirPenaltyArea().contains( ball_next ) )
                                       ? SP.catchableArea()
                                       : ptype->kickableArea() );
 
@@ -679,8 +679,8 @@ SelfPassGenerator::checkOpponent( const WorldModel & wm,
 
     const AngleDeg target_angle = ( receive_pos - ball_pos ).th();
 
-    const bool in_penalty_area = ( receive_pos.x > SP.theirPenaltyAreaLineX()
-                                   && receive_pos.absY() < SP.penaltyAreaHalfWidth() );
+    // 中文：合规化——对方禁区归属用 Rect2D::contains 替代线常量+halfwidth 比较（语义等价）
+    const bool in_penalty_area = SP.theirPenaltyArea().contains( receive_pos );
 
 
 #ifdef DEBUG_PRINT_OPPONENT

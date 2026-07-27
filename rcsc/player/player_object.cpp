@@ -429,8 +429,13 @@ PlayerObject::updateByHear( const SideID heard_side,
         M_goalie = true;
     }
 
-    if ( posCount() >= 2
-         || distFromSelf() > 20.0 )
+    // 一致性门控：仅当听觉位置与当前估计一致、或当前视觉很旧、或球员距我过远（看不清）时才采纳，
+    // 避免用可能更旧的听觉位置覆盖较新的视觉估计，从而提升"人"的定位精度
+    // 中文：一致性门控，防止用陈旧/不一致的听觉位置覆盖较新视觉估计
+    const double pos_tol = static_cast< double >( posCount() ) * 1.5 + 3.0;
+    if ( posCount() >= 6
+         || distFromSelf() > 20.0
+         || M_pos.dist( heard_pos ) < pos_tol )
     {
         M_pos = heard_pos;
 

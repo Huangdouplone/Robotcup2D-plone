@@ -396,8 +396,8 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
     /*--------------------------------------------------------*/
     // Next cycle: opponent GK appears near the ball (may save)
     // 中文：下一周期：对方门将出现在球附近（可能扑球）
-    if ( ball_next.x > ServerParam::i().theirPenaltyAreaLineX()
-         && ball_next.absY() < ServerParam::i().penaltyAreaHalfWidth() )
+    // 中文：合规化——对方禁区归属用 Rect2D::contains 替代线常量+halfwidth 比较（语义等价）
+    if ( ServerParam::i().theirPenaltyArea().contains( ball_next ) )
     {
         const PlayerObject * opp_goalie = wm.getOpponentGoalie();
         if ( opp_goalie

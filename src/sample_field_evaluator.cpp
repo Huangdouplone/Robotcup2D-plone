@@ -259,16 +259,13 @@ evaluate_state( const PredictState & state )
     // v12.3b A2: Penalty area entry bonus
     // 中文：v12.3b A2: 禁区进入奖励
     {
-        const double pen_x = SP.pitchHalfLength() - SP.penaltyAreaLength();
-        const double pen_hy = SP.penaltyAreaHalfWidth();
-        if ( state.ball().pos().x > pen_x
-             && state.ball().pos().absY() < pen_hy )
+        // 中文：合规化——对方禁区归属用 Rect2D::contains 替代线常量+halfwidth 比较（语义等价，+5m 分支用 contains(p,5.0) 四边外扩）
+        if ( SP.theirPenaltyArea().contains( state.ball().pos() ) )
         {
             point += 80.0;
             // 中文：球进对方禁区 +80
         }
-        else if ( state.ball().pos().x > pen_x - 5.0
-                  && state.ball().pos().absY() < pen_hy + 5.0 )
+        else if ( SP.theirPenaltyArea().contains( state.ball().pos(), 5.0 ) )
         {
             point += 30.0;
             // 中文：禁区前沿 5m +30

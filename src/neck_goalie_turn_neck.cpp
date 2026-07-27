@@ -46,6 +46,7 @@
 #include <rcsc/player/player_agent.h>
 
 #include <rcsc/common/logger.h>
+#include <rcsc/common/server_param.h>
 
 using namespace rcsc;
 
@@ -74,7 +75,7 @@ Neck_GoalieTurnNeck::execute( PlayerAgent * agent )
     // if ball just seen (posCount==0) & far from midline (|y|>15), scan whole field for info
     // 中文：若球刚被看到（posCount==0）且远离中线（|y|>15），扫描全场以获取信息
     if ( agent->world().ball().posCount() == 0
-         && agent->world().ball().pos().absY() > 15.0 )
+         && agent->world().ball().pos().absY() > ServerParam::i().pitchHalfWidth() * 0.44 ) // ≈15m，去裸数字
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": field scan" );

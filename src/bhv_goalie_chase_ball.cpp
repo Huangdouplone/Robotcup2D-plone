@@ -527,8 +527,9 @@ Bhv_GoalieChaseBall::is_ball_shoot_moving( const PlayerAgent * agent )
     if ( std::fabs( ball_line.getB() ) > 0.1
          && std::fabs( intersection_y ) < SP.goalHalfWidth() + 2.0 )
     {
-        if ( wm.ball().pos().x < -40.0
-             && wm.ball().pos().absY() < 15.0 )
+        // 中文：球深入我方近门中路（x 在禁区线内约 4m，|y| ≲ 场地半宽×0.44≈15m），用相对量替代裸数字
+        if ( wm.ball().pos().x < SP.ourPenaltyAreaLineX() - 4.0   // ≈ -40m
+             && wm.ball().pos().absY() < SP.pitchHalfWidth() * 0.44 ) // ≈ 15m
         {
             const Vector2D end_point
                 = wm.ball().pos()

@@ -332,10 +332,10 @@ Bhv_GoalieBasicMove::getBasicDashPower( PlayerAgent * agent,
     }
     else if ( wm.ball().pos().x > ServerParam::i().ourPenaltyAreaLineX() )
     {
-        if ( wm.ball().pos().absY() > 20.0 )
+        if ( wm.ball().pos().absY() > ServerParam::i().penaltyAreaHalfWidth() ) // ≈20m，去裸数字
         {
             // Inside penalty area
-            // 中文：禁区内
+            // 中文：禁区内（球横向超出禁区半宽 ≈20m，用物理量替代硬编码）
             agent->debugClient().addMessage( "P2" );
             return my_inc;
         }
@@ -364,10 +364,10 @@ Bhv_GoalieBasicMove::getBasicDashPower( PlayerAgent * agent,
     }
     else
     {
-        if ( wm.ball().pos().absY() < 15.0
+        if ( wm.ball().pos().absY() < ServerParam::i().pitchHalfWidth() * 0.44 // ≈15m，去裸数字
              || wm.ball().pos().y * wm.self().pos().y < 0.0 )
              // Opposite side
-             // 中文：异侧
+             // 中文：异侧（球接近中路 |y|≲场地半宽×0.44≈15m，用比例替代硬编码）
         {
             agent->debugClient().addMessage( "P4" );
             return ServerParam::i().maxDashPower();

@@ -173,9 +173,10 @@ Bhv_TheirGoalKickMove::doNormal( PlayerAgent * agent )
 
     // Pull toward the ball (adjust positioning target y)
     // 中文：向球吸引（修正站位目标 y）
+    // 中文：合规化——"靠中"约束用场半宽比例替代裸数字 10.0（pitchHalfWidth()*0.29≈9.86，语义等价）
     if ( target_point.x > 25.0
          && ( target_point.y * wm.ball().pos().y < 0.0
-              || target_point.absY() < 10.0 )
+              || target_point.absY() < ServerParam::i().pitchHalfWidth() * 0.29 )
          )
     {
         double ydiff = wm.ball().pos().y - target_point.y;

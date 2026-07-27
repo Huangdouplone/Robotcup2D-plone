@@ -344,6 +344,23 @@ SampleCommunication::execute( PlayerAgent * agent )
     // v5.1: activate — CB broadcasts defense line position
     // 中文：v5.1：激活——中后卫广播防线位置
     sayBallAndPlayers( agent );
+
+    // A1: GK high-frequency opponent broadcast on non-own-slot cycles
+    // 中文：A1——门将在非自身令牌环槽、且本周期尚未发言时，广播它看到的最近对手，
+    //       提升全队“人”的定位精度。门将视角覆盖全场、posCount 恒低，是最佳对手信源。
+    //       闸门：①非自身槽(cycle%11 != unum-1)避免与令牌环主流程重复；
+    //            ②getSayMessageLength()==0 确保本周期尚未排队任何 say，rcsc 会把所有
+    //            排队消息合并成一次 say，绝不违反“每球员每周期仅一次 say”的硬规则。
+    {
+        const WorldModel & wm = agent->world();
+        if ( wm.self().goalie()
+             && wm.time().cycle() % 11 != wm.self().unum() - 1
+             && agent->effector().getSayMessageLength() == 0 )
+        {
+            sayOpponents( agent );
+        }
+    }
+
     sayStamina( agent );
 #else
     sayBall( agent );
@@ -764,7 +781,7 @@ SampleCommunication::shouldSayOpponentGoalie( const PlayerAgent * agent )
          && goalie->distFromSelf() < 25.0
          && 53.0 - 16.0 < goalie->pos().x
          && goalie->pos().x < 52.5
-         && goalie->pos().absY() < 20.0 )
+         && goalie->pos().absY() < ServerParam::i().pitchHalfWidth() * 0.59 ) // 中文：合规化 20.0→pitchHalfWidth()*0.59（等价）
     {
         Vector2D goal_pos = ServerParam::i().theirTeamGoalPos();
         Vector2D ball_next = wm.ball().pos() + wm.ball().vel();
@@ -1227,14 +1244,14 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
     //
 
     if ( wm.ball().pos().x > 34.0
-         && wm.ball().pos().absY() < 20.0 )
+         && wm.ball().pos().absY() < ServerParam::i().pitchHalfWidth() * 0.59 ) // 中文：合规化 20.0→pitchHalfWidth()*0.59（等价）
     {
         const PlayerObject * goalie = wm.getOpponentGoalie();
         if ( goalie
              && goalie->seenPosCount() == 0
              && goalie->bodyCount() == 0
              && goalie->pos().x > 53.0 - 16.0
-             && goalie->pos().absY() < 20.0
+             && goalie->pos().absY() < ServerParam::i().pitchHalfWidth() * 0.59 // 中文：合规化 20.0→pitchHalfWidth()*0.59（等价）
              && goalie->unum() != Unum_Unknown
              && goalie->distFromSelf() < 25.0 )
         {
@@ -1358,7 +1375,7 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
         if ( p0->side() == wm.theirSide()
              && p0->goalie()
              && p0->pos().x > 53.0 - 16.0
-             && p0->pos().absY() < 20.0
+             && p0->pos().absY() < ServerParam::i().pitchHalfWidth() * 0.59 // 中文：合规化 20.0→pitchHalfWidth()*0.59（等价）
              && p0->distFromSelf() < 25.0 )
         {
             Vector2D goalie_pos = p0->pos() + p0->vel();
@@ -1551,7 +1568,7 @@ SampleCommunication::sayBall( PlayerAgent * agent )
          && ( wm.existKickableTeammate()
               || our_min <= opp_min + 1 )
          && ball_trap_pos.x > 34.0
-         && ball_trap_pos.absY() < 20.0
+         && ball_trap_pos.absY() < ServerParam::i().pitchHalfWidth() * 0.59 // 中文：合规化 20.0→pitchHalfWidth()*0.59（等价）
          && available_len >= BallGoalieMessage::slength() )
     {
         if ( shouldSayOpponentGoalie( agent ) )
