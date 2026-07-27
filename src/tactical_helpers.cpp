@@ -101,9 +101,12 @@ getDefensiveLineX( const WorldModel & wm,
 
     // v13 FIX-5: HARD CAP — defensive line never higher than x=-25
     // 中文：v13 FIX-5: 硬封顶 — 防线绝不超过 x=-25
-    if ( line_x > -25.0 )
+    // P0-A (07-23): 封顶 -25→-27，防线整体压深 2m，闭合 CB-GK 真空（实测 27.9m）、
+    //               压缩身后可被 YuShan 直塞/速度利用的空间。丢球瞬间最近外场防守 12.1m，
+    //               本改动使 CB 静息位从 ~-20.6 沉向 ~-27，减小真空至 ~20m。
+    if ( line_x > -27.0 )
     {
-        line_x = -25.0;
+        line_x = -27.0;
     }
 
     // Deep defense: ball deep in our half → contract toward goal

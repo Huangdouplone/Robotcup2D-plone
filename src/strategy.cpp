@@ -277,64 +277,41 @@ Strategy::read( const std::string & formation_dir )
         return false;
     }
 
-    M_goal_kick_opp_formation = readFormation( configpath + GOAL_KICK_OPP_FORMATION_CONF );
-    if ( ! M_goal_kick_opp_formation )
-    {
-        return false;
-    }
+    readOptionalFormation( M_goal_kick_opp_formation,
+                            configpath + GOAL_KICK_OPP_FORMATION_CONF,
+                            "goal kick opp" );
 
-    M_goal_kick_our_formation = readFormation( configpath + GOAL_KICK_OUR_FORMATION_CONF );
-    if ( ! M_goal_kick_our_formation )
-    {
-        return false;
-    }
+    readOptionalFormation( M_goal_kick_our_formation,
+                            configpath + GOAL_KICK_OUR_FORMATION_CONF,
+                            "goal kick our" );
 
-    M_goalie_catch_opp_formation = readFormation( configpath + GOALIE_CATCH_OPP_FORMATION_CONF );
-    if ( ! M_goalie_catch_opp_formation )
-    {
-        return false;
-    }
+    readOptionalFormation( M_goalie_catch_opp_formation,
+                            configpath + GOALIE_CATCH_OPP_FORMATION_CONF,
+                            "goalie catch opp" );
 
-    M_goalie_catch_our_formation = readFormation( configpath + GOALIE_CATCH_OUR_FORMATION_CONF );
-    if ( ! M_goalie_catch_our_formation )
-    {
-        return false;
-    }
+    readOptionalFormation( M_goalie_catch_our_formation,
+                            configpath + GOALIE_CATCH_OUR_FORMATION_CONF,
+                            "goalie catch our" );
 
-    M_kickin_our_formation = readFormation( configpath + KICKIN_OUR_FORMATION_CONF );
-    if ( ! M_kickin_our_formation )
-    {
-        std::cerr << "Failed to read kickin our formation" << std::endl;
-        return false;
-    }
+    readOptionalFormation( M_kickin_our_formation,
+                            configpath + KICKIN_OUR_FORMATION_CONF,
+                            "kick-in our" );
 
-    M_setplay_opp_formation = readFormation( configpath + SETPLAY_OPP_FORMATION_CONF );
-    if ( ! M_setplay_opp_formation )
-    {
-        std::cerr << "Failed to read setplay opp formation" << std::endl;
-        return false;
-    }
+    readOptionalFormation( M_setplay_opp_formation,
+                            configpath + SETPLAY_OPP_FORMATION_CONF,
+                            "setplay opp" );
 
-    M_setplay_our_formation = readFormation( configpath + SETPLAY_OUR_FORMATION_CONF );
-    if ( ! M_setplay_our_formation )
-    {
-        std::cerr << "Failed to read setplay our formation" << std::endl;
-        return false;
-    }
+    readOptionalFormation( M_setplay_our_formation,
+                            configpath + SETPLAY_OUR_FORMATION_CONF,
+                            "setplay our" );
 
-    M_indirect_freekick_opp_formation = readFormation( configpath + INDIRECT_FREEKICK_OPP_FORMATION_CONF );
-    if ( ! M_indirect_freekick_opp_formation )
-    {
-        std::cerr << "Failed to read indirect freekick opp formation" << std::endl;
-        return false;
-    }
+    readOptionalFormation( M_indirect_freekick_opp_formation,
+                            configpath + INDIRECT_FREEKICK_OPP_FORMATION_CONF,
+                            "indirect free-kick opp" );
 
-    M_indirect_freekick_our_formation = readFormation( configpath + INDIRECT_FREEKICK_OUR_FORMATION_CONF );
-    if ( ! M_indirect_freekick_our_formation )
-    {
-        std::cerr << "Failed to read indirect freekick our formation" << std::endl;
-        return false;
-    }
+    readOptionalFormation( M_indirect_freekick_our_formation,
+                            configpath + INDIRECT_FREEKICK_OUR_FORMATION_CONF,
+                            "indirect free-kick our" );
 
     //
     // corner kick (our attacking corner / opponent corner)
@@ -350,19 +327,13 @@ Strategy::read( const std::string & formation_dir )
     // corner-kick formation, instead of falling back to kick-in formation.
     // 中文：角球阵型，而不是回退到踢入阵型。
     //
-    M_cornerkick_our_formation = readFormation( configpath + CORNERKICK_OUR_FORMATION_CONF );
-    if ( ! M_cornerkick_our_formation )
-    {
-        std::cerr << "Failed to read corner kick our formation" << std::endl;
-        return false;
-    }
+    readOptionalFormation( M_cornerkick_our_formation,
+                            configpath + CORNERKICK_OUR_FORMATION_CONF,
+                            "corner kick our" );
 
-    M_cornerkick_opp_formation = readFormation( configpath + CORNERKICK_OPP_FORMATION_CONF );
-    if ( ! M_cornerkick_opp_formation )
-    {
-        std::cerr << "Failed to read corner kick opp formation" << std::endl;
-        return false;
-    }
+    readOptionalFormation( M_cornerkick_opp_formation,
+                            configpath + CORNERKICK_OPP_FORMATION_CONF,
+                            "corner kick opp" );
 
 
     s_initialized = true;
@@ -505,6 +476,29 @@ Strategy::createFormation( const std::string & type_name ) const
     }
 
     return f;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief 非关键阵型加载失败时的安全兜底。
+  中文：定位球/角球/界外球/门将接球等专用阵型若读取失败，不终止球队，
+  而是回退到已加载成功的普通阵型并输出告警日志。
+*/
+bool
+Strategy::readOptionalFormation( rcsc::Formation::Ptr & holder,
+                                 const std::string & filepath,
+                                 const char * label )
+{
+    holder = readFormation( filepath );
+    if ( ! holder )
+    {
+        std::cerr << "[FORMATION WARNING] " << label
+                  << " [" << filepath << "] failed to load; "
+                  << "falling back to NORMAL formation so the team keeps running."
+                  << std::endl;
+        holder = M_normal_formation; // 安全兜底（普通阵型此前已成功加载）
+    }
+    return true; // 非关键阵型永不致命
 }
 
 /*-------------------------------------------------------------------*/
@@ -1417,16 +1411,6 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
                       __FILE__": (dash) SCORING_CHANCE → urgent" );
     }
 
-    // v13 S1: Defensive press urgency — opponent has ball and I'm within engagement distance
-    // 中文：v13 S1: 防守逼抢紧急 — 对手持球且我在交战距离内 → 满速
-    if ( wm.existKickableOpponent()
-         && wm.self().pos().dist( wm.ball().pos() ) < 12.0 )
-    {
-        is_urgent = true;
-        dlog.addText( Logger::TEAM,
-                      __FILE__": (dash) PRESS → urgent" );
-    }
-
     // --- Delegate to StaminaManager v4.0 ---
     // 中文：─── 委托 StaminaManager v4.0 ───
     const double ratio = StaminaManager::getDashPowerRatio(
@@ -1459,15 +1443,6 @@ Strategy::get_normal_dash_power( const WorldModel & wm,
     // BALL_CHASER always max (urgent chase ball)
     // 中文：BALL_CHASER 永远 max（紧急追球）
     if ( role == TACTICAL_BALL_CHASER )
-    {
-        return max_power;
-    }
-
-    // v14 FIX-E1: PRESSER full speed when opponent has ball OR ball within 15m (loose ball)
-    // 中文：v14 FIX-E1: PRESSER 满速 — 对手持球或球在 15m 内（松球状态）
-    if ( role == TACTICAL_PRESSER
-         && ( wm.existKickableOpponent()
-              || wm.ball().distFromSelf() < 15.0 ) )
     {
         return max_power;
     }

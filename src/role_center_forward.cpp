@@ -232,7 +232,9 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     if ( ball_x > 25.0 )
         cf_x += 5.0;
 
-    const double offside_x = wm.offsideLineX() - 1.0;
+    // v14 micro-tune: Offside offset -1.0 → -0.3 (CF rides the offside line)
+    // 中文：v14 微调: 越位偏移 -1.0 → -0.3（CF 贴着越位线站位）
+    const double offside_x = wm.offsideLineX() - 0.3;
     if ( cf_x > offside_x )
         cf_x = offside_x;
 
@@ -285,6 +287,17 @@ RoleCenterForward::doMove( PlayerAgent * agent )
     if ( target_y > 20.0 ) target_y = 20.0;
 
     Vector2D base_target( cf_x, target_y );
+
+    // v14 G2.3: CF shows for pass — when teammate has ball in opp half,
+    // nudge toward goal to create passing lane and shooting readiness
+    // 中文：v14 G2.3: CF 示位要球 — 队友在对方半场持球时，
+    // 向球门方向微移创造传球通道和射门准备
+    if ( wm.existKickableTeammate() && ball_x > 0.0 )
+    {
+        base_target.x += 3.0;  // push 3m toward goal
+        base_target.y *= 0.7;  // narrow toward center (shooting corridor)
+        agent->debugClient().addMessage( "CF_ShowPass" );
+    }
 
     // --- Offset relative to formation position (offset) ---
     // 中文：─── 相对阵型位置的偏移(offset) ───

@@ -343,7 +343,7 @@ RoleSideForward::doMove( PlayerAgent * agent )
     double sf_x = std::max( home_x, ball_pos.x + 12.0 );
     sf_x = std::max( 0.0, std::min( sf_x, 42.0 ) );
 
-    sf_x = std::min( sf_x, wm.offsideLineX() - 1.0 );
+    sf_x = std::min( sf_x, wm.offsideLineX() - 0.3 );  // v14: was -1.0
 
     // Y: strongly anchor to formation (near touchline), ball only slight correction
     // 中文：Y：强烈锚定阵型（贴近边线），球仅作轻微修正
@@ -366,7 +366,7 @@ RoleSideForward::doMove( PlayerAgent * agent )
     // 中文：v14 FIX-B4: SF 预跑位 — 对手持球且球不太靠前时前压准备反击
     if ( wm.existKickableOpponent() && ball_pos.x < 10.0 && ! wm.existKickableTeammate() )
     {
-        double ready_x = std::min( wm.offsideLineX() - 1.0, 28.0 );
+        double ready_x = std::min( wm.offsideLineX() - 0.3, 28.0 );  // v14: was -1.0
         sf_x = std::max( sf_x, ready_x );
         sf_y = home_y * 0.6;
         dlog.addText( Logger::TEAM,

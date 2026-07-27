@@ -19,7 +19,7 @@
     - [1. 动态战术角色分配系统](#1-动态战术角色分配系统)
     - [2. 体力建模与行为决策耦合](#2-体力建模与行为决策耦合)
     - [3. 外部数据驱动的参数映射](#3-外部数据驱动的参数映射)
-    - [4. 阵型空间管理](#4-阵型空间管理)
+    - [4. 阵型系统与空间管理](#4-阵型系统与空间管理)
     - [5. 定位球系统](#5-定位球系统)
     - [6. 赛后数据分析管线](#6-赛后数据分析管线)
   - [系统能力与研究路线](#系统能力与研究路线)
@@ -54,7 +54,7 @@
 **一眼看懂：**
 
 - **底座**：HELIOS agent2d 框架 + rcsc 引擎库（几何 / 动作 / 感知 / 通信）
-- **阵型**：4-2-3-1（Delaunay 三角剖分插值，115 球位样本）
+- **阵型**：4-2-3-1（Delaunay 三角剖分插值，115 球位样本；阵型文件位于 `data/formations-dt/`）
 - **特色系统**：9 种动态战术角色、仿生双能量体力模型、FM 数据库参数映射、Voronoi 空间管理、赛后数据分析管线
 - **架构铁律**：严格去中心化——每名球员仅持本地世界模型（`wm.`），不依赖任何全知全局接口
 - **当前状态**：研究迭代中，尚未正式参赛；代码库已全量中英双语注释
@@ -74,6 +74,8 @@ Plone 是一个面向 RoboCup 2D 仿真联赛的研究型项目，旨在通过�
 4(SB)  2(CB)  3(CB)  5(SB)
           1(GK)
 ```
+
+**阵型数据来源：** 阵型完全由 `data/formations-dt/` 目录提供。该目录使用 DelaunayTriangulation 文本格式（`Begin Roles` / `Begin Samples`），包含 normal / defense / offense 三套主态势、before-kick-off，以及角球 / 任意球 / 界外球 / 球门球等定位球阵型。球队配置 `config_dir` 指向此目录，仓库内**不存在其它被加载的阵型目录**——切换阵型需在 `formations-dt/` 内按 DT 文本格式新增对应文件，而非引用其它目录。
 
 ### 背景与核心概念
 
@@ -113,11 +115,11 @@ Plone 的代码自下而上分为两层：**rcsc 引擎层**提供一切空间�
 ┌───────────────────────────┴──────────────────────────────┐
 │        rcssserver 仿真环境（11 球员 + 教练 + 训练员）        │
 └──────────────────────────────────────────────────────────┘
+```
 
 单名球员智能体的闭环：
   感知(soccer_agent) → 本地 WorldModel 建模 → 策略层决策
        → action/ 执行 → 音频/消息通信（去中心化，无全局协调者）
-```
 
 ### 基础架构：rcsc 引擎层
 
@@ -220,7 +222,9 @@ agent2d 原版的角色分配机制基于固定位置定义，无法根据实时
 
 该映射使不同位置球员在抢断倾向、体力分配、传球决策、失误概率等方面表现出符合足球领域知识的差异化行为。
 
-#### 4. 阵型空间管理
+#### 4. 阵型系统与空间管理
+
+**阵型系统：** 当前阵型由 `data/formations-dt/` 目录的 DelaunayTriangulation 文本格式文件统一提供（详见[项目概述](#项目概述)中的说明）。每套阵型文件含 `Begin Roles`（11 个标准角色槽：Goalie / CenterBack / SideBack / DefensiveHalf / OffensiveHalf / SideForward / CenterForward）与 `Begin Samples`（球位 + 11 人位的离散采样点）。运行时，按当前球的位置在 Delaunay 三角网中插值，平滑得出每名球员的 home position。
 
 在 DelaunayTriangulation 插值基础上，本项目新增三层空间管理机制：
 
@@ -251,7 +255,7 @@ agent2d 原版的角色分配机制基于固定位置定义，无法根据实时
 - **战术决策**：9 种动态战术角色分配与切换、严格去中心化计算、唯一声明者防聚集、迟滞滤波、侵略性自适应。
 - **体力建模**：双能量、多阶段、位置分化的仿生体力系统，并耦合至行为决策。
 - **参数体系**：基于 FM 34,644 名球员属性的位置差异化参数映射（`fm::posCategory`）。
-- **空间管理**：阵型区域覆盖检测、协调补位、Voronoi 站位优化。
+- **阵型与空间管理**：DelaunayTriangulation 阵型插值、`data/formations-dt/` 单一数据源、阵型区域覆盖检测、协调补位、Voronoi 站位优化。
 - **定位球**：角球 / 任意球 / 界外球的多套战术。
 - **数据分析**：Python + SQLite 赛后分析管线（逐帧导入、控球分析、对手侦察、事件提取）。
 - **代码文档**：rcsc 引擎层（343 文件）与项目源码 `src/`（175 文件）全量中英双语注释。
@@ -287,7 +291,7 @@ agent2d 原版的角色分配机制基于固定位置定义，无法根据实时
 | 核心框架 | agent2d v3.1.0 / librcsc v4.1.0 (HELIOS) |
 | 编程语言 | C++11（球队逻辑）、Python 3（分析工具） |
 | 构建系统 | Makefile (g++, C++11, -O -Wall -ggdb) |
-| 阵型算法 | DelaunayTriangulation (115 samples) |
+| 阵型算法 | DelaunayTriangulation (115 samples)，数据源 `data/formations-dt/` |
 | 数据存储 | SQLite（比赛数据）、CSV（FM 球员属性） |
 | 依赖库 | Boost、zlib |
 | 运行环境 | Ubuntu 20.04+（编译/比赛）、Windows（开发） |
@@ -300,18 +304,17 @@ FM/
 │   ├── src/                       # 球队源代码（100+ 文件）
 │   │   ├── chain_action/          #   Action Chain 决策系统（~35 文件）
 │   │   ├── tactical_context.*     #   战术上下文引擎
-│   │   ├── tactical_helpers.*     #   防线公式、辅助函数
-│   │   ├── stamina_manager.*      #   生物仿生体力系统
-│   │   ├── formation_coverage.*   #   阵型覆盖与 Voronoi
-│   │   ├── formation_coordinator.*#   阵型空隙检测与协调
-│   │   ├── voronoi_positioning.*  #   Voronoi 空间站位
-│   │   ├── fm_params.h            #   FM 数据库参数映射
-│   │   ├── receiver_intelligence.*#   接球智能
-│   │   ├── sample_communication.* #   球员通信系统（~2300 行）
-│   │   └── role_*.cpp             #   10 种角色实现
+│   │   ├── tactical_helpers.*      #   防线公式、辅助函数
+│   │   ├── stamina_manager.*       #   生物仿生体力系统
+│   │   ├── formation_coverage.*    #   阵型覆盖与 Voronoi
+│   │   ├── formation_coordinator.* #   阵型空隙检测与协调
+│   │   ├── voronoi_positioning.*   #   Voronoi 空间站位
+│   │   ├── fm_params.h             #   FM 数据库参数映射
+│   │   ├── receiver_intelligence.* #   接球智能
+│   │   ├── sample_communication.*  #   球员通信系统（~2300 行）
+│   │   └── role_*.cpp              #   10 种角色实现
 │   ├── data/                      # 配置与阵型数据
-│   │   ├── formations-dt/         #   DT 阵型文件（40+）
-│   │   ├── formations/            #   静态阵型文件（60+）
+│   │   ├── formations-dt/         #   唯一生效的阵型目录（DelaunayTriangulation 文本格式，37 个文件）
 │   │   └── opponent_data/         #   对手侦察数据
 │   └── rcsc/                      # librcsc 库源码
 ├── analysis_tools/                # 数据分析工具
@@ -320,6 +323,8 @@ FM/
 ├── LEARNING_GUIDE.md              # 学习指南（中文）
 └── Robocup2dInstall-master_19-lyn/# 环境安装工具集
 ```
+
+> **阵型目录说明：** 仓库历史上曾存在一套 HELIOS 原版遗留的 JSON 格式阵型库（`data/formations/`），因其格式（`{"method":"DelaunayTriangulation"/"Static", "role":[…]}`）与当前代码加载的 DelaunayTriangulation **文本格式**（`Begin Roles` / `Begin Samples`）不兼容，且 `config_dir` 始终指向 `data/formations-dt/`，该目录从未被加载、属于死库，已于 2026-07-24 移除。当前阵型唯一来源即为 `data/formations-dt/`。如需新增阵型（如 4-3-3 / 4-4-2），应在 `formations-dt/` 内按 DT 文本格式新增对应文件，而非恢复旧 JSON 目录。
 
 ### 构建与运行
 
@@ -391,6 +396,8 @@ The core focus is not competitive performance, but rather advancing understandin
 
 **Primary Formation: 4-2-3-1** (DelaunayTriangulation interpolation, 115 ball-position samples)
 
+**Formation data source:** All formations are provided by the `data/formations-dt/` directory. It uses the DelaunayTriangulation text format (`Begin Roles` / `Begin Samples`), containing three main situations (normal / defense / offense), a before-kick-off set, and set-piece formations (corner / free kick / throw-in / goal kick). The team's `config_dir` points to this directory; **there is no other loaded formation directory in the repository** — switching formations means adding a DT-format file under `formations-dt/`, not referencing another directory.
+
 ### Background & Core Concepts
 
 If you are new to RoboCup 2D, the following concepts help build intuition quickly:
@@ -429,11 +436,11 @@ Plone's code is organized bottom-up into two layers: the **rcsc engine layer** p
 ┌───────────────────────────┴──────────────────────────────┐
 │      rcssserver sim env (11 players + coach + trainer)      │
 └──────────────────────────────────────────────────────────┘
+```
 
 Single player agent loop:
   perceive (soccer_agent) → model in local WorldModel → strategy decision
        → act via action/ → audio/message communication (no global coordinator)
-```
 
 ### Foundation: the rcsc Engine Layer
 
@@ -488,9 +495,15 @@ Special mechanics include active rest detection, adrenaline burst for critical m
 
 Position-aware parameters extracted from **34,644 Football Manager player profiles**, normalized to RoboCup ranges across 7 position categories (GK, CB, SB, DM, OH, SF, CF) and 6 parameter types (tackle probability, dash power tiers, composure, decision, teamwork, error rate), unified via `fm::posCategory(unum)`.
 
-#### 4. Formation Spatial Management
+#### 4. Formation System & Spatial Management
 
-Three-layer spatial management on top of DelaunayTriangulation: zone coverage detection (`ownZoneUncovered`), coordinated gap fill with unique claimant (`coordinatedGapFill`), and Voronoi-based positioning optimization (`VoronoiPositioning`) extended to HOLD, SUPPORT, and COVER roles.
+**Formation system:** The current formation is provided entirely by the `data/formations-dt/` directory using the DelaunayTriangulation text format (see the [Project Overview](#project-overview) note). Each formation file contains `Begin Roles` (11 standard role slots: Goalie / CenterBack / SideBack / DefensiveHalf / OffensiveHalf / SideForward / CenterForward) and `Begin Samples` (discrete samples of ball position + 11 player positions). At runtime, the current ball position is interpolated across the Delaunay triangulation to smoothly yield each player's home position.
+
+On top of DelaunayTriangulation interpolation, this project adds a three-layer spatial management mechanism:
+
+- **Zone coverage detection** (`ownZoneUncovered`): detects whether the player's own zone is left uncovered.
+- **Coordinated gap fill** (`coordinatedGapFill`): unique-claimant mechanism prevents multiple players from filling the same gap.
+- **Voronoi-based positioning** (`VoronoiPositioning`): Voronoi-diagram spatial analysis optimizing player distribution density, extended to HOLD, SUPPORT, and COVER roles.
 
 #### 5. Set-Piece System
 
@@ -507,7 +520,7 @@ Python + SQLite analysis toolchain supporting cycle-level data import (24,000+ s
 - **Tactical decision:** 9-role dynamic assignment & switching, strictly decentralized computation, unique-claimant anti-clustering, hysteresis filter, adaptive aggression.
 - **Stamina modeling:** dual-energy, multi-phase, position-differentiated biomimetic system coupled into behavior decisions.
 - **Parameter system:** position-differentiated mapping from 34,644 FM player profiles via `fm::posCategory`.
-- **Spatial management:** formation zone-coverage detection, coordinated gap fill, Voronoi positioning optimization.
+- **Formation & spatial management:** DelaunayTriangulation formation interpolation, `data/formations-dt/` as the single data source, zone-coverage detection, coordinated gap fill, Voronoi positioning optimization.
 - **Set pieces:** multiple tactics for corners / free kicks / throw-ins.
 - **Data analysis:** Python + SQLite post-match pipeline (cycle import, possession analysis, opponent scouting, event extraction).
 - **Code documentation:** full rcsc engine-layer (343 files) and project `src/` (175 files) bilingual annotation.
@@ -543,7 +556,7 @@ Python + SQLite analysis toolchain supporting cycle-level data import (24,000+ s
 | Core Framework | agent2d v3.1.0 / librcsc v4.1.0 (HELIOS) |
 | Languages | C++11 (team logic), Python 3 (analysis tools) |
 | Build System | Makefile (g++, C++11, -O -Wall -ggdb) |
-| Formation Algorithm | DelaunayTriangulation (115 samples) |
+| Formation Algorithm | DelaunayTriangulation (115 samples), source `data/formations-dt/` |
 | Data Storage | SQLite (match data), CSV (FM player attributes) |
 | Dependencies | Boost, zlib |
 | Runtime | Ubuntu 20.04+ (build/match), Windows (development) |

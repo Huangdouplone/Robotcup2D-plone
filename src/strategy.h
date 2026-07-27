@@ -246,6 +246,20 @@ private:
     rcsc::Formation::Ptr readFormation( const std::string & filepath );
     rcsc::Formation::Ptr createFormation( const std::string & type_name ) const;
 
+    /*!
+      \brief 非关键阵型加载失败时的安全兜底。
+      中文：用于定位球/角球/界外球等"锦上添花"的专用阵型。
+      若读取失败，记录告警并把 holder 指向已加载成功的普通阵型(普通阵型
+      必须在此之前成功加载)，从而不让单个文件错误导致整支球队进程退出。
+      \param holder 目标阵型指针引用
+      \param filepath 阵型文件路径
+      \param label 用于日志的可读名称
+      \return 始终返回 true(非致命)
+    */
+    bool readOptionalFormation( rcsc::Formation::Ptr & holder,
+                                const std::string & filepath,
+                                const char * label );
+
     rcsc::Formation::Ptr getFormation( const rcsc::WorldModel & wm ) const;
 
 public:

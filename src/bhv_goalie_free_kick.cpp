@@ -24,16 +24,20 @@
 
 /*
  * 文件：bhv_goalie_free_kick.cpp
- * 作用：实现 Bhv_GoalieFreeKick 门将主罚任意球行为：门将作为开球者时，先
- *       等待接球稳定，再移动到踢球点，最后选择“安全短传给后卫 / 标准传球
- *       / 大脚解围”之一执行。
+ * 作用：实现 Bhv_GoalieFreeKick 门将扑球后开球行为：门将扑到球后，落定即
+ *       立刻开球（安全短传给后卫 / 标准传球 / 大脚解围），绝不长时间持球。
  * 所属子系统：行为层（门将专用行为 bhv_goalie*，定位球分支）。
- * 关键函数：execute() 主入口（状态机：等待→首次移动→二次移动→开球）；
- *           getKickPoint() 在候选点中选避开对手密集的踢球点；
+ * 关键函数：execute() 主入口（落定等待→立刻开球，绝不拖延）；
+ *           getKickPoint() 在候选点中选避开对手密集的踢球点（保留备用）；
  *           doKick() 决定短传/传球/解围；doWait() 等待并转向球。
- * 关键设计点：① 含新增的“战术感知短传”逻辑（P0）：优先将球安全短传给
+ * 关键设计点：① 含“战术感知短传”逻辑（P0）：优先将球安全短传给
  *            就近且不被逼抢的后卫，减少盲目大脚失误；② 全部基于本地 wm
  *            （队友/对手位置、传球线路遮挡），去中心化决策。
+ * ③【v-修复·关键】门将扑球后服务器内部处于 PM_FreeKick_* 模式，
+ *    FreeKickRef 会启动 drop_ball_time（默认 100 周期）倒计时，归零即
+ *    awardDropBall() 把球"原地放下"。旧逻辑为等体力/等队友/二次 teleport
+ *    站位，把开球拖到 time_diff≈85，极易超过 100 被自动坠球。现改为
+ *    落定后（约 2~5 周期）立即开球，确保永远先于人肉坠球。
  */
 
 /////////////////////////////////////////////////////////////////////
@@ -62,15 +66,12 @@
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief 门将主罚任意球主入口：按“等待→首次移动→二次移动→开球”状态机执行。
+  \brief 门将扑球后主入口：极短落定（≤6 周期）后立即开球，绝不长时间持球
+          （避免服务器在 drop_ball_time 归零时自动坠球“原地放下”）。
 */
 bool
 Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
 {
-    static bool s_first_move = false;
-    static bool s_second_move = false;
-    static int s_second_wait_count = 0;
-
     rcsc::dlog.addText( rcsc::Logger::TEAM,
                         __FILE__": Bhf_GoalieFreeKick" );
     if ( agent->world().gameMode().type() != rcsc::GameMode::GoalieCatch_
@@ -90,83 +91,37 @@ Bhv_GoalieFreeKick::execute( rcsc::PlayerAgent * agent )
         - agent->effector().getCatchTime().cycle();
     //- M_catch_time.cycle();
 
-    // reset flags & wait
-    // 中文：重置标志并等待
+    // ====================================================================
+    // 【v-修复·根因】门将扑到球后, 服务器内部处于 PM_FreeKick_* 模式,
+    //   FreeKickRef 立刻启动 drop_ball_time(默认 100 周期) 倒计时; 归零时
+    //   调用 awardDropBall(), 把球"原地放下"(释放到门将脚下)。
+    //   旧逻辑为等体力恢复/等队友接应/二次 teleport 站位, 把开球拖到
+    //   time_diff≈85, 极接近甚至超过 100 → 球被自动坠球。
+    //   因此必须: 落定后立刻开球, 绝不长时间持球。
+    // 中文: 扑球后立刻清球, 不要等, 否则服务器会先坠球。
+    // ====================================================================
+
+    // 1) 极短落定期: 等 2 周期让扑球动作落定 + 转一下身
+    // 中文: 短暂落定
     if ( time_diff <= 2 )
     {
-        s_first_move = false;
-        s_second_move = false;
-        s_second_wait_count = 0;
-
         doWait( agent );
         return true;
     }
 
-    // First move
-    // 中文：首次移动
-    if ( ! s_first_move )
-    {
-        rcsc::Vector2D move_target( rcsc::ServerParam::i().ourPenaltyAreaLineX() - 1.5,
-                                    agent->world().ball().pos().y > 0.0 ? -13.0 : 13.0 );
-        //rcsc::Vector2D move_target( -45.0, 0.0 );
-        s_first_move = true;
-        s_second_move = false;
-        s_second_wait_count = 0;
-        agent->doMove( move_target.x, move_target.y );
-        agent->setNeckAction( new rcsc::Neck_ScanField );
-        return true;
-    }
-
-    // After first move
-    // 中文：首次移动之后
-    // wait for stamina recovery or teammate support
-    // 中文：等待体力恢复或等待队友接应
-    rcsc::Rect2D our_pen( rcsc::Vector2D( -52.5, -40.0 ),
-                          rcsc::Vector2D( -36.0, 40.0 ) );
-    if ( time_diff < 20
-         || agent->world().setplayCount() < 3
-         || ( time_diff < rcsc::ServerParam::i().dropBallTime() - 15
-              && ( agent->world().self().stamina() < rcsc::ServerParam::i().staminaMax() * 0.9
-                   || agent->world().existTeammateIn( our_pen, 20, true )
-                   )
-              )
-         )
-    {
-        doWait( agent );
-        return true;
-    }
-
-    // Secondary move
-    // 中文：二次移动
-    if ( ! s_second_move )
-    {
-        rcsc::Vector2D kick_point = getKickPoint( agent );
-        agent->doMove( kick_point.x, kick_point.y );
-        agent->setNeckAction( new rcsc::Neck_ScanField );
-        s_second_move = true;
-        s_second_wait_count = 0;
-        return true;
-    }
-
-    s_second_wait_count++;
-
-    // After secondary move
-    // 中文：二次移动之后
-    // wait for observation (see synced with time)
-    // 中文：等待观察信息（see 与 time 同步）
-    if ( s_second_wait_count < 5
+    // 2) 再等至多到 time_diff<6 且拿到一次新观测(see 与 time 同步),
+    //    然后立即开球。绝对给 drop_ball_time(默认100) 留出巨大余量,
+    //    即便 see 因故不同步, time_diff<6 也会强制开球, 不会无限等待。
+    // 中文: 等一个新观测, 但总等待被钳制在 6 周期以内, 远小于坠球线。
+    if ( time_diff < 6
          || agent->world().seeTime() != agent->world().time() )
     {
         doWait( agent );
         return true;
     }
 
-    s_first_move = false;
-    s_second_move = false;
-    s_second_wait_count = 0;
-
-    // Register kickoff intent
-    // 中文：登记开球意图
+    // 3) 立刻开球(短传后卫 / 标准球 / 大脚解围)
+    // 中文: 立即开球
     doKick( agent );
 
     return true;

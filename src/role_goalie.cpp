@@ -179,11 +179,9 @@ computeGKReflex( const rcsc::WorldModel & wm )
         r.defending = true;
     }
 
-    // (2a) ball within 1.6× penalty area -> extend to big box
-    // 中文：(2a) 球在 1.6 倍禁区内 → 扩到大禁区
-    // v12.1 G5: was pitchHalfLength (52.5m, always defending); now 1.6*PA (~26.4m)
-    // 中文：v12.1 G5: 原为 pitchHalfLength（52.5m，全程 defending）；现为 1.6*PA（~26.4m）
-    if ( dist_goal_to_ball < 1.6 * SP.penaltyAreaLength() )
+    // (2a) ball in our half -> always extend to big box (fixes GK stuck in small box)
+    // 中文：(2a) 球在我方半场 → 始终扩到大禁区 (修复门将困在小禁区)
+    if ( dist_goal_to_ball < SP.pitchHalfLength() )
     {
         r.level = std::max( r.level, 0.3 );
         r.defending = true;
@@ -577,6 +575,19 @@ RoleGoalie::doMove( PlayerAgent * agent )
             // 中文：更宽的 Y 覆盖: 1.3 倍球门半宽 (原 1.0 倍)
             double save_y = std::max( -goal_y_max, std::min( goal_y_max, predicted.y ) );
 
+            // === 斜射横向补偿: 球有显著 y 方向速度时，额外偏移补偿 ===
+            // 中文：斜射时球横向飞行快，扑救点需向横向运动方向多偏 0.5m
+            {
+                const double lateral_speed = std::fabs( ball_vel.y );
+                if ( lateral_speed > 0.5 )
+                {
+                    const double lateral_bias = ( ball_vel.y > 0.0 ? 1.0 : -1.0 )
+                        * std::min( lateral_speed * 0.3, 1.5 );
+                    save_y += lateral_bias;
+                    save_y = std::max( -goal_y_max, std::min( goal_y_max, save_y ) );
+                }
+            }
+
             // Step forward from goal line to meet the ball (1.5m, was 0.5m)
             // 中文：从门线前迎 1.5m (原 0.5m)
             Vector2D save_point = our_goal;
@@ -697,6 +708,42 @@ RoleGoalie::doMove( PlayerAgent * agent )
     }
 
     // ============================================================
+    // State 1c: RECOVERY — GK out of position after save attempt, return to base
+    // 中文：State 1c: 回位恢复 — 扑救后偏离球门，快速回到基础站位
+    // 斜射扑救失败后 GK 可能偏离到禁区边缘，此时若球无即时威胁则全速回位
+    // ============================================================
+    {
+        const double goal_dist_self = self_pos.dist( our_goal );
+        // GK 偏离条件: 距球门中心 > 12m (正常站位约 5-8m)
+        // 中文：偏离阈值 12m
+        const bool out_of_position = ( goal_dist_self > 12.0 );
+        // 球无即时威胁: 非对手可踢状态、球速不快、球不在禁区深处
+        // 中文：安全条件
+        const bool ball_not_threatening = ( ! wm.existKickableOpponent()
+            && wm.ball().vel().r() < 1.0
+            && ball_pos.dist( our_goal ) > SP.penaltyAreaLength() * 1.5 );
+
+        if ( out_of_position && ball_not_threatening )
+        {
+            // 回位目标: 球门中心前方 3m，y 朝球方向微偏
+            // 中文：基础站位
+            Vector2D recovery_pos = our_goal;
+            recovery_pos.x += 3.0; // 门线前 3m
+            // y 方向略微朝球偏移 (保持对球的基本朝向)
+            recovery_pos.y = std::max( -SP.goalWidth() * 0.3,
+                                       std::min( SP.goalWidth() * 0.3, ball_pos.y * 0.2 ) );
+
+            dlog.addText( Logger::ROLE,
+                          __FILE__": (doMove) RECOVERY: self=(%.1f,%.1f) goal_dist=%.1f",
+                          self_pos.x, self_pos.y, goal_dist_self );
+            agent->debugClient().addMessage( "GK_Recovery" );
+            Body_GoToPoint( recovery_pos, 0.3, SP.maxDashPower() ).execute( agent );
+            agent->setNeckAction( new Neck_TurnToBall() );
+            return;
+        }
+    }
+
+    // ============================================================
     // GK high-reaction mechanism (independent of normal stamina strategy) -- local WorldModel only
     // 中文：GK 高反应机制 (独立于常规体力策略) — 仅用本地 WorldModel
     // ============================================================
@@ -728,13 +775,13 @@ RoleGoalie::doMove( PlayerAgent * agent )
                 // Ball very close (< ~13m): aggressive rush to seal angles (was 0.55)
                 // 中文：球很近 (< ~13m): 激进前出封角度 (原 0.55)
             else if ( dist_goal_to_ball < 1.3 * SP.penaltyAreaLength() )
-                gk_advance_ratio = 0.30;
-                // v12.1: Medium distance (~13-21m): reduced advance (was 0.50)
-                // 中文：v12.1: 中距离 (~13-21m): 减少前出（原 0.50）
+                gk_advance_ratio = 0.50;
+                // Medium distance (~13-21m): come out to penalty spot
+                // 中文：中距离 (~13-21m): 出击到点球点
             else
-                gk_advance_ratio = 0.10;
-                // v12.1: Ball far (> ~21m): stay near goal line (was 0.35, caused GK at x=-36.8)
-                // 中文：v12.1: 球远 (> ~21m): 贴近门线（原 0.35，导致 GK 冲到 x=-36.8）
+                gk_advance_ratio = 0.35;
+                // Ball far (> ~21m): advance more to act as sweeper
+                // 中文：球远 (> ~21m): 更多前出充当清道夫
         }
 
         const double advance_dist = dist_goal_to_ball * gk_advance_ratio;
@@ -776,6 +823,34 @@ RoleGoalie::doMove( PlayerAgent * agent )
                     target_y = predicted.y;
                 }
             }
+            // === 斜射预判: 对手持球且处于斜射角度 → 偏向近门柱 ===
+            // 中文：斜射大概率打近柱，GK 提前偏移封堵
+            else if ( wm.existKickableOpponent()
+                      && dist_goal_to_ball < 2.0 * SP.penaltyAreaLength() )
+            {
+                const AbstractPlayerObject * opp = wm.interceptTable()->fastestOpponent();
+                if ( opp && opp->pos().isValid() )
+                {
+                    const Vector2D opp_pos = opp->pos();
+                    const Vector2D opp_to_goal = goal_center - opp_pos;
+                    const double opp_goal_dist = opp_to_goal.r();
+                    if ( opp_goal_dist > 1.0 )
+                    {
+                        // 斜射角度: 对手 y 偏离球门中心 > 5m 且距门 < 30m
+                        // 中文：对角射门条件
+                        const double opp_y_abs = std::fabs( opp_pos.y );
+                        if ( opp_y_abs > 5.0 && opp_goal_dist < 30.0 )
+                        {
+                            // 偏向近门柱: 球在哪侧就偏哪侧 (60% 权重给近柱)
+                            // 中文：近柱优先
+                            const double near_post_y = ( opp_pos.y > 0.0 )
+                                ? SP.goalWidth() * 0.5 * 0.8
+                                : -SP.goalWidth() * 0.5 * 0.8;
+                            target_y = target_y * 0.4 + near_post_y * 0.6;
+                        }
+                    }
+                }
+            }
         }
         target_y = std::max( -gk_y_max, std::min( gk_y_max, target_y ) );
         target_pos.y = target_y;
@@ -793,14 +868,6 @@ RoleGoalie::doMove( PlayerAgent * agent )
         // Anti-lob: stay within ball x (kept).
         // 中文：防吊射: 站位不超过球所在 x (保留)
         if ( target_pos.x > ball_pos.x ) target_pos.x = ball_pos.x;
-
-        // v12.1 G4: Ball far → cap GK x at -44 (prevent sweeper-style冒险)
-        // 中文：v12.1 G4: 球远 → GK x 封顶 -44（杜绝清道夫式冒险）
-        if ( target_pos.x > -44.0
-             && dist_goal_to_ball > 1.3 * SP.penaltyAreaLength() )
-        {
-            target_pos.x = -44.0;
-        }
 
         // Hard safety: never leave the field
         // 中文：硬性安全: 绝不离开场地

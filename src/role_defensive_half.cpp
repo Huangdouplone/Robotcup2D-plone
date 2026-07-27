@@ -246,19 +246,16 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     /*------------------------------------------------------------------*/
     // 1) tackle: FM-exported defensive midfielder tackle probability (0.79), body-angle threshold 85
     // 中文：1) 抢断：FM 导出的后腰抢断概率（0.79），身体朝向阈值 85
-    // v13 R1: removed v5.1 ">25m" guard; distance-based probability
-    // 中文：v13 R1：移除 v5.1 ">25m" 守卫；距离递进概率
+    // v5.1: skip tackle within 25m of our goal to avoid fouls
+    // 中文：v5.1: 距我方球门 25m 内不铲球，避免犯规
+    if ( wm.ball().pos().dist( ServerParam::i().ourTeamGoalPos() ) > 25.0
+         && Bhv_BasicTackle( fm::tackleProb( fm::POS_DM ), 75.0 ).execute( agent ) )
     {
-        const double goal_dist = wm.ball().pos().dist( ServerParam::i().ourTeamGoalPos() );
-        const double tackle_p = ( goal_dist < 16.5 ) ? 0.90 : fm::tackleProb( fm::POS_DM );
-        if ( Bhv_BasicTackle( tackle_p, 75.0 ).execute( agent ) )
-        {
-            dlog.addText( Logger::TEAM,
-                          __FILE__": (doMove) tackle (prob=%.2f)",
-                          tackle_p );
-            agent->debugClient().addMessage( "DM_Tackle" );
-            return;
-        }
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (doMove) tackle (prob=%.2f)",
+                      fm::tackleProb( fm::POS_DM ) );
+        agent->debugClient().addMessage( "DM_Tackle" );
+        return;
     }
 
     /*------------------------------------------------------------------*/
@@ -267,41 +264,6 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     // Requires self_min <= 4 and interception within 15m of home.
     // 中文：需 self_min <= 4 且拦截点在 home 位置 15m 内
     const int self_min = wm.interceptTable()->selfReachCycle();
-
-    // === v12.5 D-e: PREEMPTIVE SHOT BLOCK (DM) ===
-    // 中文：=== v12.5 D-e: 预判封堵 (DM) ===
-    if ( wm.existKickableOpponent()
-         && ball_pos.x < -20.0
-         && ball_pos.dist( ServerParam::i().ourTeamGoalPos() ) < 28.0 )
-    {
-        const AbstractPlayerObject * opp = wm.interceptTable()->fastestOpponent();
-        if ( opp && opp->pos().isValid() )
-        {
-            const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
-            const Vector2D opp_to_goal = our_goal - opp->pos();
-            const double opp_goal_dist = opp_to_goal.r();
-            const double opp_body = opp->body().degree();
-            const double goal_dir = opp_to_goal.th().degree();
-            const double angle_diff = std::fabs( AngleDeg::normalize_angle( opp_body - goal_dir ) );
-
-            if ( angle_diff < 60.0 && opp_goal_dist < 28.0 && opp_goal_dist > 1.0 )
-            {
-                const Vector2D block_pos = opp->pos()
-                    + ( opp_to_goal / opp_goal_dist ) * 2.0;
-                if ( wm.self().pos().dist( block_pos ) < 12.0 )
-                {
-                    dlog.addText( Logger::TEAM,
-                                  __FILE__": (doMove) SHOT_BLOCK_PREEMPT opp#%d",
-                                  opp->unum() );
-                    agent->debugClient().addMessage( "DM_BlockShot" );
-                    Body_GoToPoint( block_pos, 0.5,
-                                    ServerParam::i().maxDashPower() ).execute( agent );
-                    agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
-                    return;
-                }
-            }
-        }
-    }
 
     // === EMERGENCY SHOT INTERCEPT (v5.1+) ===
     // 中文：=== 紧急射门拦截 (v5.1+) ===
@@ -319,9 +281,7 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
              && cos_angle > 0.3
              && dist_ball_goal < 35.0
              && ! wm.existKickableTeammate()
-             && self_min <= 15 )
-             // v12.5 D-f: was 10. Relaxed to 15.
-             // 中文：v12.5 D-f: 原 10。放宽到 15。
+             && self_min <= 10 )
         {
             const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
             const bool deep_in_box = ( intercept_est.x < -42.0
@@ -408,16 +368,17 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
         // 中文：v14 FIX-D1: DM 更锚定防线，减少跟球权重
         // DM = ball_x * 0.15 + def_line_x * 0.85 + 2m forward
         // 中文：DM = 球位 × 0.15 + 防线 × 0.85 + 前推 2m
-        dm_x = ball_pos.x * 0.15 + def_line_x * 0.85 + 2.0;
+        // P0-A (07-23): 前推 2.0→1.0，DM 回撤时更贴防线，填补 CB 前方屏障、协防真空。
+        dm_x = ball_pos.x * 0.15 + def_line_x * 0.85 + 1.0;
         dlog.addText( Logger::TEAM,
                       __FILE__": (doMove) DM retreat: ball_dist=%.1f dm_x=%.1f",
                       ball_dist_to_goal, dm_x );
     }
     else
     {
-        // Normal: DM 7m ahead of defensive line (midfield shield, was 5m)
-        // 中文：常规: DM 在防线前方 7m (中场屏障, 原 5m)
-        dm_x = def_line_x + 7.0;
+        // v14 micro-tune: DM 4m ahead of defensive line (was 7m, too far from CB)
+        // 中文：v14 微调: DM 在防线前方 4m（原 7m，离 CB 太远）
+        dm_x = def_line_x + 4.0;
     }
 
     // Clamp X range
@@ -434,7 +395,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
 
     // v14 FIX-D1 cap: DM never shallower than -18 (must be AFTER all dm_x assignments)
     // 中文：v14 FIX-D1 上限: DM 不超过 -18（必须在所有 dm_x 赋值之后）
-    if ( dm_x > -18.0 ) dm_x = -18.0;
+    // P0-A (07-23): 封顶 -18→-21，DM 静息更深（实测均值 -15.1 过浅），填补 CB-GK 真空的中场层。
+    if ( dm_x > -21.0 ) dm_x = -21.0;
 
     // Y: formation Y + lateral shift
     // 中文：Y: 阵型 Y + 横向平移
@@ -502,13 +464,24 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     }
     else if ( tactical_role == TACTICAL_PRESSER )
     {
-        // v13 FIX-6: PRESSER dynamic chase — run AT the ball directly
-        // 中文：v13 FIX-6: PRESSER 动态追球 — 直接跑向球
-        offset = ball_pos - home_pos;
+        // PRESSER: move toward ball to press and block central lanes
+        // 中文：PRESSER：朝球移动逼抢，封堵中路线路
+        Vector2D press_target = ball_pos;
+        if ( wm.existKickableOpponent() )
+        {
+            const Vector2D goal_dir = ServerParam::i().ourTeamGoalPos() - ball_pos;
+            double bg_dist = goal_dir.r();
+            if ( bg_dist < 0.1 ) bg_dist = 0.1;
+            press_target = ball_pos + ( goal_dir / bg_dist ) * 3.0;
+            press_target.y *= 0.7;
+            // bias toward center
+            // 中文：偏向中心
+        }
+        offset = press_target - home_pos;
         dlog.addText( Logger::TEAM,
-                      __FILE__": (doMove) PRESSER chase offset=(%.1f, %.1f)",
+                      __FILE__": (doMove) PRESSER offset=(%.1f, %.1f)",
                       offset.x, offset.y );
-        agent->debugClient().addMessage( "DM_Press_Chase" );
+        agent->debugClient().addMessage( "DM_Press" );
     }
     else if ( tactical_role == TACTICAL_COVER )
     {
@@ -521,20 +494,6 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
                       __FILE__": (doMove) COVER offset=(%.1f, %.1f)",
                       offset.x, offset.y );
         agent->debugClient().addMessage( "DM_Cover" );
-    }
-
-    // === v12.5 D-d: DEFENSIVE THIRD CONTRACTION (DM) ===
-    // 中文：=== v12.5 D-d: 防三区收缩 (DM) ===
-    if ( ball_pos.x < -17.5
-         && tactical_role != TACTICAL_BALL_CHASER
-         && tactical_role != TACTICAL_PRESSER )
-    {
-        Vector2D to_ball = ball_pos - ( home_pos + offset );
-        double to_ball_dist = to_ball.r();
-        if ( to_ball_dist > 4.0 )
-        {
-            offset += to_ball * 0.35;
-        }
     }
 
     // --- Clamp offset within this role's max allowed range ---

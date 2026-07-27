@@ -1190,6 +1190,18 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
                               M_total_count, angle.degree() );
 #endif
             }
+            // v14 G2.2: Feed shooter — forward (unum 9-11) ahead of ball gets no penalty
+            // 中文：v14 G2.2: 喂射手 — 前锋(9-11)在球前方时免除步数惩罚
+            else if ( receiver.player_->unum() >= 9
+                      && receiver.player_->unum() <= 11
+                      && receiver.pos_.x > M_first_point.x )
+            {
+#ifdef DEBUG_THROUGH_PASS
+                dlog.addText( Logger::PASS,
+                              "%d: feed shooter bonus. receiver=%d",
+                              M_total_count, receiver.player_->unum() );
+#endif
+            }
             // if ( receive_point.x > wm.offsideLineX() + 5.0
             //      || ball_move_angle.abs() < 15.0 )
             else if ( receiver.speed_ > 0.2
