@@ -243,77 +243,78 @@ RoleCenterBack::doMove( PlayerAgent * agent )
         }
     }
 
-    // === BALL_CHASER: intercept with position limit (v14 FIX-A2) ===
-    // 中文：=== BALL_CHASER: 带位置限制的拦截 (v14 FIX-A2) ===
-    // v14: Added intercept_est.x < -15.0 to prevent CB chasing past midfield
-    // 中文：v14: 新增 intercept_est.x < -15.0 防止 CB 追过中场
-    if ( tactical_role == TACTICAL_BALL_CHASER
-         && ! wm.existKickableTeammate()
-         && self_min <= 5
-         && self_min <= wm.interceptTable()->teammateReachCycle() )
+    // ================================================================
+    // v14 WrightEagle-inspired: BEHAVIOR COMPETITION MODEL
+    // 中文：v14 借鉴 WrightEagle: 行为竞争模型
+    // Instead of if-return priority (intercept always wins over position),
+    // compute utility scores for competing behaviors and select the best.
+    // 中文：不再用 if-return 优先级链（拦截总优先于站位），
+    // 而是为竞争行为计算效用分数，选最优者执行。
+    // ================================================================
     {
-        const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
         const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
-        // Our penalty area: x < -36.5, |y| < 16.5
-        // 中文：我方大禁区: x < -36.5, |y| < 16.5
-        const bool in_our_box = ( intercept_est.x < -36.5
-                                  && std::fabs( intercept_est.y ) < 16.5 );
-        const bool goalie_closer = ( wm.self().pos().dist( intercept_est )
-                                     > wm.self().pos().dist( our_goal ) * 0.3 + 5.0
-                                     && intercept_est.x < -30.0 );
-        // v14 FIX-A2: position limit — don't chase past x=-15
-        // 中文：v14 FIX-A2: 位置限制 — 不追过 x=-15
-        const bool past_midfield = ( intercept_est.x > -15.0 );
+        const double ball_speed = wm.ball().vel().r();
 
-        if ( ( in_our_box && goalie_closer ) || past_midfield )
+        // --- Intercept Utility ---
+        // 中文：--- 拦截效用 ---
+        double intercept_score = 0.0;
+        if ( ! wm.existKickableTeammate() && self_min <= 5 )
         {
-            dlog.addText( Logger::TEAM,
-                          __FILE__": (doMove) BALL_CHASER skip: %s",
-                          past_midfield ? "past midfield" : "goalie handles" );
-            // Do not return; continue with the offset positioning logic below
-            // 中文：不 return，继续走下面的 offset 定位逻辑
+            const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
+            const double dist_from_home = intercept_est.dist( home_pos );
+            const double dist_from_goal = intercept_est.dist( our_goal );
+
+            intercept_score = 80.0;
+            intercept_score -= self_min * 8.0;            // faster reach = better
+            intercept_score -= dist_from_home * 2.5;      // far from home = costly
+            intercept_score += ( intercept_est.x < -25.0 ) ? 20.0 : -30.0;  // def third
+            intercept_score += ( dist_from_goal < 20.0 ) ? 15.0 : 0.0;      // goal threat
+            intercept_score += ( ball_speed > 1.5 ) ? 10.0 : 0.0;           // fast ball
+
+            // v14 VirtualSelf: return cost — cycles needed to get back to def line after intercept
+            // 中文：v14 VirtualSelf: 回位代价 — 拦截后回到防线需要的周期数
+            // Predicts future self-position and penalizes leaving the line for too long
+            // 中文：预测未来自身位置，惩罚离位过久
+            const double def_line_x_local = tactical::getDefensiveLineX( wm, ball_pos.x );
+            const double return_dist = std::fabs( intercept_est.x - def_line_x_local );
+            const int return_cycles = static_cast<int>( return_dist / 1.0 );  // ~1.0 m/cycle avg
+            intercept_score -= return_cycles * 3.0;  // each cycle away costs 3 points
+
+            // Hard constraints: zero score if violated
+            // 中文：硬约束：违反则分数归零
+            if ( intercept_est.x > -15.0 ) intercept_score = 0.0;   // never past -15
+            if ( dist_from_home > 18.0 ) intercept_score = 0.0;     // never >18m from home
+            // GK handles deep box
+            if ( intercept_est.x < -36.5 && std::fabs( intercept_est.y ) < 16.5 )
+                intercept_score = 0.0;
         }
-        else
+
+        // --- Position Utility (holding defensive line) ---
+        // 中文：--- 站位效用（守住防线）---
+        double position_score = 50.0;  // base: holding position is always decent
+        if ( wm.existKickableOpponent() && ball_pos.x < 0.0 )
+            position_score += 20.0;   // opponent in our half → defense valuable
+        if ( ball_pos.x < -20.0 )
+            position_score += 15.0;   // ball deep in our third → must hold line
+        // Reward line integrity: CB at defensive line keeps CB-GK gap small
+        const double def_line_x = tactical::getDefensiveLineX( wm, ball_pos.x );
+        const double my_gap = std::fabs( wm.self().pos().x - def_line_x );
+        position_score += std::max( 0.0, 10.0 - my_gap );  // closer to line = better
+
+        // --- Decision: intercept only if clearly better ---
+        // 中文：--- 决策：仅当拦截明显优于站位时执行 ---
+        if ( intercept_score > position_score && intercept_score > 40.0 )
         {
             dlog.addText( Logger::TEAM,
-                          __FILE__": (doMove) BALL_CHASER intercept self_min=%d",
-                          self_min );
-            agent->debugClient().addMessage( "CB_ChaseInt" );
+                          __FILE__": (doMove) COMPETITION: intercept wins (%.1f > %.1f)",
+                          intercept_score, position_score );
+            agent->debugClient().addMessage( "CB_WinInt(%.0f>%.0f)", intercept_score, position_score );
             Body_Intercept().execute( agent );
             agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
             return;
         }
-    }
-
-    // v14 FIX-A1: Tightened intercept — only in defensive third, within 15m of home
-    // 中文：v14 FIX-A1: 收紧拦截 — 仅防守三区、距 home 15m 内
-    if ( ! wm.existKickableTeammate()
-         && self_min <= 3
-         && self_min <= wm.interceptTable()->teammateReachCycle() + 1 )
-    {
-        const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
-
-        // v14: Only intercept in defensive third (x < -25), not entire half
-        // 中文：v14: 仅在防守三区（x < -25）拦截，不再覆盖整个半场
-        const bool in_def_third = ( intercept_est.x < -25.0 );
-        // v14: Tightened from 35m to 25m
-        // 中文：v14: 从 35m 收紧到 25m
-        const bool near_goal = ( intercept_est.dist( ServerParam::i().ourTeamGoalPos() ) < 25.0 );
-        // v14: Must be within 15m of home position (prevent CB running from -35 to -5)
-        // 中文：v14: 拦截点必须在 home 位置 15m 内（防止 CB 从 -35 冲到 -5）
-        const bool near_home = ( intercept_est.dist( home_pos ) < 15.0 );
-
-        if ( ( in_def_third || near_goal ) && near_home )
-        {
-            dlog.addText( Logger::TEAM,
-                          __FILE__": (doMove) intercept threat ball self_min=%d int_pt=(%.1f,%.1f)",
-                          self_min, intercept_est.x, intercept_est.y );
-            agent->debugClient().addMessage( "CB_Intercept" );
-
-            Body_Intercept().execute( agent );
-            agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
-            return;
-        }
+        // Otherwise: fall through to defensive line positioning
+        // 中文：否则：继续走防线站位逻辑
     }
 
     /*--------------------------------------------------------*/
@@ -713,11 +714,25 @@ RoleCenterBack::doMove( PlayerAgent * agent )
     agent->debugClient().setTarget( target_point );
     agent->debugClient().addCircle( target_point, dist_thr );
 
-    // v14 FIX-C: HARD CAP — CB never goes past x=-15 regardless of role/offset
-    // 中文：v14 FIX-C: 硬帽 — CB 绝不超过 x=-15，无论角色/偏移如何
-    // This blocks PRESSER offset (max 35m), pressing block, and any other forward pull
-    // 中文：封堵 PRESSER 偏移（最大35m）、逼抢块、及所有其他前向拉力
-    if ( target_point.x > -15.0 ) target_point.x = -15.0;
+    // v14 WrightEagle-inspired: ACTIVE AREA elliptical constraint (replaces flat hard cap)
+    // 中文：v14 借鉴 WrightEagle: 活跃区域椭圆约束（替代平面硬帽）
+    // CB must stay within an ellipse centered on home_pos (12m x-radius, 8m y-radius).
+    // 中文：CB 必须留在以 home_pos 为中心的椭圆内（x 半径 12m，y 半径 8m）
+    {
+        const double dx = target_point.x - home_pos.x;
+        const double dy = target_point.y - home_pos.y;
+        const double rx = 10.0;  // x semi-axis (home+10 = max forward reach ≈ -15)
+        const double ry = 8.0;   // y semi-axis
+        const double ellipse_val = ( dx * dx ) / ( rx * rx ) + ( dy * dy ) / ( ry * ry );
+        if ( ellipse_val > 1.0 )
+        {
+            // Project back to ellipse boundary
+            // 中文：投影回椭圆边界
+            const double scale = 1.0 / std::sqrt( ellipse_val );
+            target_point.x = home_pos.x + dx * scale;
+            target_point.y = home_pos.y + dy * scale;
+        }
+    }
 
     // Final field-boundary clamp (field range: x=[-52.5,52.5] y=[-34,34])
     // 中文：最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）

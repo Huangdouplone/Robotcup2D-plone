@@ -230,11 +230,13 @@ RoleSideBack::doMove( PlayerAgent * agent )
             ? ball_vel.innerProduct( ball_to_goal ) / ( ball_speed * dist_ball_goal )
             : 0.0;
 
-        if ( ball_speed > 1.5
+        // v14 micro-tune: Tightened from speed>1.5/self_min<=10 to speed>2.0/self_min<=8
+        // 中文：v14 微调: 从 speed>1.5/self_min<=10 收紧到 speed>2.0/self_min<=8
+        if ( ball_speed > 2.0
              && cos_angle > 0.3
              && dist_ball_goal < 35.0
              && ! wm.existKickableTeammate()
-             && self_min <= 10 )
+             && self_min <= 8 )
         {
             const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
             const bool deep_in_box = ( intercept_est.x < -42.0
@@ -252,44 +254,56 @@ RoleSideBack::doMove( PlayerAgent * agent )
         }
     }
 
-    // === BALL_CHASER: aggressive intercept ===
-    // 中文：=== BALL_CHASER：激进拦截 ===
-    if ( tactical_role == TACTICAL_BALL_CHASER
-         && ! wm.existKickableTeammate()
-         && self_min <= 5
-         && self_min <= wm.interceptTable()->teammateReachCycle() )
+    // ================================================================
+    // v14 WrightEagle-inspired: BEHAVIOR COMPETITION for SB
+    // 中文：v14 借鉴 WrightEagle: SB 行为竞争模型
+    // ================================================================
     {
-        dlog.addText( Logger::TEAM,
-                      __FILE__": (doMove) BALL_CHASER intercept self_min=%d",
-                      self_min );
-        agent->debugClient().addMessage( "SB_ChaseInt" );
-        Body_Intercept().execute( agent );
-        agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
-        return;
-    }
+        const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
+        const Vector2D home_pos_sb = Strategy::i().getPosition( unum );
+        const double ball_speed_bc = wm.ball().vel().r();
 
-    if ( ! wm.existKickableTeammate()
-         && self_min <= 6
-         // Relaxed from 3 to 6 cycles
-         // 中文：从3放宽到6周期
-         && self_min <= mate_min + 1 )
-    {
-        // Estimate intercept point: ball pos + ball speed * self_min
-        // 中文：估算拦截点：球位置 + 球速 * self_min
-        const Vector2D intercept_pos
-            = wm.ball().inertiaPoint( self_min );
+        double intercept_score = 0.0;
+        if ( ! wm.existKickableTeammate() && self_min <= 5 )
+        {
+            const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
+            const double dist_from_home = intercept_est.dist( home_pos_sb );
+            const double dist_from_goal = intercept_est.dist( our_goal );
 
-        // Allow interception whenever the intercept point is in our half; no distance limit from home
-        // 中文：只要拦截点在我方半场就允许拦截，不限制距离home位置
-        const bool threat_to_goal = ( intercept_pos.x < 0.0 );
-        const bool near_goal = ( intercept_pos.dist( ServerParam::i().ourTeamGoalPos() ) < 40.0 );
+            intercept_score = 75.0;  // slightly lower base than CB (SB less critical for central defense)
+            intercept_score -= self_min * 8.0;
+            intercept_score -= dist_from_home * 2.0;  // SB covers wider, less penalty
+            intercept_score += ( intercept_est.x < -25.0 ) ? 20.0 : -25.0;
+            intercept_score += ( dist_from_goal < 20.0 ) ? 15.0 : 0.0;
+            intercept_score += ( ball_speed_bc > 1.5 ) ? 10.0 : 0.0;
 
-        if ( threat_to_goal || near_goal || self_min <= 1 )
+            // VirtualSelf: return cost
+            const double def_line_sb = tactical::getDefensiveLineX( wm, ball_pos.x );
+            const double return_dist = std::fabs( intercept_est.x - def_line_sb );
+            intercept_score -= static_cast<int>( return_dist / 1.0 ) * 3.0;
+
+            // Hard constraints
+            if ( intercept_est.x > -10.0 ) intercept_score = 0.0;
+            if ( dist_from_home > 20.0 ) intercept_score = 0.0;
+            if ( intercept_est.x < -36.5 && std::fabs( intercept_est.y ) < 16.5 )
+                intercept_score = 0.0;
+        }
+
+        double position_score = 50.0;
+        if ( wm.existKickableOpponent() && ball_pos.x < 0.0 )
+            position_score += 20.0;
+        if ( ball_pos.x < -20.0 )
+            position_score += 15.0;
+        const double def_line_sb2 = tactical::getDefensiveLineX( wm, ball_pos.x );
+        const double my_gap_sb = std::fabs( wm.self().pos().x - def_line_sb2 );
+        position_score += std::max( 0.0, 10.0 - my_gap_sb );
+
+        if ( intercept_score > position_score && intercept_score > 40.0 )
         {
             dlog.addText( Logger::TEAM,
-                          __FILE__": (doMove) intercept threat ball self_min=%d int_pt=(%.1f,%.1f)",
-                          self_min, intercept_pos.x, intercept_pos.y );
-            agent->debugClient().addMessage( "SBIntercept" );
+                          __FILE__": (doMove) SB COMPETITION: intercept wins (%.1f > %.1f)",
+                          intercept_score, position_score );
+            agent->debugClient().addMessage( "SB_WinInt(%.0f>%.0f)", intercept_score, position_score );
             Body_Intercept().execute( agent );
             agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
             return;
@@ -648,9 +662,23 @@ RoleSideBack::doMove( PlayerAgent * agent )
     agent->debugClient().setTarget( target );
     agent->debugClient().addCircle( target, 1.5 );
 
-    // v14 FIX-K: HARD CAP — SB never goes past x=-10 regardless of role/offset
-    // 中文：v14 FIX-K: 硬帽 — SB 绝不超过 x=-10，无论角色/偏移如何
-    if ( target.x > -10.0 ) target.x = -10.0;
+    // v14 WrightEagle-inspired: ACTIVE AREA elliptical constraint for SB
+    // 中文：v14 借鉴 WrightEagle: SB 活跃区域椭圆约束
+    // SB ellipse: 10m x-radius, 14m y-radius (wider lateral for flank coverage)
+    // 中文：SB 椭圆：x 半径 10m，y 半径 14m（边路防守需要更宽横向覆盖）
+    {
+        const double dx = target.x - home_pos.x;
+        const double dy = target.y - home_pos.y;
+        const double rx = 10.0;
+        const double ry = 14.0;
+        const double ellipse_val = ( dx * dx ) / ( rx * rx ) + ( dy * dy ) / ( ry * ry );
+        if ( ellipse_val > 1.0 )
+        {
+            const double scale = 1.0 / std::sqrt( ellipse_val );
+            target.x = home_pos.x + dx * scale;
+            target.y = home_pos.y + dy * scale;
+        }
+    }
 
     // Final field-boundary clamp (field range: x=[-52.5,52.5] y=[-34,34])
     // 中文：最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）

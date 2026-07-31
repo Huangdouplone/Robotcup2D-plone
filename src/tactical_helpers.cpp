@@ -30,6 +30,7 @@
 #include <rcsc/common/server_param.h>
 #include <rcsc/common/logger.h>
 #include <rcsc/geom/vector_2d.h>
+#include <rcsc/geom/angle_deg.h>
 
 #include <cmath>
 #include <algorithm>
@@ -533,8 +534,10 @@ getCounterPressUrgency( const WorldModel & wm,
 }
 
 /*-------------------------------------------------------------------*/
-// v14 D2: Shot lane blocking target position
-// 中文：v14 D2: 封堵射门线路目标位置
+// v14 D2 LightHouse: Intelligent shot-lane blocking (WrightEagle-inspired)
+// 中文：v14 D2 灯塔: 智能射门线路封堵（借鉴 WrightEagle）
+// Considers opponent facing, GK position, and predicted shot trajectory
+// 中文：考虑对手朝向、GK 位置、预测射门轨迹
 rcsc::Vector2D
 getShotBlockTarget( const rcsc::WorldModel & wm,
                     int self_unum )
@@ -573,14 +576,53 @@ getShotBlockTarget( const rcsc::WorldModel & wm,
     if ( self_dist > 12.0 )
         return Vector2D::INVALIDATED;
 
-    // Block position: on ball→goal line, 3m from ball toward goal
-    // 中文：封堵位置：在 ball→goal 连线上，距球 3m 朝球门方向
-    const Vector2D ball_to_goal = our_goal - ball_pos;
-    const double len = ball_to_goal.r();
+    // --- LightHouse: predict shot direction from opponent's body facing ---
+    // 中文：--- 灯塔: 从对手身体朝向预测射门方向 ---
+    const AbstractPlayerObject * opp = wm.interceptTable()->fastestOpponent();
+    if ( ! opp || ! opp->pos().isValid() )
+        return Vector2D::INVALIDATED;
+
+    // Determine shot target: blend of goal center and facing direction
+    // 中文：确定射门目标：球门中心与朝向的混合
+    const double opp_body = opp->body().degree();
+    const Vector2D opp_to_goal = our_goal - opp->pos();
+    const double goal_dir = opp_to_goal.th().degree();
+    const double angle_diff = std::fabs( rcsc::AngleDeg::normalize_angle( opp_body - goal_dir ) );
+
+    // Shot target: if opponent faces goal, aim at the post GK doesn't cover
+    // 中文：射门目标：对手面向球门时，瞄准 GK 无法覆盖的门柱
+    Vector2D shot_target = our_goal;  // default: center
+    const double ghw = SP.goalHalfWidth();
+
+    // Find GK y-position
+    double gk_y = 0.0;
+    for ( const auto & mate : wm.teammates() )
+    {
+        if ( mate.unum() == 1 ) { gk_y = mate.pos().y; break; }
+    }
+
+    if ( angle_diff < 60.0 )
+    {
+        // Opponent facing goal: block the far post from GK
+        // 中文：对手面向球门：封堵 GK 远侧门柱
+        const double far_post_y = ( gk_y >= 0.0 ) ? -ghw * 0.7 : ghw * 0.7;
+        shot_target = our_goal + Vector2D( 0.0, far_post_y );
+    }
+    else
+    {
+        // Opponent not facing goal: block the direct goal-center lane
+        // 中文：对手未面向球门：封堵直通球门中心的线路
+        shot_target = our_goal;
+    }
+
+    // Block position: on ball→shot_target line, 2.5m from ball
+    // 中文：封堵位置：在 ball→shot_target 连线上，距球 2.5m
+    const Vector2D ball_to_target = shot_target - ball_pos;
+    const double len = ball_to_target.r();
     if ( len < 0.1 )
         return Vector2D::INVALIDATED;
 
-    const Vector2D block_pos = ball_pos + ( ball_to_goal / len ) * 3.0;
+    const Vector2D block_pos = ball_pos + ( ball_to_target / len ) * 2.5;
     return block_pos;
 }
 

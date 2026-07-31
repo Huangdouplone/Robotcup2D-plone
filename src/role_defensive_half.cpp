@@ -277,11 +277,13 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
             ? ball_vel.innerProduct( ball_to_goal ) / ( ball_speed * dist_ball_goal )
             : 0.0;
 
-        if ( ball_speed > 1.5
+        // v14 micro-tune: Tightened from speed>1.5/self_min<=10 to speed>2.0/self_min<=8
+        // 中文：v14 微调: 从 speed>1.5/self_min<=10 收紧到 speed>2.0/self_min<=8
+        if ( ball_speed > 2.0
              && cos_angle > 0.3
              && dist_ball_goal < 35.0
              && ! wm.existKickableTeammate()
-             && self_min <= 10 )
+             && self_min <= 8 )
         {
             const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
             const bool deep_in_box = ( intercept_est.x < -42.0
@@ -299,42 +301,57 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
         }
     }
 
-    // === BALL_CHASER: DM as first line of defense, aggressive intercept (expanded to 6 cycles) ===
-    // 中文：=== BALL_CHASER: DM 作为第一道防线，激进拦截（扩大到6 cycles）===
-    if ( ! dm_low_stamina
-         && tactical_role == TACTICAL_BALL_CHASER
-         && ! wm.existKickableTeammate()
-         && self_min <= 6
-         && self_min <= wm.interceptTable()->teammateReachCycle() )
+    // ================================================================
+    // v14 WrightEagle-inspired: BEHAVIOR COMPETITION for DM
+    // 中文：v14 借鉴 WrightEagle: DM 行为竞争模型
+    // DM is the midfield shield — higher intercept willingness than CB/SB
+    // 中文：DM 是中场屏障 — 比 CB/SB 更愿意拦截
+    // ================================================================
+    if ( ! dm_low_stamina )
     {
-        dlog.addText( Logger::TEAM,
-                      __FILE__": (doMove) BALL_CHASER intercept self_min=%d",
-                      self_min );
-        agent->debugClient().addMessage( "DM_ChaseInt" );
-        Body_Intercept().execute( agent );
-        agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
-        return;
-    }
+        const Vector2D our_goal = ServerParam::i().ourTeamGoalPos();
+        const double ball_speed_dm = wm.ball().vel().r();
 
-    // Normal intercept: self_min <= 4, intercept point within 15m
-    // 中文：常规拦截: self_min <= 4, 拦截点在15m内
-    if ( ! dm_low_stamina
-         && ! wm.existKickableTeammate()
-         && self_min <= 4
-         && self_min <= wm.interceptTable()->teammateReachCycle() )
-    {
-        // Estimate intercept point using ball inertia
-        // 中文：用球的惯性估算拦截点
-        const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
-        const double home_dist = intercept_est.dist( home_pos );
+        double intercept_score = 0.0;
+        if ( ! wm.existKickableTeammate() && self_min <= 6 )
+        {
+            const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
+            const double dist_from_home = intercept_est.dist( home_pos );
+            const double dist_from_goal = intercept_est.dist( our_goal );
 
-        if ( home_dist < 15.0 )
+            intercept_score = 85.0;  // DM is first-line interceptor, higher base
+            intercept_score -= self_min * 7.0;
+            intercept_score -= dist_from_home * 2.0;
+            intercept_score += ( intercept_est.x < -15.0 ) ? 15.0 : -20.0;  // our half bonus
+            intercept_score += ( dist_from_goal < 25.0 ) ? 15.0 : 0.0;
+            intercept_score += ( ball_speed_dm > 1.5 ) ? 10.0 : 0.0;
+
+            // VirtualSelf: return cost
+            const double def_line_dm = tactical::getDefensiveLineX( wm, ball_pos.x );
+            const double dm_target_x = def_line_dm + 4.0;  // DM stands 4m ahead of line
+            const double return_dist = std::fabs( intercept_est.x - dm_target_x );
+            intercept_score -= static_cast<int>( return_dist / 1.0 ) * 2.5;
+
+            // Hard constraints
+            if ( intercept_est.x > 0.0 ) intercept_score = 0.0;  // never intercept in opp half
+            if ( dist_from_home > 20.0 ) intercept_score = 0.0;
+        }
+
+        double position_score = 55.0;  // DM shielding is very valuable
+        if ( wm.existKickableOpponent() && ball_pos.x < 0.0 )
+            position_score += 20.0;
+        if ( ball_pos.x < -15.0 )
+            position_score += 10.0;
+        const double def_line_dm2 = tactical::getDefensiveLineX( wm, ball_pos.x );
+        const double dm_gap = std::fabs( wm.self().pos().x - ( def_line_dm2 + 4.0 ) );
+        position_score += std::max( 0.0, 10.0 - dm_gap );
+
+        if ( intercept_score > position_score && intercept_score > 45.0 )
         {
             dlog.addText( Logger::TEAM,
-                          __FILE__": (doMove) intercept self_min=%d home_dist=%.1f",
-                          self_min, home_dist );
-            agent->debugClient().addMessage( "DM_Intercept" );
-
+                          __FILE__": (doMove) DM COMPETITION: intercept wins (%.1f > %.1f)",
+                          intercept_score, position_score );
+            agent->debugClient().addMessage( "DM_WinInt(%.0f>%.0f)", intercept_score, position_score );
             Body_Intercept().execute( agent );
             agent->setNeckAction( new Neck_OffensiveInterceptNeck() );
             return;
