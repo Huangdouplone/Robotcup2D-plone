@@ -47,6 +47,7 @@ Player_Obj	+=	\
 		$(Dst_SrcObj)/strategy.o \
 		$(Dst_SrcObj)/tactical_context.o \
 		$(Dst_SrcObj)/tactical_helpers.o \
+		$(Dst_SrcObj)/fm_intercept.o \
 		$(Dst_SrcObj)/voronoi_positioning.o \
 		$(Dst_SrcObj)/receiver_intelligence.o \
 		$(Dst_SrcObj)/stamina_manager.o \

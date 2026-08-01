@@ -52,6 +52,7 @@
 #include "fm_params.h"
 #include "tactical_context.h"
 #include "tactical_helpers.h"
+#include "fm_intercept.h"
 #include "voronoi_positioning.h"
 #include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
@@ -260,7 +261,12 @@ RoleCenterBack::doMove( PlayerAgent * agent )
         double intercept_score = 0.0;
         if ( ! wm.existKickableTeammate() && self_min <= 5 )
         {
-            const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
+            // v15 Phase1.3: use fm::selfInterceptValue for accurate arrival pos + stamina
+            // 中文：v15 Phase1.3: 使用 fm::selfInterceptValue 获取精确到达位置+体力
+            const fm::InterceptValue iv = fm::selfInterceptValue( wm );
+            const Vector2D intercept_est = iv.valid
+                ? iv.arrival_pos
+                : wm.ball().inertiaPoint( self_min );
             const double dist_from_home = intercept_est.dist( home_pos );
             const double dist_from_goal = intercept_est.dist( our_goal );
 
@@ -271,6 +277,13 @@ RoleCenterBack::doMove( PlayerAgent * agent )
             intercept_score += ( dist_from_goal < 20.0 ) ? 15.0 : 0.0;      // goal threat
             intercept_score += ( ball_speed > 1.5 ) ? 10.0 : 0.0;           // fast ball
 
+            // v15: stamina cost penalty — expensive intercepts are less attractive
+            // 中文：v15: 体力代价惩罚 — 高消耗拦截吸引力降低
+            if ( iv.valid )
+            {
+                intercept_score -= iv.stamina_cost * 15.0;
+            }
+
             // v14 VirtualSelf: return cost — cycles needed to get back to def line after intercept
             // 中文：v14 VirtualSelf: 回位代价 — 拦截后回到防线需要的周期数
             // Predicts future self-position and penalizes leaving the line for too long
@@ -279,6 +292,13 @@ RoleCenterBack::doMove( PlayerAgent * agent )
             const double return_dist = std::fabs( intercept_est.x - def_line_x_local );
             const int return_cycles = static_cast<int>( return_dist / 1.0 );  // ~1.0 m/cycle avg
             intercept_score -= return_cycles * 3.0;  // each cycle away costs 3 points
+
+            // v15: scale by observation reliability (success_prob)
+            // 中文：v15: 按观测可靠度缩放（成功概率）
+            if ( iv.valid )
+            {
+                intercept_score *= iv.success_prob;
+            }
 
             // Hard constraints: zero score if violated
             // 中文：硬约束：违反则分数归零

@@ -50,6 +50,7 @@
 #include "fm_params.h"
 #include "tactical_context.h"
 #include "tactical_helpers.h"
+#include "fm_intercept.h"
 #include "voronoi_positioning.h"
 #include "formation_coverage.h"
 #include "bhv_basic_tackle.h"
@@ -315,7 +316,12 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
         double intercept_score = 0.0;
         if ( ! wm.existKickableTeammate() && self_min <= 6 )
         {
-            const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
+            // v15 Phase1.3: use fm::selfInterceptValue for accurate arrival pos + stamina
+            // 中文：v15 Phase1.3: 使用 fm::selfInterceptValue 获取精确到达位置+体力
+            const fm::InterceptValue iv = fm::selfInterceptValue( wm );
+            const Vector2D intercept_est = iv.valid
+                ? iv.arrival_pos
+                : wm.ball().inertiaPoint( self_min );
             const double dist_from_home = intercept_est.dist( home_pos );
             const double dist_from_goal = intercept_est.dist( our_goal );
 
@@ -326,11 +332,25 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
             intercept_score += ( dist_from_goal < 25.0 ) ? 15.0 : 0.0;
             intercept_score += ( ball_speed_dm > 1.5 ) ? 10.0 : 0.0;
 
+            // v15: stamina cost penalty
+            // 中文：v15: 体力代价惩罚
+            if ( iv.valid )
+            {
+                intercept_score -= iv.stamina_cost * 10.0;  // DM less penalized (midfield engine)
+            }
+
             // VirtualSelf: return cost
             const double def_line_dm = tactical::getDefensiveLineX( wm, ball_pos.x );
             const double dm_target_x = def_line_dm + 4.0;  // DM stands 4m ahead of line
             const double return_dist = std::fabs( intercept_est.x - dm_target_x );
             intercept_score -= static_cast<int>( return_dist / 1.0 ) * 2.5;
+
+            // v15: scale by observation reliability
+            // 中文：v15: 按观测可靠度缩放
+            if ( iv.valid )
+            {
+                intercept_score *= iv.success_prob;
+            }
 
             // Hard constraints
             if ( intercept_est.x > 0.0 ) intercept_score = 0.0;  // never intercept in opp half
