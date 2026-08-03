@@ -171,6 +171,22 @@ double getCounterPressUrgency( const rcsc::WorldModel & wm,
 rcsc::Vector2D getShotBlockTarget( const rcsc::WorldModel & wm,
                                    int self_unum );
 
+/*-------------------------------------------------------------------*/
+/*!
+  \brief 阵型完整度指标（提炼自 formation_coordinator 的 formationIntegrity）
+
+  纯本地计算：对本球员可见的队友（含自己）逐一求
+  "实际位置 − 阵型基准位" 的偏差距离，取均值后
+  integrity = clamp( 1 − avg_dev / 20m, 0, 1 )。
+
+  语义：20m 平均偏差 = 完整度 0，0m = 完整度 1。
+  用于 debug / 自适应信号（阵型崩坏检测），不依赖任何通信。
+
+  \param wm 世界模型
+  \return 阵型完整度 [0,1]，无可信队友时返回 1.0
+*/
+double getFormationIntegrity( const rcsc::WorldModel & wm );
+
 }
 // namespace tactical
 // 中文：tactical 命名空间

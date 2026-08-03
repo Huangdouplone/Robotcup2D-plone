@@ -626,6 +626,60 @@ getShotBlockTarget( const rcsc::WorldModel & wm,
     return block_pos;
 }
 
+/*-------------------------------------------------------------------*/
+/*!
+  10. getFormationIntegrity — 阵型完整度指标（提炼自 formation_coordinator）
+
+  纯本地计算：self + 可见队友（posCount ≤ 3 视为可信）逐一求
+  "实际位置 − 阵型基准位" 偏差距离，均值后
+  integrity = clamp( 1 − avg_dev / 20m, 0, 1 )。
+*/
+double
+getFormationIntegrity( const WorldModel & wm )
+{
+    double total_dev = 0.0;
+    int count = 0;
+
+    // self
+    // 中文：自己
+    if ( wm.self().pos().isValid() )
+    {
+        const Vector2D home = Strategy::i().getPosition( wm.self().unum() );
+        if ( home.isValid() )
+        {
+            total_dev += wm.self().pos().dist( home );
+            ++count;
+        }
+    }
+
+    // visible teammates
+    // 中文：可见队友
+    for ( const auto & mate : wm.teammates() )
+    {
+        if ( ! mate.pos().isValid() ) continue;
+        if ( mate.posCount() > 3 ) continue; // 只信较新的感知
+        if ( mate.unum() < 1 || mate.unum() > 11 ) continue;
+
+        const Vector2D home = Strategy::i().getPosition( mate.unum() );
+        if ( home.isValid() )
+        {
+            total_dev += mate.pos().dist( home );
+            ++count;
+        }
+    }
+
+    if ( count == 0 ) return 1.0;
+
+    const double avg_dev = total_dev / count;
+    // 20m avg offset = completeness 0, 0m = completeness 1
+    // 中文：20m 平均偏移 = 完整度 0，0m = 完整度 1
+    double integrity = 1.0 - avg_dev / 20.0;
+    if ( integrity < 0.0 ) integrity = 0.0;
+    if ( integrity > 1.0 ) integrity = 1.0;
+
+    return integrity;
+}
+
 }
 // namespace tactical
 // 中文：tactical 命名空间

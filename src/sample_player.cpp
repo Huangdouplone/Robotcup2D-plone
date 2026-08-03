@@ -52,6 +52,7 @@
 #include "sample_player.h"
 
 #include "strategy.h"
+#include "tactical_helpers.h"
 #include "field_analyzer.h"
 
 #include "action_chain_holder.h"
@@ -285,6 +286,29 @@ SamplePlayer::actionImpl()
     //
     Strategy::instance().update( world() );
     FieldAnalyzer::instance().update( world() );
+
+    // ---- formation integrity monitor (P2-local) ----
+    // 中文：---- 阵型完整度监控（P2-本地）----
+    // 提炼自 formation_coordinator 的 formationIntegrity()，纯本地计算。
+    // 中文：提炼自 formation_coordinator 的 formationIntegrity()，纯本地计算。
+    // 每 300 周期由 1 号门将输出一次到日志，作为阵型崩坏的自适应信号（debug 用途）。
+    // 中文：每 300 周期由 1 号门将输出一次到日志，作为阵型崩坏的自适应信号（debug 用途）。
+    {
+        static int s_last_report_cycle = -300;
+        const int now = world().time().cycle();
+        if ( world().self().unum() == 1
+             && now - s_last_report_cycle >= 300 )
+        {
+            s_last_report_cycle = now;
+            const double integrity = tactical::getFormationIntegrity( world() );
+            dlog.addText( Logger::TEAM,
+                          __FILE__": [FormationIntegrity] cycle=%d integrity=%.3f",
+                          now, integrity );
+            std::cerr << config().teamName() << ":"
+                      << " [FormationIntegrity] cycle=" << now
+                      << " integrity=" << integrity << std::endl;
+        }
+    }
 
     //
     // Prepare action chain (rebuild evaluator/generator and hand to ActionChainHolder)
@@ -1060,6 +1084,7 @@ SamplePlayer::createFieldEvaluator() const
 #include "actgen_self_pass.h"
 #include "actgen_strict_check_pass.h"
 #include "actgen_short_dribble.h"
+#include "actgen_hold.h"
 #include "actgen_simple_dribble.h"
 #include "actgen_shoot.h"
 #include "actgen_action_chain_length_filter.h"
@@ -1129,6 +1154,20 @@ SamplePlayer::createActionGenerator() const
                      ( new ActGen_ShortDribble(), 2 ) );
                      // Original 1->2, allow up to 2 steps
                      // 中文：原1→2，允许最多2步
+
+    //
+    // Hold (v15 Phase 2.1)
+    // 中文：保持球（Hold）——v15 Phase 2.1 新增
+    //
+    // Hold is a terminal action: it only makes sense as the first chain step
+    // 中文：Hold 是终结性动作：只在链第一步（path 为空）生成，
+    // (no follow-up after keeping the ball), so max chain length = 1.
+    // 中文：（保持球之后无后续动作），故最大链长设为 1。
+    // The generator itself also guards: PlayOn only, self must be holder.
+    // 中文：生成器内部另有守卫：仅 PlayOn 模式（与执行侧 CancelChainHold 一致），且持球者必须是本球员。
+    //
+    g->addGenerator( new ActGen_MaxActionChainLengthFilter
+                     ( new ActGen_Hold(), 1 ) );
 
     //
     // self pass / long dribble (SelfPass)

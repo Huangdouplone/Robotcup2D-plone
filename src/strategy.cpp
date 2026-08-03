@@ -127,8 +127,15 @@ const std::string Strategy::SETPLAY_OPP_FORMATION_CONF = "setplay-opp-formation.
 const std::string Strategy::SETPLAY_OUR_FORMATION_CONF = "setplay-our-formation.conf";
 const std::string Strategy::INDIRECT_FREEKICK_OPP_FORMATION_CONF = "indirect-freekick-opp-formation.conf";
 const std::string Strategy::INDIRECT_FREEKICK_OUR_FORMATION_CONF = "indirect-freekick-our-formation.conf";
+// 中文：直接任意球专用阵型文件名（注意：文件名用 "direct-freekick-" 前缀，与间接任意球 "indirect-freekick-" 区分）
+const std::string Strategy::DIRECT_FREEKICK_OUR_FORMATION_CONF = "direct-freekick-our-formation.conf";
+const std::string Strategy::DIRECT_FREEKICK_OPP_FORMATION_CONF = "direct-freekick-opp-formation.conf";
+// 中文：对方界外球专用阵型文件名
+const std::string Strategy::KICKIN_OPP_FORMATION_CONF = "kickin-opp-formation.conf";
 const std::string Strategy::CORNERKICK_OUR_FORMATION_CONF = "corner-kick-our-formation.conf";
 const std::string Strategy::CORNERKICK_OPP_FORMATION_CONF = "corner-kick-opp-formation.conf";
+// 中文：落后追分压迫阵型文件名（复用原孤儿 goalie-formation.conf，重命名消除语义误导）
+const std::string Strategy::PRESS_FORMATION_CONF = "press-formation.conf";
 
 
 /*-------------------------------------------------------------------*/
@@ -314,6 +321,26 @@ Strategy::read( const std::string & formation_dir )
                             "indirect free-kick our" );
 
     //
+    // Direct free kick (our/opp) — 激活原孤儿文件 direct-freekick-*.conf
+    // 中文：直接任意球专用阵型（加载安全兜底，失败回退到通用 setplay）
+    //
+    readOptionalFormation( M_direct_freekick_our_formation,
+                            configpath + DIRECT_FREEKICK_OUR_FORMATION_CONF,
+                            "direct free-kick our" );
+
+    readOptionalFormation( M_direct_freekick_opp_formation,
+                            configpath + DIRECT_FREEKICK_OPP_FORMATION_CONF,
+                            "direct free-kick opp" );
+
+    //
+    // Opponent kick-in — 激活原孤儿文件 kickin-opp-formation.conf
+    // 中文：对方界外球专用阵型（加载安全兜底，失败回退到通用 setplay_opp）
+    //
+    readOptionalFormation( M_kickin_opp_formation,
+                            configpath + KICKIN_OPP_FORMATION_CONF,
+                            "kick-in opp" );
+
+    //
     // corner kick (our attacking corner / opponent corner)
     // 中文：角球（我方进攻角球 / 对方角球）
     // Note: active formation dir is data/formations-dt/ (see data/start config_dir).
@@ -334,6 +361,14 @@ Strategy::read( const std::string & formation_dir )
     readOptionalFormation( M_cornerkick_opp_formation,
                             configpath + CORNERKICK_OPP_FORMATION_CONF,
                             "corner kick opp" );
+
+    //
+    // Press formation (late-game comeback) — 复用原孤儿 goalie-formation.conf
+    // 中文：落后追分压迫阵型（加载安全兜底，失败回退到 normal）
+    //
+    readOptionalFormation( M_press_formation,
+                            configpath + PRESS_FORMATION_CONF,
+                            "press" );
 
 
     s_initialized = true;
@@ -965,6 +1000,28 @@ Strategy::getFormation( const WorldModel & wm ) const
     //
     if ( wm.gameMode().type() == GameMode::PlayOn )
     {
+        // 中文：落后追分压迫阵型 — 仅在比赛末段且落后时启用（高价值复用 goalie-formation.conf）
+        // 中文：条件: PlayOn + 半场末段(剩余 < actualHalfTime*0.5) + 我方落后
+        // 中文：优先于 defense/offense/normal，赋予追分阶段全队压上的明确站位
+        if ( M_press_formation )
+        {
+            const rcsc::GameMode & gm = wm.gameMode();
+            const int goal_diff = ( wm.ourSide() == rcsc::SideID::LEFT )
+                ? ( gm.scoreLeft() - gm.scoreRight() )
+                : ( gm.scoreRight() - gm.scoreLeft() );
+            const int half_time = ServerParam::i().actualHalfTime();
+            const int half = ( wm.time().cycle() < half_time ) ? 0 : 1;
+            const int half_start = half * half_time;
+            const int elapsed_in_half = wm.time().cycle() - half_start;
+            const int remaining_in_half = half_time - elapsed_in_half;
+            if ( goal_diff < 0
+                 && remaining_in_half > 0
+                 && remaining_in_half < half_time / 2 )
+            {
+                return M_press_formation;
+            }
+        }
+
         switch ( M_current_situation ) {
         case Defense_Situation:
             return M_defense_formation;
@@ -988,7 +1045,10 @@ Strategy::getFormation( const WorldModel & wm ) const
         }
         else
         {
-            return M_setplay_opp_formation;
+            // 中文：对方界外球 — 优先用专用阵型，若未加载成功则回退到通用 setplay_opp
+            return ( M_kickin_opp_formation
+                     ? M_kickin_opp_formation
+                     : M_setplay_opp_formation );
         }
     }
 
@@ -1005,6 +1065,28 @@ Strategy::getFormation( const WorldModel & wm ) const
         else
         {
             return M_cornerkick_opp_formation;
+        }
+    }
+
+    //
+    // Direct free kick (our/opp) — 激活原孤儿文件 direct-freekick-*.conf
+    // 中文：直接任意球 — 优先用专用阵型，若未加载成功则回退
+    //
+    if ( wm.gameMode().type() == GameMode::FreeKick_ )
+    {
+        if ( wm.ourSide() == wm.gameMode().side() )
+        {
+            // 中文：我方直接任意球 — 专用阵型优先，回退到 setplay_our
+            return ( M_direct_freekick_our_formation
+                     ? M_direct_freekick_our_formation
+                     : M_setplay_our_formation );
+        }
+        else
+        {
+            // 中文：对方直接任意球 — 专用阵型优先，回退到 setplay_opp
+            return ( M_direct_freekick_opp_formation
+                     ? M_direct_freekick_opp_formation
+                     : M_setplay_opp_formation );
         }
     }
 

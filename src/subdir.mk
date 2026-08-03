@@ -5,6 +5,7 @@
 #===============================================================
 
 Player_Obj	+=	\
+		$(Dst_SrcObj)/bhv_basic_move.o \
 		$(Dst_SrcObj)/bhv_basic_offensive_kick.o \
 		$(Dst_SrcObj)/bhv_basic_tackle.o \
 		$(Dst_SrcObj)/formation_coverage.o \

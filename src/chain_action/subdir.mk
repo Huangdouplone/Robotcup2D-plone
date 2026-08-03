@@ -7,6 +7,7 @@
 Player_Obj	+=	\
 		$(Dst_SrcObj)/chain_action/actgen_cross.o \
 		$(Dst_SrcObj)/chain_action/actgen_direct_pass.o \
+		$(Dst_SrcObj)/chain_action/actgen_hold.o \
 		$(Dst_SrcObj)/chain_action/actgen_self_pass.o \
 		$(Dst_SrcObj)/chain_action/actgen_shoot.o \
 		$(Dst_SrcObj)/chain_action/actgen_short_dribble.o \

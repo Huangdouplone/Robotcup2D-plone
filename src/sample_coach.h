@@ -163,6 +163,7 @@ private:
         bool first_snapshot = true;
         bool kickoff_seen = false;
         int  event_record_count = 0;
+        int  M_last_flush_cycle = 0;  // 中文：上次 flush 的周期号
         rcsc::GameMode::Type prev_mode = rcsc::GameMode::PlayOn;
         rcsc::GameMode::Type last_written_mode = rcsc::GameMode::PlayOn;
         char prev_possession = 'N';
@@ -172,6 +173,7 @@ private:
         enum EventType { EV_NONE=0, EV_GOAL, EV_SHOT, EV_POSS_LOST,
                          EV_POSS_GAIN, EV_SET_PLAY };
 
+        ~MatchLogger();  // 中文：析构兜底——进程退出时自动闭合 JSON
         void open( const std::string& team_name );
         void close( int final_cycle );
         bool detectEvent( const rcsc::CoachAgent& agent,

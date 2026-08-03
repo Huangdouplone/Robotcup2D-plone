@@ -114,11 +114,71 @@ SampleFieldEvaluator::operator()( const PredictState & state,
                                   const std::vector< ActionStatePair > & path ) const
 {
     double final_state_evaluation = evaluate_state( state );
-  
-    
-       return   final_state_evaluation;
 
+    //
+    // v15 Phase 2.1: Hold discount
+    // 中文：v15 Phase 2.1：Hold（保持球）折扣
+    // Hold is a terminal keeping action; per the v15 plan its score cap is
+    // 中文：Hold 是终结性保持动作；按 v15 计划，其评分上限为
+    // 80% of the best chain score. Static approximation here:
+    // 中文：链最高分的 80%。此处采用静态近似：
+    // if the path contains a Hold action and the state score is positive,
+    // 中文：若 path 中含 Hold 动作且状态分为正，
+    // multiply by P(keep) * 0.8, where P(keep) = clamp(nearest_opp_dist / 5.0, 0, 1).
+    // 中文：则乘以 P(不被断) * 0.8，其中 P(不被断) = clamp(最近对手距离 / 5.0, 0, 1)。
+    // Negative scores are left untouched so Hold still serves as a safe fallback
+    // 中文：负分不做折扣，使 Hold 在危险局面下仍可作为保底选择。
+    //
+    if ( final_state_evaluation > 0.0 )
+    {
+        bool has_hold = false;
+        for ( std::vector< ActionStatePair >::const_iterator it = path.begin();
+              it != path.end();
+              ++it )
+        {
+            if ( it->action().category() == CooperativeAction::Hold )
+            {
+                has_hold = true;
+                break;
+            }
+        }
 
+        if ( has_hold )
+        {
+            const AbstractPlayerObject * holder = state.ballHolder();
+            if ( holder )
+            {
+                double nearest_opp_dist = 1000.0;
+                const PlayerCont & opponents = state.opponents();
+                for ( PlayerCont::const_iterator o = opponents.begin();
+                      o != opponents.end();
+                      ++o )
+                {
+                    const double d = o->pos().dist( holder->pos() );
+                    if ( d < nearest_opp_dist )
+                    {
+                        nearest_opp_dist = d;
+                    }
+                }
+
+                // P(keep) = clamp(nearest_opp_dist / 5.0, 0, 1)
+                // 中文：P(不被断) = clamp(最近对手距离 / 5.0, 0, 1)
+                double p_keep = nearest_opp_dist / 5.0;
+                if ( p_keep < 0.0 ) p_keep = 0.0;
+                if ( p_keep > 1.0 ) p_keep = 1.0;
+
+                final_state_evaluation *= p_keep * 0.8;
+
+#ifdef DEBUG_PRINT
+                dlog.addText( Logger::ACTION_CHAIN,
+                              "(eval) Hold discount: nearest_opp=%.2f p_keep=%.2f -> %.2f",
+                              nearest_opp_dist, p_keep, final_state_evaluation );
+#endif
+            }
+        }
+    }
+
+    return final_state_evaluation;
 }
 
 

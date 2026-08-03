@@ -220,9 +220,15 @@ SampleCoach::actionImpl()
     // JSON match log: record each cycle + event markers
     // 中文：JSON 比赛日志：每 cycle 记录 + 事件标记
     // ================================================================
-    if ( world().time().cycle() == 0 && ! M_logger.opened )
+    // 打开日志：cycle 0 或首次进入 BeforeKickOff（新比赛开始）
+    // 中文：支持延迟连接——不仅 cycle 0，看到 BeforeKickOff 也触发打开
+    if ( ! M_logger.opened )
     {
-        M_logger.open( config().teamName() );
+        if ( world().time().cycle() == 0
+             || world().gameMode().type() == GameMode::BeforeKickOff )
+        {
+            M_logger.open( config().teamName() );
+        }
     }
 
     if ( M_logger.opened )
@@ -238,6 +244,14 @@ SampleCoach::actionImpl()
         // Write snapshot (internally filters BeforeKickOff and duplicate AfterGoal_)
         // 中文：写快照（内部会过滤 BeforeKickOff 和重复 AfterGoal_）
         M_logger.writeSnapshot( *this, event, event_str, event_detail, possession );
+
+        // 重要事件（进球/射门）立即 flush，防止丢失关键时刻
+        // 中文：重要事件立即落盘
+        if ( event == MatchLogger::EV_GOAL || event == MatchLogger::EV_SHOT )
+        {
+            M_logger.log.flush();
+            M_logger.M_last_flush_cycle = world().time().cycle();
+        }
 
         // Match end detection
         // 中文：比赛结束检测
@@ -1020,6 +1034,24 @@ SampleCoach::sendTeamGraphic()
 // 中文：MatchLogger 实现
 //////////////////////////////////////////////////////////////////////
 
+SampleCoach::MatchLogger::~MatchLogger()
+{
+    // 中文：析构兜底——如果进程正常退出但 close() 未被调用，
+    // 自动补全 JSON 闭合标签，防止文件截断。
+    if ( opened )
+    {
+        log << "\n  ],\n";
+        log << "  \"totalCycles\": -1,\n";
+        log << "  \"note\": \"closed by destructor (abnormal exit)\"\n";
+        log << "}\n";
+        log.flush();
+        log.close();
+        opened = false;
+        std::cerr << " coach: [MatchLogger] WARNING: destructor closed unclosed log"
+                  << std::endl;
+    }
+}
+
 void
 SampleCoach::MatchLogger::open( const std::string& team_name )
 {
@@ -1030,6 +1062,8 @@ SampleCoach::MatchLogger::open( const std::string& team_name )
         log << "  \"teamName\": \"" << team_name << "\",\n";
         log << "  \"snapshots\": [\n";
         opened = true;
+        M_last_flush_cycle = 0;
+        log.flush();  // 中文：确保文件头立即写入磁盘
         std::cout << team_name
                   << " coach: JSON match log started -> match_log.json"
                   << std::endl;
@@ -1043,6 +1077,7 @@ SampleCoach::MatchLogger::close( int final_cycle )
     log << "\n  ],\n";
     log << "  \"totalCycles\": " << final_cycle << "\n";
     log << "}\n";
+    log.flush();  // 中文：确保闭合标签写入磁盘
     log.close();
     opened = false;
     std::cout << " coach: JSON match log finished at cycle " << final_cycle << std::endl;
@@ -1315,6 +1350,15 @@ SampleCoach::MatchLogger::writeSnapshot( const rcsc::CoachAgent& agent,
     log << "    ]\n";
     log << "  }";
 
+    // 中文：每写完一个完整快照后立即 flush，防止进程异常退出时数据丢失
+    // 每 100 个 cycle 强制 flush 一次（减少 I/O 开销）
+    const int cur_cycle = wm.time().cycle();
+    if ( cur_cycle - M_last_flush_cycle >= 100 || cur_cycle % 500 == 0 )
+    {
+        log.flush();
+        M_last_flush_cycle = cur_cycle;
+    }
+
     last_written_mode = cur_mode;
 }
 
@@ -1366,10 +1410,36 @@ bool
 SampleCoach::MatchLogger::isGameOver( const rcsc::CoachAgent& agent )
 {
     const GlobalWorldModel& wm = agent.world();
-    if ( wm.time().cycle() > 7200 ) return true;
-    if ( wm.gameMode().type() == GameMode::BeforeKickOff
-         && wm.time().stopped() > 100
-         && wm.time().cycle() > 3000 )
+    const int cycle = wm.time().cycle();
+    const GameMode::Type mode = wm.gameMode().type();
+
+    // 1. TimeOver = 全场结束（最可靠的信号）
+    // 中文：TimeOver = 全场结束
+    if ( mode == GameMode::TimeOver )
+    {
         return true;
+    }
+
+    // 2. FirstHalfOver + 下半场已过半（防止中场休息误判为结束）
+    // 中文：FirstHalfOver 仅在上半场结束时触发，不应关闭日志
+    // （半场结束后还有下半场，日志应继续）
+
+    // 3. 安全网：超过 6500 周期强制结束（标准比赛 6000 周期 + 加时赛余量）
+    // 中文：安全网：超过 6500 周期强制结束
+    if ( cycle > 6500 )
+    {
+        return true;
+    }
+
+    // 4. 比赛结束后裁判停止发 think：cycle 停滞 + 长时间无新数据
+    // 中文：cycle 停滞检测：如果 cycle > 6000 且处于非活跃模式
+    if ( cycle > 6000
+         && mode != GameMode::PlayOn
+         && mode != GameMode::BeforeKickOff
+         && mode != GameMode::KickOff_ )
+    {
+        return true;
+    }
+
     return false;
 }
