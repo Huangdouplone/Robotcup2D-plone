@@ -88,13 +88,6 @@ ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
         return;
     }
 
-    // v13 R2: Relaxed from 22m to 25m (22m too strict; 30m caused 38.7m waste shots)
-    // 中文：v13 R2: 从 22m 放宽到 25m（22m 过严；30m 会导致 38.7m 废远射）
-    if ( holder->pos().dist( ServerParam::i().theirTeamGoalPos() ) > 25.0 )
-    {
-        return;
-    }
-
     if ( holder->posCount() > VALID_PLAYER_THRESHOLD
          || holder->isGhost() )
     {
@@ -142,33 +135,13 @@ ActGen_Shoot::generate( std::vector< ActionStatePair > * result,
     // 中文：v5.1: 多方向射门候选 — 门中心、左柱、右柱
     const Vector2D goal = ServerParam::i().theirTeamGoalPos();
     const double ghw = ServerParam::i().goalHalfWidth();
-
-    // v14 O1: Determine which post is furthest from opponent GK (open angle)
-    // 中文：v14 O1: 判断哪个门柱离对方门将最远（最开阔角度）
-    double gk_y = 0.0;
-    for ( const auto & opp : wm.opponents() )
-    {
-        if ( opp.unum() == 1 && opp.posCount() <= 10 )
-        {
-            gk_y = opp.pos().y;
-            break;
-        }
-    }
-    // Far post = opposite side from GK
-    // 中文：远柱 = 门将反侧
-    const double far_post_y = ( gk_y >= 0.0 ) ? -( ghw - 0.8 ) : ( ghw - 0.8 );
-    const Vector2D far_post_target = goal + Vector2D( 0.0, far_post_y );
-
-    // 4 candidates: far post (priority), center, left post, right post
-    // 中文：4 个候选：远柱（优先）、门中心、左柱、右柱
-    const Vector2D targets[4] = {
-        far_post_target,
+    const Vector2D targets[3] = {
         goal,
         goal + Vector2D( 0.0, -( ghw - 1.0 ) ),
         goal + Vector2D( 0.0,  ( ghw - 1.0 ) )
     };
 
-    for ( int i = 0; i < 4; ++i )
+    for ( int i = 0; i < 3; ++i )
     {
         const double dist = holder->pos().dist( targets[i] );
         const double speed = ( dist < 18.0 )

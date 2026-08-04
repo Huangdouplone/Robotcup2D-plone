@@ -629,9 +629,11 @@ FieldAnalyzer::can_shoot_from( const bool is_self,
                                const AbstractPlayerCont & opponents,
                                const int valid_opponent_threshold )
 {
-    static const double SHOOT_DIST_THR2 = std::pow( 25.0, 2 );
-    // v13 R2: was 22.0 (v12.3a). Relaxed to 25m (compromise between 22m too strict and 30m waste).
-    // 中文：v13 R2: 原 22.0（v12.3a）。放宽到 25m（22m 过严与 30m 废远射的折中）。
+    static const double SHOOT_DIST_THR2 = std::pow( 30.0, 2 );
+    // v5.1: was 25.0
+    // 中文：v5.1：原值为 25.0
+    // v5.1: Extended from 25m to 30m for more shooting opportunities
+    // 中文：v5.1: 从 25m 扩到 30m，增加射门机会
     static const double SHOOT_ANGLE_THRESHOLD = ( is_self
                                                   ? 8.0
                                                   // v5.1: was 12.0, allow tighter-angle shots

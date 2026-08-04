@@ -64,10 +64,8 @@
 #include <rcsc/action/body_clear_ball.h>
 #include <rcsc/action/body_go_to_point.h>
 #include <rcsc/action/body_hold_ball.h>
-#include <rcsc/action/body_pass.h>
 #include <rcsc/action/body_turn_to_point.h>
 #include <rcsc/action/neck_scan_field.h>
-#include <rcsc/action/neck_turn_to_ball.h>
 #include <rcsc/action/neck_turn_to_goalie_or_scan.h>
 
 #include <rcsc/action/kick_table.h>
@@ -255,42 +253,6 @@ Bhv_ChainAction::execute( PlayerAgent * agent )
 
     const ServerParam & SP = ServerParam::i();
     const WorldModel & wm = agent->world();
-
-    // === v12.7 P2-2 (v13-plan tightened): PRESSURE ESCAPE ===
-    // 中文：=== v12.7 P2-2（v13-plan 收紧）: 遇压强制出球 ===
-    // v13-plan: 原触发过松（3+对手<8m 或最近<3m 高频触发），导致一被压就浪传/解围、
-    // 中文：v13-plan: 原触发过松，导致控球率崩到 18%。现仅当对手 2m 内（即将被断）才强制出球，
-    // skip chain search only when truly trapped, to avoid disrupting build-up.
-    // 中文：仅真正被困时才跳过 chain 搜索，避免破坏组织。
-    {
-        int nearby_opps = 0;
-        double nearest_opp_dist = 100.0;
-        for ( const auto & opp : wm.opponentsFromBall() )
-        {
-            const double d = opp->distFromBall();
-            if ( d < 8.0 ) ++nearby_opps;
-            if ( d < nearest_opp_dist ) nearest_opp_dist = d;
-        }
-
-        // v13-plan: 仅在最近对手 2m 内（迫在眉睫的抢断）才强制出球；其余交给 chain 正常处理
-        // 中文：v13-plan: trigger only when an opponent is within 2m (imminent tackle)
-        if ( nearest_opp_dist < 2.0 )
-        {
-            dlog.addText( Logger::TEAM,
-                          __FILE__": PRESSURE_ESCAPE opps=%d nearest=%.1f",
-                          nearby_opps, nearest_opp_dist );
-            agent->debugClient().addMessage( "Chain_PressureEscape" );
-
-            if ( Body_Pass().execute( agent ) )
-            {
-                agent->setNeckAction( new Neck_TurnToBall() );
-                return true;
-            }
-            Body_ClearBall().execute( agent );
-            agent->setNeckAction( new Neck_TurnToBall() );
-            return true;
-        }
-    }
 
     const CooperativeAction & first_action = M_chain_graph.getFirstAction();
 

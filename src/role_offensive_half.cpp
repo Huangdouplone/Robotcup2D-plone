@@ -139,9 +139,7 @@ RoleOffensiveHalf::doKick( PlayerAgent * agent )
         const Vector2D their_goal = SP.theirTeamGoalPos();
         const Vector2D self_pos = wm.self().pos();
         const double dist_to_goal = self_pos.dist( their_goal );
-        const double shoot_range = 18.0;
-        // v12.3a S4: was penaltyAreaLength()*1.3 (~21.5m). Tightened to 18m.
-        // 中文：v12.3a S4: 原 penaltyAreaLength()*1.3（~21.5m）。收紧到 18m。
+        const double shoot_range = SP.penaltyAreaLength() * 1.3;
 
         if ( dist_to_goal < shoot_range )
         {
@@ -318,19 +316,9 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
 
     double target_x;
 
-    // v14 FIX-L3: Deeper OH retreat segments to fill DM-OH gap
-    // 中文：v14 FIX-L3: OH 更深回撤分段，填充 DM-OH 间隙
-    if ( ball_pos.x < -20.0 )
+    if ( ball_pos.x < -10.0 )
     {
-        // Deep defense: OH drops 10m behind home (≈x=-10 when home≈0)
-        // 中文：深度防守: OH 回撤到 home 后方 10m
-        target_x = home_x - 10.0;
-    }
-    else if ( ball_pos.x < -10.0 )
-    {
-        // Moderate retreat: OH drops 6m behind home
-        // 中文：中度回防: OH 回撤到 home 后方 6m
-        target_x = home_x - 6.0;
+        target_x = home_x - 3.0;
     }
     else if ( ball_pos.x <= 10.0 )
     {
@@ -345,17 +333,6 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     if ( target_x > offside_line - 1.0 )
     {
         target_x = offside_line - 1.0;
-    }
-
-    // v12.6 P-f: OH forward push — when we have ball and ball.x > -20, push to ball.x+15
-    // 中文：v12.6 P-f: OH 前插 — 我方持球且 ball.x > -20 时，前插到 ball.x+15
-    if ( wm.existKickableTeammate() && ball_pos.x > -20.0 )
-    {
-        double push_x = std::min( ball_pos.x + 15.0, offside_line - 1.0 );
-        target_x = std::max( target_x, push_x );
-        dlog.addText( Logger::TEAM,
-                      __FILE__": (doMove) OH_PUSH target_x=%.1f", target_x );
-        agent->debugClient().addMessage( "OH_Push" );
     }
 
     double target_y = home_y * 0.85 + ball_y * 0.15;

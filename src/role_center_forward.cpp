@@ -222,82 +222,29 @@ RoleCenterForward::doMove( PlayerAgent * agent )
 
     // --- X coordinate: strongly anchored to formation, ball only a slight tracking correction ---
     // 中文：--- X 坐标：强烈锚定阵型，球仅作轻微追踪修正 ---
-    // v14 FIX-B1: CF tracks ball more aggressively, never retreats to our half
-    // 中文：v14 FIX-B1: CF 更积极跟球，永不回我方半场
-    double cf_x = home_pos.x * 0.50 + ( ball_x + 5.0 ) * 0.50;
+    // v5.1: forward weight 0.15→0.25 — CF tracks ball more aggressively
+    // 中文：v5.1: 前插权重 0.15→0.25 — CF 更积极跟球
+    double cf_x = home_pos.x * 0.75 + ( ball_x + 5.0 ) * 0.25;
 
-    if ( cf_x < 5.0 ) cf_x = 5.0;
+    if ( cf_x < -5.0 ) cf_x = -5.0;
     if ( cf_x > 42.0 ) cf_x = 42.0;
 
     if ( ball_x > 25.0 )
         cf_x += 5.0;
 
-    // v14 micro-tune: Offside offset -1.0 → -0.3 (CF rides the offside line)
-    // 中文：v14 微调: 越位偏移 -1.0 → -0.3（CF 贴着越位线站位）
-    const double offside_x = wm.offsideLineX() - 0.3;
+    const double offside_x = wm.offsideLineX() - 1.0;
     if ( cf_x > offside_x )
         cf_x = offside_x;
-
-    // v14 FIX-B3: CF forward run — expanded trigger to ball_x > -35
-    // 中文：v14 FIX-B3: CF 前插 — 触发条件放宽到 ball_x > -35
-    if ( wm.existKickableTeammate() && ball_x > -35.0 )
-    {
-        double last_opp_x = 52.0;
-        for ( const auto & opp : wm.opponents() )
-        {
-            if ( opp.unum() == 1 ) continue;
-            if ( opp.posCount() > 10 ) continue;
-            if ( opp.pos().x < last_opp_x ) last_opp_x = opp.pos().x;
-        }
-        double run_x = std::min( last_opp_x - 1.5, 50.0 );
-        // Respect offside line
-        // 中文：尊重越位线
-        if ( run_x > offside_x ) run_x = offside_x;
-        cf_x = std::max( cf_x, run_x );
-        dlog.addText( Logger::TEAM,
-                      __FILE__": (doMove) CF_RUN_BEHIND last_opp_x=%.1f cf_x=%.1f",
-                      last_opp_x, cf_x );
-        agent->debugClient().addMessage( "CF_RunBehind" );
-    }
-
-    // v14 FIX-B2: CF pre-positioning — push up whenever opponent has ball and ball not too far forward
-    // 中文：v14 FIX-B2: CF 预跑位 — 对手持球且球不太靠前时即前压
-    if ( wm.existKickableOpponent() && ball_x < 10.0 && ! wm.existKickableTeammate() )
-    {
-        double ready_x = std::min( offside_x - 1.0, 30.0 );
-        cf_x = std::max( cf_x, ready_x );
-        dlog.addText( Logger::TEAM,
-                      __FILE__": (doMove) CF_PRE_POSITION ready_x=%.1f", ready_x );
-        agent->debugClient().addMessage( "CF_PrePos" );
-    }
 
     // --- Y coordinate: pull away from ball to open a gap (formation-based) ---
     // 中文：--- Y 坐标：与球反向拉开空当（以阵型为主）---
     const double home_y = home_pos.y;
     double target_y = home_y * 0.85 + ( -ball_y ) * 0.15;
 
-    // v12.3c P-d: When running behind, narrow Y toward center (home_y * 0.4)
-    // 中文：v12.3c P-d: 前插时 Y 向中路收缩（home_y * 0.4）
-    if ( wm.existKickableTeammate() && ball_x > -25.0 )
-    {
-        target_y = home_y * 0.4;
-    }
-
     if ( target_y < -20.0 ) target_y = -20.0;
     if ( target_y > 20.0 ) target_y = 20.0;
 
     Vector2D base_target( cf_x, target_y );
-
-    // v14 G2.3: CF shows for pass — when teammate has ball in opp half,
-    // nudge toward goal to create passing lane and shooting readiness
-    // 中文：v14 G2.3: CF 示位要球 — 队友在对方半场持球时，
-    // 向球门方向微移创造传球通道和射门准备
-    if ( wm.existKickableTeammate() && ball_x > 0.0 )
-    {
-        base_target.x += 3.0;  // push 3m toward goal
-        base_target.y *= 0.7;  // narrow toward center (shooting corridor)
-        agent->debugClient().addMessage( "CF_ShowPass" );
-    }
 
     // --- Offset relative to formation position (offset) ---
     // 中文：─── 相对阵型位置的偏移(offset) ───

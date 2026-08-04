@@ -157,9 +157,7 @@ ShootGenerator::generate( const WorldModel & wm )
 
     const ServerParam & SP = ServerParam::i();
 
-    if ( wm.self().pos().dist2( SP.theirTeamGoalPos() ) > std::pow( 25.0, 2 ) )
-    // v13 R2: was 22.0 (v12.3a). Relaxed to 25m (sync with field_analyzer + actgen_shoot).
-    // 中文：v13 R2: 原 22.0（v12.3a）。放宽到 25m（与 field_analyzer + actgen_shoot 同步）。
+    if ( wm.self().pos().dist2( SP.theirTeamGoalPos() ) > std::pow( 30.0, 2 ) )
     {
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::SHOOT,

@@ -304,9 +304,7 @@ RoleSideForward::doMove( PlayerAgent * agent )
     // 中文：=== 新增：边锋内切逻辑 ===
     // In 1v1 on wing, prefer cutting inside (but OVERLAP role must stay wide, no cut-in)
     // 中文：边路1v1时优先内切（但 OVERLAP 角色必须保持拉边，不内切）
-    // 中文：合规化——"拉边且前压"的判定用场地比例替代裸数字（18.0≈pitchHalfWidth()*0.53，12.0≈pitchHalfLength()*0.23）
-    if (wm.self().pos().absY() > ServerParam::i().pitchHalfWidth() * 0.53
-        && wm.self().pos().x > ServerParam::i().pitchHalfLength() * 0.23
+    if (wm.self().pos().absY() > 18.0 && wm.self().pos().x > 12.0
         && tactical_role != TACTICAL_OVERLAP) {
         double nearest_opp_dist = 1000.0;
         const PlayerCont::const_iterator o_end = wm.opponents().end();
@@ -338,41 +336,17 @@ RoleSideForward::doMove( PlayerAgent * agent )
         }
     }
 
-    // v14 FIX-B4: SF pushes further forward, never retreats to our half
-    // 中文：v14 FIX-B4: SF 更积极前压，永不回我方半场
-    double sf_x = std::max( home_x, ball_pos.x + 12.0 );
-    sf_x = std::max( 0.0, std::min( sf_x, 42.0 ) );
+    // X: push up with the ball, but never drop behind home position
+    // 中文：X：随球前压，但不退到 home 位置之后
+    double sf_x = std::max( home_x, ball_pos.x + 5.0 );
+    sf_x = std::max( -5.0, std::min( sf_x, 42.0 ) );
 
-    sf_x = std::min( sf_x, wm.offsideLineX() - 0.3 );  // v14: was -1.0
+    sf_x = std::min( sf_x, wm.offsideLineX() - 1.0 );
 
     // Y: strongly anchor to formation (near touchline), ball only slight correction
     // 中文：Y：强烈锚定阵型（贴近边线），球仅作轻微修正
     double sf_y = home_y * 0.85 + ball_pos.y * 0.15;
     sf_y = std::max( -30.0, std::min( sf_y, 30.0 ) );
-
-    // v14: When we have ball, SF narrows Y and pushes X further forward
-    // 中文：v14: 我方持球时，SF 收窄 Y 并更积极前插
-    if ( wm.existKickableTeammate() )
-    {
-        sf_x = std::max( sf_x, std::min( ball_pos.x + 20.0,
-                                         wm.offsideLineX() - 1.0 ) );
-        sf_y = home_y * 0.5;
-        dlog.addText( Logger::TEAM,
-                      __FILE__": doMove() SF_PUSH sf=(%.1f,%.1f)", sf_x, sf_y );
-        agent->debugClient().addMessage( "SF_Push" );
-    }
-
-    // v14 FIX-B4: SF pre-positioning — opponent has ball and ball not too far forward
-    // 中文：v14 FIX-B4: SF 预跑位 — 对手持球且球不太靠前时前压准备反击
-    if ( wm.existKickableOpponent() && ball_pos.x < 10.0 && ! wm.existKickableTeammate() )
-    {
-        double ready_x = std::min( wm.offsideLineX() - 0.3, 28.0 );  // v14: was -1.0
-        sf_x = std::max( sf_x, ready_x );
-        sf_y = home_y * 0.6;
-        dlog.addText( Logger::TEAM,
-                      __FILE__": doMove() SF_PRE_POS sf=(%.1f,%.1f)", sf_x, sf_y );
-        agent->debugClient().addMessage( "SF_PrePos" );
-    }
 
     Vector2D base_target( sf_x, sf_y );
 

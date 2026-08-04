@@ -396,8 +396,8 @@ IntentionNormalDribble::checkOpponent( const WorldModel & wm )
     /*--------------------------------------------------------*/
     // Next cycle: opponent GK appears near the ball (may save)
     // 中文：下一周期：对方门将出现在球附近（可能扑球）
-    // 中文：合规化——对方禁区归属用 Rect2D::contains 替代线常量+halfwidth 比较（语义等价）
-    if ( ServerParam::i().theirPenaltyArea().contains( ball_next ) )
+    if ( ball_next.x > ServerParam::i().theirPenaltyAreaLineX()
+         && ball_next.absY() < ServerParam::i().penaltyAreaHalfWidth() )
     {
         const PlayerObject * opp_goalie = wm.getOpponentGoalie();
         if ( opp_goalie
@@ -741,16 +741,6 @@ Bhv_NormalDribble::execute( PlayerAgent * agent )
                   << " Bhv_NormalDribble::execute() illegal target point or illegal total step"
                   << std::endl;
 #endif
-        return false;
-    }
-
-    // v12.2 B2: Hard cap on single dribble distance (5m). Cancel if exceeded.
-    // 中文：v12.2 B2: 单次盘带距离硬上限（5m）。超过则取消。
-    if ( wm.self().pos().dist( M_target_point ) > 5.0 )
-    {
-        dlog.addText( Logger::DRIBBLE,
-                      __FILE__": (execute). dribble too long (%.1fm > 5m), cancel.",
-                      wm.self().pos().dist( M_target_point ) );
         return false;
     }
 

@@ -323,17 +323,8 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
             }
         }
 
-        // v12.3b A5: Forward pass speed boost — faster ball for forward passes
-        // 中文：v12.3b A5: 前向传球加速 — 前传球速 ×1.15
-        double final_ball_speed = ball_speed;
-        if ( (*it)->pos().x > holder->pos().x + 3.0 )
-        {
-            final_ball_speed = std::min( ServerParam::i().ballSpeedMax(),
-                                         ball_speed * 1.15 );
-        }
-
         const unsigned long spend_time
-            = calc_length_geom_series( final_ball_speed,
+            = calc_length_geom_series( ball_speed,
                                        dist,
                                        ServerParam::i().ballDecay() )
             + kick_step;
@@ -346,7 +337,7 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
         CooperativeAction::Ptr action( new Pass( holder->unum(),
                                                  (*it)->unum(),
                                                  (*it)->pos(),
-                                                 final_ball_speed,
+                                                 ball_speed,
                                                  spend_time,
                                                  kick_step,
                                                  false,

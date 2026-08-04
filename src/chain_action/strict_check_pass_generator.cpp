@@ -676,9 +676,9 @@ StrictCheckPassGenerator::createDirectPass( const WorldModel & wm,
         return;
     }
 
-    // 中文：合规化——我方禁区归属（外扩 1m）用 Rect2D::contains 替代线常量比较（语义等价）
     if ( wm.gameMode().type() == GameMode::GoalKick_
-         && SP.ourPenaltyArea().contains( receive_point, 1.0 ) )
+         && receive_point.x < SP.ourPenaltyAreaLineX() + 1.0
+         && receive_point.absY() < SP.penaltyAreaHalfWidth() + 1.0 )
     {
 #ifdef DEBUG_DIRECT_PASS
         dlog.addText( Logger::PASS,
@@ -863,9 +863,9 @@ StrictCheckPassGenerator::createLeadingPass( const WorldModel & wm,
                 continue;
             }
 
-            // 中文：合规化——我方禁区归属（外扩 1m）用 Rect2D::contains 替代线常量比较（语义等价）
             if ( wm.gameMode().type() == GameMode::GoalKick_
-                 && SP.ourPenaltyArea().contains( receive_point, 1.0 ) )
+                 && receive_point.x < SP.ourPenaltyAreaLineX() + 1.0
+                 && receive_point.absY() < SP.penaltyAreaHalfWidth() + 1.0 )
             {
 #ifdef DEBUG_LEADING_PASS
                 dlog.addText( Logger::PASS,
@@ -980,9 +980,9 @@ void
 StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
                                              const Receiver & receiver )
 {
-    static const int MIN_RECEIVE_STEP = 3;
-    // v12.6 A4: was 4 (v5.1), was 6 (original). Allow tighter through passes.
-    // 中文：v12.6 A4: 原 4（v5.1），原 6（最初）。允许更紧凑的直塞球。
+    static const int MIN_RECEIVE_STEP = 4;
+    // v5.1: was 6, allow shorter through passes
+    // 中文：v5.1：原为 6，允许更短距离的直塞球
 #ifdef CREATE_SEVERAL_CANDIDATES_ON_SAME_POINT
     static const int MAX_RECEIVE_STEP = 35;
 #endif
@@ -1012,10 +1012,7 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
     // 中文：v5.1: 去掉 theirPenaltyAreaLineX-5 截断 — 允许直塞球进入禁区
     // Offside/out-of-bounds filters below still provide safety
     // 中文：下方越位/出界过滤仍提供安全保障
-    // v14: Relaxed from +6.0 to +3.0 when ball in opp half (unlock through passes)
-    // 中文：v14: 球在对方半场时从 +6.0 放宽到 +3.0（解锁直塞球）
-    const double ahead_offset = ( M_first_point.x > 0.0 ) ? 3.0 : 6.0;
-    const double min_receive_x = std::max( 5.0, M_first_point.x + ahead_offset );
+    const double min_receive_x = std::max( 5.0, M_first_point.x + 6.0 );
 
     if ( receiver.pos_.x < min_receive_x - MAX_MOVE_DIST
          || receiver.pos_.x < 1.0 )
@@ -1188,18 +1185,6 @@ StrictCheckPassGenerator::createThroughPass( const WorldModel & wm,
                 dlog.addText( Logger::PASS,
                               "%d: matched with requested pass. angle=%.1f",
                               M_total_count, angle.degree() );
-#endif
-            }
-            // v14 G2.2: Feed shooter — forward (unum 9-11) ahead of ball gets no penalty
-            // 中文：v14 G2.2: 喂射手 — 前锋(9-11)在球前方时免除步数惩罚
-            else if ( receiver.player_->unum() >= 9
-                      && receiver.player_->unum() <= 11
-                      && receiver.pos_.x > M_first_point.x )
-            {
-#ifdef DEBUG_THROUGH_PASS
-                dlog.addText( Logger::PASS,
-                              "%d: feed shooter bonus. receiver=%d",
-                              M_total_count, receiver.player_->unum() );
 #endif
             }
             // if ( receive_point.x > wm.offsideLineX() + 5.0

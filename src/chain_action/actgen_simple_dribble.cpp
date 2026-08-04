@@ -106,20 +106,21 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
 
     const int ANGLE_DIVS = 8;
     const double ANGLE_STEP = 360.0 / ANGLE_DIVS;
-    const int DIST_DIVS = 2;  // v14: was 3 (4.5m). Now 2×1.5=3.0m to reduce excessive dribbling
-    // 中文：v14: 原 3（4.5m）。现 2×1.5=3.0m，减少过度盘带
-    const double DIST_STEP = 1.5;
-    // v12.2: was 2.5 (v5.1). Shorter dribble = safer.
-    // 中文：v12.2：原为 2.5（v5.1）。更短盘带 = 更安全。
+    const int DIST_DIVS = 4;
+    // v5.1: was 3, max dribble 10m
+    // 中文：v5.1：原为 3，最大带球距离 10m
+    const double DIST_STEP = 2.5;
+    // v5.1: was 1.75
+    // 中文：v5.1：原值为 1.75
 
     const ServerParam & SP = ServerParam::i();
 
     const double max_x= SP.pitchHalfLength() - 1.0;
     const double max_y= SP.pitchHalfWidth() - 1.0;
 
-    const int bonus_step = 2;
-    // v12.2: was 3 (v5.1). Less benefit of doubt for dribbler.
-    // 中文：v12.2：原为 3（v5.1）。减少盘带者宽容。
+    const int bonus_step = 3;
+    // v5.1: was 2, give dribbler more benefit of doubt
+    // 中文：v5.1：原为 2，给予带球者更多宽容
 
     const PlayerType * ptype = holder->playerTypePtr();
 
@@ -141,8 +142,8 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
             continue;
         }
 
-        // 中文：合规化——"持球者在我方禁区区域"用 Rect2D::contains 替代裸坐标 -36.0/20.0（≈ourPenaltyArea，语义等价）
-        if ( SP.ourPenaltyArea().contains( holder->pos() )
+        if ( holder->pos().x < -36.0
+             && holder->pos().absY() < 20.0
              && target_angle.abs() > 45.0 )
         {
 #ifdef DEBUG_PRINT
@@ -161,13 +162,6 @@ ActGen_SimpleDribble::generate( std::vector< ActionStatePair > * result,
             const Vector2D target_point
                 = holder->pos()
                 + unit_vec.setLengthVector( holder_move_dist );
-
-            // v14: Tightened from -2.5 to -1.5 (less backward dribbling)
-            // 中文：v14: 从 -2.5 收紧到 -1.5（减少回带）
-            if ( target_point.x < holder->pos().x - 1.5 )
-            {
-                continue;
-            }
 
             if ( target_point.absX() > max_x
                  || target_point.absY() > max_y )
