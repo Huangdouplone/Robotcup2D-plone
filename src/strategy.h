@@ -109,8 +109,6 @@ public:
     static const std::string KICKIN_OPP_FORMATION_CONF;
     static const std::string CORNERKICK_OUR_FORMATION_CONF;
     static const std::string CORNERKICK_OPP_FORMATION_CONF;
-    // 中文：落后追分压迫阵型（复用原孤儿文件 goalie-formation.conf 的高质量全队站位，重命名激活）
-    static const std::string PRESS_FORMATION_CONF;
 
     enum BallArea {
         BA_CrossBlock, BA_DribbleBlock, BA_DribbleAttack, BA_Cross,
@@ -161,8 +159,6 @@ private:
     rcsc::Formation::Ptr M_kickin_opp_formation;
     rcsc::Formation::Ptr M_cornerkick_our_formation;
     rcsc::Formation::Ptr M_cornerkick_opp_formation;
-    // 中文：落后追分压迫阵型指针（仅末段落后时激活，常规阶段保持 normal）
-    rcsc::Formation::Ptr M_press_formation;
 
 
     int M_goalie_unum;

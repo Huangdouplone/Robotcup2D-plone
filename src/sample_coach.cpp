@@ -58,6 +58,9 @@
 #include <iomanip>
 // Format control
 // 中文：格式控制
+#include <cmath>
+// Math functions (sqrt, pow)
+// 中文：数学函数（开方、幂）
 
 using namespace rcsc;
 
@@ -1041,7 +1044,7 @@ SampleCoach::MatchLogger::~MatchLogger()
     if ( opened )
     {
         log << "\n  ],\n";
-        log << "  \"totalCycles\": -1,\n";
+        log << "  \"totalCycles\": " << M_last_written_cycle << ",\n";
         log << "  \"note\": \"closed by destructor (abnormal exit)\"\n";
         log << "}\n";
         log.flush();
@@ -1063,6 +1066,7 @@ SampleCoach::MatchLogger::open( const std::string& team_name )
         log << "  \"snapshots\": [\n";
         opened = true;
         M_last_flush_cycle = 0;
+        M_last_written_cycle = -1;
         log.flush();  // 中文：确保文件头立即写入磁盘
         std::cout << team_name
                   << " coach: JSON match log started -> match_log.json"
@@ -1152,13 +1156,32 @@ SampleCoach::MatchLogger::detectEvent( const rcsc::CoachAgent& agent,
 
     // 3. shoot detection (only when no other event)
     // 中文：3. 射门检测（仅在无其他事件时）
+    // 收紧条件：球速 > 2.5 且距球门 < 35m 且朝向球门方向
+    // 避免把普通传球/解围误判为射门（旧阈值 1.8 导致 400-500 假射门/场）
     if ( out_event == EV_NONE )
     {
         double ball_speed = wm.ball().vel().r();
-        if ( ball_speed > 1.8 )
+        if ( ball_speed > 2.5 )
         {
-            double bx = wm.ball().pos().x, bvx = wm.ball().vel().x;
-            if ( ( bx > 0 && bvx > 1.0 ) || ( bx < 0 && bvx < -1.0 ) )
+            double bx = wm.ball().pos().x;
+            double by = wm.ball().pos().y;
+            double bvx = wm.ball().vel().x;
+
+            // distance to nearest goal (left=52.5, right=52.5)
+            // 中文：距最近球门的距离
+            double dist_to_goal_l = std::sqrt( std::pow( bx + 52.5, 2 ) + std::pow( by, 2 ) );
+            double dist_to_goal_r = std::sqrt( std::pow( bx - 52.5, 2 ) + std::pow( by, 2 ) );
+            double min_dist_to_goal = std::min( dist_to_goal_l, dist_to_goal_r );
+
+            // angle check: ball moving toward the nearer goal
+            // 中文：角度检查——球朝向较近的球门方向
+            bool toward_goal = false;
+            if ( dist_to_goal_l < dist_to_goal_r && bvx < -0.5 )
+                toward_goal = true;  // closer to left goal, moving left
+            else if ( dist_to_goal_r <= dist_to_goal_l && bvx > 0.5 )
+                toward_goal = true;  // closer to right goal, moving right
+
+            if ( min_dist_to_goal < 35.0 && toward_goal )
             {
                 out_event = EV_SHOT;
                 out_str = "shot";
@@ -1168,8 +1191,10 @@ SampleCoach::MatchLogger::detectEvent( const rcsc::CoachAgent& agent,
         }
     }
 
-    // 4. set-play detection
-    // 中文：4. 定位球检测
+    // 4. set-play detection (edge-triggered: only on mode transition)
+    // 中文：4. 定位球检测（边沿触发：仅在模式跳变时记录一次）
+    // 旧逻辑每个 cycle 都触发，导致定位球期间产生大量重复事件
+    // 新逻辑：仅当 prev_mode 不是定位球模式且 cur_mode 是定位球模式时触发
     if ( out_event == EV_NONE
          && cur_mode != GameMode::PlayOn
          && cur_mode != GameMode::BeforeKickOff
@@ -1177,17 +1202,34 @@ SampleCoach::MatchLogger::detectEvent( const rcsc::CoachAgent& agent,
          && cur_mode != GameMode::TimeOver
          && cur_mode != GameMode::FirstHalfOver )
     {
-        switch ( cur_mode )
+        // check if prev_mode was a "non-set-play" state
+        // 中文：检查 prev_mode 是否不是定位球状态
+        bool prev_was_set_play = ( prev_mode == GameMode::FreeKick_
+                                   || prev_mode == GameMode::FreeKickFault_
+                                   || prev_mode == GameMode::GoalKick_
+                                   || prev_mode == GameMode::CornerKick_
+                                   || prev_mode == GameMode::KickIn_
+                                   || prev_mode == GameMode::OffSide_
+                                   || prev_mode == GameMode::IndFreeKick_
+                                   || prev_mode == GameMode::KickOff_
+                                   || prev_mode == GameMode::PenaltyKick_ );
+
+        // only fire on transition into set-play
+        // 中文：仅在进入定位球状态时触发
+        if ( ! prev_was_set_play )
         {
-            case GameMode::FreeKick_:      out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "free_kick"; changed = true; break;
-            case GameMode::FreeKickFault_: out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "free_kick_fault"; changed = true; break;
-            case GameMode::GoalKick_:      out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "goal_kick"; changed = true; break;
-            case GameMode::CornerKick_:    out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "corner_kick"; changed = true; break;
-            case GameMode::KickIn_:        out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "kick_in"; changed = true; break;
-            case GameMode::OffSide_:       out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "offside"; changed = true; break;
-            case GameMode::IndFreeKick_:   out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "indirect_free_kick"; changed = true; break;
-            case GameMode::KickOff_:       out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "kick_off"; changed = true; break;
-            default: break;
+            switch ( cur_mode )
+            {
+                case GameMode::FreeKick_:      out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "free_kick"; changed = true; break;
+                case GameMode::FreeKickFault_: out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "free_kick_fault"; changed = true; break;
+                case GameMode::GoalKick_:      out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "goal_kick"; changed = true; break;
+                case GameMode::CornerKick_:    out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "corner_kick"; changed = true; break;
+                case GameMode::KickIn_:        out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "kick_in"; changed = true; break;
+                case GameMode::OffSide_:       out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "offside"; changed = true; break;
+                case GameMode::IndFreeKick_:   out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "indirect_free_kick"; changed = true; break;
+                case GameMode::KickOff_:       out_event = EV_SET_PLAY; out_str = "set_play"; out_detail = "kick_off"; changed = true; break;
+                default: break;
+            }
         }
     }
 
@@ -1205,6 +1247,16 @@ SampleCoach::MatchLogger::writeSnapshot( const rcsc::CoachAgent& agent,
     const GlobalWorldModel& wm = agent.world();
     SideID our_side = wm.ourSide();
     GameMode::Type cur_mode = wm.gameMode().type();
+    const int cur_cycle = wm.time().cycle();
+
+    // ---- cycle dedup guard ----
+    // 中文：---- 周期去重守卫 ----
+    // 哨响后服务端在裁判重定位期间持续发送时钟冻结的 see_global，
+    // 导致同一 cycle 被反复调用 writeSnapshot。去重：跳过已写入的周期。
+    if ( cur_cycle <= M_last_written_cycle )
+    {
+        return;
+    }
 
     // ---- filtering logic ----
     // 中文：---- 过滤逻辑 ----
@@ -1352,13 +1404,13 @@ SampleCoach::MatchLogger::writeSnapshot( const rcsc::CoachAgent& agent,
 
     // 中文：每写完一个完整快照后立即 flush，防止进程异常退出时数据丢失
     // 每 100 个 cycle 强制 flush 一次（减少 I/O 开销）
-    const int cur_cycle = wm.time().cycle();
     if ( cur_cycle - M_last_flush_cycle >= 100 || cur_cycle % 500 == 0 )
     {
         log.flush();
         M_last_flush_cycle = cur_cycle;
     }
 
+    M_last_written_cycle = cur_cycle;
     last_written_mode = cur_mode;
 }
 

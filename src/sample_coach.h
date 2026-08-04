@@ -164,6 +164,7 @@ private:
         bool kickoff_seen = false;
         int  event_record_count = 0;
         int  M_last_flush_cycle = 0;  // 中文：上次 flush 的周期号
+        int  M_last_written_cycle = -1;  // 中文：上次写入快照的周期号（去重用）
         rcsc::GameMode::Type prev_mode = rcsc::GameMode::PlayOn;
         rcsc::GameMode::Type last_written_mode = rcsc::GameMode::PlayOn;
         char prev_possession = 'N';

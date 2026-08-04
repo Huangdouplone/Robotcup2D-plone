@@ -134,8 +134,6 @@ const std::string Strategy::DIRECT_FREEKICK_OPP_FORMATION_CONF = "direct-freekic
 const std::string Strategy::KICKIN_OPP_FORMATION_CONF = "kickin-opp-formation.conf";
 const std::string Strategy::CORNERKICK_OUR_FORMATION_CONF = "corner-kick-our-formation.conf";
 const std::string Strategy::CORNERKICK_OPP_FORMATION_CONF = "corner-kick-opp-formation.conf";
-// 中文：落后追分压迫阵型文件名（复用原孤儿 goalie-formation.conf，重命名消除语义误导）
-const std::string Strategy::PRESS_FORMATION_CONF = "press-formation.conf";
 
 
 /*-------------------------------------------------------------------*/
@@ -361,14 +359,6 @@ Strategy::read( const std::string & formation_dir )
     readOptionalFormation( M_cornerkick_opp_formation,
                             configpath + CORNERKICK_OPP_FORMATION_CONF,
                             "corner kick opp" );
-
-    //
-    // Press formation (late-game comeback) — 复用原孤儿 goalie-formation.conf
-    // 中文：落后追分压迫阵型（加载安全兜底，失败回退到 normal）
-    //
-    readOptionalFormation( M_press_formation,
-                            configpath + PRESS_FORMATION_CONF,
-                            "press" );
 
 
     s_initialized = true;
@@ -1000,28 +990,6 @@ Strategy::getFormation( const WorldModel & wm ) const
     //
     if ( wm.gameMode().type() == GameMode::PlayOn )
     {
-        // 中文：落后追分压迫阵型 — 仅在比赛末段且落后时启用（高价值复用 goalie-formation.conf）
-        // 中文：条件: PlayOn + 半场末段(剩余 < actualHalfTime*0.5) + 我方落后
-        // 中文：优先于 defense/offense/normal，赋予追分阶段全队压上的明确站位
-        if ( M_press_formation )
-        {
-            const rcsc::GameMode & gm = wm.gameMode();
-            const int goal_diff = ( wm.ourSide() == rcsc::SideID::LEFT )
-                ? ( gm.scoreLeft() - gm.scoreRight() )
-                : ( gm.scoreRight() - gm.scoreLeft() );
-            const int half_time = ServerParam::i().actualHalfTime();
-            const int half = ( wm.time().cycle() < half_time ) ? 0 : 1;
-            const int half_start = half * half_time;
-            const int elapsed_in_half = wm.time().cycle() - half_start;
-            const int remaining_in_half = half_time - elapsed_in_half;
-            if ( goal_diff < 0
-                 && remaining_in_half > 0
-                 && remaining_in_half < half_time / 2 )
-            {
-                return M_press_formation;
-            }
-        }
-
         switch ( M_current_situation ) {
         case Defense_Situation:
             return M_defense_formation;
