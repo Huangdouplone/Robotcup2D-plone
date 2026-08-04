@@ -13,6 +13,7 @@ Player_Obj	+=	\
 		$(Dst_SrcObj)/chain_action/actgen_short_dribble.o \
 		$(Dst_SrcObj)/chain_action/actgen_simple_dribble.o \
 		$(Dst_SrcObj)/chain_action/actgen_strict_check_pass.o \
+		$(Dst_SrcObj)/chain_action/actgen_through_pass.o \
 		$(Dst_SrcObj)/chain_action/action_chain_graph.o \
 		$(Dst_SrcObj)/chain_action/action_chain_holder.o \
 		$(Dst_SrcObj)/chain_action/bhv_chain_action.o \

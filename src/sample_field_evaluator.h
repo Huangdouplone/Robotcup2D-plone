@@ -59,6 +59,16 @@ public:
     virtual
     double operator()( const PredictState & state,
                        const std::vector< ActionStatePair > & path ) const;
+
+    /*!
+      \brief convert an absolute state score to a probability via sigmoid
+      中文：将绝对状态分通过 sigmoid 转换为概率（Phase 2.2 概率语义接口，
+      供后续 ML 集成使用；当前不参与链评分排序）
+      \param absolute_score raw evaluator score 中文：评估器原始分
+      \return probability in (0, 1) 中文：概率值（0-1）
+    */
+    static
+    double convertToProbability( double absolute_score );
 };
 
 #endif

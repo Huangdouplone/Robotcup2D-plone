@@ -80,6 +80,21 @@ static const int VALID_PLAYER_THRESHOLD = 8;
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief 静态函数：将绝对分数转换为概率（sigmoid 归一化到 0-1）
+  \note Phase 2.2 概率语义改造：提供概率化评估接口
+*/
+double SampleFieldEvaluator::convertToProbability( double absolute_score )
+{
+    // Sigmoid function: 1 / (1 + exp(-x/scale))
+    // 中文：Sigmoid 函数：1 / (1 + exp(-x/scale))
+    // Scale factor determines sensitivity
+    // 中文：缩放因子决定灵敏度
+    const double scale = 100.0;
+    return 1.0 / ( 1.0 + std::exp( -absolute_score / scale ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
   \brief 静态函数：对单个「预测状态」打分（本评估器的核心算法）
   \note 由 operator() 调用，最终返回该状态的得分。
 */

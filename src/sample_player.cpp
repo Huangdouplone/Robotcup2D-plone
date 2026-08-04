@@ -54,6 +54,8 @@
 #include "strategy.h"
 #include "tactical_helpers.h"
 #include "field_analyzer.h"
+#include "opponent_model.h"
+#include "param_engine.h"
 
 #include "action_chain_holder.h"
 #include "sample_field_evaluator.h"
@@ -286,6 +288,14 @@ SamplePlayer::actionImpl()
     //
     Strategy::instance().update( world() );
     FieldAnalyzer::instance().update( world() );
+
+    // ---- WrightEagle fusion Phase 4.1/4.2 modules ----
+    // 中文：---- WrightEagle 融合 Phase 4.1/4.2 模块 ----
+    // OpponentModel：对手行为画像（逼抢频率/防线深度/进攻倾向），内部每 100 周期更新一次。
+    // ParamEngine：基于对手画像的动态参数调节（侵略性/防线锚点/逼抢距离/射门距离），内部每 50 周期更新一次。
+    // 两个 update() 内部均有周期节流，每个球员每周期调用开销可忽略。
+    OpponentModel::instance().update( world() );
+    ParamEngine::instance().update( world() );
 
     // ---- formation integrity monitor (P2-local) ----
     // 中文：---- 阵型完整度监控（P2-本地）----
@@ -1085,6 +1095,7 @@ SamplePlayer::createFieldEvaluator() const
 #include "actgen_strict_check_pass.h"
 #include "actgen_short_dribble.h"
 #include "actgen_hold.h"
+#include "actgen_through_pass.h"
 #include "actgen_simple_dribble.h"
 #include "actgen_shoot.h"
 #include "actgen_action_chain_length_filter.h"
@@ -1168,6 +1179,20 @@ SamplePlayer::createActionGenerator() const
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
                      ( new ActGen_Hold(), 1 ) );
+
+    //
+    // Through pass (WrightEagle fusion mainline Phase 3.2)
+    // 中文：直塞传球（WrightEagle 融合主线 Phase 3.2）
+    //
+    // Through pass is a first-step penetrating action: only generated when
+    // 中文：直塞是第一脚穿透性动作：仅在链第一步生成
+    // path is empty (max chain length = 1). Internal guards: PlayOn only,
+    // 中文：（path 为空，最大链长 = 1）。内部守卫：仅 PlayOn、
+    // self must be holder, ball must be advanced past midfield.
+    // 中文：本机持球、球须已推进过中场。
+    //
+    g->addGenerator( new ActGen_MaxActionChainLengthFilter
+                     ( new ActGen_ThroughPass(), 1 ) );
 
     //
     // self pass / long dribble (SelfPass)
