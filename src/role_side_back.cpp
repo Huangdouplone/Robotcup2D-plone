@@ -89,6 +89,30 @@ rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleSideBack::create,
                                                        RoleSideBack::NAME );
 }
 
+namespace {
+
+    //=============================================================================
+    // 基线调优坐标阈值（审计修复 2026-08-05 ⑤：消除裸坐标，数值保持不变）
+    // Baseline-tuned coordinate thresholds (audit fix ⑤: no bare coords, values preserved).
+    // 均为 26.7.20 基线调优值；非标准球场需另行按 ServerParam 调整。
+    const double SB_OVERLAP_MAX_X  =  35.0;  // OVERLAP 套边最前压 x
+    const double SB_OVERLAP_WING_Y =  28.0;  // OVERLAP 边路 y 的绝对值
+    const double SB_FLANK_PRESS_X  = -15.0;  // 边路逼抢触发线：球须深于 x=-15
+    const double SB_ACTIVE_AREA_RX =  10.0;  // 活跃区椭圆 x 半轴
+    const double SB_ACTIVE_AREA_RY =  14.0;  // 活跃区椭圆 y 半轴（边路横向覆盖更宽）
+    const double SB_DEEP_BOX_X     = -42.0;  // 紧急封堵深区阈值（交 GK 处理）
+    const double SB_DEEP_BOX_HALF_Y = 12.0;  // 紧急封堵深区 |y| 阈值
+    const double SB_INTERCEPT_DEF_THIRD_X   = -25.0;  // 拦截点处于防守三区的加分/减分界线
+    const double SB_INTERCEPT_MAX_ADVANCE_X = -10.0;  // 拦截点不得超过 x=-10（SB 允许略前压）
+    const double SB_INTERCEPT_MAX_HOME_DIST =  20.0;  // 拦截点须在 home 位置 20m 内
+    const double SB_GK_HANDOFF_BOX_HALF_Y   =  16.5;  // 深区交 GK 的 |y| 界（窄于禁区半宽 20.16，基线调优值）
+    const double SB_BALL_DEEP_THIRD_X       = -20.0;  // 球深入防守三区：守线加分界线
+    const double SB_CONTRACTION_X           = -17.5;  // v12.5 D-d 防三区收缩触发线
+    const double SB_FINISH_MAX_X            =  45.0;  // FINISH 前插 x 上限（不越过 45）
+    const double SB_FINISH_Y                =  12.0;  // FINISH 前插目标 |y|（左右对称）
+
+}
+
 /*-------------------------------------------------------------------*/
 /*!
   \brief 每周期决策入口：可踢球则执行 doKick，否则执行 doMove
@@ -216,7 +240,9 @@ RoleSideBack::doMove( PlayerAgent * agent )
     // Execute when within 12m of the home position
     // 中文：在 home 位置 12m 内时执行
     //=============================================================
-    const int self_min = wm.interceptTable()->selfReachCycle();
+    // fm::selfReachCycleFast() = null-safe wrapper (reuse of fm_intercept helper)
+    // 中文：fm::selfReachCycleFast() = 空指针安全封装（复用 fm_intercept 辅助函数）
+    const int self_min = fm::selfReachCycleFast( wm );
     const int mate_min = wm.interceptTable()->teammateReachCycle();
 
     // === EMERGENCY SHOT INTERCEPT (v5.1+) ===
@@ -240,8 +266,8 @@ RoleSideBack::doMove( PlayerAgent * agent )
              && self_min <= 8 )
         {
             const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
-            const bool deep_in_box = ( intercept_est.x < -42.0
-                                       && std::fabs( intercept_est.y ) < 12.0 );
+            const bool deep_in_box = ( intercept_est.x < SB_DEEP_BOX_X
+                                       && std::fabs( intercept_est.y ) < SB_DEEP_BOX_HALF_Y );
             if ( ! deep_in_box )
             {
                 dlog.addText( Logger::TEAM,
@@ -279,7 +305,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
             intercept_score = 75.0;  // slightly lower base than CB (SB less critical for central defense)
             intercept_score -= self_min * 8.0;
             intercept_score -= dist_from_home * 2.0;  // SB covers wider, less penalty
-            intercept_score += ( intercept_est.x < -25.0 ) ? 20.0 : -25.0;
+            intercept_score += ( intercept_est.x < SB_INTERCEPT_DEF_THIRD_X ) ? 20.0 : -25.0;
             intercept_score += ( dist_from_goal < 20.0 ) ? 15.0 : 0.0;
             intercept_score += ( ball_speed_bc > 1.5 ) ? 10.0 : 0.0;
 
@@ -303,16 +329,22 @@ RoleSideBack::doMove( PlayerAgent * agent )
             }
 
             // Hard constraints
-            if ( intercept_est.x > -10.0 ) intercept_score = 0.0;
-            if ( dist_from_home > 20.0 ) intercept_score = 0.0;
-            if ( intercept_est.x < -36.5 && std::fabs( intercept_est.y ) < 16.5 )
+            if ( intercept_est.x > SB_INTERCEPT_MAX_ADVANCE_X ) intercept_score = 0.0;
+            if ( dist_from_home > SB_INTERCEPT_MAX_HOME_DIST ) intercept_score = 0.0;
+            // GK handles deep box
+            // 深区交 GK：禁区线内侧 0.5m（标准场 = -36.5，ServerParam 派生，审计修复⑤）
+            const double gk_handoff_box_x
+                = -( ServerParam::i().pitchHalfLength()
+                     - ServerParam::i().penaltyAreaLength() + 0.5 );
+            if ( intercept_est.x < gk_handoff_box_x
+                 && std::fabs( intercept_est.y ) < SB_GK_HANDOFF_BOX_HALF_Y )
                 intercept_score = 0.0;
         }
 
         double position_score = 50.0;
         if ( wm.existKickableOpponent() && ball_pos.x < 0.0 )
             position_score += 20.0;
-        if ( ball_pos.x < -20.0 )
+        if ( ball_pos.x < SB_BALL_DEEP_THIRD_X )
             position_score += 15.0;
         const double def_line_sb2 = tactical::getDefensiveLineX( wm, ball_pos.x );
         const double my_gap_sb = std::fabs( wm.self().pos().x - def_line_sb2 );
@@ -491,10 +523,13 @@ RoleSideBack::doMove( PlayerAgent * agent )
                     mark_pos.y += ( opp_to_ball.y / ob_dist ) * mark_dist * 0.2;
                 }
 
-                if ( mark_pos.x < -51.0 ) mark_pos.x = -51.0;
-                if ( mark_pos.x >  51.0 ) mark_pos.x =  51.0;
-                if ( mark_pos.y < -33.0 ) mark_pos.y = -33.0;
-                if ( mark_pos.y >  33.0 ) mark_pos.y =  33.0;
+                // 审计修复⑤：ServerParam 派生（标准场 = ±51.0 / ±33.0，数值不变）
+                const double mark_clamp_x = ServerParam::i().pitchHalfLength() - 1.5;
+                const double mark_clamp_y = ServerParam::i().pitchHalfWidth()  - 1.0;
+                if ( mark_pos.x < -mark_clamp_x ) mark_pos.x = -mark_clamp_x;
+                if ( mark_pos.x >  mark_clamp_x ) mark_pos.x =  mark_clamp_x;
+                if ( mark_pos.y < -mark_clamp_y ) mark_pos.y = -mark_clamp_y;
+                if ( mark_pos.y >  mark_clamp_y ) mark_pos.y =  mark_clamp_y;
 
                 offset = mark_pos - home_pos;
             }
@@ -507,8 +542,8 @@ RoleSideBack::doMove( PlayerAgent * agent )
     }
     else if ( tactical_role == TACTICAL_OVERLAP )
     {
-        double overlap_x = std::min( ball_x + 10.0, 35.0 );
-        double overlap_y = ( is_left ? -28.0 : 28.0 );
+        double overlap_x = std::min( ball_x + 10.0, SB_OVERLAP_MAX_X );
+        double overlap_y = ( is_left ? -SB_OVERLAP_WING_Y : SB_OVERLAP_WING_Y );
         Vector2D overlap_pos( overlap_x, overlap_y );
         offset = overlap_pos - home_pos;
 
@@ -541,8 +576,10 @@ RoleSideBack::doMove( PlayerAgent * agent )
     {
         // SB FINISH: make runs into the box to attempt shots
         // 中文：SB FINISH：插入禁区附近尝试射门
-        double finish_x = std::min( ball_x + 15.0, 45.0 );
-        double finish_y = ( is_left ? -12.0 : 12.0 );
+        // 审计修复 2026-08-05 ⑤（自检补漏）：45.0/±12.0 改为具名常量，数值不变；
+        // ball_x + 15.0 为相对偏移，豁免转换。
+        double finish_x = std::min( ball_x + 15.0, SB_FINISH_MAX_X );
+        double finish_y = ( is_left ? -SB_FINISH_Y : SB_FINISH_Y );
         Vector2D finish_pos( finish_x, finish_y );
         offset = finish_pos - home_pos;
 
@@ -554,7 +591,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
 
     // === v12.5 D-d: DEFENSIVE THIRD CONTRACTION (SB) ===
     // 中文：=== v12.5 D-d: 防三区收缩 (SB) ===
-    if ( ball_pos.x < -17.5
+    if ( ball_pos.x < SB_CONTRACTION_X
          && tactical_role != TACTICAL_BALL_CHASER
          && tactical_role != TACTICAL_PRESSER )
     {
@@ -628,7 +665,7 @@ RoleSideBack::doMove( PlayerAgent * agent )
     if ( wm.existKickableOpponent()
          && ball_on_my_flank
          && wm.ball().distFromSelf() < 12.0
-         && ball_x < -15.0 )
+         && ball_x < SB_FLANK_PRESS_X )
     {
         Vector2D press_offset = ball_pos - home_pos;
         double px = TacticalContext::getRoleMaxOffsetX( TACTICAL_PRESSER );
@@ -689,8 +726,8 @@ RoleSideBack::doMove( PlayerAgent * agent )
     {
         const double dx = target.x - home_pos.x;
         const double dy = target.y - home_pos.y;
-        const double rx = 10.0;
-        const double ry = 14.0;
+        const double rx = SB_ACTIVE_AREA_RX;
+        const double ry = SB_ACTIVE_AREA_RY;
         const double ellipse_val = ( dx * dx ) / ( rx * rx ) + ( dy * dy ) / ( ry * ry );
         if ( ellipse_val > 1.0 )
         {
@@ -700,12 +737,15 @@ RoleSideBack::doMove( PlayerAgent * agent )
         }
     }
 
-    // Final field-boundary clamp (field range: x=[-52.5,52.5] y=[-34,34])
-    // 中文：最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
-    if ( target.x < -51.5 ) target.x = -51.5;
-    if ( target.x >  51.5 ) target.x =  51.5;
-    if ( target.y < -33.5 ) target.y = -33.5;
-    if ( target.y >  33.5 ) target.y =  33.5;
+    // Final field-boundary clamp (1m margin; standard pitch: x=[-51.5,51.5] y=[-33.5,33.5])
+    // 中文：最终场地边界钳制（1m 余量；标准场：x=[-51.5,51.5] y=[-33.5,33.5]）
+    // 审计修复⑤：ServerParam 派生，非标准球场自动适配
+    const double sb_clamp_x = ServerParam::i().pitchHalfLength() - 1.0;
+    const double sb_clamp_y = ServerParam::i().pitchHalfWidth()  - 0.5;
+    if ( target.x < -sb_clamp_x ) target.x = -sb_clamp_x;
+    if ( target.x >  sb_clamp_x ) target.x =  sb_clamp_x;
+    if ( target.y < -sb_clamp_y ) target.y = -sb_clamp_y;
+    if ( target.y >  sb_clamp_y ) target.y =  sb_clamp_y;
 
     if ( ! Body_GoToPoint( target, 1.5, dash_power ).execute( agent ) )
     {

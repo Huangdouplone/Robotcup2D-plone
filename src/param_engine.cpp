@@ -167,6 +167,52 @@ ParamEngine::update( const WorldModel & wm )
             target_press_dist -= 2.0;
         }
 
+        // Player-level refinement (2026-08-05 audit fix: reuse of the previously
+        // zero-caller OpponentModel::playerProfile()). Uses the individual press
+        // profile of the opponent nearest to the ball to fine-tune press distance.
+        // 中文：球员级细化（2026-08-05 审计修复：复用此前零调用的
+        // OpponentModel::playerProfile()）。以离球最近对手的个人逼抢画像
+        // 微调逼抢距离（±1m，仍受下方 [5,12] 钳制）。
+        if ( wm.ball().posValid() )
+        {
+            const Vector2D ball_pos = wm.ball().pos();
+            const PlayerObject * nearest_opp = static_cast< const PlayerObject * >( 0 );
+            double min_d2 = std::pow( 20.0, 2 );
+            // Only consider opponents within 20m of the ball
+            // 中文：仅考虑球 20m 内的对手
+            const PlayerCont & opponents = wm.opponents();
+            for ( PlayerCont::const_iterator o = opponents.begin();
+                  o != opponents.end();
+                  ++o )
+            {
+                if ( o->posCount() > 10 ) continue;  // 中文：低置信度跳过
+                const double d2 = o->pos().dist2( ball_pos );
+                if ( d2 < min_d2 )
+                {
+                    min_d2 = d2;
+                    nearest_opp = &(*o);
+                }
+            }
+
+            if ( nearest_opp )
+            {
+                const OpponentModel::BehaviorProfile & p
+                    = OpponentModel::instance().playerProfile( nearest_opp->unum() );
+                if ( p.press_frequency > 0.6 )
+                {
+                    target_press_dist -= 1.0;
+                    // This opponent presses actively individually: close down faster
+                    // 中文：该对手个人逼抢积极：更快贴近
+                }
+                else if ( p.press_frequency < 0.3 )
+                {
+                    target_press_dist += 1.0;
+                    // This opponent rarely presses: keep distance, save stamina
+                    // 中文：该对手个人少逼抢：保持距离节省体力
+                }
+            }
+        }
+
         target_press_dist = std::max( 5.0, std::min( 12.0, target_press_dist ) );
 
         const double alpha = 0.2;

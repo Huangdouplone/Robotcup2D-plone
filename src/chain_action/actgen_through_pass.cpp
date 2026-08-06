@@ -47,6 +47,8 @@
 #include "action_state_pair.h"
 #include "predict_state.h"
 
+#include "../fm_intercept.h"
+
 #include <rcsc/player/world_model.h>
 #include <rcsc/common/server_param.h>
 #include <rcsc/common/logger.h>
@@ -244,8 +246,8 @@ ActGen_ThroughPass::generate( std::vector< ActionStatePair > * result,
         }
 
         //
-        // Build the Pass action and the predicted state
-        // 中文：构造 Pass 动作与预测状态
+        // Estimate kick steps and total spend time (needed by the race filter)
+        // 中文：估算踢球步数与总耗时（竞速过滤需要先知道球到达周期）
         //
         const unsigned long kick_step = 2;
         const unsigned long spend_time
@@ -254,6 +256,40 @@ ActGen_ThroughPass::generate( std::vector< ActionStatePair > * result,
                                        SP.ballDecay() )
             + kick_step;
 
+        //
+        // Temporal opponent-race safety filter
+        // 中文：对手竞速安全过滤（时序维度）
+        //
+        // SimplePassChecker's opponent test is a static distance ratio; it does
+        // 中文：SimplePassChecker 的对手检查是静态距离比，未考虑球到达所需周期。
+        // not account for how many cycles the ball needs to arrive. Reuse the
+        // 中文：此处复用 fm::opponentInterceptEstimate()（原闲置函数）估算最快
+        // fm::opponentInterceptEstimate() helper to estimate how fast the fastest
+        // 中文：对手到达接球点的周期，若对手明显快于球则放弃该直塞候选。
+        // observed opponent reaches the receive point; reject if it clearly beats
+        // 中文：该估算对对手是乐观下界（偏快），故本身就是保守判据；再加小余量，
+        // the ball. This only rejects candidates (never adds), so it is a safe,
+        // 中文：只否决候选、不新增候选，属安全收紧，误杀时回退基线行为。
+        // conservative tightening. (Reuse of previously-dead code.)
+        //
+        const double opp_reach_est
+            = fm::opponentInterceptEstimate( wm, receive_point,
+                                             11, VALID_PLAYER_THRESHOLD );
+        if ( opp_reach_est + 1.0 < static_cast< double >( spend_time ) )
+        {
+#ifdef DEBUG_PRINT
+            dlog.addText( Logger::ACTION_CHAIN,
+                          "through: to %d rejected, opp beats ball "
+                          "(opp_est=%.1f spend=%lu)",
+                          receiver->unum(), opp_reach_est, spend_time );
+#endif
+            continue;
+        }
+
+        //
+        // Build the Pass action and the predicted state
+        // 中文：构造 Pass 动作与预测状态
+        //
         PredictState::ConstPtr result_state( new PredictState( state,
                                                                spend_time,
                                                                receiver->unum(),

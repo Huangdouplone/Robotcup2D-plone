@@ -99,6 +99,12 @@ namespace fm {
         CF: 11.63 → 85%/74%/63%
         SF: 介于OH和CF → 86%/75%/64%
         GK: 9.06 → 60%/45%/30%（门将不需要大量跑动）
+
+      【审计状态 2026-08-05】闲置（0 调用点），按"只增不删"资源政策保留。
+      复用候选：StaminaManager 的 dash power 分层。
+      未接线原因：与 stamina_manager 既有 getMatchPhaseMultiplier() 及
+      分阶段渐进调参机制功能重叠，强行接线会双重叠加体力模型，
+      危及 26.7.20 基线。
     */
     inline double dashPowerTier( const int pos_cat, const int cycle )
     {
@@ -133,6 +139,11 @@ namespace fm {
         stamina > 0.8: tier1
         stamina > 0.5: tier2
         stamina <= 0.5: tier3
+
+      【审计状态 2026-08-05】闲置（0 调用点），按"只增不删"资源政策保留。
+      定位：dashPowerTier 的体力比率备选方案（同一数据表）。
+      未接线原因：同 dashPowerTier——与 stamina_manager 既有机制功能重叠，
+      接线会双重叠加体力模型。
     */
     inline double dashPowerByStamina( const int pos_cat, const double stamina_rate )
     {
@@ -226,6 +237,11 @@ namespace fm {
         SF: 介于OH和CF → 0.531
         CF: 10.97 → 0.410（前锋更独）
         GK: 10.93 → 0.400
+
+      【审计状态 2026-08-05】闲置（0 调用点），按"只增不删"资源政策保留。
+      复用候选：chain_action 评估器中的传球/盘带选择偏置。
+      未接线原因：场域评估器权重已按基线调优（eval 权重渐进 2→3→4 的
+      教训），引入新偏置需先跑完整 10 场回归，暂不接线。
     */
     inline double teamworkFactor( const int pos_cat )
     {
@@ -255,6 +271,10 @@ namespace fm {
         OH: 10.56 → 0.106
         SF: 介于OH和CF → 0.128
         CF: 10.19 → 0.150（最不专注防守）
+
+      【审计状态 2026-08-05】闲置（0 调用点），按"只增不删"资源政策保留。
+      未接线原因：语义失配——铲球/踢球成败由服务器判定，agent 侧不存在
+      可注入"失误率"的决策点，当前架构内无安全消费端。
     */
     inline double errorRate( const int pos_cat )
     {
@@ -285,6 +305,13 @@ namespace fm {
 
       FM数据:
         GK kicking 一般在 9-13 之间
+
+      【审计状态 2026-08-05】闲置（0 调用点），按"只增不删"资源政策保留。
+      复用候选：role_goalie.cpp doKick 与 bhv_goalie_free_kick.cpp doKick
+      的短传决策阈值（现为 0.3）。
+      未接线原因：语义失配——那两处 0.3 是"接球点质量评分阈值"
+      （(max_dist-dist)/max_dist），并非概率；若以 0.55 替换会大幅收窄
+      GK 短传接受范围，属 P0 位置高风险行为变更，暂缓待独立回归批次。
     */
     inline double gkShortPassProb()
     {
@@ -298,6 +325,12 @@ namespace fm {
 
       领先时门将接球后的等待回合乘数
       >1.0 = 更多等待，拖延比赛时间
+
+      【审计状态 2026-08-05】闲置（0 调用点），标记为"冲突封存"。
+      未接线原因：与 bhv_goalie_free_kick.cpp 的坠球安全修复（扑球后
+      立刻开球、"绝不长时间持球"，见该文件 v-修复·根因 注释块）
+      架构性冲突——接线会复现已修复的服务器自动坠球 bug。
+      按"只增不删"政策保留为 FM 数据存档，不设消费端。
     */
     inline double gkTimeWastingMultiplier( const int goal_diff )
     {
@@ -316,6 +349,12 @@ namespace fm {
       \brief 门将长传目标距离（基于比赛阶段）
 
       落后时传得更远（冒险），领先时传得更短（保守）
+
+      【审计状态 2026-08-05】闲置（0 调用点），按"只增不删"资源政策保留。
+      复用候选：role_goalie.cpp 边路清球的 30m 距离窗口（dist > 30.0）。
+      未接线原因：语义失配（比分驱动的长传距离 vs 边路清球距离窗口过滤）；
+      且其比分/cycle 依赖的动态调整属于 7.21 退化根因的"动态自适应"机制族，
+      未经独立回归不得接入 GK 决策。
     */
     inline double gkLongPassDistance( const int goal_diff, const int cycle )
     {

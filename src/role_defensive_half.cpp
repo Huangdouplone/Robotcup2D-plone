@@ -91,6 +91,27 @@ rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleDefensiveHalf::creat
                                                        RoleDefensiveHalf::NAME );
 }
 
+namespace {
+
+    //=============================================================================
+    // 基线调优坐标阈值（审计修复 2026-08-05 ⑤：消除裸坐标，数值保持不变）
+    // Baseline-tuned coordinate thresholds (audit fix ⑤: no bare coords, values preserved).
+    // 均为 26.7.20 基线调优值；非标准球场需另行按 ServerParam 调整。
+    const double DM_X_MIN            = -38.0;  // DM 站位最深 x
+    const double DM_X_MAX            =  12.0;  // DM 站位最前压 x
+    const double DM_SHALLOW_CAP_X    = -21.0;  // FIX-D1/P0-A 封顶：DM 不得浅于 -21
+    const double DM_TARGET_Y_MAX_ABS =  15.0;  // DM 目标 y 的 |y| 上限（支援跑位 y 钳制同用）
+    const double DM_CLEAR_DEEP_X     = -20.0;  // 定向解围触发：球深入本方半场
+    const double DM_DEEP_BOX_X       = -42.0;  // 紧急封堵深区阈值（交 GK 处理）
+    const double DM_DEEP_BOX_HALF_Y  =  12.0;  // 紧急封堵深区 |y| 阈值
+    const double DM_DEEP_OUR_HALF_X  = -15.0;  // 本方半场深区线（拦截加分/站位加分）
+    const double DM_INTERCEPT_MAX_HOME_DIST = 20.0;  // 拦截点须在 home 位置 20m 内
+    const double DM_SUPPORT_X_MIN    = -35.0;  // 支援跑位最深 x
+    const double DM_SUPPORT_X_MAX    =   5.0;  // 支援跑位最前 x
+    const double DM_PRESS_MAX_BALL_X =  25.0;  // 中场逼抢触发：球须未过 x=25
+
+}
+
 /*-------------------------------------------------------------------*/
 /*!
   \brief 每周期决策入口：可踢球则执行 doKick，否则执行 doMove
@@ -179,12 +200,13 @@ RoleDefensiveHalf::doKick( PlayerAgent * agent )
     // 中文：以 70% 最大球速踢向最近的边线
     const Vector2D ball_pos = wm.ball().pos();
 
-    if ( ball_pos.x < -20.0 )
+    if ( ball_pos.x < DM_CLEAR_DEEP_X )
     {
-        // Choose nearer sideline (y = +34 or -34)
-        // 中文：选择更近的边线（y = +34 或 -34）
+        // Choose nearer sideline (y = +pitchHalfWidth or -pitchHalfWidth, standard ±34)
+        // 中文：选择更近的边线（审计修复⑤：pitchHalfWidth() 派生，标准场 = ±34）
         const double sideline_y
-            = ( ball_pos.y >= 0.0 ? 34.0 : -34.0 );
+            = ( ball_pos.y >= 0.0 ? ServerParam::i().pitchHalfWidth()
+                                  : -ServerParam::i().pitchHalfWidth() );
         const Vector2D clear_target( ball_pos.x + 10.0, sideline_y );
 
         const double clear_speed
@@ -264,7 +286,9 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     // 中文：2) 拦截：后腰中拦截最积极的 ——
     // Requires self_min <= 4 and interception within 15m of home.
     // 中文：需 self_min <= 4 且拦截点在 home 位置 15m 内
-    const int self_min = wm.interceptTable()->selfReachCycle();
+    // fm::selfReachCycleFast() = null-safe wrapper (reuse of fm_intercept helper)
+    // 中文：fm::selfReachCycleFast() = 空指针安全封装（复用 fm_intercept 辅助函数）
+    const int self_min = fm::selfReachCycleFast( wm );
 
     // === EMERGENCY SHOT INTERCEPT (v5.1+) ===
     // 中文：=== 紧急射门拦截 (v5.1+) ===
@@ -287,8 +311,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
              && self_min <= 8 )
         {
             const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
-            const bool deep_in_box = ( intercept_est.x < -42.0
-                                       && std::fabs( intercept_est.y ) < 12.0 );
+            const bool deep_in_box = ( intercept_est.x < DM_DEEP_BOX_X
+                                       && std::fabs( intercept_est.y ) < DM_DEEP_BOX_HALF_Y );
             if ( ! deep_in_box )
             {
                 dlog.addText( Logger::TEAM,
@@ -328,7 +352,7 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
             intercept_score = 85.0;  // DM is first-line interceptor, higher base
             intercept_score -= self_min * 7.0;
             intercept_score -= dist_from_home * 2.0;
-            intercept_score += ( intercept_est.x < -15.0 ) ? 15.0 : -20.0;  // our half bonus
+            intercept_score += ( intercept_est.x < DM_DEEP_OUR_HALF_X ) ? 15.0 : -20.0;  // our half bonus
             intercept_score += ( dist_from_goal < 25.0 ) ? 15.0 : 0.0;
             intercept_score += ( ball_speed_dm > 1.5 ) ? 10.0 : 0.0;
 
@@ -354,13 +378,13 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
 
             // Hard constraints
             if ( intercept_est.x > 0.0 ) intercept_score = 0.0;  // never intercept in opp half
-            if ( dist_from_home > 20.0 ) intercept_score = 0.0;
+            if ( dist_from_home > DM_INTERCEPT_MAX_HOME_DIST ) intercept_score = 0.0;
         }
 
         double position_score = 55.0;  // DM shielding is very valuable
         if ( wm.existKickableOpponent() && ball_pos.x < 0.0 )
             position_score += 20.0;
-        if ( ball_pos.x < -15.0 )
+        if ( ball_pos.x < DM_DEEP_OUR_HALF_X )
             position_score += 10.0;
         const double def_line_dm2 = tactical::getDefensiveLineX( wm, ball_pos.x );
         const double dm_gap = std::fabs( wm.self().pos().x - ( def_line_dm2 + 4.0 ) );
@@ -420,8 +444,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
 
     // Clamp X range
     // 中文：钳制 X 范围
-    if ( dm_x < -38.0 ) dm_x = -38.0;
-    if ( dm_x >  12.0 ) dm_x =  12.0;
+    if ( dm_x < DM_X_MIN ) dm_x = DM_X_MIN;
+    if ( dm_x > DM_X_MAX ) dm_x = DM_X_MAX;
 
     // DM must always stay at least 2m behind the ball
     // 中文：后腰必须始终在球后方至少 2m
@@ -433,7 +457,7 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     // v14 FIX-D1 cap: DM never shallower than -18 (must be AFTER all dm_x assignments)
     // 中文：v14 FIX-D1 上限: DM 不超过 -18（必须在所有 dm_x 赋值之后）
     // P0-A (07-23): 封顶 -18→-21，DM 静息更深（实测均值 -15.1 过浅），填补 CB-GK 真空的中场层。
-    if ( dm_x > -21.0 ) dm_x = -21.0;
+    if ( dm_x > DM_SHALLOW_CAP_X ) dm_x = DM_SHALLOW_CAP_X;
 
     // Y: formation Y + lateral shift
     // 中文：Y: 阵型 Y + 横向平移
@@ -454,8 +478,8 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
 
     // Clamp Y to [-15, 15]
     // 中文：将 Y 钳制在 [-15, 15]
-    if ( target_y < -15.0 ) target_y = -15.0;
-    if ( target_y >  15.0 ) target_y =  15.0;
+    if ( target_y < -DM_TARGET_Y_MAX_ABS ) target_y = -DM_TARGET_Y_MAX_ABS;
+    if ( target_y >  DM_TARGET_Y_MAX_ABS ) target_y =  DM_TARGET_Y_MAX_ABS;
 
     Vector2D base_target( dm_x, target_y );
 
@@ -591,7 +615,7 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     // 中文：4) 中场逼抢: 仅在我方半场、禁区长度距离内逼抢 (DM 不能深入对方半场)
     if ( ! dm_low_stamina
          && ball_pos.x > -ServerParam::i().pitchHalfLength() * 0.6
-         && ball_pos.x < 25.0
+         && ball_pos.x < DM_PRESS_MAX_BALL_X
          // v5.1: was 5.0, allow DM press in shooting zone
          // 中文：v5.1：原为 5.0，允许防守中场在射门区压迫
          // Only press when ball is in our half or near halfway
@@ -633,10 +657,10 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
             Vector2D support_pos( ball_holder->pos().x - 5.0,
                                   ball_holder->pos().y * 0.6 );
 
-            if ( support_pos.x < -35.0 ) support_pos.x = -35.0;
-            if ( support_pos.x >   5.0 ) support_pos.x =   5.0;
-            if ( support_pos.y < -15.0 ) support_pos.y = -15.0;
-            if ( support_pos.y >  15.0 ) support_pos.y =  15.0;
+            if ( support_pos.x < DM_SUPPORT_X_MIN ) support_pos.x = DM_SUPPORT_X_MIN;
+            if ( support_pos.x > DM_SUPPORT_X_MAX ) support_pos.x = DM_SUPPORT_X_MAX;
+            if ( support_pos.y < -DM_TARGET_Y_MAX_ABS ) support_pos.y = -DM_TARGET_Y_MAX_ABS;
+            if ( support_pos.y >  DM_TARGET_Y_MAX_ABS ) support_pos.y =  DM_TARGET_Y_MAX_ABS;
 
             dlog.addText( Logger::TEAM,
                           __FILE__": (doMove) support play behind holder (%.1f, %.1f)",
@@ -663,12 +687,15 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     agent->debugClient().setTarget( target_point );
     agent->debugClient().addCircle( target_point, dist_thr );
 
-    // Final field-boundary clamp (field range: x=[-52.5,52.5] y=[-34,34])
-    // 中文：最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
-    if ( target_point.x < -51.5 ) target_point.x = -51.5;
-    if ( target_point.x >  51.5 ) target_point.x =  51.5;
-    if ( target_point.y < -33.5 ) target_point.y = -33.5;
-    if ( target_point.y >  33.5 ) target_point.y =  33.5;
+    // Final field-boundary clamp (1m margin; standard pitch: x=[-51.5,51.5] y=[-33.5,33.5])
+    // 中文：最终场地边界钳制（1m 余量；标准场：x=[-51.5,51.5] y=[-33.5,33.5]）
+    // 审计修复⑤：ServerParam 派生，非标准球场自动适配
+    const double dm_clamp_x = ServerParam::i().pitchHalfLength() - 1.0;
+    const double dm_clamp_y = ServerParam::i().pitchHalfWidth()  - 0.5;
+    if ( target_point.x < -dm_clamp_x ) target_point.x = -dm_clamp_x;
+    if ( target_point.x >  dm_clamp_x ) target_point.x =  dm_clamp_x;
+    if ( target_point.y < -dm_clamp_y ) target_point.y = -dm_clamp_y;
+    if ( target_point.y >  dm_clamp_y ) target_point.y =  dm_clamp_y;
 
     if ( ! Body_GoToPoint( target_point, dist_thr, dash_power
                            ).execute( agent ) )

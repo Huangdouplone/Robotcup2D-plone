@@ -91,6 +91,25 @@ rcss::RegHolder role = SoccerRole::creators().autoReg( &RoleCenterBack::create,
                                                        RoleCenterBack::NAME );
 }
 
+namespace {
+
+    //=============================================================================
+    // 基线调优坐标阈值（审计修复 2026-08-05 ⑤：消除裸坐标，数值保持不变）
+    // Baseline-tuned coordinate thresholds (audit fix ⑤: no bare coords, values preserved).
+    // 均为 26.7.20 基线调优值；非标准球场需另行按 ServerParam 调整。
+    const double CB_INTERCEPT_DEF_THIRD_X   = -25.0;  // 拦截点处于防守三区的加分/减分界线
+    const double CB_INTERCEPT_MAX_ADVANCE_X = -15.0;  // 拦截点不得超过 x=-15（防 CB 前压离位）
+    const double CB_INTERCEPT_MAX_HOME_DIST =  18.0;  // 拦截点须在 home 位置 18m 内
+    const double CB_GK_HANDOFF_BOX_HALF_Y   =  16.5;  // 深区交 GK 的 |y| 界（窄于禁区半宽 20.16，基线调优值）
+    const double CB_ACTIVE_AREA_RX          =  10.0;  // 活跃区椭圆 x 半轴
+    const double CB_ACTIVE_AREA_RY          =   8.0;  // 活跃区椭圆 y 半轴
+    const double CB_DEEP_BOX_X              = -42.0;  // 紧急封堵深区阈值（交 GK 处理）
+    const double CB_DEEP_BOX_HALF_Y         =  12.0;  // 紧急封堵深区 |y| 阈值
+    const double CB_BALL_DEEP_THIRD_X       = -20.0;  // 球深入防守三区：守线加分界线
+    const double CB_BASE_TARGET_X_MAX       =  12.0;  // 越位陷阱上限：基础目标 x 封顶
+
+}
+
 /*-------------------------------------------------------------------*/
 /*!
   \brief 每周期决策入口：可踢球则执行 doKick，否则执行 doMove
@@ -199,7 +218,9 @@ RoleCenterBack::doMove( PlayerAgent * agent )
     // 中文：且拦截点在 home 位置 8m 内、
     // and the interception point is behind the ball (or near it), execute
     // 中文：且拦截点在球后方（或接近球）时执行
-    const int self_min = wm.interceptTable()->selfReachCycle();
+    // fm::selfReachCycleFast() = null-safe wrapper (reuse of fm_intercept helper)
+    // 中文：fm::selfReachCycleFast() = 空指针安全封装（复用 fm_intercept 辅助函数）
+    const int self_min = fm::selfReachCycleFast( wm );
     const Vector2D home_pos = Strategy::i().getPosition( self_unum );
     const Vector2D ball_pos = wm.ball().pos();
 
@@ -229,8 +250,8 @@ RoleCenterBack::doMove( PlayerAgent * agent )
             const Vector2D intercept_est = wm.ball().inertiaPoint( self_min );
             // Don't intercept deep in our penalty area (let GK handle)
             // 中文：不在禁区深处拦截（交给门将处理）
-            const bool deep_in_box = ( intercept_est.x < -42.0
-                                       && std::fabs( intercept_est.y ) < 12.0 );
+            const bool deep_in_box = ( intercept_est.x < CB_DEEP_BOX_X
+                                       && std::fabs( intercept_est.y ) < CB_DEEP_BOX_HALF_Y );
             if ( ! deep_in_box )
             {
                 dlog.addText( Logger::TEAM,
@@ -273,7 +294,7 @@ RoleCenterBack::doMove( PlayerAgent * agent )
             intercept_score = 80.0;
             intercept_score -= self_min * 8.0;            // faster reach = better
             intercept_score -= dist_from_home * 2.5;      // far from home = costly
-            intercept_score += ( intercept_est.x < -25.0 ) ? 20.0 : -30.0;  // def third
+            intercept_score += ( intercept_est.x < CB_INTERCEPT_DEF_THIRD_X ) ? 20.0 : -30.0;  // def third
             intercept_score += ( dist_from_goal < 20.0 ) ? 15.0 : 0.0;      // goal threat
             intercept_score += ( ball_speed > 1.5 ) ? 10.0 : 0.0;           // fast ball
 
@@ -302,10 +323,15 @@ RoleCenterBack::doMove( PlayerAgent * agent )
 
             // Hard constraints: zero score if violated
             // 中文：硬约束：违反则分数归零
-            if ( intercept_est.x > -15.0 ) intercept_score = 0.0;   // never past -15
-            if ( dist_from_home > 18.0 ) intercept_score = 0.0;     // never >18m from home
+            if ( intercept_est.x > CB_INTERCEPT_MAX_ADVANCE_X ) intercept_score = 0.0;   // never past -15
+            if ( dist_from_home > CB_INTERCEPT_MAX_HOME_DIST ) intercept_score = 0.0;    // never >18m from home
             // GK handles deep box
-            if ( intercept_est.x < -36.5 && std::fabs( intercept_est.y ) < 16.5 )
+            // 深区交 GK：禁区线内侧 0.5m（标准场 = -36.5，ServerParam 派生，审计修复⑤）
+            const double gk_handoff_box_x
+                = -( ServerParam::i().pitchHalfLength()
+                     - ServerParam::i().penaltyAreaLength() + 0.5 );
+            if ( intercept_est.x < gk_handoff_box_x
+                 && std::fabs( intercept_est.y ) < CB_GK_HANDOFF_BOX_HALF_Y )
                 intercept_score = 0.0;
         }
 
@@ -314,7 +340,7 @@ RoleCenterBack::doMove( PlayerAgent * agent )
         double position_score = 50.0;  // base: holding position is always decent
         if ( wm.existKickableOpponent() && ball_pos.x < 0.0 )
             position_score += 20.0;   // opponent in our half → defense valuable
-        if ( ball_pos.x < -20.0 )
+        if ( ball_pos.x < CB_BALL_DEEP_THIRD_X )
             position_score += 15.0;   // ball deep in our third → must hold line
         // Reward line integrity: CB at defensive line keeps CB-GK gap small
         const double def_line_x = tactical::getDefensiveLineX( wm, ball_pos.x );
@@ -369,7 +395,7 @@ RoleCenterBack::doMove( PlayerAgent * agent )
 
     // Ensure not exceeding offside trap limit
     // 中文：确保不超过越位陷阱上限
-    if ( base_target_x > 12.0 ) base_target_x = 12.0;
+    if ( base_target_x > CB_BASE_TARGET_X_MAX ) base_target_x = CB_BASE_TARGET_X_MAX;
 
     // Y: formation Y + lateral shift
     // 中文：Y: 阵型 Y + 横向平移
@@ -516,10 +542,13 @@ RoleCenterBack::doMove( PlayerAgent * agent )
                 // 中文：混合：60% 传球线路 + 40% 球门侧
                 Vector2D mark_pos = pass_lane_pos * 0.6 + goal_side_pos * 0.4;
 
-                if ( mark_pos.x < -51.0 ) mark_pos.x = -51.0;
-                if ( mark_pos.x >  51.0 ) mark_pos.x =  51.0;
-                if ( mark_pos.y < -33.0 ) mark_pos.y = -33.0;
-                if ( mark_pos.y >  33.0 ) mark_pos.y =  33.0;
+                // 审计修复⑤：ServerParam 派生（标准场 = ±51.0 / ±33.0，数值不变）
+                const double mark_clamp_x = ServerParam::i().pitchHalfLength() - 1.5;
+                const double mark_clamp_y = ServerParam::i().pitchHalfWidth()  - 1.0;
+                if ( mark_pos.x < -mark_clamp_x ) mark_pos.x = -mark_clamp_x;
+                if ( mark_pos.x >  mark_clamp_x ) mark_pos.x =  mark_clamp_x;
+                if ( mark_pos.y < -mark_clamp_y ) mark_pos.y = -mark_clamp_y;
+                if ( mark_pos.y >  mark_clamp_y ) mark_pos.y =  mark_clamp_y;
 
                 offset = mark_pos - home_pos;
             }
@@ -736,13 +765,13 @@ RoleCenterBack::doMove( PlayerAgent * agent )
 
     // v14 WrightEagle-inspired: ACTIVE AREA elliptical constraint (replaces flat hard cap)
     // 中文：v14 借鉴 WrightEagle: 活跃区域椭圆约束（替代平面硬帽）
-    // CB must stay within an ellipse centered on home_pos (12m x-radius, 8m y-radius).
-    // 中文：CB 必须留在以 home_pos 为中心的椭圆内（x 半径 12m，y 半径 8m）
+    // CB must stay within an ellipse centered on home_pos (10m x-radius, 8m y-radius).
+    // 中文：CB 必须留在以 home_pos 为中心的椭圆内（x 半径 10m，y 半径 8m）
     {
         const double dx = target_point.x - home_pos.x;
         const double dy = target_point.y - home_pos.y;
-        const double rx = 10.0;  // x semi-axis (home+10 = max forward reach ≈ -15)
-        const double ry = 8.0;   // y semi-axis
+        const double rx = CB_ACTIVE_AREA_RX;  // x semi-axis (home+10 = max forward reach ≈ -15)
+        const double ry = CB_ACTIVE_AREA_RY;  // y semi-axis
         const double ellipse_val = ( dx * dx ) / ( rx * rx ) + ( dy * dy ) / ( ry * ry );
         if ( ellipse_val > 1.0 )
         {
@@ -754,12 +783,15 @@ RoleCenterBack::doMove( PlayerAgent * agent )
         }
     }
 
-    // Final field-boundary clamp (field range: x=[-52.5,52.5] y=[-34,34])
-    // 中文：最终场地边界钳制（球场范围：x=[-52.5,52.5] y=[-34,34]）
-    if ( target_point.x < -51.5 ) target_point.x = -51.5;
-    if ( target_point.x >  51.5 ) target_point.x =  51.5;
-    if ( target_point.y < -33.5 ) target_point.y = -33.5;
-    if ( target_point.y >  33.5 ) target_point.y =  33.5;
+    // Final field-boundary clamp (1m margin; standard pitch: x=[-51.5,51.5] y=[-33.5,33.5])
+    // 中文：最终场地边界钳制（1m 余量；标准场：x=[-51.5,51.5] y=[-33.5,33.5]）
+    // 审计修复⑤：ServerParam 派生，非标准球场自动适配
+    const double cb_clamp_x = ServerParam::i().pitchHalfLength() - 1.0;
+    const double cb_clamp_y = ServerParam::i().pitchHalfWidth()  - 0.5;
+    if ( target_point.x < -cb_clamp_x ) target_point.x = -cb_clamp_x;
+    if ( target_point.x >  cb_clamp_x ) target_point.x =  cb_clamp_x;
+    if ( target_point.y < -cb_clamp_y ) target_point.y = -cb_clamp_y;
+    if ( target_point.y >  cb_clamp_y ) target_point.y =  cb_clamp_y;
 
     if ( ! Body_GoToPoint( target_point, dist_thr, dash_power
                            ).execute( agent ) )

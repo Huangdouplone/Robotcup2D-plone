@@ -54,8 +54,23 @@
 #include "strategy.h"
 #include "tactical_helpers.h"
 #include "field_analyzer.h"
+// WrightEagle fusion Phase 4.1/4.2 modules — EXPERIMENTAL, disabled by default.
+// 中文：WrightEagle 融合 Phase 4.1/4.2 模块——实验态，默认关闭。
+// Audit 2026-08-05: ParamEngine::current() has ZERO consumers; the whole
+// 中文：审计发现 ParamEngine::current() 全仓零调用，整条
+// OpponentModel -> ParamEngine pipeline computes but never affects behavior
+// 中文：OpponentModel → ParamEngine 管线只算不用，对行为零影响（"假生效"），
+// ("fake activation"), wasting compute. Wiring its dynamic params into tactics
+// 中文：空耗算力。且其动态参数若直接接回战术层，
+// risks repeating the 7.21 regression (dynamic adaptation collapse).
+// 中文：有重蹈 7.21 退化（动态自适应机制致结构崩溃）的风险。
+// Re-enable for observation runs with:
+// 中文：如需观察/再启用：编译时加
+//   make CPPFLAGS="-DFM_ENABLE_OPPONENT_ADAPTATION"
+#ifdef FM_ENABLE_OPPONENT_ADAPTATION
 #include "opponent_model.h"
 #include "param_engine.h"
+#endif
 
 #include "action_chain_holder.h"
 #include "sample_field_evaluator.h"
@@ -289,13 +304,39 @@ SamplePlayer::actionImpl()
     Strategy::instance().update( world() );
     FieldAnalyzer::instance().update( world() );
 
-    // ---- WrightEagle fusion Phase 4.1/4.2 modules ----
-    // 中文：---- WrightEagle 融合 Phase 4.1/4.2 模块 ----
+    // ---- WrightEagle fusion Phase 4.1/4.2 modules (EXPERIMENTAL, default OFF) ----
+    // 中文：---- WrightEagle 融合 Phase 4.1/4.2 模块（实验态，默认关闭）----
     // OpponentModel：对手行为画像（逼抢频率/防线深度/进攻倾向），内部每 100 周期更新一次。
     // ParamEngine：基于对手画像的动态参数调节（侵略性/防线锚点/逼抢距离/射门距离），内部每 50 周期更新一次。
-    // 两个 update() 内部均有周期节流，每个球员每周期调用开销可忽略。
-    OpponentModel::instance().update( world() );
-    ParamEngine::instance().update( world() );
+    // Audit 2026-08-05: outputs currently have NO consumers (fake activation),
+    // 中文：审计发现当前计算产物无消费端（"假生效"），故默认关闭以免空耗算力；
+    // so they are compiled-out unless FM_ENABLE_OPPONENT_ADAPTATION is defined.
+    // 中文：仅当定义 FM_ENABLE_OPPONENT_ADAPTATION 时才编译进来（观察模式）。
+    // Audit fix 2026-08-05 (later same day): internal pipeline is now complete —
+    // 中文：同日审计修复：模块内部管线已闭环——
+    // playerProfile() is consumed by ParamEngine's press-distance refinement,
+    // 中文：playerProfile() 已被 ParamEngine 的逼抢距离细化消费，
+    // and both reset()s are wired to BeforeKickOff below.
+    // 中文：两个 reset() 已接入下方 BeforeKickOff 分支。
+    // ParamEngine::current() still has no downstream consumer, so keep default OFF.
+    // 中文：但 ParamEngine::current() 仍无下游消费端，故保持默认关闭。
+#ifdef FM_ENABLE_OPPONENT_ADAPTATION
+    // Reset both models at kick-off (2026-08-05 audit fix: wire the previously
+    // zero-caller reset() of both singletons) so stale profiles never carry over
+    // across halves / restarts; update normally otherwise.
+    // 中文：开球前重置两个模型（2026-08-05 审计修复：接入此前零调用的
+    // 两个 reset()），避免陈旧画像跨半场/重开残留；其余周期正常更新。
+    if ( world().gameMode().type() == GameMode::BeforeKickOff )
+    {
+        OpponentModel::instance().reset();
+        ParamEngine::instance().reset();
+    }
+    else
+    {
+        OpponentModel::instance().update( world() );
+        ParamEngine::instance().update( world() );
+    }
+#endif
 
     // ---- formation integrity monitor (P2-local) ----
     // 中文：---- 阵型完整度监控（P2-本地）----
@@ -1190,6 +1231,21 @@ SamplePlayer::createActionGenerator() const
     // 中文：（path 为空，最大链长 = 1）。内部守卫：仅 PlayOn、
     // self must be holder, ball must be advanced past midfield.
     // 中文：本机持球、球须已推进过中场。
+    //
+    // Audit 2026-08-05 ⑥ coexistence verdict (与 StrictCheckPass 并存结论):
+    // 中文：审计 2026-08-05 ⑥ 并存分工结论：
+    //   StrictCheckPass::createThroughPass = receiver-driven through passes
+    //   中文：StrictCheckPass::createThroughPass = 以接球者为中心的直塞，
+    //   under the strict safety mechanism, usable at any chain step <= 3;
+    //   中文：走严格安全校验，可用于链长 ≤3 的任意步（支持传→传→射组合）；
+    //   ActGen_ThroughPass = space-driven penetration behind the defensive line
+    //   中文：ActGen_ThroughPass = 以防线身后空间为中心的穿透直塞，
+    //   (fixed receive lanes + temporal opponent-race filter), first step only.
+    //   中文：（固定接球走廊 + 时序对手竞速过滤），仅链首一步。
+    //   The evaluator scores each chain once by its final predicted state
+    //   中文：评估器按链末预测状态对每条链只评分一次，
+    //   (no generator-specific double counting) — the two are complementary.
+    //   中文：不存在按生成器重复计分——两者互补、同池竞争，故同时保留。
     //
     g->addGenerator( new ActGen_MaxActionChainLengthFilter
                      ( new ActGen_ThroughPass(), 1 ) );
