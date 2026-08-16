@@ -426,10 +426,12 @@ getCounterAttackTarget( const WorldModel & wm,
     // 中文：目标点: 在最佳通道内, 球前方 15-25m, 偏向对方球门
     Vector2D target = channel_centers[best_channel];
 
-    // X: 15-25m ahead of the ball, but not within 15m of opponent goal
-    // 中文：X: 球前方 15-25m, 但不超过对方球门前 15m
+    // X: ~20m ahead of the ball, but not within 15m of opponent goal
+    // 中文：X: 球前方约 20m, 但不超过对方球门前 15m
+    // Fix: removed a dead std::max(target, ball_x+10) — the first operand was
+    // always ball_x+20, so the max never changed anything.
+    // 中文：修复：删除无意义的 std::max —— 前一操作数恒为 ball_x+20，max 永不生效
     double target_x = ball_pos.x + 20.0;
-    target_x = std::max( target_x, ball_pos.x + 10.0 );
     target_x = std::min( target_x, pitch_half_length - 15.0 );
     target.x = target_x;
 

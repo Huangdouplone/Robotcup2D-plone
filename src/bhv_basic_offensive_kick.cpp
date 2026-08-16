@@ -181,15 +181,22 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
         if ( chain_has_pass
              && pass_point.x > wm.self().pos().x - 1.0 )
         {
-            // Verify chain's recommended pass target is safe (no opponent within 4m)
-            // 中文：校验整条链推荐的传球目标是否安全（附近 4m 内无对手）
+            // Verify chain's recommended pass target is safe.
+            // Fix: was 4.0m — receivers are almost always marked inside 4m, so
+            // this vetoed most forward passes and forced hold/dribble. 2.0m
+            // only rejects genuinely lost causes; the chain itself already
+            // evaluated interception risk.
+            // 中文：校验整条链推荐的传球目标是否安全。
+            // 修复：原 4m —— 接球者几乎总在 4m 内被盯防，该门槛否决了大多数
+            // 前向传球、逼球队过度护球带球。2m 只拒真正没救的传球；
+            // 链本身已评估过被截风险。
             bool safety = true;
             const PlayerPtrCont::const_iterator opps_end = opps.end();
             for ( PlayerPtrCont::const_iterator it = opps.begin();
                   it != opps_end;
                   ++it )
             {
-                if ( (*it)->pos().dist( pass_point ) < 4.0 )
+                if ( (*it)->pos().dist( pass_point ) < 2.0 )
                 {
                     safety = false;
                     break;
@@ -219,15 +226,19 @@ Bhv_BasicOffensiveKick::execute( PlayerAgent * agent )
     {
         if ( pass_point.x > wm.self().pos().x - 1.0 )
         {
+            // Fix: same 4m problem as above; relaxed to 2.5m and added the
+            // missing break (the loop kept scanning after safety was decided).
+            // 中文：修复：同上面的 4m 问题，放宽到 2.5m，并补上缺失的 break
             bool safety = true;
             const PlayerPtrCont::const_iterator opps_end = opps.end();
             for ( PlayerPtrCont::const_iterator it = opps.begin();
                   it != opps_end;
                   ++it )
             {
-                if ( (*it)->pos().dist( pass_point ) < 4.0 )
+                if ( (*it)->pos().dist( pass_point ) < 2.5 )
                 {
                     safety = false;
+                    break;
                 }
             }
 

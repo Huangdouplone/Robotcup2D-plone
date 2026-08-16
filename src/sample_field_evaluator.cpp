@@ -62,6 +62,15 @@
 #include "predict_state.h"
 #include "action_chain_graph.h"
 
+// A2: opponent-adaptation consumer (see shoot-distance threshold below).
+// param_engine.o is always compiled/linked, so the include is unconditional;
+// only the USE is gated by the macro.
+// 中文：A2：对手自适应消费端。param_engine.o 无条件编译链接，头文件可无条件
+// 引入，仅使用处由宏门控。
+#ifdef FM_ENABLE_OPPONENT_ADAPTATION
+#include "param_engine.h"
+#endif
+
 #include <rcsc/player/player_evaluator.h>
 #include <rcsc/common/server_param.h>
 #include <rcsc/common/logger.h>
@@ -351,9 +360,15 @@ evaluate_state( const PredictState & state )
     // 中文：处于本方防守三区的惩罚（抑制回传
     // behavior that keeps ball in our half)
     // 中文：导致球滞留我方半场的行为）
+    // Fix: was *1.5/m which STACKED with the conditional back-pass penalty
+    // above (also 1.5/m) for x<-25 → 3.0/m total, crushing every sane back
+    // pass. Reduced to a mild always-on pressure so teams under press can
+    // still keep possession in the back third.
+    // 中文：修复：原 1.5/m 与上方条件化回传惩罚（同为 1.5/m）在 x<-25 叠加成
+    // 3.0/m，压死一切合理回传。降为温和的全时惩罚，被紧逼时后场仍可持球。
     if ( state.ball().pos().x < -25.0 )
     {
-        point -= ( -25.0 - state.ball().pos().x ) * 1.5;
+        point -= ( -25.0 - state.ball().pos().x ) * 0.5;
     }
 
 #ifdef DEBUG_PRINT
@@ -411,13 +426,29 @@ evaluate_state( const PredictState & state )
     // 中文：v12.3a S5: 远离球门的状态重罚（防止废远射被选中）
     // If ball is >22m from opponent goal, penalize progressively
     // 中文：球距对方球门 >22m 时递进惩罚
+    // Fix: was *50/m — a back-third state lost ~2000-4000 points and swamped
+    // every other term, making the team refuse safe possession anywhere in
+    // its own half. 8/m keeps long shots unattractive without banning
+    // build-up play.
+    // 中文：修复：原 50/m —— 后场状态直接被扣掉数千分、淹没其他所有项，
+    // 球队在本方半场拒绝一切安全持球。8/m 仍能抑制废远射，但不再禁止
+    // 正常的由守转攻。
     {
         const double dist_to_opp_goal = state.ball().pos().dist(
             ServerParam::i().theirTeamGoalPos() );
-        if ( dist_to_opp_goal > 22.0 )
+        // A2: shot-distance threshold. Default build uses the constant 22.0
+        // (identical behavior); with FM_ENABLE_OPPONENT_ADAPTATION the
+        // engine drives it (default 22 / last-10-min +5 / trailing +3).
+        // 中文：A2：射门距离门槛。默认构建用常量 22.0（行为不变）；
+        // 开宏后由引擎驱动（默认 22 / 末 10 分钟 +5 / 落后 +3）。
+#ifdef FM_ENABLE_OPPONENT_ADAPTATION
+        const double shoot_thr = ParamEngine::instance().current().shoot_distance;
+#else
+        const double shoot_thr = 22.0;
+#endif
+        if ( dist_to_opp_goal > shoot_thr )
         {
-            point -= ( dist_to_opp_goal - 22.0 ) * 50.0;
-            // 中文：每超出 22m 一米扣 50 分（38.7m 时扣 ~835 分）
+            point -= ( dist_to_opp_goal - shoot_thr ) * 8.0;
         }
     }
 

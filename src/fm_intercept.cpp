@@ -33,7 +33,7 @@ namespace fm {
   - arrival_pos: InterceptInfo.selfPos()
   - stamina_cost: 1.0 - stamina() / staminaMax()
   - success_prob: 1.0 / (1.0 + posCount * 0.15)
-  - ball_dist: sqrt(ballDist())  ← 注意 ballDist() 返回的是平方
+  - ball_dist: ballDist()（普通距离，非平方；勿再开方）
 */
 InterceptValue selfInterceptValue( const rcsc::WorldModel & wm )
 {
@@ -79,9 +79,14 @@ InterceptValue selfInterceptValue( const rcsc::WorldModel & wm )
     result.reach_cycle = best->reachCycle();
     result.arrival_pos = best->selfPos();
 
-    // ballDist() 返回的是距离的平方，需开方
-    const double ball_dist_sq = best->ballDist();
-    result.ball_dist = ( ball_dist_sq > 0.0 ) ? std::sqrt( ball_dist_sq ) : 0.0;
+    // Fix: InterceptInfo::ballDist() returns the PLAIN distance (every
+    // construction site in self_intercept_v13.cpp passes my_pos.dist(ball)).
+    // The header comment claiming "squared" is wrong; the old sqrt()
+    // systematically underestimated ball distance (4m -> 2m).
+    // 中文：修复：InterceptInfo::ballDist() 返回的是普通距离
+    // （self_intercept_v13.cpp 所有构造点都传入 my_pos.dist(ball)）。
+    // 头文件注释"距离的平方"是错的；原先开方会系统性低估球距（4m→2m）。
+    result.ball_dist = std::max( 0.0, best->ballDist() );
 
     // 体力代价: 1.0 - 剩余体力/最大体力
     const double stamina_max = rcsc::ServerParam::i().staminaMax();

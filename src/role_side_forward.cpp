@@ -338,8 +338,12 @@ RoleSideForward::doMove( PlayerAgent * agent )
 
     // X: push up with the ball, but never drop behind home position
     // 中文：X：随球前压，但不退到 home 位置之后
-    double sf_x = std::max( home_x, ball_pos.x + 5.0 );
-    sf_x = std::max( -5.0, std::min( sf_x, 42.0 ) );
+    // Phase 3b（综合诊断 2026-08-07）: ball+5 下限-5 → ball+12 下限 0，
+    // 边锋与 CF 同步前压提供前场接应（与 3a/3c 同落）。
+    // 中文：Phase 3b: ball+5 floor-5 -> ball+12 floor 0, landing together
+    // with the CF push and pressure escape.
+    double sf_x = std::max( home_x, ball_pos.x + 12.0 );
+    sf_x = std::max( 0.0, std::min( sf_x, 42.0 ) );
 
     sf_x = std::min( sf_x, wm.offsideLineX() - 1.0 );
 
@@ -601,7 +605,14 @@ RoleSideForward::doMove( PlayerAgent * agent )
             const double sprint_power = wm.self().getSafetyDashPower(
                 ServerParam::i().maxDashPower() );
 
+            // Fix: clamp the overlap sprint to the offside line like the CF
+            // counter-attack run does — sprinting to a fixed (48, y) repeatedly
+            // put the SF offside and killed counters.
+            // 中文：修复：套边冲刺用越位线钳制（与 CF 反击一致）——
+            // 固定冲 (48, y) 会反复冲入越位位置，反击屡屡被打断。
+            const double offside_limit = wm.offsideLineX() - 1.0;
             Vector2D clamped_sprint = sprint_target;
+            if ( clamped_sprint.x > offside_limit ) clamped_sprint.x = offside_limit;
             if ( clamped_sprint.x > 51.5 ) clamped_sprint.x = 51.5;
             if ( clamped_sprint.y > 33.5 ) clamped_sprint.y = 33.5;
             if ( clamped_sprint.y < -33.5 ) clamped_sprint.y = -33.5;

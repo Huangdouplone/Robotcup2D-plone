@@ -588,16 +588,14 @@ SampleCommunication::shouldSayBall( const PlayerAgent * agent )
         return false;
     }
 
-    //
-    // Key fix: any player that saw ball this cycle and no teammate is holding ball must broadcast ball position.
-    // 中文：关键修复：任何"本周期看到球"且"无队友正在控球"的球员，必须广播球位。
-    //
-    if ( ! wm.existKickableTeammate() )
-    {
-        dlog.addText( Logger::COMMUNICATION,
-                      __FILE__": (shouldSayBall) I see ball -> notify all" );
-        return true;
-    }
+    // Fix: an unconditional "everyone who sees the ball shouts" block used to
+    // sit here and return true, which (a) flooded the say channel — teammates
+    // shouting in the same cycle knock each other out — and (b) left the
+    // refined checks below (ball-velocity change, nearest/support player)
+    // permanently dead. Removed; the selective logic below is authoritative.
+    // 中文：修复：这里原先有"谁看到球谁喊"的无条件广播块，(a) 同周期多人
+    // 互相顶掉喊话，浪费通信带宽；(b) 使下方精细判定（球速变化、最近/
+    // 支援者）永久成为死代码。已删除，以下方选择性逻辑为准。
 
     bool ball_vel_changed = false;
 

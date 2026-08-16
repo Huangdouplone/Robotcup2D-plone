@@ -399,13 +399,14 @@ RoleSideBack::doMove( PlayerAgent * agent )
 
     // --- SB recovery coordination: cap forward position when defending ---
     // 中文：─── SB 回收协防：防守时限制前压位置 ───
-    // SB should not advance more than goalAreaLength × 1.5 ahead of defensive line
-    // 中文：SB 不应超过防线前方 goalAreaLength × 1.5
-    // (goalAreaLength = penaltyAreaLength / 3 ≈ 5.5m, so cap = penaltyAreaLength ≈ 16.5m forward)
-    // 中文：(球门区长度 = 禁区长度 / 3 ≈ 5.5m，所以上限 = 禁区长度 ≈ 16.5m)
+    // SB should not advance more than penaltyAreaLength (~16.5m) ahead of the
+    // defensive line. Fix: the old code used penaltyAreaLength/3 (~5.5m),
+    // contradicting the stated intent and killing the flank overlap entirely.
+    // 中文：SB 不应超过防线前方禁区长度（约 16.5m）。
+    // 修复：旧代码误用 禁区长度/3（约 5.5m），与注释意图不符，边路助攻被封死。
     {
         const ServerParam & SP = ServerParam::i();
-        const double sb_forward_cap = SP.penaltyAreaLength() / 3.0;
+        const double sb_forward_cap = SP.penaltyAreaLength();
         const double max_sb_x = def_line_x + sb_forward_cap;
 
         if ( base_target.x > max_sb_x )
@@ -687,8 +688,14 @@ RoleSideBack::doMove( PlayerAgent * agent )
     //=============================================================
     // Threshold: ball past our penalty area line (earlier trigger than old -10.0)
     // 中文：门槛: 球过我方禁区线（比旧的 -10.0 更早触发）
+    // Fix: only the SB on the ball's flank pushes up (or both when the ball is
+    // dead central); the weak-side SB used to join too, leaving the far flank
+    // completely open behind a high line.
+    // 中文：修复：仅球侧 SB 前压（球居中时两侧均可）——
+    // 原先两个 SB 同时压上，弱侧边路在高防线身后完全放空。
     else if ( wm.existKickableTeammate()
-              && ball_x > -ServerParam::i().penaltyAreaLength() )
+              && ball_x > -ServerParam::i().penaltyAreaLength()
+              && ( ball_on_my_flank || std::fabs( ball_y ) < 5.0 ) )
     {
         // Push forward to penaltyAreaLength ahead of ball, providing width
         // 中文：前插到球前方 penaltyAreaLength × 0.5 处提供宽度
@@ -723,6 +730,22 @@ RoleSideBack::doMove( PlayerAgent * agent )
     // 中文：v14 借鉴 WrightEagle: SB 活跃区域椭圆约束
     // SB ellipse: 10m x-radius, 14m y-radius (wider lateral for flank coverage)
     // 中文：SB 椭圆：x 半径 10m，y 半径 14m（边路防守需要更宽横向覆盖）
+    // Fix: like CB, skip the clamp for ball-directed roles so chase/press/mark
+    // destinations are not cut off at the ellipse boundary.
+    // 中文：修复：与 CB 相同，指向球的角色不再被椭圆边界裁剪
+    // Fix 2: the skip list also needs OVERLAP/FINISH and any moment of team
+    // possession — the attack-support step above pushes the SB up to 16.5m+
+    // past the line and it was being projected right back into the ellipse,
+    // which cancelled out the flank-attack fix.
+    // 中文：修复2：豁免名单还需包含 OVERLAP/FINISH 与全队控球时刻 ——
+    // 上面的进攻支援步会把 SB 前推 16.5m+，随即又被投影回椭圆内，
+    // 相当于把边路助攻修复整个抵消掉。
+    if ( tactical_role != TACTICAL_BALL_CHASER
+         && tactical_role != TACTICAL_PRESSER
+         && tactical_role != TACTICAL_MARK
+         && tactical_role != TACTICAL_OVERLAP
+         && tactical_role != TACTICAL_FINISH
+         && ! wm.existKickableTeammate() )
     {
         const double dx = target.x - home_pos.x;
         const double dy = target.y - home_pos.y;

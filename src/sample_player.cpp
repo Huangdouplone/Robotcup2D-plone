@@ -56,16 +56,15 @@
 #include "field_analyzer.h"
 // WrightEagle fusion Phase 4.1/4.2 modules — EXPERIMENTAL, disabled by default.
 // 中文：WrightEagle 融合 Phase 4.1/4.2 模块——实验态，默认关闭。
-// Audit 2026-08-05: ParamEngine::current() has ZERO consumers; the whole
-// 中文：审计发现 ParamEngine::current() 全仓零调用，整条
-// OpponentModel -> ParamEngine pipeline computes but never affects behavior
-// 中文：OpponentModel → ParamEngine 管线只算不用，对行为零影响（"假生效"），
-// ("fake activation"), wasting compute. Wiring its dynamic params into tactics
-// 中文：空耗算力。且其动态参数若直接接回战术层，
-// risks repeating the 7.21 regression (dynamic adaptation collapse).
-// 中文：有重蹈 7.21 退化（动态自适应机制致结构崩溃）的风险。
-// Re-enable for observation runs with:
-// 中文：如需观察/再启用：编译时加
+// Audit 2026-08-05: ParamEngine::current() had ZERO consumers ("fake
+// activation"). A2 (2026-08-16) wired three macro-gated consumers:
+//   - sample_field_evaluator.cpp: shoot-distance threshold (22.0 default)
+//   - tactical_context.cpp: press_dist modulation (neutral ratio at 8.0)
+//   - tactical_context.cpp: aggression blend (neutral at 0.5)
+// Default build stays behavior-identical; enable for A/B runs with:
+// 中文：2026-08-05 审计曾为零消费端（"假生效"）。A2（2026-08-16）已接入三个
+// 宏门控消费端：评估器射门距离门槛、tactical_context 的逼抢距离调制与
+// 激进度混合。默认构建行为不变；A/B 验证时开启：
 //   make CPPFLAGS="-DFM_ENABLE_OPPONENT_ADAPTATION"
 #ifdef FM_ENABLE_OPPONENT_ADAPTATION
 #include "opponent_model.h"

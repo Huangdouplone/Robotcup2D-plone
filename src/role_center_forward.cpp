@@ -222,11 +222,14 @@ RoleCenterForward::doMove( PlayerAgent * agent )
 
     // --- X coordinate: strongly anchored to formation, ball only a slight tracking correction ---
     // 中文：--- X 坐标：强烈锚定阵型，球仅作轻微追踪修正 ---
-    // v5.1: forward weight 0.15→0.25 — CF tracks ball more aggressively
-    // 中文：v5.1: 前插权重 0.15→0.25 — CF 更积极跟球
-    double cf_x = home_pos.x * 0.75 + ( ball_x + 5.0 ) * 0.25;
+    // Phase 3a（综合诊断 2026-08-07）: 0.75/0.25 下限-5 → 0.50/0.50 下限+5。
+    // 日志实证：旧公式 CF 均值仅 +3.6（前锋停在中线），球推不过半场；
+    // 基线即疲软且 0 进球，必须比基线更激进（与遇压出球/接应同落）。
+    // 中文：Phase 3a: 0.75/0.25 floor-5 -> 0.50/0.50 floor+5 per diagnosis —
+    // logged CF averaged only +3.6; the baseline formula was already toothless.
+    double cf_x = home_pos.x * 0.50 + ( ball_x + 5.0 ) * 0.50;
 
-    if ( cf_x < -5.0 ) cf_x = -5.0;
+    if ( cf_x < 5.0 ) cf_x = 5.0;
     if ( cf_x > 42.0 ) cf_x = 42.0;
 
     if ( ball_x > 25.0 )

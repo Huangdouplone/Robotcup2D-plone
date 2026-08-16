@@ -65,19 +65,26 @@ IntentionReceive::IntentionReceive( const Vector2D & target_point,
     , M_step( max_step )
     , M_last_execute_time( start_time )
     , M_plan_computed_( false )
+    , M_plan_age_( 0 )
 {
 }
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief 计算智能规划（仅在首个 execute 周期调用一次）。
+  \brief 计算智能规划（首个 execute 周期计算，之后每 5 周期刷新）。
   \param agent 指向球员 Agent 自身的指针。
  */
 void
 IntentionReceive::computeSmartPlan( const PlayerAgent * agent )
 {
-    if ( M_plan_computed_ )
+    // Fix: the plan used to be computed exactly once, so the shield point and
+    // dash power were frozen on a first-cycle world model — opponents moving
+    // after the kick were never reacted to. Refresh every 5 cycles.
+    // 中文：修复：原规划只算一次，卡位点和功率冻结在第一周期的世界模型上，
+    // 出球后移动的对手永远得不到响应。现在每 5 周期刷新一次。
+    if ( M_plan_computed_ && M_plan_age_ < 5 )
     {
+        ++M_plan_age_;
         return;
     }
 
@@ -90,6 +97,7 @@ IntentionReceive::computeSmartPlan( const PlayerAgent * agent )
                                                              M_ball_vel );
     M_plan = ReceiverIntelligence::plan( ctx );
     M_plan_computed_ = true;
+    M_plan_age_ = 0;
 
     dlog.addText( Logger::TEAM,
                   "IntentionReceive: smart plan computed."
@@ -133,7 +141,12 @@ IntentionReceive::finished( const PlayerAgent * agent )
         return true;
     }
 
-    if ( agent->world().ball().distFromSelf() < 3.0 )
+    // Fix: was < 3.0 — a rolling ball 3m out still counts as "incoming", and
+    // aborting there made the receiver stop running to the interception
+    // point and miss passes. 1.5 is just outside kickable range.
+    // 中文：修复：原为 3.0 —— 球还在 3m 外滚来时就算"结束"，接球者会提前
+    // 停止跑向截球点而漏球。1.5 只比可踢范围略大。
+    if ( agent->world().ball().distFromSelf() < 1.5 )
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": finished. ball very near" );
@@ -178,12 +191,10 @@ IntentionReceive::execute( PlayerAgent * agent )
 
     const WorldModel & wm = agent->world();
 
-    // Compute intelligent plan on first execution.
-    // 中文：首次执行时计算智能规划
-    if ( ! M_plan_computed_ )
-    {
-        computeSmartPlan( agent );
-    }
+    // Compute/refresh the intelligent plan (first cycle computes, then it
+    // self-refreshes every few cycles inside computeSmartPlan).
+    // 中文：计算/刷新智能规划（首周期计算，之后由 computeSmartPlan 内部定期刷新）
+    computeSmartPlan( agent );
 
     M_step -= 1;
     M_last_execute_time = wm.time();

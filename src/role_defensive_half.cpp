@@ -457,7 +457,24 @@ RoleDefensiveHalf::doMove( PlayerAgent * agent )
     // v14 FIX-D1 cap: DM never shallower than -18 (must be AFTER all dm_x assignments)
     // 中文：v14 FIX-D1 上限: DM 不超过 -18（必须在所有 dm_x 赋值之后）
     // P0-A (07-23): 封顶 -18→-21，DM 静息更深（实测均值 -15.1 过浅），填补 CB-GK 真空的中场层。
-    if ( dm_x > DM_SHALLOW_CAP_X ) dm_x = DM_SHALLOW_CAP_X;
+    // Fix: the -21 cap used to apply in EVERY situation, so while attacking
+    // (ball deep in the opponent half) the DM stayed 20m+ behind the front
+    // line and second balls went unclaimed. Now the deep cap only guards the
+    // defensive phase; in possession the DM may advance to just past halfway
+    // to connect the lines (still capped by DM_X_MAX and the ball rule).
+    // 中文：修复：-21 封顶原先无条件生效，进攻时（球在对方半场深处）DM 仍
+    // 落后锋线 20m+，二次球无人保护。现在深位封顶只在防守阶段生效；
+    // 控球时 DM 可推进到刚过中线串联（仍受 DM_X_MAX 与球规则约束）。
+    if ( ball_pos.x < 0.0 )
+    {
+        if ( dm_x > DM_SHALLOW_CAP_X ) dm_x = DM_SHALLOW_CAP_X;
+    }
+    else
+    {
+        if ( dm_x > 2.0 ) dm_x = 2.0;
+        // attacking anchor: just past halfway to shield counters
+        // 中文：进攻锚点: 刚过中线，兼顾保护反击
+    }
 
     // Y: formation Y + lateral shift
     // 中文：Y: 阵型 Y + 横向平移

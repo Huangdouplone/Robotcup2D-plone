@@ -82,6 +82,7 @@
 #include <rcsc/geom/segment_2d.h>
 
 #include <vector>
+#include <utility>
 #include <algorithm>
 #include <limits>
 #include <cstdio>
@@ -495,18 +496,15 @@ Bhv_SetPlay::is_kicker( const PlayerAgent * agent )
     {
         if ( unum == wm.ourGoalieUnum() ) continue;
 
-        // Prefer actual player positions over formation positions to avoid picking far-away players
-        // 中文：优先使用实际球员位置（而非阵型位），避免选到阵型位近但实际很远的球员
-        Vector2D player_pos;
-        const AbstractPlayerObject * p = wm.ourPlayer( unum );
-        if ( p && p->pos().isValid() && p->posCount() <= 5 )
-        {
-            player_pos = p->pos();
-        }
-        else
-        {
-            player_pos = Strategy::i().getPosition( unum );
-        }
+        // Fix: this used to prefer each observer's own visible actual
+        // position, falling back to the formation position. Different
+        // visibility -> different players computed DIFFERENT kickers -> two
+        // players rushing the ball or nobody kicking it at all. Formation
+        // positions are the consistent choice (original agent2d behavior).
+        // 中文：修复：原先各自优先用自己可见的实际位置、看不到才用阵型位。
+        // 不同人可见性不同 → 算出的踢球者不一致 → 双踢抢撞或无人踢。
+        // 阵型位对全员一致（原版 agent2d 行为）。
+        Vector2D player_pos = Strategy::i().getPosition( unum );
         if ( ! player_pos.isValid() ) continue;
 
         double d2 = player_pos.dist2( wm.ball().pos() );
@@ -689,20 +687,38 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
 
         if ( unum == 2 || unum == 3 )
         {
-            // CB: mark nearest opponent in our penalty area (goal-side 1m)
-            // 中文：CB: 盯禁区内最近对手 (球门方向偏移 1m)
-            double nearest_dist = 999.0;
-            Vector2D nearest_opp_pos;
-            bool found = false;
+            // CB: mark opponents in our penalty area (goal-side 1m)
+            // 中文：CB: 盯禁区内的对手 (球门方向偏移 1m)
+            // Fix: both CBs used to independently pick the SAME nearest
+            // opponent, leaving the second attacker unmarked. Now eligible
+            // opponents are sorted by threat (distance to our goal) and
+            // split deterministically: #2 takes the most dangerous, #3 the
+            // second most dangerous; each falls back to the zonal position
+            // if there is nothing left to mark.
+            // 中文：修复：原先两个 CB 各自独立选"最近的同一个对手"，第二攻击点
+            // 无人盯防。现在按威胁排序（距我方球门距离）确定性分配：
+            // 2 号盯最危险的，3 号盯次危险的；无目标可盯则回退区域站位。
+            std::vector< std::pair< double, Vector2D > > box_opps;
             for ( const auto & opp : wm.opponents() )
             {
                 if ( opp.unum() == 1 ) continue;
                 if ( ! our_pen.contains( opp.pos() ) ) continue;
-                double d = opp.pos().dist( our_goal );
-                if ( d < nearest_dist ) { nearest_dist = d; nearest_opp_pos = opp.pos(); found = true; }
+                box_opps.push_back( std::make_pair( opp.pos().dist( our_goal ),
+                                                    opp.pos() ) );
             }
-            if ( found )
+            std::sort( box_opps.begin(), box_opps.end(),
+                       []( const std::pair< double, Vector2D > & a,
+                           const std::pair< double, Vector2D > & b )
+                           { return a.first < b.first; } );
+            // Note: custom comparator — Vector2D has no operator<, so the
+            // default pair comparison would not compile.
+            // 中文：自定义比较器 —— Vector2D 没有 operator<，
+            // 默认 pair 比较会编译失败。
+
+            const size_t idx = ( unum == 2 ) ? 0 : 1;
+            if ( box_opps.size() > idx )
             {
+                const Vector2D nearest_opp_pos = box_opps[idx].second;
                 Vector2D goal_dir = ( our_goal - nearest_opp_pos );
                 double gl = goal_dir.r();
                 if ( gl > 0.1 ) target_point = nearest_opp_pos + ( goal_dir / gl ) * 1.0;
@@ -731,9 +747,10 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
         {
             // OH: mark nearest opponent outside box (midfield support)
             // 中文：OH: 盯禁区外最近对手 (中场接应者)
-            double nearest_dist = 999.0;
-            Vector2D nearest_opp_pos;
-            bool found = false;
+            // Fix: same duplicate-marking fix as the CBs — sort eligible
+            // opponents and split them (#7 first, #8 second).
+            // 中文：修复：与 CB 相同的去重分配 —— 排序后 7 号盯第一个、8 号盯第二个。
+            std::vector< std::pair< double, Vector2D > > outside_opps;
             for ( const auto & opp : wm.opponents() )
             {
                 if ( opp.unum() == 1 ) continue;
@@ -743,11 +760,22 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
                 if ( opp.pos().x > 0.0 ) continue;
                 // skip opponents in their half
                 // 中文：跳过对方半场的对手
-                double d = wm.self().pos().dist( opp.pos() );
-                if ( d < nearest_dist && d < 20.0 ) { nearest_dist = d; nearest_opp_pos = opp.pos(); found = true; }
+                const double d = wm.self().pos().dist( opp.pos() );
+                if ( d < 20.0 )
+                {
+                    outside_opps.push_back( std::make_pair( opp.pos().dist( our_goal ),
+                                                            opp.pos() ) );
+                }
             }
-            if ( found )
+            std::sort( outside_opps.begin(), outside_opps.end(),
+                       []( const std::pair< double, Vector2D > & a,
+                           const std::pair< double, Vector2D > & b )
+                           { return a.first < b.first; } );
+
+            const size_t idx = ( unum == 7 ) ? 0 : 1;
+            if ( outside_opps.size() > idx )
             {
+                const Vector2D nearest_opp_pos = outside_opps[idx].second;
                 Vector2D goal_dir = ( our_goal - nearest_opp_pos );
                 double gl = goal_dir.r();
                 if ( gl > 0.1 ) target_point = nearest_opp_pos + ( goal_dir / gl ) * 1.5;

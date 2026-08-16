@@ -64,8 +64,10 @@
 #include <rcsc/action/body_clear_ball.h>
 #include <rcsc/action/body_go_to_point.h>
 #include <rcsc/action/body_hold_ball.h>
+#include <rcsc/action/body_pass.h>
 #include <rcsc/action/body_turn_to_point.h>
 #include <rcsc/action/neck_scan_field.h>
+#include <rcsc/action/neck_turn_to_ball.h>
 #include <rcsc/action/neck_turn_to_goalie_or_scan.h>
 
 #include <rcsc/action/kick_table.h>
@@ -253,6 +255,40 @@ Bhv_ChainAction::execute( PlayerAgent * agent )
 
     const ServerParam & SP = ServerParam::i();
     const WorldModel & wm = agent->world();
+
+    // === Phase 3c（综合诊断 2026-08-07）: 遇压强制出球 PRESSURE_ESCAPE（恢复） ===
+    // 该块在 26.8.5「策略回退」中被误删。日志实证：无遇压出球时被围球员
+    // 原地持球被断，控球率从 60% 崩到 32%。恢复 v13 收紧版：仅最近对手 2m 内
+    // （即将被断）才强制出球，避免一被压就浪传破坏组织。
+    // 中文：Phase 3c: restore PRESSURE_ESCAPE (tightened v13 variant deleted
+    // in the 26.8.5 rollback). Fire only when an opponent is within 2m.
+    {
+        int nearby_opps = 0;
+        double nearest_opp_dist = 100.0;
+        for ( const auto & opp : wm.opponentsFromBall() )
+        {
+            const double d = opp->distFromBall();
+            if ( d < 8.0 ) ++nearby_opps;
+            if ( d < nearest_opp_dist ) nearest_opp_dist = d;
+        }
+
+        if ( nearest_opp_dist < 2.0 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": PRESSURE_ESCAPE opps=%d nearest=%.1f",
+                          nearby_opps, nearest_opp_dist );
+            agent->debugClient().addMessage( "Chain_PressureEscape" );
+
+            if ( Body_Pass().execute( agent ) )
+            {
+                agent->setNeckAction( new Neck_TurnToBall() );
+                return true;
+            }
+            Body_ClearBall().execute( agent );
+            agent->setNeckAction( new Neck_TurnToBall() );
+            return true;
+        }
+    }
 
     const CooperativeAction & first_action = M_chain_graph.getFirstAction();
 

@@ -75,6 +75,11 @@ private:
     bool M_plan_computed_;
     // Smart planning already done?
     // 中文：是否已完成智能规划
+    int M_plan_age_;
+    // Cycles since the last (re)plan — plan is refreshed every few cycles
+    // so it tracks a moving world instead of freezing on cycle one.
+    // 中文：距上次（重新）规划的周期数 —— 每几个周期刷新一次，
+    // 让规划跟随变化的世界，而不是冻结在第一周期。
 
 public:
     /*!
@@ -99,7 +104,7 @@ public:
 
 private:
     /*!
-      \brief 执行智能规划（在第一个 execute 周期调用）
+      \brief 执行智能规划（首个 execute 周期计算，之后定期刷新）
     */
     void computeSmartPlan( const rcsc::PlayerAgent * agent );
 

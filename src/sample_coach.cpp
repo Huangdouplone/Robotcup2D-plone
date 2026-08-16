@@ -47,6 +47,7 @@
 
 #include <cstdio>
 #include <vector>
+#include <utility>
 #include <algorithm>
 #include <sstream>
 #include <iostream>
@@ -544,18 +545,16 @@ SampleCoach::doSubstituteTiredPlayers()
     }
 
     const ServerParam & SP = ServerParam::i();
-
-    //
-    // Check match time
-    // 中文：检查比赛时间
-    //
     const int half_time = SP.actualHalfTime();
-    const int normal_time = half_time * SP.nrNormalHalfs();
 
-    if ( world().time().cycle() < normal_time - 500
-         //|| world().time().cycle() <= half_time + 1
-         //|| world().gameMode().type() == GameMode::KickOff_
-         )
+    // Fix: substitution used to be considered only in the last 500 cycles of
+    // normal time — by then a team that ran itself empty in the first half
+    // could not be rescued. Now it is considered from the start of the second
+    // half, and the most exhausted field players get the subs first.
+    // 中文：修复：原先只在常规时间最后 500 周期才考虑换人 —— 上半场就把体力
+    // 跑空的球队此时已无药可救。现在下半场一开始就考虑，且把名额优先
+    // 给最疲劳的球员（最差先换）。
+    if ( world().time().cycle() < half_time + 1 )
     {
         return;
     }
@@ -564,10 +563,10 @@ SampleCoach::doSubstituteTiredPlayers()
                   __FILE__": consider to substitute tired teammates." );
 
     //
-    // Create candidate teammates
-    // 中文：创建候选队友
+    // Create candidate teammates, worst fatigue first, never the goalkeeper
+    // 中文：创建候选队友，疲劳最严重者优先，且不换门将
     //
-    std::vector< int > tired_teammate_unum;
+    std::vector< std::pair< double, int > > tired_teammates; // (recovery, unum)
 
     for ( std::vector< const GlobalPlayerObject * >::const_iterator
               t = world().teammates().begin(),
@@ -575,17 +574,39 @@ SampleCoach::doSubstituteTiredPlayers()
           t != end;
           ++t )
     {
+        if ( (*t)->unum() == 1 )
+        {
+            // Never substitute the goalkeeper
+            // 中文：门将不参与疲劳换人
+            continue;
+        }
+
         if ( (*t)->recovery() < ServerParam::i().recoverInit() - 0.002 )
         {
-            tired_teammate_unum.push_back( (*t)->unum() );
+            tired_teammates.push_back( std::make_pair( (*t)->recovery(),
+                                                       (*t)->unum() ) );
         }
     }
 
-    if ( tired_teammate_unum.empty() )
+    if ( tired_teammates.empty() )
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": no tired teammates." );
         return;
+    }
+
+    // Most exhausted first, so the limited subs go to the worst legs
+    // 中文：最疲劳的排最前，让有限的名额给最需要的球员
+    std::sort( tired_teammates.begin(), tired_teammates.end() );
+
+    std::vector< int > tired_teammate_unum;
+    for ( std::vector< std::pair< double, int > >::const_iterator
+              it = tired_teammates.begin(),
+              end = tired_teammates.end();
+          it != end;
+          ++it )
+    {
+        tired_teammate_unum.push_back( it->second );
     }
 
     //

@@ -28,6 +28,13 @@
 #include "strategy.h"
 #include "tactical_helpers.h"
 
+// A2 (2026-08-16): opponent-adaptation consumers. Default build has macro OFF
+// and stays behavior-identical; macro ON modulates tactics by opponent profile.
+// 中文：A2：对手自适应消费端。默认构建宏关闭、行为不变；开宏后按对手画像调制。
+#ifdef FM_ENABLE_OPPONENT_ADAPTATION
+#include "param_engine.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 #include <cstring>
@@ -108,6 +115,13 @@ TacticalContext::evaluate( const WorldModel & wm,
     if ( s_aggression_cycle != wm.time().cycle() )
     {
         M_aggression = computeAggression( wm );
+#ifdef FM_ENABLE_OPPONENT_ADAPTATION
+        // A2: blend opponent-profile aggression around the neutral 0.5 —
+        // with the engine at its default the blend is exactly zero.
+        // 中文：A2：围绕中性值 0.5 混入对手画像激进度（引擎为默认值时增量为零）
+        M_aggression += ( ParamEngine::instance().current().aggression - 0.5 ) * 0.5;
+        M_aggression = std::max( 0.0, std::min( 1.0, M_aggression ) );
+#endif
         s_aggression_cycle = wm.time().cycle();
     }
 
@@ -134,14 +148,35 @@ TacticalContext::evaluate( const WorldModel & wm,
     // 中文：─── 激进度调整的阈值 ───
     // PRESSER press distance: tighten press range to stop defenders over-committing and getting beaten by through passes (5~10m)
     // 中文：PRESSER 逼抢距离: 收紧逼抢范围，防止后卫盲目压上被打直塞 (5~10m)
-    const double press_dist = 8.0 + ( M_aggression - 0.5 ) * 14.0;  // v5.1: was 5+...*10, range 8-22m
+    double press_dist = 6.0 + ( M_aggression - 0.5 ) * 6.0;
+    // Phase 1c（综合诊断 2026-08-07）: 8+14（1–15m）太松，对手持球时最近防守者
+    // 均值 9.8m、42.8%>10m = "让对手散步"。收紧到 3–9m。
+    // 中文：Phase 1c: tightened from 8+14 (1-15m) to 3-9m per 2026-08-07
+    // diagnosis — nearest-defender distance averaged 9.8m vs opponent ball.
+#ifdef FM_ENABLE_OPPONENT_ADAPTATION
+    // A2: modulate by opponent press profile — ratio around the engine's
+    // neutral 8.0 so the default value leaves the batch2 baseline untouched.
+    // 中文：A2：按对手逼抢画像以 8.0 为中性值做比例调制，默认值下不改变基线。
+    {
+        const double press_ratio
+            = ParamEngine::instance().current().press_distance / 8.0;
+        press_dist *= press_ratio;
+        if ( press_dist < 3.0 ) press_dist = 3.0;
+        if ( press_dist > 12.0 ) press_dist = 12.0;
+    }
+#endif
 
     // RUNNER forward-run condition: higher aggression -> more eager forward runs
     // 中文：RUNNER 前插条件: 激进度越高，前插越积极
     const double run_x_threshold = 5.0 - ( M_aggression - 0.5 ) * 20.0;
     // v5.1: was 10.0
     // 中文：v5.1：原值为 10.0
-    const int run_opp_max = ( M_aggression > 0.6 ) ? 4 : 3;
+    const int run_opp_max = ( M_aggression > 0.6 ) ? 6 : 5;
+    // Phase 3d（综合诊断）: 4/3 → 6/5。诊断指出 RUNNER 因
+    // countOpponentsBetweenBallAndGoal<3 永不满足而不可达（对手常有 3-4 人
+    // 退防），放宽让 CF/边锋在攻转守瞬间就能起跑。
+    // 中文：Phase 3d: 4/3 -> 6/5 — RUNNER never triggered with a normal
+    // 3-4 man defensive block between ball and goal.
 
     // ============================================================
     // Defensive situation: opponent has kickable player, or reaches ball first.
@@ -193,13 +228,27 @@ TacticalContext::evaluate( const WorldModel & wm,
             computeMarkingAssignments( wm );
             const int mark_target = M_mark_target[self_unum - 1];
 
+            // Log evidence (2026-08-16, 10 matches): every goal conceded had
+            // the ball at x≈-53 while the nearest defender averaged 13.4m away
+            // (96% > 8m). Two causes here: the old `x > -48` filter EXCLUDED
+            // attackers standing in our goal area, and the 15m mark range is
+            // too short during fast breaks. In box emergencies mark anyone.
+            // 中文：日志实证（2026-08-16 十场）：所有丢球球都在 x≈-53，最近防守者
+            // 平均 13.4m（96%>8m）。旧 `x > -48` 过滤把站进我方球门区的进攻者
+            // 排除在盯防外；15m 盯防半径在快速反击下也太短。禁区危急时全盯。
+            const bool box_emergency
+                = ServerParam::i().ourPenaltyArea().contains( ball_pos )
+                  || ( ball_pos.x < -36.0
+                       && wm.ball().vel().x < -0.5 );
+            const double mark_range = box_emergency ? 25.0 : 15.0;
+
             if ( mark_target > 0 )
             {
                 const AbstractPlayerObject * opp = wm.theirPlayer( mark_target );
                 if ( opp
                      && opp->posCount() <= 5
-                     && opp->pos().dist( self_pos ) < 15.0
-                     && opp->pos().x > -48.0 )
+                     && opp->pos().dist( self_pos ) < mark_range
+                     && ( opp->pos().x > -48.0 || box_emergency ) )
                 {
                     dlog.addText( Logger::TEAM,
                                   __FILE__": [TC] #%d -> MARK opp#%d (dist=%.1f)",
@@ -467,13 +516,15 @@ TacticalContext::evaluate( const WorldModel & wm,
     }
 
     // Step 2b.6: PRESSER fallback (v5.1) — if opponent has ball and no PRESSER was assigned,
-    // the closest defender within 20m becomes PRESSER as last resort
-    // 中文：Step 2b.6: PRESSER 兜底 (v5.1) — 对手持球且无人逼抢时，20m 内最近后卫强制 PRESSER
+    // the closest defender within 25m becomes PRESSER as last resort
+    // 中文：Step 2b.6: PRESSER 兜底 (v5.1) — 对手持球且无人逼抢时，25m 内最近后卫强制 PRESSER
+    // Phase 1b（综合诊断）: 20→25m，远端持球点也要有人认领。
+    // 中文：Phase 1b: 20->25m so far-side ball holders also get contested.
     if ( wm.existKickableOpponent()
          && isDefender( self_unum )
          && raw != TACTICAL_PRESSER
          && raw != TACTICAL_BALL_CHASER
-         && self_pos.dist( ball_pos ) < 20.0 )
+         && self_pos.dist( ball_pos ) < 25.0 )
     {
         // Check if I'm the closest defender to ball (among unum 2-6)
         bool i_am_closest = true;
@@ -1086,11 +1137,22 @@ TacticalContext::findMarkTarget( const WorldModel & wm,
         // 中文：距球越近越好（最大 30m）
         score -= opp_dist_to_ball * 0.5;
 
-        // Riskier in front of the ball
-        // 中文：在球前方的更危险
-        if ( it->pos().x > ball_pos.x + 2.0 )
+        // Fix: "in front of the ball" for the opponent attack means goal-side
+        // (between ball and OUR goal, x < ball_x). Those runners are the real
+        // marking targets; the old code subtracted there and marked trailers.
+        // 中文：修复：对手进攻方向的"球前方"是靠我方球门一侧 (x < 球)，
+        // 那些前插者才是真正的盯防对象；旧代码方向反了，优先盯了拖后的人
+        const double goal_side = ball_pos.x - it->pos().x;
+        if ( goal_side > 2.0 )
         {
-            score -= ( it->pos().x - ball_pos.x ) * 1.5;
+            score += std::min( goal_side, 20.0 ) * 1.5;
+        }
+        else if ( goal_side < -2.0 )
+        {
+            // trailing behind the ball toward the opponent goal: only a
+            // cutback threat, lower priority
+            // 中文：拖在球身后（对方半场方向）只有回敲威胁，低优先
+            score += std::max( goal_side, -20.0 ) * 0.5;
         }
 
         // Within the defender's zone

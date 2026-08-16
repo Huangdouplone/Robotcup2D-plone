@@ -19,6 +19,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
+#include <vector>
 
 using namespace rcsc;
 
@@ -84,18 +86,41 @@ ReceiverIntelligence::buildContext( const WorldModel & wm,
     // 中文：球到达时间估算
     ctx.ball_eta_ = estimateBallETA( ctx.ball_pos_, ctx.ball_vel_, heard_pos );
 
-    // Collect nearby opponents - nearest 5
-    // 中文：收集附近对手 — 最近的 5 个
-    ctx.near_opp_positions_.clear();
-    const PlayerPtrCont & opps = wm.opponentsFromSelf();
-    int count = 0;
-    for ( PlayerPtrCont::const_iterator it = opps.begin();
-          it != opps.end() && count < 5;
-          ++it, ++count )
+    // Collect nearby opponents - nearest 5 TO THE RECEIVE POINT
+    // 中文：收集附近对手 — 距接球点最近的 5 个
+    // Fix: was opponentsFromSelf() (nearest to SELF). When the receive point
+    // is far from the current position, the opponents who actually threaten
+    // the reception were often not in this set at all, so shielding blocked
+    // the wrong players. Anchor the set to the receive point.
+    // 中文：修复：原为 opponentsFromSelf()（距自身最近）。接球点离自身较远时，
+    // 真正威胁接球的对手根本不集合里，卡位挡错了人。改为以接球点为锚。
     {
-        ctx.near_opp_positions_.push_back( (*it)->pos() + (*it)->vel() );
+        ctx.near_opp_positions_.clear();
+        std::vector< std::pair< double, Vector2D > > opps_near_target;
+        opps_near_target.reserve( wm.opponents().size() );
+        const PlayerCont & opps = wm.opponents();
+        for ( PlayerCont::const_iterator it = opps.begin();
+              it != opps.end();
+              ++it )
+        {
+            const double d = it->pos().dist( heard_pos );
+            if ( d < 20.0 )
+            {
+                opps_near_target.push_back( std::make_pair( d, it->pos() + it->vel() ) );
+            }
+        }
+        std::sort( opps_near_target.begin(), opps_near_target.end(),
+                   []( const std::pair< double, Vector2D > & a,
+                       const std::pair< double, Vector2D > & b )
+                   { return a.first < b.first; } );
+        const int count = static_cast< int >( std::min( size_t( 5 ),
+                                                        opps_near_target.size() ) );
+        for ( int i = 0; i < count; ++i )
+        {
+            ctx.near_opp_positions_.push_back( opps_near_target[i].second );
+        }
+        ctx.near_opp_count_ = count;
     }
-    ctx.near_opp_count_ = count;
 
     // Scoring chance check
     // 中文：得分机会判断
@@ -133,13 +158,43 @@ ReceiverIntelligence::plan( const ReceiveContext & ctx )
 
     // If we can reach the ball before the opponent, intercept directly
     // 中文：如果我们在对手之前能到达球,直接截球
-    if ( ctx.self_min_ < ctx.opp_min_ && ctx.self_min_ < 10 )
+    // Ball-speed fix (2026-08-16 logs): a fast incoming ball (2+ speed) is
+    // only kickable for 1-2 cycles and blows past a receiver waiting at the
+    // final target. Meet fast balls EARLY on their path, and allow a small
+    // margin even when the opponent is nominally quicker — fast balls are
+    // hard for them to control too, so the second ball falls to us.
+    // 中文：球速修复（2026-08-16 日志）：高球速来球可踢窗口仅 1-2 周期，
+    // 在终点等球必然被穿。快球要早上球路拦截；对手名义上先到也允许
+    // 小余量 —— 他们同样难停快球，二点球归我们。
     {
-        plan.should_intercept_ = true;
-        plan.optimal_position_ = ctx.ball_pos_;
-        plan.optimal_dash_power_ = computeOptimalDashPower( ctx );
-        plan.use_shield_position_ = false;
-        return plan;
+        const double incoming_speed = ctx.ball_vel_.r();
+        const int fast_margin = ( incoming_speed > 1.8 ) ? 2 : 0;
+        if ( ctx.self_min_ < ctx.opp_min_ + fast_margin
+             && ctx.self_min_ < 12 )
+        {
+            plan.should_intercept_ = true;
+            // Predicted ball position at our arrival (geometric decay),
+            // NOT the ball's current position — for fast balls the two are
+            // far apart, and the old code anchored everything to "now".
+            // 中文：用到达时刻的预测球位（几何衰减），而非球当前位置 ——
+            // 快球的两者相距甚远，旧代码锚在"现在"。
+            const double decay = ServerParam::i().ballDecay();
+            const int n = std::max( 1, ctx.self_min_ );
+            const double travel = incoming_speed
+                * ( 1.0 - std::pow( decay, n ) ) / ( 1.0 - decay );
+            if ( incoming_speed > 1e-6 )
+            {
+                const Vector2D dir = ctx.ball_vel_ / incoming_speed;
+                plan.optimal_position_ = ctx.ball_pos_ + dir * travel;
+            }
+            else
+            {
+                plan.optimal_position_ = ctx.ball_pos_;
+            }
+            plan.optimal_dash_power_ = computeOptimalDashPower( ctx );
+            plan.use_shield_position_ = false;
+            return plan;
+        }
     }
 
     // 3. position to block interception

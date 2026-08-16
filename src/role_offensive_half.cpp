@@ -600,10 +600,13 @@ RoleOffensiveHalf::doMove( PlayerAgent * agent )
     /*--------------------------------------------------------*/
     // 4) support movement: when teammate has ball and
     // 中文：4) 支援跑位：当队友持球且
-    // OH decision factor (0.778) triggers when above 0.7 threshold.
-    // 中文：前腰决策因子（0.778）> 0.7 阈值时触发。
+    // Fix: the gate used to be fm::decisionFactor(POS_OH) > 0.7, but that
+    // factor is the constant 0.778 — the condition was always true. Replaced
+    // with a real dynamic gate: only make the support run with enough legs.
+    // 中文：修复：原门槛 fm::decisionFactor(POS_OH) > 0.7 是常量 0.778，恒真。
+    // 换成真正动态的门槛：体力足够时才做支援跑位。
     if ( wm.existKickableTeammate()
-         && fm::decisionFactor( fm::POS_OH ) > 0.7 )
+         && wm.self().stamina() / ServerParam::i().staminaMax() > 0.35 )
     {
         const PlayerObject * holder = wm.teammatesFromBall().empty()
             ? static_cast< const PlayerObject * >( nullptr )

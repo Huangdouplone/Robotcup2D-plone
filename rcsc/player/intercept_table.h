@@ -90,8 +90,8 @@ private:
     // 中文：< 首次冲刺角度
     Vector2D M_self_pos; //!< 最终自机位置
     // 中文：< 最终自机位置
-    double M_ball_dist; //!< 最终到球距离的平方
-    // 中文：< 最终到球距离的平方
+    double M_ball_dist; //!< 最终到球距离（普通距离，非平方；所有构造点均传入 my_pos.dist(ball)）
+    // 中文：< 最终到球距离（普通距离，非平方）
     double M_stamina; //!< 最终体力值
     // 中文：< 最终体力值
 
@@ -219,8 +219,8 @@ public:
       }
 
     /*!
-      \brief 获取最终到球距离的平方
-      \return 最终到球距离的平方
+      \brief 获取最终到球距离（普通距离，非平方）
+      \return 最终到球距离
      */
     const
     double & ballDist() const

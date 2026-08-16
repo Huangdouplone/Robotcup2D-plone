@@ -725,10 +725,15 @@ Strategy::createRole( const int unum,
 void
 Strategy::updateSituation( const WorldModel & wm )
 {
-    M_current_situation = Normal_Situation;
-
+    // 修复：不再每周期无条件重置为 Normal —— 那会让下方的磁滞比较
+    // 永远拿 Normal 当"上一状态"，Defense/Offense 阵型切换实际失效。
+    // 正确做法：仅在非 PlayOn 时直接覆盖；PlayOn 中保留上周期状态做磁滞。
+    // 中文：fix: don't reset to Normal every cycle — hysteresis needs the
+    // previous state, otherwise Defense/Offense formations never stick.
     if ( wm.gameMode().type() != GameMode::PlayOn )
     {
+        M_situation_change_count = 0;
+
         if ( wm.gameMode().isPenaltyKickMode() )
         {
             dlog.addText( Logger::TEAM,
@@ -748,6 +753,17 @@ Strategy::updateSituation( const WorldModel & wm )
             M_current_situation = OppSetPlay_Situation;
         }
         return;
+    }
+
+    // PlayOn 刚开始时，上一状态可能是定位球情境，不能带入磁滞比较
+    // 中文：at PlayOn start the previous situation is a set-play type;
+    // normalize it before hysteresis comparison
+    if ( M_current_situation != Normal_Situation
+         && M_current_situation != Defense_Situation
+         && M_current_situation != Offense_Situation )
+    {
+        M_current_situation = Normal_Situation;
+        M_situation_change_count = 0;
     }
 
     int self_min = wm.interceptTable()->selfReachCycle();
@@ -1399,6 +1415,20 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
     // 中文：─── 紧急检测 ───
     bool is_urgent = false;
 
+    // Fix: emergency bypasses used to return max_power with total disregard
+    // for stamina. LINE_BREACH fires almost every cycle when defending with a
+    // high line, silently draining the whole team across a match — a key
+    // cause of the late-game "legs gone" collapse. Emergencies still push
+    // hard, but now taper down as the tank empties.
+    // 中文：修复：紧急旁路原先无视体力直接 max。防线压高时 LINE_BREACH 几乎
+    // 每周期触发，整场悄悄抽干全队体力 —— 比赛后期跑不动的主要根因之一。
+    // 紧急时仍保持高强度，但随体力下降收敛，不再无视油箱。
+    double urgent_power = max_power;
+    if ( stamina_rate < 0.45 ) urgent_power = max_power * 0.85;
+    if ( stamina_rate < 0.25 ) urgent_power = max_power * 0.65;
+    urgent_power = std::min( urgent_power,
+                             wm.self().getSafetyDashPower( urgent_power ) );
+
     // urgent penalty-box defense
     // 中文：禁区防守紧急
     // 中文：合规化——"球在我方禁区"用 Rect2D::contains 替代裸坐标 -36.0/20.0（≈ourPenaltyArea，语义等价）
@@ -1409,7 +1439,7 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
                       __FILE__": (dash) DEF_EMERGENCY → max" );
         return max_power;
         // Penalty area defense 100% max -- ignore all stamina strategies
-        // 中文：禁区防守 100% max — 无视所有体力策略
+        // 中文：禁区防守 100% max — 无视所有体力策略（门前救险例外，保留满功率）
     }
 
     // Defense line breached; chase back.
@@ -1419,10 +1449,8 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
     {
         is_urgent = true;
         dlog.addText( Logger::TEAM,
-                      __FILE__": (dash) LINE_BREACH → max" );
-        return max_power;
-        // Defense line breached: 100% max.
-        // 中文：防线被穿透 100% max
+                      __FILE__": (dash) LINE_BREACH → %.0f", urgent_power );
+        return urgent_power;
     }
 
     // Offside position retreat
@@ -1431,10 +1459,8 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
     {
         is_urgent = true;
         dlog.addText( Logger::TEAM,
-                      __FILE__": (dash) OFFSIDE → max" );
-        return max_power;
-        // Offside 100% max
-        // 中文：越位 100% max
+                      __FILE__": (dash) OFFSIDE → %.0f", urgent_power );
+        return urgent_power;
     }
 
     // win loose ball
@@ -1492,9 +1518,18 @@ Strategy::get_normal_dash_power( const WorldModel & wm,
 
     // BALL_CHASER always max (urgent chase ball)
     // 中文：BALL_CHASER 永远 max（紧急追球）
+    // Fix: tapered by stamina like the other emergency bypasses — a chaser
+    // running on an empty tank gains nothing from burning the last stamina.
+    // 中文：修复：与其他紧急旁路一样按体力收敛 —— 油箱见底时烧光体力没有收益。
     if ( role == TACTICAL_BALL_CHASER )
     {
-        return max_power;
+        const double stamina_rate = wm.self().stamina()
+            / ServerParam::i().staminaMax();
+        double chase_power = max_power;
+        if ( stamina_rate < 0.45 ) chase_power = max_power * 0.85;
+        if ( stamina_rate < 0.25 ) chase_power = max_power * 0.65;
+        return std::min( chase_power,
+                         wm.self().getSafetyDashPower( chase_power ) );
     }
 
     // v13 Design-A: Active roles (FINISH/RUNNER/OVERLAP) get near-sprint when stamina allows

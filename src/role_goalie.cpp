@@ -558,9 +558,16 @@ RoleGoalie::doMove( PlayerAgent * agent )
         // 中文：v14 FIX-C3: 扩大扑救检测范围（2.5→3.0 倍禁区长度）
         const double save_dist_threshold = 3.0 * SP.penaltyAreaLength();
 
-        if ( ball_speed > 1.0
-             && cos_angle > 0.3
-             && dist_ball_goal < save_dist_threshold )
+        // Fix: tightened the dive-save trigger. Old thresholds (speed>1.0,
+        // cos>0.3, dist<49.5m) fired on almost any goalward pass, so the GK
+        // kept sprinting to the goal line and oscillated. Now it takes an
+        // actual shot: faster, more directly goalward, and within ~36m.
+        // 中文：修复：收紧扑救触发。旧阈值（球速>1.0、cos>0.3、49.5m 内）几乎
+        // 任何朝球门的传球都会触发，门将反复冲门线、站位震荡。现在只有
+        // 真射门（更快、更正对球门、36m 内）才触发。
+        if ( ball_speed > 1.7
+             && cos_angle > 0.45
+             && dist_ball_goal < save_dist_threshold * 0.73 )
         {
             // Predict where ball will cross the goal-line plane or GK intercept line
             // 中文：预测球越过门线或门将拦截线的位置
@@ -779,12 +786,20 @@ RoleGoalie::doMove( PlayerAgent * agent )
                 // Medium distance (~13-21m): come out to penalty spot
                 // 中文：中距离 (~13-21m): 出击到点球点
             else
-                gk_advance_ratio = 0.35;
-                // Ball far (> ~21m): advance more to act as sweeper
-                // 中文：球远 (> ~21m): 更多前出充当清道夫
+                gk_advance_ratio = 0.20;
+                // Ball far (> ~21m): hold depth. Fix: was 0.35, which put the
+                // GK at x≈-34.5 with the ball at midfield — a chip over the
+                // top needs a 15m+ retreat and gets beaten regularly.
+                // 中文：球远 (> ~21m): 收住站位。修复：原 0.35 会把门将顶到
+                // x≈-34.5（球在中圈时），被过顶吊射打身后几乎必丢。
         }
 
-        const double advance_dist = dist_goal_to_ball * gk_advance_ratio;
+        // Fix: hard cap on how far the GK may stand from the goal line.
+        // 10m keeps the keeper inside ~x=-42.5 and reachable for lobs.
+        // 中文：修复：硬性限制门将离门线的最大前出距离（10m，
+        // 站位不浅于约 x=-42.5），保证吊身后时来得及回追。
+        double advance_dist = dist_goal_to_ball * gk_advance_ratio;
+        advance_dist = std::min( advance_dist, 10.0 );
         // Move from goal center TOWARD ball by advance_dist
         // 中文：从球门中心向球方向移动 advance_dist
         Vector2D target_pos = goal_center

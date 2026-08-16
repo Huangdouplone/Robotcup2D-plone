@@ -765,8 +765,17 @@ RoleCenterBack::doMove( PlayerAgent * agent )
 
     // v14 WrightEagle-inspired: ACTIVE AREA elliptical constraint (replaces flat hard cap)
     // 中文：v14 借鉴 WrightEagle: 活跃区域椭圆约束（替代平面硬帽）
-    // CB must stay within an ellipse centered on home_pos (10m x-radius, 8m y-radius).
-    // 中文：CB 必须留在以 home_pos 为中心的椭圆内（x 半径 10m，y 半径 8m）
+    // Fix: the ellipse used to clamp ALL targets unconditionally, which cut off
+    // chase/press/mark destinations far from home — the back line could never
+    // reach a ball 15m outside the ellipse. Now only positioning roles are
+    // confined; ball-directed roles keep their full role-cap reach.
+    // 中文：修复：原先无条件裁剪所有目标点，追球/逼抢/盯人目标超出椭圆即被
+    // 掐断（后卫永远追不出 home 周围 10m）。现在仅站位类角色受限，
+    // 指向球的角色保留其角色偏移上限的完整可达范围。
+    if ( tactical_role != TACTICAL_BALL_CHASER
+         && tactical_role != TACTICAL_PRESSER
+         && tactical_role != TACTICAL_MARK
+         && ! wm.existKickableTeammate() )
     {
         const double dx = target_point.x - home_pos.x;
         const double dy = target_point.y - home_pos.y;
