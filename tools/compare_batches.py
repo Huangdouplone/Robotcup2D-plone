@@ -47,7 +47,8 @@ def analyze_batch(base):
     agg = dict(matches=0, our_goals=0, opp_goals=0,
                poss_our=0, poss_opp=0, poss_total=0,
                spells=[], cf_x=[], ball_x=[], nearest_def=[],
-               nearest_def_shot=[], quick_transition_goals=0, gk_x=[])
+               nearest_def_shot=[], quick_transition_goals=0, gk_x=[],
+               opp_shots=0, gk_poss=0)
     for path in files:
         data = robust_load(path)
         if not data:
@@ -61,11 +62,19 @@ def analyze_batch(base):
         for i, s in enumerate(snaps):
             poss = s.get("possession")
             b = s.get("ball", {})
+            bh = s.get("ballHolder", {})
             agg["poss_total"] += 1
             if poss == "our":
                 agg["poss_our"] += 1
+                if bh.get("team") == "our" and bh.get("unum") == 1:
+                    agg["gk_poss"] += 1
             elif poss == "opp":
                 agg["poss_opp"] += 1
+            if s.get("event") in ("shoot", "shot"):
+                # 注: shot 事件发生时球已被踢出, ballHolder 为空; 归属靠
+                # eventDetail("opp_shot"/"our_shot") 判断, 不能查 ballHolder.team。
+                if s.get("eventDetail") == "opp_shot":
+                    agg["opp_shots"] += 1
             if s.get("event") == "goal":
                 if s.get("eventDetail") == "opp_goal":
                     agg["opp_goals"] += 1
@@ -134,11 +143,50 @@ def summary(a):
         "最近防距(失球时)": round(sum(a["nearest_def_shot"]) / len(a["nearest_def_shot"]), 1) if a["nearest_def_shot"] else None,
         "快转失球数": a["quick_transition_goals"],
         "GK均x": round(sum(a["gk_x"]) / len(a["gk_x"]), 1) if a["gk_x"] else None,
+        "对手射门事件": a["opp_shots"],
+        "射门转化率%": round(100.0 * a["opp_goals"] / max(1, a["opp_shots"]), 1),
+        "GK持球周期": a["gk_poss"],
     }
 
 def main():
+    # Recorded baseline (2026-08-16, 10 matches vs YuShan2023, build=62fd35e+batch1).
+    # The raw logs were later cleared from disk; these numbers are the recorded
+    # summary from the 2026-08-16 analysis and remain the fixed comparison
+    # target until a new batch supersedes them.
+    # 中文：记录基线（2026-08-16 十场 vs YuShan2023）。原始日志后被清空，
+    # 此处数值为当日分析的存档摘要，作为固定对比目标直至被新批次取代。
+    RECORDED = {
+        "场次": 10, "场均进球": 0.1, "场均失球": 30.2, "控球率%": 27.0,
+        "持球中位周期": 5, "CF均x(持球时)": 3.2, "球均x(持球时)": -0.9,
+        "最近防距(对手持球)": 9.9, "最近防距(失球时)": 13.4,
+        "快转失球数": 133, "GK均x": -47.5,
+        "对手射门事件": None, "射门转化率%": None, "GK持球周期": None,
+    }
+    args = sys.argv[1:]
+    if len(args) == 2 and args[0] == "--baseline-0816":
+        B = analyze_batch(args[1])
+        if not B["matches"]:
+            print("未找到可解析的 match_log.json")
+            sys.exit(2)
+        sa, sb = RECORDED, summary(B)
+        keys = [k for k in sa.keys()]
+        W = max(len(k) for k in keys) + 2
+        print(f"{'KPI'.ljust(W)}{'基线0816'.rjust(12)}{'新批次'.rjust(12)}{'变化'.rjust(12)}")
+        print("-" * (W + 36))
+        for k in keys:
+            va, vb = sa[k], sb.get(k)
+            if isinstance(va, (int, float)) and isinstance(vb, (int, float)):
+                d = vb - va
+                print(f"{k.ljust(W)}{str(va).rjust(12)}{str(vb).rjust(12)}{(f'{d:+.1f}' if d else '0').rjust(12)}")
+            else:
+                print(f"{k.ljust(W)}{'(未记录)'.rjust(12)}{str(vb).rjust(12)}{''.rjust(12)}")
+        print("\n注: 基线原始日志已清空，射门转化率/GK持球无基线值，从本批次起记录。")
+        print("验收参考: 持球中位 5→≥15 | CF均x +3.2→≥+15 | 最近防距 9.9→<6 |")
+        print("失球时防距 13.4→<8 | 快转失球 133→减半 | 场均失球 30.2→闸门线 10")
+        sys.exit(0)
     if len(sys.argv) != 3:
         print(__doc__)
+        print("对比记录基线（原始日志已清空时）: python compare_batches.py --baseline-0816 <新批次目录>")
         sys.exit(1)
     A, B = analyze_batch(sys.argv[1]), analyze_batch(sys.argv[2])
     if not A["matches"] or not B["matches"]:

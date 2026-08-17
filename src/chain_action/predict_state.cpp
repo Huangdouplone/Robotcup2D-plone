@@ -127,9 +127,16 @@ PredictState::PredictState( const PredictState & rhs,
       M_our_offense_player_line_x( std::max( rhs.M_our_offense_player_line_x,
                                              ball_and_holder_pos.x ) )
 {
-    M_our_players[ ball_holder_unum - 1 ]
-        = PredictPlayerObject::Ptr( new PredictPlayerObject( *(M_our_players[ ball_holder_unum - 1 ] ),
-                                                             ball_and_holder_pos ) );
+    // Fix: bounds guard — callers normally pass a valid unum, but any
+    // Unum_Unknown (-1) would index M_our_players[-2] (UB / memory stomp).
+    // 中文：修复：下标守卫 —— 正常调用传合法 unum，但任何 Unum_Unknown(-1)
+    // 都会索引 M_our_players[-2]（未定义行为/内存踩踏）。
+    if ( 1 <= ball_holder_unum && ball_holder_unum <= 11 )
+    {
+        M_our_players[ ball_holder_unum - 1 ]
+            = PredictPlayerObject::Ptr( new PredictPlayerObject( *(M_our_players[ ball_holder_unum - 1 ] ),
+                                                                 ball_and_holder_pos ) );
+    }
 
     updateLines();
 }

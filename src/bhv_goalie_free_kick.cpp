@@ -268,9 +268,19 @@ Bhv_GoalieFreeKick::doKick( rcsc::PlayerAgent * agent )
         rcsc::dlog.addText( rcsc::Logger::TEAM,
                             __FILE__": short pass to #%d (score=%.2f)",
                             best_defender, best_defender_score );
-        rcsc::Body_KickOneStep( best_defender_pos,
-                                std::max( 1.2, wm.self().kickRate() * 0.7 )
-                                ).execute( agent );
+        // Fix: same constant-1.2 speed bug as role_goalie.cpp (max(1.2,
+        // kickRate*0.7) is always 1.2; ball stops after ~20m). Distance-based.
+        // 中文：修复：与 role_goalie.cpp 同源的恒 1.2 球速 bug，改按距离定速。
+        // Compile fix (2026-08-17): this file uses rcsc::-prefixed style (no
+        // "using namespace rcsc") — ServerParam must be qualified.
+        // 中文：编译修复：本文件为 rcsc:: 前缀风格，ServerParam 需加限定。
+        {
+            const double gk_pass_dist = wm.ball().pos().dist( best_defender_pos );
+            const double gk_pass_speed = std::min(
+                wm.self().kickRate() * rcsc::ServerParam::i().maxPower(),
+                std::max( 1.2, gk_pass_dist / 8.0 ) );
+            rcsc::Body_KickOneStep( best_defender_pos, gk_pass_speed ).execute( agent );
+        }
         agent->setNeckAction( new rcsc::Neck_ScanField() );
         return;
     }

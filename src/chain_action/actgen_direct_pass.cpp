@@ -294,24 +294,16 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
         // Check if this straight pass is feasible (intercepted along path?)
         // 中文：检查该直线传球是否可行（路径上是否会被对手拦截）
         //
-        const double dist = ( (*it)->pos() - holder->pos() ).r();
-
-        const double ball_speed = s_get_ball_speed_for_pass( ( (*it)->pos() - holder->pos() ).r() );
-
-        if ( ! pass_check( state, *holder, **it, (**it).pos(), ball_speed ) )
-        {
-#ifdef DEBUG_PRINT
-            dlog.addText( Logger::ACTION_CHAIN,
-                          "direct: can't pass from %d to %d",
-                          holder->unum(), (*it)->unum() );
-#endif
-            continue;
-        }
-
-        const unsigned long kick_step = 2;
-
         // v5.1: Leading pass — offset target 2m toward goal for receivers ahead
         // 中文：v5.1: 引导传球 — 对前方接球者向球门方向偏移 2m
+        // Fix (moved above the checks): the 2m offset used to be applied only
+        // to the predicted state, while pass_check, the travel time and the
+        // executed Pass action all used the receiver's ORIGINAL position —
+        // three different points for check / timing / execution. Everything
+        // now consistently uses target_point.
+        // 中文：修复（上移）：原 2m 偏移只作用于预测状态，而拦截校验、行程
+        // 时间、实际执行传球用的都是接球者原位置 —— 校验/计时/执行三个点
+        // 不一致。现在统一使用 target_point。
         Vector2D target_point = (*it)->pos();
         if ( (*it)->pos().x > holder->pos().x )
         {
@@ -322,6 +314,22 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
                 target_point += ( goal_dir / goal_dist ) * 2.0;
             }
         }
+
+        const double dist = ( target_point - holder->pos() ).r();
+
+        const double ball_speed = s_get_ball_speed_for_pass( dist );
+
+        if ( ! pass_check( state, *holder, **it, target_point, ball_speed ) )
+        {
+#ifdef DEBUG_PRINT
+            dlog.addText( Logger::ACTION_CHAIN,
+                          "direct: can't pass from %d to %d",
+                          holder->unum(), (*it)->unum() );
+#endif
+            continue;
+        }
+
+        const unsigned long kick_step = 2;
 
         const unsigned long spend_time
             = calc_length_geom_series( ball_speed,
@@ -336,7 +344,7 @@ ActGen_DirectPass::generate( std::vector< ActionStatePair > * result,
 
         CooperativeAction::Ptr action( new Pass( holder->unum(),
                                                  (*it)->unum(),
-                                                 (*it)->pos(),
+                                                 target_point,
                                                  ball_speed,
                                                  spend_time,
                                                  kick_step,

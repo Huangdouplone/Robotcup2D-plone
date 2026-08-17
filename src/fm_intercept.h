@@ -15,7 +15,7 @@
   InterceptInfo 字段：
   - reachCycle() = turnCycle()+dashCycle()  :186
   - selfPos()    :216  (到达位置)
-  - ballDist()   :226  (到球距离的平方!)
+  - ballDist()   :226  (到球距离，普通距离非平方——2026-08-16 已核实修正)
   - stamina()    :236  (拦截后剩余体力)
   - dashPower()  :196  (冲刺功率, 非体力代价)
 

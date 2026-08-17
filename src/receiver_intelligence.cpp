@@ -387,7 +387,24 @@ ReceiverIntelligence::computeFaceAngle( const ReceiveContext & ctx,
             return AngleDeg( 0.0 );
         }
 
+        // Fix: the set is now sorted by distance to the RECEIVE POINT, so [0]
+        // is not necessarily the opponent nearest to SELF. Re-scan for the
+        // one nearest to self before using it for facing pressure.
+        // 中文：修复：集合现按距接球点排序，[0] 未必是离自身最近的对手。
+        // 用于面向压力判断前需重扫距自身最近者。
         Vector2D nearest_opp = ctx.near_opp_positions_[0];
+        {
+            double best_d = nearest_opp.dist( ctx.self_pos_ );
+            for ( int i = 1; i < ctx.near_opp_count_; ++i )
+            {
+                const double d = ctx.near_opp_positions_[i].dist( ctx.self_pos_ );
+                if ( d < best_d )
+                {
+                    best_d = d;
+                    nearest_opp = ctx.near_opp_positions_[i];
+                }
+            }
+        }
         double opp_dist = nearest_opp.dist( ctx.self_pos_ );
 
         if ( opp_dist < PRESSURE_DIST_CRITICAL + 1.0 )
@@ -487,7 +504,13 @@ ReceiverIntelligence::estimateBallETA( const Vector2D & ball_pos,
     // 中文：约 0.94
     double dist = ball_pos.dist( target );
     double speed = ball_vel.r();
-    double eta = 0.0;
+    // Fix: eta sentinel is now -1 — with the old 0.0 init, a ball ALREADY at
+    // the target (loop breaks at i=0, eta=0) fell into the "unreachable"
+    // branch and became 100, so the receiver slowed down exactly when the
+    // ball arrived.
+    // 中文：修复：哨兵值改为 -1 —— 原 0.0 初始化下，球已到位（i=0 即命中，
+    // eta=0）会落入"不可达"分支变成 100，接球者恰好在球到时减速。
+    double eta = -1.0;
 
     // Simulate ball motion until target distance reached
     // 中文：模拟球运动直到到达目标距离
@@ -504,7 +527,7 @@ ReceiverIntelligence::estimateBallETA( const Vector2D & ball_pos,
         vel *= decay;
     }
 
-    if ( eta < 0.01 )
+    if ( eta < 0.0 )
     {
         eta = 100.0;
         // Unreachable, set a large value

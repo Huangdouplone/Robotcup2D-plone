@@ -272,7 +272,14 @@ Bhv_ChainAction::execute( PlayerAgent * agent )
             if ( d < nearest_opp_dist ) nearest_opp_dist = d;
         }
 
-        if ( nearest_opp_dist < 2.0 )
+        // Fix: added the PlayOn guard the sibling branches (Hold/Dribble) have
+        // — set-play kickers (kick-in/free-kick/goal-kick callers of this
+        // behavior) were bypassing their set-play tactics whenever an opponent
+        // legally stood within 2m.
+        // 中文：修复：补上 Hold/Dribble 分支都有的 PlayOn 守卫 —— 定位球开球
+        // 路径下对手合法站位 2m 内时会绕过定位球战术直接出球。
+        if ( nearest_opp_dist < 2.0
+             && wm.gameMode().type() == GameMode::PlayOn )
         {
             dlog.addText( Logger::TEAM,
                           __FILE__": PRESSURE_ESCAPE opps=%d nearest=%.1f",

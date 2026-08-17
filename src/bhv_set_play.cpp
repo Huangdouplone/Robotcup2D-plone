@@ -726,17 +726,28 @@ Bhv_SetPlay::doBasicTheirSetPlayMove( PlayerAgent * agent )
                 mark_done = true;
             }
         }
-        else if ( unum == 6 )
+        else if ( unum == 6
+                  && wm.ball().pos().x < -20.0 )
         {
-            // DM: cover penalty arc top
-            // 中文：DM: 站禁区弧顶
+            // DM: cover penalty arc top — ONLY when the restart is in our
+            // defensive third.
+            // 中文：DM: 站禁区弧顶 —— 仅当死球位置在我方防守三区时
+            // Fix: this branch (and the SB post-cover one below) used to fire
+            // on EVERY opponent restart anywhere on the pitch — an opponent
+            // throw-in at x=+45 sent both SBs sprinting 60-70m back to our
+            // goal line and the DM out of midfield, warping the team at every
+            // restart (20-30 per half) and emptying the flanks.
+            // 中文：修复：此分支（与下面 SB 封门柱分支）原先在任何位置的对方
+            // 死球都会触发 —— 对手在 x=+45 掷界外球时两个边后卫也要狂奔回
+            // 本方门线，每次重新开球全队变形且边路放空。
             target_point = Vector2D( ServerParam::i().ourPenaltyAreaLineX() + 2.0, 0.0 );
             mark_done = true;
         }
-        else if ( unum == 4 || unum == 5 )
+        else if ( ( unum == 4 || unum == 5 )
+                  && wm.ball().pos().x < -20.0 )
         {
-            // SB: cover near/far post
-            // 中文：SB: 封近/远门柱
+            // SB: cover near/far post — only for restarts near our goal
+            // 中文：SB: 封近/远门柱 —— 仅当死球在我方门前区域
             double post_y = ( unum == 4 )
                 ? -ServerParam::i().goalHalfWidth()
                 : ServerParam::i().goalHalfWidth();

@@ -1054,7 +1054,12 @@ SampleCommunication::sayBallAndPlayers( PlayerAgent * agent )
                 {
                     double d = distance_from_ball( o, ball_pos, x_rate, y_rate );
                     objects[unum + 11].score_ *= distance_rate( d, variance );
-                    objects[unum].score_ *= std::pow( 0.3, o->unumCount() );
+                    // Fix: was objects[unum] — the unum-confidence penalty for an
+                    // OPPONENT was applied to the TEAMMATE slot with the same
+                    // number (original agent2d uses unum + 11 for opponents).
+                    // 中文：修复：原写 objects[unum] —— 对手的号码置信度惩罚被
+                    // 错误打到同号队友槽位上（原版 agent2d 对手用 unum+11）。
+                    objects[unum + 11].score_ *= std::pow( 0.3, o->unumCount() );
                     objects[unum + 11].player_ = o;
                 }
             }

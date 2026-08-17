@@ -154,15 +154,24 @@ ParamEngine::update( const WorldModel & wm )
     {
         double target_press_dist = 8.0;
 
-        // If opponent defense line is deep, press more aggressively
-        // 中文：如果对手防线深，逼抢更激进
-        if ( opp_profile.defense_line_depth < -20.0 )
+        // Opponent defenders live in POSITIVE x (their own half, +x defends
+        // their goal at +52.5). Fusion fix (2026-08-17): the old thresholds
+        // (< -20 "deep", > -10 "high") were written in the wrong frame — a
+        // normal opponent line (x = +5..+35) ALWAYS matched "> -10", so the
+        // engine permanently subtracted press distance and the "deep line"
+        // branch never fired. Corrected frame, original intent kept:
+        //   deep line (x > +25, opponents sit deep) -> press more (radius +3);
+        //   high line (x < +5, opponents push up)   -> press cautiously
+        //     (radius -2; a beaten press leaves space in behind).
+        // 中文：融合修复：对手防线位于正 x（他们防守 +52.5 的球门）。旧阈值
+        // （<-20 为"深"、>-10 为"高"）坐标系写反——正常对手防线（x=+5..+35）
+        // 恒满足 >-10，引擎永远减逼抢、"深防线"分支永不触发。修正坐标系、
+        // 保留原意图：深防线（x>+25）→ 逼抢半径 +3；高防线（x<+5）→ -2 谨慎。
+        if ( opp_profile.defense_line_depth > 25.0 )
         {
             target_press_dist += 3.0;
         }
-        // If opponent defense line is high, press less (avoid being bypassed)
-        // 中文：如果对手防线高，减少逼抢（避免被绕过）
-        else if ( opp_profile.defense_line_depth > -10.0 )
+        else if ( opp_profile.defense_line_depth < 5.0 )
         {
             target_press_dist -= 2.0;
         }

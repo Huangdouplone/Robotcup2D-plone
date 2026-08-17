@@ -89,6 +89,16 @@ OpponentModel::update( const WorldModel & wm )
     // 中文：球位可能陈旧（未被观察），逼抢统计须以球位有效为前提。
     const bool ball_pos_valid = wm.ball().posValid();
 
+    // Fusion fix (2026-08-17): only sample "pressing" while the opponent does
+    // NOT hold the ball. The old condition (our half + within 15m of ball)
+    // counted the opponent's own ball carrier and support players as
+    // "pressers" whenever they attacked in our half, inflating the whole
+    // team's press_frequency and inverting the downstream adaptation.
+    // 中文：融合修复：仅在对方不持球时采样"逼抢"。原条件（我方半场+距球
+    // 15m）把对方持球者与接应者也算成逼抢者——对方在我们半场进攻时全队
+    // 逼抢频率被抬高，下游自适应方向随之错乱。
+    const bool press_sample_valid = ball_pos_valid && ! wm.existKickableOpponent();
+
     const PlayerCont & opponents = wm.opponents();
     for ( PlayerCont::const_iterator o = opponents.begin();
           o != opponents.end();
@@ -101,7 +111,7 @@ OpponentModel::update( const WorldModel & wm )
 
         // Press frequency: count opponents in our half pressing
         // 中文：逼抢频率：统计在我方半场逼抢的对手
-        if ( ball_pos_valid && opp_pos.x < 0.0 && opp_pos.dist( wm.ball().pos() ) < 15.0 )
+        if ( press_sample_valid && opp_pos.x < 0.0 && opp_pos.dist( wm.ball().pos() ) < 15.0 )
         {
             press_count += 1.0;
         }
@@ -130,7 +140,7 @@ OpponentModel::update( const WorldModel & wm )
         // Exponential moving average (alpha = 0.3)
         // 中文：指数移动平均（alpha = 0.3）
         const double alpha = 0.3;
-        if ( ball_pos_valid && opp_pos.x < 0.0 && opp_pos.dist( wm.ball().pos() ) < 15.0 )
+        if ( press_sample_valid && opp_pos.x < 0.0 && opp_pos.dist( wm.ball().pos() ) < 15.0 )
         {
             profile.press_frequency = alpha * 1.0 + ( 1.0 - alpha ) * profile.press_frequency;
         }
@@ -155,9 +165,16 @@ OpponentModel::update( const WorldModel & wm )
     if ( attacker_count > 0 )
     {
         const double avg_attack_x = attack_depth_sum / attacker_count;
-        // Normalize to 0-1: -52.5 (our goal) -> 0, +52.5 (opp goal) -> 1
-        // 中文：归一化到 0-1：-52.5（我方球门）-> 0, +52.5（对方球门）-> 1
-        const double normalized = ( avg_attack_x + ServerParam::i().pitchHalfLength() )
+        // Normalize to 0-1 from OUR frame: opponent forwards pushing DEEP into
+        // our half (x negative, far) = aggressive = 1; sitting back near their
+        // own goal (x positive, large) = conservative = 0.
+        // Fusion fix (2026-08-17): the old formula (avg+52.5)/105 scored a
+        // team attacking deep into our half as CONSERVATIVE — the coordinate
+        // frame was inverted for the opponent side.
+        // 中文：融合修复：以我方坐标系归一化——对手前锋深入我方半场（x 为负
+        // 且绝对值大）= 激进 = 1；缩回本方球门附近（x 为正大）= 保守 = 0。
+        // 原公式 (avg+52.5)/105 把深入我方半场的进攻算成"保守"，坐标系反了。
+        const double normalized = ( ServerParam::i().pitchHalfLength() - avg_attack_x )
             / ( 2.0 * ServerParam::i().pitchHalfLength() );
         M_team_profile.attack_preference = alpha * normalized
             + ( 1.0 - alpha ) * M_team_profile.attack_preference;

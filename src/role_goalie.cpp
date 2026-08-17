@@ -438,11 +438,20 @@ RoleGoalie::doKick( PlayerAgent * agent )
                       __FILE__": (doKick) short pass to #%d (score=%.2f)",
                       best_mate, best_mate_score );
         agent->debugClient().addMessage( "GK_ShortPass#%d", best_mate );
-        Body_KickOneStep( best_mate_pos,
-                          std::max( 1.2, wm.self().kickRate() * 0.7 )
-                          // dynamic speed based on kick rate (was fixed 1.0)
-                          // 中文：基于踢球率的动态速度（原固定 1.0）
-                          ).execute( agent );
+        // Fix: was max(1.2, kickRate*0.7) — kickRate()<=1 makes the second
+        // term <=0.7, so the speed was the constant 1.2, which decays to a
+        // stop after ~20m; receivers 20-35m away never received these passes.
+        // Now scaled by distance, clamped to the one-step kickable maximum.
+        // 中文：修复：原 max(1.2, kickRate*0.7) 恒等于 1.2（第二项恒≤0.7），
+        // 1.2 球速最多滚 20m，20-35m 的接应者根本接不到。改为按距离定速，
+        // 上限为一步踢可达的最大球速。
+        {
+            const double gk_pass_dist = wm.ball().pos().dist( best_mate_pos );
+            const double gk_pass_speed = std::min(
+                wm.self().kickRate() * ServerParam::i().maxPower(),
+                std::max( 1.2, gk_pass_dist / 8.0 ) );
+            Body_KickOneStep( best_mate_pos, gk_pass_speed ).execute( agent );
+        }
         agent->setNeckAction( new Neck_ScanField() );
         return;
     }

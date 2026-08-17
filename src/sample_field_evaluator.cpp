@@ -247,8 +247,11 @@ evaluate_state( const PredictState & state )
     // 中文：球已进入对方球门
     //
     if ( state.ball().pos().x > + ( SP.pitchHalfLength() - 0.1 )
-         && state.ball().pos().absY() < SP.goalHalfWidth() + 2.0 )
+         && state.ball().pos().absY() < SP.goalHalfWidth() )
     {
+        // Fix: was goalHalfWidth() + 2.0 — shots missing wide by up to 2m were
+        // scored as +1e7 goals, so the chain search preferred near-miss shots.
+        // 中文：修复：原 +2.0 把打偏出底线的球当进球满分，链搜索会偏爱擦柱偏出。
 #ifdef DEBUG_PRINT
         dlog.addText( Logger::ACTION_CHAIN,
                       "(eval) *** in opponent goal" );

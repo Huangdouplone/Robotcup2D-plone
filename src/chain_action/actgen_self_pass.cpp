@@ -104,6 +104,15 @@ ActGen_SelfPass::generate( std::vector< ActionStatePair > * result,
           act != end;
           ++act )
     {
+        // Fix: guard against Unum_Unknown — PredictState indexes by
+        // (unum - 1); -1 would write to M_our_players[-2] (UB). The other
+        // generators (actgen_cross / strict_check_pass) already filter this.
+        // 中文：修复：过滤 Unum_Unknown —— PredictState 按 unum-1 下标索引，
+        // -1 会写到 M_our_players[-2]（未定义行为）。其他生成器已有此过滤。
+        if ( (*act)->targetPlayerUnum() == Unum_Unknown )
+        {
+            continue;
+        }
         result->push_back( ActionStatePair( *act,
                                             new PredictState( state,
                                                               (*act)->durationStep(),
