@@ -278,7 +278,12 @@ Bhv_ChainAction::execute( PlayerAgent * agent )
         // legally stood within 2m.
         // 中文：修复：补上 Hold/Dribble 分支都有的 PlayOn 守卫 —— 定位球开球
         // 路径下对手合法站位 2m 内时会绕过定位球战术直接出球。
-        if ( nearest_opp_dist < 2.0
+        // Phase P1（球权保持专项第一步，2026-08-22 日志分析三）：
+        // 第9场自然实验证明控球≥36%的窗口零失球（其余窗口10-27%控球），
+        // 遇压出球提前 2.0→2.5m，减少"被贴死才仓促出球"的失败率。
+        // 单变量批：只改这一个数，KPI 盯控球率 25%→32%。
+        // 中文：Phase P1: possession-retention step 1 — escape trigger 2.0->2.5m.
+        if ( nearest_opp_dist < 2.5
              && wm.gameMode().type() == GameMode::PlayOn )
         {
             dlog.addText( Logger::TEAM,
