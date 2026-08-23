@@ -49,6 +49,7 @@ Player_Obj	+=	\
 		$(Dst_SrcObj)/tactical_context.o \
 		$(Dst_SrcObj)/tactical_helpers.o \
 		$(Dst_SrcObj)/fm_intercept.o \
+		$(Dst_SrcObj)/we_intercept.o \
 		$(Dst_SrcObj)/opponent_model.o \
 		$(Dst_SrcObj)/param_engine.o \
 		$(Dst_SrcObj)/voronoi_positioning.o \

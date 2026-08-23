@@ -272,6 +272,30 @@ ActGen_ThroughPass::generate( std::vector< ActionStatePair > * result,
         // 中文：只否决候选、不新增候选，属安全收紧，误杀时回退基线行为。
         // conservative tightening. (Reuse of previously-dead code.)
         //
+        // Phase S8-a（2026-08-24，FM_ENABLE_WE_INTERCEPT）：估算内核换为
+        // WrightEagle 解析拦截解 —— 把候选直塞当作飞行中的减速球，对手可
+        // 沿线斜插提前截球，直线法看不到这类威胁。WE 模型中球从“现在”起飞，
+        // 故对比基准为纯飞行周期（spend_time - kick_step），与旧口径（含
+        // kick_step）相比等效收紧约 2 周期，延续 P 系列的保守化方向。
+        // 中文：宏关闭时完整回退旧行为。
+#ifdef FM_ENABLE_WE_INTERCEPT
+        const double opp_reach_est
+            = fm::opponentBallInterceptEstimate( wm, holder_pos, receive_point,
+                                                 ball_speed,
+                                                 11, VALID_PLAYER_THRESHOLD );
+        const double ball_travel_cycles
+            = static_cast< double >( spend_time ) - static_cast< double >( kick_step );
+        if ( opp_reach_est + 1.0 < ball_travel_cycles )
+        {
+#ifdef DEBUG_PRINT
+            dlog.addText( Logger::ACTION_CHAIN,
+                          "through: to %d rejected, opp beats ball [WE] "
+                          "(opp_est=%.1f travel=%.1f)",
+                          receiver->unum(), opp_reach_est, ball_travel_cycles );
+#endif
+            continue;
+        }
+#else
         const double opp_reach_est
             = fm::opponentInterceptEstimate( wm, receive_point,
                                              11, VALID_PLAYER_THRESHOLD );
@@ -285,6 +309,7 @@ ActGen_ThroughPass::generate( std::vector< ActionStatePair > * result,
 #endif
             continue;
         }
+#endif
 
         //
         // Build the Pass action and the predicted state

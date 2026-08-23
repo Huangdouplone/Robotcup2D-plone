@@ -100,6 +100,33 @@ double opponentInterceptEstimate( const rcsc::WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief 估算对手截获“飞行中的球”的最早周期（S8-a：WE 解析解）
+
+  Phase S8-a（2026-08-24，FM_ENABLE_WE_INTERCEPT 宏门控，默认关）：
+  与 opponentInterceptEstimate 的区别 —— 那个是“对手到静态落点的
+  直线满速估算”；这个把候选传球/直塞的球路（起点+首速）作为运动球，
+  用 WrightEagle 解析拦截解求对手沿线最早触球周期。球在飞行中减速，
+  解析解能捕捉“对手提前斜插截球路径中段”的威胁，直线法看不到。
+
+  宏关闭时退化为直线法（对球路终点），行为与旧版完全一致。
+
+  \param wm 世界模型
+  \param ball_from 球路起点（通常是持球者位置）
+  \param ball_to 球路终点（通常是接球点）
+  \param first_ball_speed 球路首速（候选的出球速度）
+  \param max_opponents 最多考虑几个对手（默认 11）
+  \param pos_count_threshold 观测不确定度阈值（默认 10）
+  \return 最快对手截球周期（连续值），无有效估算返回 1000.0
+*/
+double opponentBallInterceptEstimate( const rcsc::WorldModel & wm,
+                                      const rcsc::Vector2D & ball_from,
+                                      const rcsc::Vector2D & ball_to,
+                                      const double first_ball_speed,
+                                      int max_opponents = 11,
+                                      int pos_count_threshold = 10 );
+
+/*-------------------------------------------------------------------*/
+/*!
   \brief 快速本机拦截周期（轻量路径，直接取 int）
 
   当只需要周期数不需要完整 InterceptValue 时使用，

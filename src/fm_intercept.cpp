@@ -20,10 +20,23 @@
 #include <rcsc/common/server_param.h>
 #include <rcsc/common/player_type.h>
 
+#ifdef FM_ENABLE_WE_INTERCEPT
+#include "we_intercept.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
 namespace fm {
+
+/*-------------------------------------------------------------------*/
+/*!
+  二进制验证探针说明（不在此定义字符串——匿名命名空间常量会被 -O2
+  优化掉，导致 strings 假阴性）：
+  宏是否编入用 actgen_through_pass.cpp 宏分支内的 dlog 字符串验证：
+    strings agent_Player | grep -c 'opp beats ball \[WE\]'
+  宏开 = 1，宏关 = 0。
+*/
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -167,6 +180,114 @@ double opponentInterceptEstimate( const rcsc::WorldModel & wm,
 
         ++considered;
         if ( considered >= max_opponents )
+        {
+            break;
+        }
+    }
+
+    return best_cycles;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  对手截获飞行球的最早周期（S8-a）。
+
+  宏开：对每个可信对手调 we::discreteInterceptCycle（WE 资产整数周期
+  精确版；模型假设为匀速直线机动 + cycle_delay=0 + 可控半径
+  kickableArea+0.15），取最早截球周期。解析失败时回落直线法。
+  宏关：直线满速到 ball_to（与 opponentInterceptEstimate 同式）。
+*/
+double opponentBallInterceptEstimate( const rcsc::WorldModel & wm,
+                                      const rcsc::Vector2D & ball_from,
+                                      const rcsc::Vector2D & ball_to,
+                                      const double first_ball_speed,
+                                      int max_opponents,
+                                      int pos_count_threshold )
+{
+    double best_cycles = 1000.0;
+    int considered = 0;
+
+    if ( first_ball_speed < 0.01
+         || ! ball_from.isValid() || ! ball_to.isValid() )
+    {
+        return 1000.0;
+    }
+
+#ifdef FM_ENABLE_WE_INTERCEPT
+    const double decay = rcsc::ServerParam::i().ballDecay();
+    const rcsc::Vector2D ball_vel
+        = rcsc::Vector2D::polar2vector( first_ball_speed,
+                                        ( ball_to - ball_from ).th() );
+    int we_solved = 0;
+
+    for ( const auto & opp : wm.opponentsFromSelf() )
+    {
+        if ( ! opp || opp->posCount() > pos_count_threshold )
+        {
+            continue;
+        }
+
+        const rcsc::PlayerType * ptype = opp->playerTypePtr();
+        if ( ! ptype )
+        {
+            continue;
+        }
+
+        // 整数周期精确版（服务器离散语义；见 we_intercept.cpp 注释）
+        const int n = we::discreteInterceptCycle( ball_from,
+                                                  ball_vel,
+                                                  opp->pos(),
+                                                  ptype->realSpeedMax(),
+                                                  ptype->kickableArea() + 0.15,
+                                                  0.0,
+                                                  decay,
+                                                  150 );
+        if ( n >= 0 )
+        {
+            best_cycles = std::min( best_cycles, static_cast< double >( n ) );
+            ++we_solved;
+        }
+
+        if ( ++considered >= max_opponents )
+        {
+            break;
+        }
+    }
+
+    if ( we_solved > 0 )
+    {
+        return best_cycles;
+    }
+    // 全部解析失败（理论上仅参数退化时发生）——回落直线法
+#endif
+
+    const rcsc::PlayerPtrCont & opps = wm.opponentsFromSelf();
+    considered = 0;
+    for ( const auto & opp : opps )
+    {
+        if ( ! opp || opp->posCount() > pos_count_threshold )
+        {
+            continue;
+        }
+
+        const rcsc::PlayerType * ptype = opp->playerTypePtr();
+        if ( ! ptype )
+        {
+            continue;
+        }
+        const double max_speed = ptype->realSpeedMax();
+        if ( max_speed < 0.01 )
+        {
+            continue;
+        }
+
+        const double cycles = opp->pos().dist( ball_to ) / max_speed + 1.0;
+        if ( cycles < best_cycles )
+        {
+            best_cycles = cycles;
+        }
+
+        if ( ++considered >= max_opponents )
         {
             break;
         }
