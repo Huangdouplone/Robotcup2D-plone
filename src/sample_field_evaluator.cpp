@@ -533,9 +533,15 @@ evaluate_state( const PredictState & state )
                 break;
             }
         }
-        point += support_value * 2.0;
-        // v12.3b A3: was 5.0 (v5.1). Reduced to 2.0 so "pass back to nearby mate" doesn't override forward advance.
-        // 中文：v12.3b A3: 原 5.0（v5.1）。降到 2.0，使"回传找队友"不再压过前向推进。
+        // Phase P2（球权保持专项第二步，2026-08-23）：2.0 → 4.0。
+        // P1 批实证：丢球时球速中位 1.89（球在飞行途中）= 球权主要丢失在传球
+        // 线路被拦截，且前向权重(3-6/米)使"孤立但更靠前"的落点总能胜出。
+        // 提升支援结构权重让"有人接应的落点"能竞争过"多推进 5-10m 的孤立落点"。
+        // v12.3b 曾因 5.0 导致回传泛滥而降至 2.0——当时前向权重尚未升级到 6x，
+        // 现在前向压力更强，4.0 是安全中间值；若控球率升但球x停滞(<0)则回退。
+        // 中文：Phase P2: support multiplier 2.0->4.0 — make supported targets
+        // competitive vs isolated-but-advanced targets (interception source).
+        point += support_value * 4.0;
 
         // Isolation penalty
         // 中文：孤立惩罚
