@@ -1439,7 +1439,13 @@ StrictCheckPassGenerator::createPassCommon( const WorldModel & wm,
         }
         else
         {
-            if ( o_step <= step + ( kick_count - 1 ) )
+            // Phase P3（球权保持第三步，2026-08-23）：普通传球拦截否决余量
+            // +1 → +3 周期。P1/P2 批实证：控球三批卡死 25-27%，丢球时球速
+            // 中位 1.89（飞行途中被截）——旧余量下"对手仅比球晚 1 周期"即
+            // 放行的传球，对 YuShan 的实际拦截能力过于冒险。加宽余量否决
+            // 风险传球，链回退到更短/更安全的出球或持球。
+            // 中文：Phase P3: veto margin +1 -> +3 cycles for normal passes.
+            if ( o_step <= step + ( kick_count - 1 ) + 2 )
             {
                 failed = true;
             }
