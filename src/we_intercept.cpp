@@ -287,9 +287,11 @@ calcInterception( const rcsc::Vector2D & ball_pos,
     const double alpha = ball_decay;
     const double ln_alpha = std::log( alpha );
 
-    // 球员位置旋转到“球路方向为 +x”的坐标系（WE 原始做法）
-    const rcsc::Vector2D start_pt
-        = ( player_pos - ball_pos ).rotate( -ball_vel.th().degree() );
+    // 球员位置旋转到“球路方向为 +x”的坐标系（WE 原始做法）。
+    // 注意：rcsc 的 operator- 返回 const 值而 rotate() 非 const，
+    // 不能链式写在临时对象上，必须先落入可变局部变量。
+    rcsc::Vector2D start_pt = player_pos - ball_pos;
+    start_pt.rotate( -ball_vel.th().degree() );
 
     const double x0 = start_pt.x;
     const double y0 = start_pt.y;

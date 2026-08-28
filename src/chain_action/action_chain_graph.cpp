@@ -48,6 +48,8 @@
 
 #include "hold_ball.h"
 
+#include "../fm_through_diag.h" // S9-4: selection probe (macro-gated, no-op when off)
+
 #include <rcsc/player/player_agent.h>
 #include <rcsc/common/server_param.h>
 #include <rcsc/common/logger.h>
@@ -206,6 +208,21 @@ ActionChainGraph::calculateResult( const WorldModel & wm )
     // 中文：采用最佳优先搜索（best first）寻找最优动作链
     //
     calculateResultBestFirstSearch( wm, &n_evaluated );
+
+    // S9-4 selection probe: if the best chain's first action is a Pass whose
+    // target point coincides with a receive point accepted by the through
+    // generator this cycle, count one hit. Placed BEFORE the empty-result
+    // fallback so the default hold action can never be counted.
+    // 中文：S9-4 选择层探针：最优链首动作若是 Pass 且目标点与本周期直塞生成器
+    //       接受的接球点重合，则计一次命中。置于空结果回退之前，护球兜底不会误计。
+    if ( ! M_result.empty()
+         && M_result.front().actionPtr() )
+    {
+        FM_TD_NOTE_BEST_CHAIN( M_result.front().actionPtr()->targetPoint(),
+                               ( CooperativeAction::Pass
+                                 == M_result.front().actionPtr()->category() ),
+                               wm.time().cycle() );
+    }
 
     if ( M_result.empty() )
     {

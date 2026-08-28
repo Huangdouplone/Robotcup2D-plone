@@ -277,6 +277,27 @@ StaminaManager::updatePlayerImpl( const WorldModel & wm )
     // Abnormal jump, handle conservatively
     // 中文：异常跳变，保守处理
 
+#ifdef FM_ENABLE_MOVE_FIX
+    // S10-B1: the server resets stamina/effort/recovery to full at half time,
+    // but these internal states persisted — phantom fatigue throttled the
+    // whole second half with a half-empty budget, stale debt, a spent
+    // adrenaline cooldown, and a consumed second-wind flag. Reset them all so
+    // the second half starts with the same internal bookkeeping as kickoff.
+    // 中文：半场服务器重置体力，内部状态同步重置（含冷却/第二春/模式标记），
+    //       消除下半场幻影疲劳
+    if ( state.last_cycle <= 3000 && cycle > 3000 )
+    {
+        state.sprint_budget = p.sprint_budget_capacity;
+        state.fatigue_debt = 0.0;
+        state.consecutive_sprints = 0;
+        state.consecutive_rests = 0;
+        state.adrenaline_cooldown = 0;
+        state.second_wind_available = true;
+        state.was_sprinting = false;
+        state.current_mode = STAMINA_NORMAL;
+    }
+#endif
+
     // check whether dashing last cycle
     // 中文：─── 判断上周期是否在冲刺 ───
     // Judge by stamina change: stamina drop = dash, stamina rise/unchanged = rest
@@ -317,6 +338,15 @@ StaminaManager::updatePlayerImpl( const WorldModel & wm )
         double recover_rate = is_active_rest
             ? p.sprint_recover_rest
             : p.sprint_recover_per_cycle;
+#ifdef FM_ENABLE_MOVE_FIX
+        // S10-B1: the sprint detector (stamina_delta < -1.0) counts ANY dash
+        // as a sprint, so the budget drains under a normal dash/rest mix and
+        // stays near-empty (ratio -0.10, stamina_factor downgrade,
+        // RUNNER/OVERLAP refused). 3x recovery makes it track recent burst
+        // intensity instead of match-long accumulation.
+        // 中文：恢复×3，预算反映近期冲刺强度而非历史累积
+        recover_rate *= 3.0;
+#endif
         state.sprint_budget += recover_rate * delta;
         state.sprint_budget = std::min( p.sprint_budget_capacity,
                                          state.sprint_budget );
@@ -508,6 +538,22 @@ StaminaManager::getDashPowerRatio( int pos_cat,
     const int cycle = wm.time().cycle();
     const int unum = wm.self().unum();
 
+#ifdef FM_ENABLE_MOVE_FIX
+    // S10-B1b: healthy pass-through. If the server reports this player has
+    // never dipped below the crash line (recovery still 1.0) and stamina is
+    // comfortable, hand full power to the server's own stamina model — no
+    // internal throttling. Only players who have actually stressed the tank
+    // (recovery < 1) or are genuinely low fall back to managed pacing.
+    // 中文：体力充足让权——服务器确认从未跌破崩溃线(recovery=1.0)且体力
+    // 充裕时直接给满功率，内部不再限速；只有真正压过体力箱的球员才走管理配速
+    if ( ! is_urgent
+         && wm.self().recovery() >= 0.999
+         && stamina_rate > 0.50 )
+    {
+        return 1.0;
+    }
+#endif
+
     return instance().computeDashPowerRatio( pos_cat, stamina_rate,
                                              getSprintBudget( unum ),
                                              getFatigueDebt( unum ),
@@ -527,6 +573,21 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
 {
     const StaminaProfile & p = getProfile( pos_cat );
     double ratio = 0.0;
+
+#ifdef FM_ENABLE_MOVE_FIX
+    // S10-B1: the server starts decaying effort/recovery below stamina_rate
+    // 0.30 (the crash line). Several profiles (CB/SB/OH/SF/CF) had
+    // conserve_threshold 0.25 < 0.30, so cruise kept draining past the crash
+    // line before conserve engaged — the direct cause of SB/DM collapsing
+    // before half time. Clamp the conserve floor above the crash line:
+    // spend down to ~0.32, then protect the tank.
+    // 中文：服务器在体力率<0.30 开始衰减 effort/recovery(崩溃线)；
+    // 原 conserve 阈值 0.25<0.30,巡航会烧过崩溃线才节能——
+    // 边后卫/后腰半场前崩盘的直接原因。节能地板抬到 0.32(崩溃线之上)。
+    const double conserve_thr = std::max( p.conserve_threshold, 0.32 );
+#else
+    const double conserve_thr = p.conserve_threshold;
+#endif
 
     // --- Physical limits ---
     // 中文：─── 物理极限 ───
@@ -582,7 +643,7 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
     StaminaMode mode;
 
     if ( ! can_sprint
-         && stamina_rate < p.conserve_threshold )
+         && stamina_rate < conserve_thr )
     {
         mode = STAMINA_CONSERVE;
     }
@@ -590,7 +651,7 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
     {
         mode = STAMINA_NORMAL;
     }
-    else if ( stamina_rate < p.conserve_threshold )
+    else if ( stamina_rate < conserve_thr )
     {
         mode = STAMINA_CONSERVE;
     }
@@ -625,7 +686,15 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
     switch ( mode )
     {
     case STAMINA_SPRINT:   ratio = p.sprint_power;  break;
+#ifdef FM_ENABLE_MOVE_FIX
+    // S10-B1: NORMAL cruise = near-full power. Old normal_power (0.68-0.82)
+    // capped the whole team ~20% below opponent speed for 5000/6000 cycles
+    // (SPRINT mode unreachable before cycle 5000). Measured p90 0.699 vs 0.905.
+    // 中文：巡航=接近满功率；节能仍由 CONSERVE 模式负责
+    case STAMINA_NORMAL:   ratio = p.sprint_power;  break;
+#else
     case STAMINA_NORMAL:   ratio = p.normal_power;  break;
+#endif
     case STAMINA_CONSERVE: ratio = p.conserve_power; break;
     }
 
@@ -787,6 +856,22 @@ StaminaManager::getRoleDashModifier( int pos_cat,
 {
     const StaminaProfile & p = getProfile( pos_cat );
 
+#ifdef FM_ENABLE_MOVE_FIX
+    // S10-B1b: role modifiers exist to save stamina, but when the tank is
+    // comfortable (stamina > 50%) saving is exactly what the server does not
+    // need — a role cap here is pure speed loss (measured: SUPPORT capped the
+    // team at ~0.72x even after the base ratio had already reached 1.0).
+    // Healthy players move at full power regardless of role; the role curve
+    // only applies once stamina is genuinely tight.
+    // 中文：角色修饰符的初衷是省体力；体力充裕(>50%)时省体力正是多余的——
+    // 实测 SUPPORT 在基础比率已到 1.0 时仍把全队压在 0.72x。健康时角色
+    // 一律满功率，仅当体力真正紧张时才按角色曲线降速
+    if ( stamina_rate > 0.50 )
+    {
+        return 1.0;
+    }
+#endif
+
     // Fix: role constants mismatch. Correct mapping based on
     // 中文：修复：角色常量不匹配。正确的映射依据
     // TacticalRole enum: NONE=0, BALL_CHASER=1, PRESSER=2, COVER=3,
@@ -827,6 +912,16 @@ StaminaManager::getReceiverDashPower( int unum,
     const StaminaProfile & p = getProfile( pos_cat );
     const double max_power = ServerParam::i().maxDashPower();
     const PlayerStaminaState & state = instance().M_states[unum];
+
+#ifdef FM_ENABLE_MOVE_FIX
+    // S10-B1: same conserve-floor clamp as computeDashPowerRatio — keep the
+    // receiver path consistent with the dash path so a receiver protects the
+    // tank above the 0.30 crash line exactly like everyone else.
+    // 中文：与主路径同一节能地板,接球路径不早于主路径透支
+    const double conserve_thr = std::max( p.conserve_threshold, 0.32 );
+#else
+    const double conserve_thr = p.conserve_threshold;
+#endif
 
     // --- Very close -> no sprint needed ---
     // 中文：─── 非常近 → 不需要冲刺 ───
@@ -871,7 +966,7 @@ StaminaManager::getReceiverDashPower( int unum,
     {
         stamina_factor = p.sprint_power;
     }
-    else if ( stamina_rate > p.conserve_threshold )
+    else if ( stamina_rate > conserve_thr )
     {
         stamina_factor = p.normal_power;
     }
@@ -900,6 +995,27 @@ StaminaManager::getReceiverDashPower( int unum,
                      * time_factor
                      * stamina_factor
                      * std::max( pressure_factor, scoring_factor );
+
+#ifdef FM_ENABLE_MOVE_FIX
+    // S10-B1: a contested reception is a race. The dist×time×stamina product
+    // routinely capped receivers at 0.3-0.5×max while opponents cut passes at
+    // full speed. Contested receptions now run near-full power when the tank
+    // allows; the floor respects the same 0.32 conserve floor as the dash
+    // path — an empty tank is never pushed into a sprint race.
+    // S10-B1b: a healthy receiver contests at FULL power (any margin loses
+    // the race against a full-speed chaser); the 0.92 fallback only applies
+    // once stamina drops below 0.50.
+    // 中文：贴防接球=赛跑。健康(>50%)时全速接球；0.92 只在半油箱兜底；
+    // 体力低于节能地板时不抬升，与主路径同一 0.32 地板，油箱见底不硬撑
+    if ( near_opp_count > 0
+         && stamina_rate > conserve_thr )
+    {
+        const double floor_power = ( stamina_rate > 0.50 )
+            ? max_power
+            : max_power * 0.92;
+        optimal = std::max( optimal, floor_power );
+    }
+#endif
 
     optimal = std::max( max_power * 0.25, std::min( max_power, optimal ) );
 

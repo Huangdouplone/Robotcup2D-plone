@@ -317,7 +317,13 @@ RoleSideHalf::doMove( PlayerAgent * agent )
         agent->debugClient().addMessage( "SH_Supp" );
 
         if ( ! Body_GoToPoint( final_target, 2.0,
+#ifdef FM_ENABLE_MOVE_FIX
+                               Strategy::get_normal_dash_power( wm )
+                               * ( wm.self().stamina() > 0.5 * ServerParam::i().staminaMax()
+                                   ? 1.0 : 0.9 )
+#else
                                Strategy::get_normal_dash_power( wm ) * 0.9
+#endif
                                ).execute( agent ) )
         {
             Body_TurnToBall().execute( agent );

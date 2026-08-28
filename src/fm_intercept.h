@@ -2,7 +2,8 @@
 
 /*!
   \file fm_intercept.h
-  \brief 拦截价值评估封装 — 将 rcsc 整数拦截周期升级为连续效用值
+  \brief intercept-value evaluation wrapper — upgrades rcsc integer intercept cycle to continuous utility
+  中文：拦截价值评估封装 — 将 rcsc 整数拦截周期升级为连续效用值
 
   核心思想（借鉴 WrightEagle InterceptModel）：
   把"谁先到球"从简单 int 比较升级为带体力代价、成功概率、到达位置的
@@ -38,7 +39,8 @@ namespace fm {
 /*-------------------------------------------------------------------*/
 /*!
   \struct InterceptValue
-  \brief 拦截价值的连续量表示
+  \brief continuous multi-dimensional representation of intercept value
+  中文：拦截价值的连续量表示
 
   将 rcsc 的整数拦截周期扩展为多维效用，供决策层消费。
 */
@@ -62,7 +64,8 @@ struct InterceptValue {
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief 计算本机拦截价值（精确路径，使用 selfCache）
+  \brief compute self intercept value (precise path, uses selfCache)
+  中文：计算本机拦截价值（精确路径，使用 selfCache）
 
   从 InterceptTable::selfCache() 中选取 reachCycle 最小的有效项，
   提取到达位置、体力代价、成功概率。
@@ -77,7 +80,8 @@ InterceptValue selfInterceptValue( const rcsc::WorldModel & wm );
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief 估算对手到达目标点的最快周期（简化路径）
+  \brief estimate fastest opponent cycle to a target point (simplified path)
+  中文：估算对手到达目标点的最快周期（简化路径）
 
   rcsc 不缓存对手结构化 InterceptInfo，仅有 opponentReachCycle() (int)。
   本函数对最近 N 个 posCount≤阈值的对手做简化估算：
@@ -100,7 +104,8 @@ double opponentInterceptEstimate( const rcsc::WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief 估算对手截获“飞行中的球”的最早周期（S8-a：WE 解析解）
+  \brief estimate earliest opponent interception cycle of an in-flight ball (S8-a: WE analytic solution)
+  中文：估算对手截获“飞行中的球”的最早周期（S8-a：WE 解析解）
 
   Phase S8-a（2026-08-24，FM_ENABLE_WE_INTERCEPT 宏门控，默认关）：
   与 opponentInterceptEstimate 的区别 —— 那个是“对手到静态落点的
@@ -127,7 +132,8 @@ double opponentBallInterceptEstimate( const rcsc::WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
-  \brief 快速本机拦截周期（轻量路径，直接取 int）
+  \brief fast self intercept cycle (lightweight path, direct int)
+  中文：快速本机拦截周期（轻量路径，直接取 int）
 
   当只需要周期数不需要完整 InterceptValue 时使用，
   避免遍历 selfCache 的开销。

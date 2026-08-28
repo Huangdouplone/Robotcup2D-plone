@@ -31,11 +31,16 @@ namespace fm {
 
 /*-------------------------------------------------------------------*/
 /*!
-  二进制验证探针说明（不在此定义字符串——匿名命名空间常量会被 -O2
-  优化掉，导致 strings 假阴性）：
-  宏是否编入用 actgen_through_pass.cpp 宏分支内的 dlog 字符串验证：
-    strings agent_Player | grep -c 'opp beats ball \[WE\]'
-  宏开 = 1，宏关 = 0。
+  二进制验证探针说明（2026-08-24 定稿；strings 方案作废）：
+  作废原因——宏分支内的 dlog 字符串包在 #ifdef DEBUG_PRINT 里，正式构建
+  未定义 DEBUG_PRINT，字符串根本不入二进制（宏开也只会查到 0，假阴性）；
+  且匿名命名空间常量会被 -O2 消除，同样不可用作探针。
+  正确手段：检查对象文件的未定义符号（U 条目 = 真实调用点，两个调用点
+  都只存在于各自宏分支内；本构建无 LTO，不会被内联消除）：
+    nm -C ../.bulidpack/src/chain_action/actgen_through_pass.o \
+        | grep -c opponentBallInterceptEstimate   # 宏开 = 1，宏关 = 0
+    nm -C ../.bulidpack/src/fm_intercept.o \
+        | grep -c discreteInterceptCycle          # 宏开 = 1，宏关 = 0
 */
 
 /*-------------------------------------------------------------------*/

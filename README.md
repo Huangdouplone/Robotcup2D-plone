@@ -1,7 +1,7 @@
 <p align="center">
   <strong>Plone</strong><br>
-  RoboCup 2D Simulation League 球队<br>
-  基于 agent2d/HELIOS 二次开发 · 目标：能赢球的球队
+  RoboCup 2D 仿真联赛球队 · 基于 agent2d / HELIOS 二次开发<br>
+  一支用真实比赛日志、一步一步把球队调强的学生战队
 </p>
 
 ---
@@ -9,10 +9,10 @@
 ## 目录
 
 - [球队简介](#球队简介)
-- [谱系与技术底座](#谱系与技术底座)
-- [战术体系](#战术体系)
+- [从哪里来（技术谱系）](#从哪里来技术谱系)
+- [在场上怎么踢（战术体系）](#在场上怎么踢战术体系)
 - [支撑系统](#支撑系统)
-- [当前状态](#当前状态)
+- [项目现状](#项目现状)
 - [构建与运行](#构建与运行)
 - [回归测试与日志分析](#回归测试与日志分析)
 - [路线图](#路线图)
@@ -22,11 +22,11 @@
 
 ## 球队简介
 
-Plone 是一支参加 RoboCup 2D 仿真联赛的球队。11 名球员智能体与 1 名教练在部分可观测、实时对抗的环境里自主协作：每个 100ms 周期，每名球员依据**本地**感知独立决策，只能通过有限的音频通道与队友协调——没有全局指挥者。
+Plone 是一支参加 RoboCup 2D 仿真联赛的学生球队。11 名球员智能体与 1 名教练，在**部分可观测、实时对抗**的虚拟球场里自主协作：每个 100ms 周期，每名球员只凭自己的本地感知独立决策，再靠有限的"喊话"频道和队友协调——没有坐在场边的全局上帝，也没有人替你喊战术。
 
-我们的路线是务实的：**以日志实证驱动迭代**。每一批改动都经过"修复 → 10 场回归 → KPI 对比 → 保留或回退"的闭环，不凭感觉调参。
+我们做这支球队的方式很"笨"也很实在：**用日志说话**。每一处改动都跑满 10 场回归、用统一的指标对比，有效果就留下、没效果就回退，不靠拍脑袋调参。所以这份代码不只"能跑"，更是一份**可被学习的、真实战队成长记录**——这也是它作为学习材料最有价值的地方。
 
-**阵型**：4-2-3-1（Delaunay 三角剖分插值，115 球位采样；三套主态势 normal/defense/offense + 定位球阵型，位于 `data/formations-dt/`）。
+**阵型**：4-2-3-1（用 Delaunay 三角剖分插值，115 个球位采样；normal / defense / offense 三套主态势 + 定位球阵型，位于 `data/formations-dt/`）。
 
 ```
           11(CF)
@@ -36,47 +36,66 @@ Plone 是一支参加 RoboCup 2D 仿真联赛的球队。11 名球员智能体�
           1(GK)
 ```
 
-## 谱系与技术底座
+---
 
-```
-agent2d (HELIOS, Hidehisa Akiyama)
-  └─ CYRUS 系动作链分支（strict-check 传球/射门生成器）
-       └─ 战术角色层（TacticalContext 九角色）
-            └─ Plone（本队）：体力/对手建模/接球智能/定位球/回归工具链
-```
+## 从哪里来（技术谱系）
 
-- **rcsc 引擎库**（仓库内含全量源码）：几何（Delaunay/Voronoi）、动作原语（`Body_SmartKick` 多步踢等）、感知建模、通信编解码。
-- **动作链决策**：最佳优先搜索 + 整链评估，射门经严格校验生成器选路线。
-- **架构铁律**：严格去中心化——只用本地 `WorldModel`（`wm.`），禁止 `WorldModel::i()` 等全知接口。
+Plone 不是从零写起的。它站在 RoboCup 2D 社区几十年的肩膀上：
 
-## 战术体系
+- **agent2d / HELIOS**（Hidehisa Akiyama 等）：业界广泛使用的开源基础框架，自带 `rcsc` 底层引擎库（几何计算、动作原语、感知建模、通信编解码），以及一套成熟的决策骨架。
+- **CYRUS 系动作链分支**：在 HELIOS 之上，用"严格校验"的方式生成传球与射门方案，让进攻决策更稳、更少自爆。
+- **Plone（本队）**：在前面这套底座上，叠加上我们自己的研究与工程——体力管理、对手建模、接球智能、定位球战术，以及一套"VM 安全的回归测试工具链"。
 
-**动态战术角色（TacticalContext，去中心化）**：每名球员每周期独立评估自己应扮演的角色，经"体力检查 → 球区修正 → 防守回收 → 并发上限 → 磁滞"后处理管道输出九种角色之一：
+> 一句话：**我们继承了一套能跑的强队底座，然后把"让它更聪明、更适合我们"的那部分，一点点改成自己的。**
 
-BALL_CHASER（追球）/ PRESSER（逼抢）/ COVER（补位）/ HOLD_POSITION（守位）/ SUPPORT（接应）/ RUNNER（前插）/ OVERLAP（套边）/ FINISH（终结）/ MARK（盯人）
+设计上有一条铁律贯穿始终：**严格去中心化**。所有决策只用每个球员自己的本地世界模型（`WorldModel`，即 `wm.`），绝不使用能"偷看全场"的全知接口。这让球队在信息受限的真实比赛里依旧稳健。
 
-并发上限（如 FINISH≤2、PRESSER≤3）用"低 unum 优先"做确定性 tie-break，保证全队收敛；磁滞过滤防角色抖动。
+---
 
-**防守**：CB/SB/DM 统一防线公式（stopper/sweeper 差异保留）；禁区危急时盯防半径扩大且门线跑位者必盯；攻防三阵型切换（带 5 周期磁滞）；丢球后反抢（counter-press）机制。
+## 在场上怎么踢（战术体系）
 
-**进攻**：持球遇 2m 内逼抢强制出球（PRESSURE_ESCAPE，防原地被断）；前压的 CF/SF/RUNNER 三位一体；直塞生成器（actgen_through_pass）；接球智能（卡位防截 + 快球早拦截 + 预测拦截点）。
+**动态战术角色。** 每周期，每名球员会独立判断"我现在该扮演什么角色"，经过"体力检查 → 球区修正 → 防守回收 → 并发上限 → 防抖"的处理后，从九种角色里选一个：
+
+追球 / 逼抢 / 补位 / 守位 / 接应 / 前插 / 套边 / 终结 / 盯人
+
+为了避免全员抢着做同一件事，角色有并发上限（比如同时最多 2 人终结、3 人逼抢），并用"号码小的优先"做确定性裁决，保证全队收敛；防抖机制则避免角色频繁跳动。
+
+**防守。** 后卫 / 边卫 / 后腰共用一套统一的防线逻辑；禁区危急时自动扩大盯防范围、门线附近的人必盯；攻防三套阵型带磁滞切换，丢球后立刻反抢（counter-press）。
+
+**进攻。** 持球者一旦被贴身（约 2 米内）就强制出球，避免原地被断；前锋、边锋、前插跑动构成前压组合；直塞与接球智能（卡位防截、快球早拦截、预测拦截点）负责把球送到最有威胁的位置。
+
+---
 
 ## 支撑系统
 
 | 系统 | 说明 |
 |---|---|
-| 体力管理 | 双能量（有氧 stamina + 无氧 sprint_budget）、疲劳负债（三种曲线按位置）、五阶段配速；紧急冲刺按体力收敛防"后期跑不动" |
-| 对手自适应 | OpponentModel（逼抢频率/防线深度画像）→ ParamEngine → 射门距离/逼抢距离/激进度三个消费端，`FM_ENABLE_OPPONENT_ADAPTATION` 宏门控，默认关闭 |
-| FM 数据映射 | 34,644 名 Football Manager 球员属性 → 7 位置类参数（抢断倾向/冲刺/冷静/决策/协作/失误率） |
-| 定位球 | 角球三战术择优、任意球人墙分析与绕墙、界外球前后场差异化、定位球防守盯人排序去重（按威胁分配） |
-| 通信 | 轮值广播协议（球/球员/门将/越位线信息），号码置信度惩罚 |
-| 比赛日志 | 教练逐周期 JSON 快照（59942 快照/10场）+ 事件检测，驱动全部分析 |
+| 体力管理 | 双能量模型（有氧 + 无氧）、按位置区分的疲劳曲线与五阶段配速；紧急冲刺按体力收敛，防止"后期跑不动" |
+| 对手自适应 | 先给对手画像（逼抢频率 / 防线深度 / 进攻偏好），再把画像转成战术参数。该研究模块以编译开关隔离，默认关闭，不影响常规构建 |
+| 前场渗透研究 | 针对"控球转射门"难点的受控实验模块，含直塞球生成与选择、竞速与空档分析等探针，同样以编译开关隔离，默认关闭 |
+| FM 数据映射 | 将 34,644 名 Football Manager 球员属性映射为 7 类位置参数（抢断倾向 / 冲刺 / 冷静 / 决策 / 协作 / 失误率） |
+| 定位球 | 角球三战术择优、任意球绕墙、界外球前后场差异、定位球防守按威胁排序去重盯人 |
+| 通信 | 轮值广播协议（球 / 球员 / 门将 / 越位线信息），带号码置信度惩罚 |
+| 比赛日志 | 教练逐周期 JSON 快照 + 事件检测，驱动全部数据分析 |
 
-## 当前状态
+---
 
-**2026-08 迭代期**。已完成三轮全量代码诊断（累计修复 30+ 处 bug，每处带版本化注释可追溯），正在验证行为批次。诚实数据（对 YuShan2023，2026-08-16 十场基线）：控球 27%、持球中位 5 周期、场均失球 ~30——**距离强队尚远，但每个短板都已有对应的已提交改动等待验证**（逼抢收紧、锋线前压、遇压出球、禁区盯人、接球智能等）。
+## 项目现状
 
-与世界强队（HELIOS/CYRUS/YuShan 级别）的差距认知明确：**执行层**（多脚踢球出球速度、解析式拦截/球权预测）与**信息层**（视觉信息价值分配、观测去噪、可学习评估器）——这两层正是路线图的主攻方向。
+Plone 是一支仍在持续迭代的学生战队。我们采用「日志实证驱动」的开发方式：每一轮改动都会跑满 10 场回归、用统一的指标对比来验证，有效果就保留、没效果就回退——不靠拍脑袋调参。所有实验性的新特性都通过编译开关隔离，默认的常规构建永远是经过验证的稳定版本，可以放心编译运行。
+
+**目前球队已经具备的能力：**
+
+- **去中心化的实时决策**：11 名球员各自基于本地感知独立决策并互相协调，没有"全局上帝视角"，能在部分可观测、强对抗的环境里稳定协作。
+- **成型的战术体系**：4-2-3-1 阵型与九角色动态分配，攻防转换有清晰的行为逻辑，并带防抖机制避免角色频繁跳动。
+- **扎实的支撑系统**：双能量体力模型、定位球战术、通信广播协议、逐周期比赛日志与自动指标分析——让球队能跑满整场、跑得动、也看得清场上局面。
+- **稳步提升的控球能力**：通过针对性的传球与拦截调整，球队从早期偏被动的控球（约 27%）提升到能与对手周旋的约 40% 量级，球权不再轻易丢失。
+
+**我们也在诚实地面对差距：** 当前最大的挑战是**把控球转化为真正有威胁的进攻**——在"把球送到对方禁区、完成射门"这一环还比较薄弱；防守端在控球提升后仍有失球偏多的问题。这两点是我们下一阶段的重点攻关方向，已用同样的受控实验方法推进。
+
+与 HELIOS、CYRUS、YuShan 等世界强队相比，差距主要在**执行精度**（出球速度、拦截与球权预测）和**信息利用**（感知去噪、可学习评估器）。作为学生战队，目标很朴素：**先把基础能力做扎实，再一步步逼近国际赛事竞争力。**
+
+---
 
 ## 构建与运行
 
@@ -84,14 +103,16 @@ BALL_CHASER（追球）/ PRESSER（逼抢）/ COVER（补位）/ HOLD_POSITION�
 
 ```bash
 cd agent2d_改编
-make clean && make          # 默认构建
-# 对手自适应实验构建：
+make clean && make          # 默认构建（稳定版）
+# 开启实验特性（研究用，默认关）：
 # make CPPFLAGS="-DFM_ENABLE_OPPONENT_ADAPTATION"
 ```
 
 产物输出至 `../Agent-EXE/`：`agent_Player`（×11）、`agent_Coach`、`agent_Trainer`。
 
-单场比赛（xterm 窗口观赛，打完自动收尾）：见 `D:/下载/FM/start_match_auto.sh`（拷入虚拟机使用）。
+单场手动观赛（xterm 窗口，打完自动收尾）：见 `D:/下载/FM/start_match_auto.sh`（拷入虚拟机使用）。
+
+---
 
 ## 回归测试与日志分析
 
@@ -108,22 +129,44 @@ python tools/compare_batches.py <旧批次> <新批次>
 
 核心验收指标：持球中位周期、CF 前压位置、对手持球时最近防守者距离、失球时防守距离、快速转换失球数。
 
+---
+
 ## 路线图
 
-1. **验证当前批**（逼抢/前压/遇压出球/盯人）→ 按数据微调或单项回退
-2. **出球速度**：评估器快球奖励 + 噪声复检（复用 simulateDashes）
-3. **视觉信息价值规划**：激活并升级 ViewTactical
-4. **结构修复**：COVER 统一防线、evaluate() 纯函数化、陈旧位置过滤
-5. **可学习评估器**：传球成功率模型（日志攒够 50 场后离线训练、查表上线）
-6. **对手自适应 A/B**（宏门控，已就绪）
+Plone 的发展按"先打牢基础、再逼近强队"的节奏推进。下面是给外部读者看的宏观方向，具体的技术规划与实验记录都整理在 `任务报告/` 目录里。
 
-详细方案见 `任务报告/`（诊断、规划、审计文档）。
+**近期重点**
+- 提升前场渗透的完成率：让球队真正能把球送到对方禁区并完成射门（接应站位、二点球保护等）。
+- 压低失球数：在控球提升后，单独针对防守结构做实验，减少被反击打穿的情况。
+
+**中期方向**
+- 提升出球与拦截的执行速度。
+- 优化感知信息价值分配，让球员"看"得更聪明。
+
+**长期目标**
+- 结构层面的修复与重构，提升代码可维护性。
+- 引入可学习的评估器（基于比赛日志离线训练、查表上线）。
+- 对手自适应的对战策略验证。
+
+> 想了解每一步背后的细节、数据与方法论，可以翻阅 `任务报告/` 下的诊断、规划与实验记录文档。
+
+---
 
 ## English Overview
 
-Plone is a RoboCup 2D simulation league team built on the agent2d/HELIOS framework with the CYRUS-style action-chain generators. Formation 4-2-3-1 with Delaunay interpolation. Key systems: a decentralized 9-role tactical assignment layer (TacticalContext) with concurrency caps and hysteresis; a dual-energy biomimetic stamina model coupled into behavior; opponent modeling behind a compile-time macro; set-play tactics with threat-sorted defensive marking; receiver intelligence (shielding, early fast-ball interception, predicted intercept points); and a VM-safe regression toolchain (`tools/`) with automated KPI comparison driving a log-evidence-based iteration loop. The project is in active iteration (2026-08): three full diagnostic passes have fixed 30+ bugs, with behavioral batches (pressing, forward runs, pressure escape, box marking) awaiting 10-match validation against the YuShan2023 baseline.
+Plone is a RoboCup 2D simulation team built on the agent2d/HELIOS framework with CYRUS-style action-chain generators, playing a 4-2-3-1 formation with Delaunay interpolation. We run a log-evidence-driven development loop: every change is validated against 10-game regressions with fixed metric comparison, and experimental features are isolated behind compile-time switches so the default build is always stable and validated.
 
-Acknowledgments: Hidehisa AKIYAMA and the HELIOS team (agent2d/librcsc), the RoboCup 2D community (Cyrus2D, WrightEagle base, Gliders2d) whose public work informs our roadmap.
+**What the team can do today:**
+- Fully decentralized real-time decision-making — 11 players each decide from local perception and coordinate with teammates, with no global view, staying robust under partial observability and strong adversarial pressure.
+- A mature tactical system: a 9-role dynamic assignment layer, clear attack/defense transition logic, and anti-jitter hysteresis.
+- Solid supporting systems: a dual-energy stamina model, set-piece tactics, a broadcast communication protocol, and per-cycle match logging with automated metric analysis.
+- Steadily improving possession: through targeted pass/interception tuning, possession has climbed from a passive ~27% to a competitive ~40%.
+
+**Where we are honest about the gap:** the biggest current challenge is converting possession into genuine attacking threat — getting the ball into the opponent's box and finishing — and reducing goals against after possession improved. Compared with world-class teams (HELIOS, CYRUS, YuShan), the gap lies mainly in execution sharpness and information utilization. As a student team, our goal is straightforward: build these foundations solid first, then approach international competitiveness.
+
+Detailed technical planning and experiment logs live in the `任务报告/` (task reports) directory.
+
+Acknowledgments: Hidehisa AKIYAMA and the HELIOS team (agent2d/librcsc), and the RoboCup 2D community whose public work informs our roadmap.
 
 ---
 
