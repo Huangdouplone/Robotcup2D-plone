@@ -11,13 +11,29 @@
 # 比赛用 EXE 目录（含 ./s、./start 与球员二进制）。
 # 注意：make 出新二进制后记得同步拷贝到这个目录再跑回归。
 # 中文：编译后把新二进制同步过来
-TEAM_DATA_DIR="/home/huangdou/桌面/2D/Agent-EXE"
+# S11：支持临时换主队（三方矩阵 C 用基线当主队时覆盖）：
+#   export TEAM_DATA_DIR_OVERRIDE="<基线exe目录>" 后再跑 run_one_match.sh
+TEAM_DATA_DIR="${TEAM_DATA_DIR_OVERRIDE:-/home/huangdou/桌面/2D/Agent-EXE}"
 
 # --- 对手 ---
 # 中文：─── 对手 ───
 # 一条完整命令拉起对手全队（与手动比赛时完全一致的调用方式）。
-# 中文：与手动比赛一致的对手启动命令
-OPP_CMD='cd "/home/huangdou/桌面/2D/autotest2d-master2024/autotest2d-master/teams/YuShan2023_正式" && ./start.sh'
+# S11：支持临时覆盖对手命令（本文件 source 时会无条件重赋 OPP_CMD，
+# 直接 export OPP_CMD 无效——必须用 OPP_CMD_OVERRIDE）：
+#   export OPP_CMD_OVERRIDE='cd "<对手目录>" && ./start.sh' 后再跑 run_one_match.sh
+# 中文：与手动比赛一致的对手启动命令；覆盖变量见上
+_DEFAULT_OPP_CMD='cd "/home/huangdou/桌面/2D/autotest2d-master2024/autotest2d-master/teams/YuShan2023_正式" && ./start.sh'
+OPP_CMD="${OPP_CMD_OVERRIDE:-$_DEFAULT_OPP_CMD}"
+
+# --- 对手 B（基线陪练，S11-0 建制：每批双对手 10+10） ---
+# 中文：─── 对手 B：基线 zhangguanhua（agent2d_source 原件+当前 conf+旧体力）───
+# 用法：run_one_match.sh source 前先 export OPP_CMD_BASELINE，或手动替换
+# OPP_CMD 后 source 本文件。基线 exe 目录按 VM 实际路径调整（占位）。
+# 中文：基线陪练常驻配置；路径为占位，VM 上按 zhangguanhua 实际目录改
+OPP_CMD_BASELINE='cd "/home/huangdou/桌面/2D/autotest2d-master2024/autotest2d-master/teams/zhangguanhua" && ./start.sh'
+# 对手 B 的日志侧（analyze.bat 分流用）：yushen | plone
+# 中文：跑基线时日志放 日志/plone，跑 YuShan 放 日志/yushen
+OPP_LOG_SIDE_DEFAULT='yushen'
 
 # --- 服务器 ---
 # 中文：─── 服务器 ───
