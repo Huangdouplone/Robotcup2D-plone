@@ -865,12 +865,33 @@ RoleGoalie::doMove( PlayerAgent * agent )
                         const double opp_y_abs = std::fabs( opp_pos.y );
                         if ( opp_y_abs > 5.0 && opp_goal_dist < 30.0 )
                         {
+#ifdef FM_ENABLE_MOVE_FIX
+                            // S10-B5b: center bias instead of near-post bias.
+                            // The old "diagonal shots aim at the near post"
+                            // assumption is inverted by the data: across 20+
+                            // matches, 70-76% of opponent shots CROSS the
+                            // goal face (start-y vs crossing-y correlation
+                            // -0.41~-0.55) and the crossing-point prior is
+                            // 90% within |y|<8. Biasing toward the near post
+                            // put the keeper on the wrong half (measured
+                            // standing-to-crossing deviation 11.4-12.3m).
+                            // Shrinking toward center minimizes the expected
+                            // distance to ANY crossing point.
+                            // 中文：B5-b：用中心收缩替换近柱偏置。旧假设
+                            // "斜射打近柱"被实测反转:20+ 场中 70-76% 对手
+                            // 射门穿门(起点/落点相关 -0.41~-0.55),落点先验
+                            // 90% 在 |y|<8。近柱偏置把门将推向错误半边
+                            // (实测站位-落点偏差 11.4-12.3m);向中心收缩
+                            // 对任何落点的期望距离最小。
+                            target_y = target_y * 0.4;
+#else
                             // 偏向近门柱: 球在哪侧就偏哪侧 (60% 权重给近柱)
                             // 中文：近柱优先
                             const double near_post_y = ( opp_pos.y > 0.0 )
                                 ? SP.goalWidth() * 0.5 * 0.8
                                 : -SP.goalWidth() * 0.5 * 0.8;
                             target_y = target_y * 0.4 + near_post_y * 0.6;
+#endif
                         }
                     }
                 }

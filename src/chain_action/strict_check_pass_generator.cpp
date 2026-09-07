@@ -60,6 +60,11 @@
 #include "pass.h"
 #include "field_analyzer.h"
 
+// S11-D1（2026-08-31，FM_ENABLE_S11_RISK_DIAG 宏门控，默认关）：
+// 普通传球否决余量漏斗诊断——统计"仅死于 P4 余量"的传球并按接球点 x
+// 分桶。未定义宏时 s11_diag_normal_veto 为空操作，零行为零开销。
+#include "../fm_s11_diag.h"
+
 #include <rcsc/player/world_model.h>
 #include <rcsc/player/intercept_table.h>
 #include <rcsc/common/audio_memory.h>
@@ -1445,6 +1450,13 @@ StrictCheckPassGenerator::createPassCommon( const WorldModel & wm,
             // ——杠杆有效且仍有余量，继续推。若 P4 传球暴跌>25% 或控球回落，
             // 回退 +3（P3 值）。
             // 中文：Phase P4: veto margin +3 -> +4 (P3 validated the lever).
+            // S11-D1（2026-08-31，FM_ENABLE_S11_RISK_DIAG，默认关）：纯诊断
+            // 计数器——slack = o_step - (step + kick_count - 1)；slack∈[1,3]
+            // 即"基线 +1 能通过、P4 +4 被否决"的差集（仅死于 P4 余量）。
+            // 中文：S11-D1 诊断计数器（宏关闭时为空操作，零行为变更）。
+            fm::s11_diag_normal_veto( wm.self().unum(),
+                                      receive_point.x,
+                                      o_step - ( step + kick_count - 1 ) );
             if ( o_step <= step + ( kick_count - 1 ) + 3 )
             {
                 failed = true;

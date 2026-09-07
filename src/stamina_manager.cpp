@@ -550,6 +550,19 @@ StaminaManager::getDashPowerRatio( int pos_cat,
          && wm.self().recovery() >= 0.999
          && stamina_rate > 0.50 )
     {
+        // S10-B2R: apply phase pacing (0.82-0.95) ONLY in the 3500-5500
+        // window. Natural experiment from the B1b batch: the two halves ran
+        // the same volume at the same score pressure, yet the MAIN phase
+        // (multiplier 1.00) produced 62 floor-hits vs 7 under the
+        // midlate/fatigue multipliers (0.82-0.95). OPENING / MAIN / ENDGAME
+        // stay at full power — no new throttling beyond the proven window.
+        // 中文：B2-R：仅在 3500-5500 窗口让权值乘阶段配速。B1b 批自然实验：
+        // 两个半场跑动量/失球压力相同,MAIN 乘数 1.00 触底 62 人次 vs
+        // MIDLATE/FATIGUE 乘数 0.82-0.95 仅 7 人次。开局/主攻/终场保持满功率
+        if ( cycle >= 3500 && cycle < 5500 && goal_diff > -2 )
+        {
+            return instance().getMatchPhaseMultiplier( pos_cat, cycle );
+        }
         return 1.0;
     }
 #endif
@@ -619,8 +632,23 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
 
         // Normal urgency: still full effort but no extra overdraft
         // 中文：普通紧急: 仍全力但无额外透支
+#ifdef FM_ENABLE_MOVE_FIX
+        // S10-B2R: urgent taper — the 0.85/0.65 curve that used to live in
+        // strategy.cpp's front bypass now guards EVERY urgent path here
+        // (LINE_BREACH and OFFSIDE now fall through; FREE_BALL never had a
+        // taper at all). A near-empty tank never answers an emergency at
+        // full power.
+        // 中文：B2-R：紧急收敛——原前置旁路的 0.85/0.65 曲线移入此处,
+        // 守护所有紧急路径(LINE_BREACH/OFFSIDE 现在落入;FREE_BALL 原本
+        // 完全没有 taper);油箱见底不以满功率应急
+        ratio = std::min( 1.0, p.sprint_power * p.emergency_override );
+        if ( stamina_rate < 0.25 ) return std::min( ratio, 0.65 );
+        if ( stamina_rate < 0.45 ) return std::min( ratio, 0.85 );
+        return ratio;
+#else
         ratio = std::min( 1.0, p.sprint_power * p.emergency_override );
         return ratio;
+#endif
     }
 
     // --- Anaerobic depleted: cannot sprint; fall back to NORMAL or CONSERVE ---
@@ -745,7 +773,24 @@ StaminaManager::computeDashPowerRatio( int pos_cat,
     }
     else if ( goal_diff <= -2 )
     {
+#ifdef FM_ENABLE_MOVE_FIX
+        // S10-B2R: trail_burn guard — this multiply sits AFTER the fatigue
+        // debt, phase pacing and conserve floor, so it multiplied every
+        // guard back up to the clamp and burned low-stamina players through
+        // the crash line (B1b batch: 74 floor-hits, 100% while trailing by
+        // 3+). Below 45% of the tank the comeback multiplier no longer
+        // applies; profile pacing and the 0.32 conserve floor take over.
+        // 中文：B2-R：追分乘数护栏——此乘法位于疲劳债务/阶段配速/节能地板
+        // 之后,曾把所有守护乘回钳位值,把低体力球员烧穿崩溃线(B1b 批 74
+        // 人次触底,100% 发生在落后 3+ 时)。体力率<0.45 时不乘,画像配速
+        // 与 0.32 节能地板接管
+        if ( stamina_rate >= 0.45 )
+        {
+            ratio *= std::min( 1.35, p.trail_burn + 0.08 );
+        }
+#else
         ratio *= std::min( 1.35, p.trail_burn + 0.08 );
+#endif
     }
 
     // --- End-game bonus ---

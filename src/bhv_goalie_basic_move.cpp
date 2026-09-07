@@ -288,6 +288,65 @@ Bhv_GoalieBasicMove::getTargetPoint( PlayerAgent * agent )
         Line2D ball_line( ball_point, base_point );
         double move_y = ball_line.getY( base_move_x );
 
+#ifdef FM_ENABLE_MOVE_FIX
+        // S10-B5: diagonal-shot-aware positioning. Measured (B1b batch):
+        // the keeper's y tracked the ball's current y up to the ±6.8 clamp
+        // (only 3.0m off the ball), while 76% of opponent shots CROSS the
+        // goal face (start-y vs crossing-y correlation -0.5) — so the keeper
+        // stood on the wrong half, 12.3m off the actual crossing point, and
+        // only 11% of shots ever came within the 2.2m catchable range even
+        // though the dive-save trigger fires on 95% of shots.
+        // Two-stage fix, ONE variable (positioning geometry):
+        //  1) ball owned by an opponent (shot not yet taken): shade toward
+        //     the goal CENTER — the crossing-point prior is 90% within
+        //     |y|<8 with |median| 4, so a center-biased keeper minimizes
+        //     the expected distance to ANY shot;
+        //  2) ball in flight (nobody kickable): extrapolate the ball's
+        //     inertia ALL the way to our goal line — the old code capped
+        //     extrapolation at 5 cycles, only half of the real 9-13 cycle
+        //     flight, so the estimate always lagged the ball by half a
+        //     flight. Standing at the true crossing point the moment a
+        //     shot is struck is what makes the dive save physically
+        //     reachable.
+        // 中文：B5 斜射感知站位。实测(B1b 批):门将 y 跟随球当前 y 直到
+        // ±6.8 钳制(与球仅差 3m),而 76% 对手射门穿门(起点/落点相关
+        // -0.5)——门将站在错误半边、距真实落点 12.3m;尽管飞扑触发率
+        // 95%,仅 11% 射门球进入 2.2m 可接范围。两段修复,同一个变量
+        // (站位几何):
+        //  1) 对手持球(射门未发生):向门中心收缩——落点先验 90% 在
+        //     |y|<8、|中位|=4,中心偏置站位对任何射门的期望距离最小;
+        //  2) 球在飞行(双方均不可触):沿球惯性完整外推到我方门线——
+        //     旧代码外推上限 5 周期,只有真实 9-13 周期飞行的一半,预测
+        //     永远落后球半程。射门瞬间即站到真实穿越点,飞扑才物理可达。
+        if ( wm.existKickableOpponent() )
+        {
+            move_y *= 0.4;    // 保留 40% 封角倾向,其余让给落点先验(中心)
+        }
+        else if ( wm.ball().vel().x < -0.1 )
+        {
+            const double goal_x = ServerParam::i().ourTeamGoalLineX();
+            Vector2D p = wm.ball().pos();
+            Vector2D v = wm.ball().vel();
+            for ( int i = 0; i < 60 && p.x > goal_x; ++i )
+            {
+                p += v;
+                v *= ServerParam::i().ballDecay();
+            }
+            if ( p.x <= goal_x + 0.5 )
+            {
+                move_y = p.y; // 球的惯性将到达门线:站在穿越点上
+            }
+            else
+            {
+                move_y *= 0.4; // 惯性到不了门线:维持中心偏置
+            }
+        }
+        else
+        {
+            move_y *= 0.4;
+        }
+#endif
+
         if ( move_y > ServerParam::i().goalHalfWidth() - y_buf )
         {
             move_y = ServerParam::i().goalHalfWidth() - y_buf;

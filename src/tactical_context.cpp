@@ -37,6 +37,7 @@
 
 #include <cmath>
 #include <algorithm>
+#include <vector>
 #include <cstring>
 
 using namespace rcsc;
@@ -460,6 +461,25 @@ TacticalContext::evaluate( const WorldModel & wm,
             }
         }
 
+#ifdef FM_ENABLE_MOVE_FIX
+        // S10-B3: locate the second-closest field player (deterministic;
+        // candidates = self + outfield teammates, same filter as above)
+        // 中文：B3：确定距球第二近的场员(候选=自身+非门将队友,过滤同上)
+        int our_second_closest = 0;
+        {
+            std::vector< std::pair< double, int > > cand;
+            cand.push_back( std::make_pair( wm.self().pos().dist( bp ), self_unum ) );
+            for ( PlayerCont::const_iterator it = mates.begin(); it != mates.end(); ++it )
+            {
+                if ( it->unum() == 1 ) continue;
+                if ( it->posCount() > 10 ) continue;
+                cand.push_back( std::make_pair( it->pos().dist( bp ), it->unum() ) );
+            }
+            std::sort( cand.begin(), cand.end() );
+            if ( cand.size() > 1 ) our_second_closest = cand[1].second;
+        }
+#endif
+
         if ( our_closest == self_unum )
         {
             dlog.addText( Logger::TEAM,
@@ -467,6 +487,36 @@ TacticalContext::evaluate( const WorldModel & wm,
                           self_unum, our_min_dist );
             raw = TACTICAL_BALL_CHASER;
         }
+#ifdef FM_ENABLE_MOVE_FIX
+        // S10-B3: second chaser on lost races. Measured (10-match batch):
+        // in loose-ball segments where we were closer, the first chaser was
+        // already moving toward the ball 78-88% of the time and we still won
+        // only 56% of the races, while the SECOND-closest player basically
+        // never committed (7.6m -> 6.5m over 40 cycles). When even our
+        // fastest reach-cycle trails the opponent's by 2+, the race is
+        // already lost — the second-closest player then becomes a chaser
+        // too, intercepting from his own angle (two intercept points =
+        // natural pincer). Deterministic ordering keeps the decentralized
+        // assignment convergent.
+        // 中文：B3：竞速预计失败时的第二追逐者。实测:我方更近的自由球段
+        // 第一追逐者 78-88% 在追、竞速胜率仍只有 56%,而第二近者完全不
+        // 包抄(40 周期仅 7.6m→6.5m)。当全队最快到球周期仍落后对手 2+
+        // 周期,竞速已输定——此时距球第二近的场员升级为第二追逐者,
+        // 从自己的角度拦截(两个拦截点=天然包抄)。确定性排序保证
+        // 去中心化分配收敛。
+        else if ( self_unum <= 10
+                  && our_second_closest == self_unum
+                  && self_pos.dist( ball_pos ) < 25.0
+                  && std::min( wm.interceptTable()->selfReachCycle(),
+                               wm.interceptTable()->teammateReachCycle() )
+                     > wm.interceptTable()->opponentReachCycle() + 2 )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": [TC] #%d -> BALL_CHASER (B3 second chaser, lost race)",
+                          self_unum );
+            raw = TACTICAL_BALL_CHASER;
+        }
+#endif
         else if ( self_unum <= 10
                   && self_pos.dist( ball_pos ) < 25.0 )
         {

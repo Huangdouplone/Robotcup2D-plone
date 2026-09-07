@@ -16,6 +16,7 @@
 - [构建与运行](#构建与运行)
 - [回归测试与日志分析](#回归测试与日志分析)
 - [路线图](#路线图)
+- [开源许可](#开源许可)
 - [English Overview](#english-overview)
 
 ---
@@ -152,6 +153,18 @@ Plone 的发展按"先打牢基础、再逼近强队"的节奏推进。下面是
 
 ---
 
+## 开源许可
+
+**本仓库以 [GNU GPL v3.0 or later](LICENSE) 授权。**
+
+严格说，这个许可证不是我们"挑"的，而是继承来的。本仓库是 agent2d / HELIOS Base 的衍生作品，`src/` 与 `rcsc/` 的源文件头部早已分别声明 GPL-3.0-or-later 与 LGPL-3.0-or-later。GPL 的 copyleft 要求衍生作品整体沿用同一许可，因此我们无权把它改成 MIT / BSD / Apache 这类宽松许可证。全库已逐文件核验，不存在 "GPL v2 only"（不带 or later）的文件，统一在 GPLv3 下分发没有兼容性冲突。
+
+对使用者而言规则很简单：**阅读、修改、编译、拿去打比赛、写论文、改造成你自己的队伍——全部允许，无需向我们申请**；唯一的义务是，你在再发布时也要以同样的许可开放源码。
+
+需要留意的是版权是分层的：`rcsc/` 归 Hidehisa AKIYAMA 及 librcsc 贡献者，`src/` 归 AKIYAMA 及 HELIOS / CYRUS 社区贡献者，Plone 所做的修改归本队。完整的版权分层、非代码资产的处理（比赛日志与实验数据库**不在**授权范围内），以及署名与引用请求，见 **[NOTICE](NOTICE)**。
+
+---
+
 ## English Overview
 
 Plone is a RoboCup 2D simulation team built on the agent2d/HELIOS framework with CYRUS-style action-chain generators, playing a 4-2-3-1 formation with Delaunay interpolation. We run a log-evidence-driven development loop: every change is validated against 10-game regressions with fixed metric comparison, and experimental features are isolated behind compile-time switches so the default build is always stable and validated.
@@ -172,3 +185,6 @@ Acknowledgments: Hidehisa AKIYAMA and the HELIOS team (agent2d/librcsc), and the
 
 > 本项目基于 agent2d/HELIOS 架构二次开发。原始项目版权归 Hidehisa AKIYAMA 及贡献者所有。
 > This project builds upon agent2d/HELIOS. Original copyright belongs to Hidehisa AKIYAMA and contributors.
+>
+> 本项目整体以 GNU GPL v3.0 or later 授权，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+> This project as a whole is licensed under GNU GPL v3.0 or later; see [LICENSE](LICENSE) and [NOTICE](NOTICE).

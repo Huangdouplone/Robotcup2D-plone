@@ -1423,11 +1423,20 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
     // 中文：修复：紧急旁路原先无视体力直接 max。防线压高时 LINE_BREACH 几乎
     // 每周期触发，整场悄悄抽干全队体力 —— 比赛后期跑不动的主要根因之一。
     // 紧急时仍保持高强度，但随体力下降收敛，不再无视油箱。
+#ifdef FM_ENABLE_MOVE_FIX
+    // S10-B2R: the front taper (urgent_power) is removed — the same 0.85/0.65
+    // curve now lives inside StaminaManager's urgent branch, so every urgent
+    // path (LINE_BREACH, OFFSIDE, FREE_BALL, ...) is guarded, and the two
+    // early-return bypasses below fall through to the manager instead.
+    // 中文：B2-R：前置 taper 移除——同一 0.85/0.65 曲线移入 StaminaManager
+    // 的紧急分支，所有紧急路径统一守护；下方两处直返旁路改为落入管理器
+#else
     double urgent_power = max_power;
     if ( stamina_rate < 0.45 ) urgent_power = max_power * 0.85;
     if ( stamina_rate < 0.25 ) urgent_power = max_power * 0.65;
     urgent_power = std::min( urgent_power,
                              wm.self().getSafetyDashPower( urgent_power ) );
+#endif
 
     // urgent penalty-box defense
     // 中文：禁区防守紧急
@@ -1437,9 +1446,19 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
         is_urgent = true;
         dlog.addText( Logger::TEAM,
                       __FILE__": (dash) DEF_EMERGENCY → max" );
+#ifdef FM_ENABLE_MOVE_FIX
+        // S10-B2R: goal-mouth defense keeps its full-power semantics, but is
+        // clamped by the safe power so a spent defender never dashes through
+        // the crash line. This path previously had NO taper and NO safety.
+        // 中文：禁区防守保留满功率语义，但加安全功率钳制——此路径原先无
+        // taper 也无 safety
+        return std::min( max_power,
+                         wm.self().getSafetyDashPower( max_power ) );
+#else
         return max_power;
         // Penalty area defense 100% max -- ignore all stamina strategies
         // 中文：禁区防守 100% max — 无视所有体力策略（门前救险例外，保留满功率）
+#endif
     }
 
     // Defense line breached; chase back.
@@ -1448,9 +1467,19 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
          && wm.ball().pos().x < wm.ourDefenseLineX() + 20.0 )
     {
         is_urgent = true;
+#ifdef FM_ENABLE_MOVE_FIX
+        // S10-B2R: fall through to StaminaManager — its urgent branch keeps
+        // full power for healthy players and tapers a spent tank, and the
+        // unified safety clamp at the exit guards the crash line.
+        // 中文：B2-R：落入 StaminaManager——紧急分支对健康球员保持满功率、
+        // 对见底油箱收敛，出口统一 safety 钳制崩溃线
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (dash) LINE_BREACH → urgent (fall-through)" );
+#else
         dlog.addText( Logger::TEAM,
                       __FILE__": (dash) LINE_BREACH → %.0f", urgent_power );
         return urgent_power;
+#endif
     }
 
     // Offside position retreat
@@ -1458,9 +1487,16 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
     if ( wm.self().pos().x > wm.offsideLineX() )
     {
         is_urgent = true;
+#ifdef FM_ENABLE_MOVE_FIX
+        // S10-B2R: fall through to StaminaManager (see LINE_BREACH above).
+        // 中文：B2-R：落入 StaminaManager（同 LINE_BREACH）
+        dlog.addText( Logger::TEAM,
+                      __FILE__": (dash) OFFSIDE → urgent (fall-through)" );
+#else
         dlog.addText( Logger::TEAM,
                       __FILE__": (dash) OFFSIDE → %.0f", urgent_power );
         return urgent_power;
+#endif
     }
 
     // win loose ball
@@ -1500,7 +1536,21 @@ Strategy::get_normal_dash_power( const WorldModel & wm )
                   pos_cat, stamina_rate, is_urgent ? 1 : 0,
                   ratio, dash_power );
 
+#ifdef FM_ENABLE_MOVE_FIX
+    // S10-B2R: single safety clamp at the unified exit. Previously only the
+    // front emergency bypasses had it; the cruise / pass-through / support
+    // paths ran bare — the main route by which floor-hits accumulated, since
+    // the B1b pass-through returns full power with no guard beneath it.
+    // getSafetyDashPower only binds near the crash line (stamina_rate<~0.31),
+    // so healthy players are untouched.
+    // 中文：B2-R：统一出口单点 safety 钳制。原先只有前置紧急旁路有，巡航/
+    // 让权/站位路径裸奔——这是触底累积的主通道(让权返回满功率下方无任何
+    // 守护)。safety 仅在崩溃线附近(体力率<~0.31)生效,健康球员无感
+    return std::min( dash_power,
+                     wm.self().getSafetyDashPower( dash_power ) );
+#else
     return dash_power;
+#endif
 }
 
 /*-------------------------------------------------------------------*/
@@ -1539,7 +1589,17 @@ Strategy::get_normal_dash_power( const WorldModel & wm,
     if ( ( role == TACTICAL_FINISH || role == TACTICAL_RUNNER || role == TACTICAL_OVERLAP )
          && wm.self().stamina() / ServerParam::i().staminaMax() > 0.40 )
     {
+#ifdef FM_ENABLE_MOVE_FIX
+        // S10-B2R: this early-return path skipped the unified safety clamp —
+        // add the same one-request clamp so a spent runner never dashes
+        // through the crash line.
+        // 中文：B2-R：此直返路径绕过了出口统一钳制——补同一 safety
+        const double sprint_pw = max_power * 0.92;
+        return std::min( sprint_pw,
+                         wm.self().getSafetyDashPower( sprint_pw ) );
+#else
         return max_power * 0.92;
+#endif
     }
 
     // get base dash power
