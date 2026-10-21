@@ -332,8 +332,13 @@ private:
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief lower-bound estimate of cycles for a player to reach a moving target line
+  中文：估算球员到达移动目标线所需的最少周期（下界）
 
- */
+  目标从 target_first_point 沿 target_move_angle 方向运动；
+  球员在目标线后方（投影为负）视为不可达返回 -1，
+  否则用横向距离 / 最大速度向上取整。
+*/
 inline
 int
 FieldAnalyzer::estimate_min_reach_cycle( const rcsc::Vector2D & player_pos,

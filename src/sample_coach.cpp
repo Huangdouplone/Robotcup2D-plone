@@ -87,6 +87,8 @@ struct RealSpeedMaxCmp
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief constructor: register audio memory and all say-message parsers
+  中文：构造函数：注册音频记忆与全部 say 消息解析器
 */
 SampleCoach::SampleCoach()
     : CoachAgent()
@@ -145,6 +147,8 @@ SampleCoach::SampleCoach()
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief destructor
+  中文：析构函数
 */
 SampleCoach::~SampleCoach()
 {
@@ -154,7 +158,9 @@ SampleCoach::~SampleCoach()
 /*-------------------------------------------------------------------*/
 /*!
 
- */
+  \brief coach initialization: base init + team graphic setup
+  中文：教练初始化：基类初始化 + 队伍贴图（Xpm 瓦片）装载
+*/
 bool
 SampleCoach::initImpl( CmdLineParser & cmd_parser )
 {
@@ -202,9 +208,13 @@ SampleCoach::initImpl( CmdLineParser & cmd_parser )
     return true;
 }
 
-//*-------------------------------------------------------------------*/
 /*!
 
+  \brief coach per-cycle entry
+  中文：教练每周期主入口
+
+  顺序：周期调试信息 → JSON 比赛日志（事件检测/快照/落盘）→
+  换人调度 → 球员类型广播。
 */
 void
 SampleCoach::actionImpl()
@@ -274,6 +284,8 @@ SampleCoach::actionImpl()
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief server param hook (unused)
+  中文：服务器参数钩子（本队未使用，留空）
 */
 void
 SampleCoach::handleServerParam()
@@ -284,6 +296,8 @@ SampleCoach::handleServerParam()
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief player param hook (unused)
+  中文：球员参数钩子（本队未使用，留空）
 */
 void
 SampleCoach::handlePlayerParam()
@@ -294,6 +308,8 @@ SampleCoach::handlePlayerParam()
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief player type param hook (unused)
+  中文：球员类型参数钩子（本队未使用，留空）
 */
 void
 SampleCoach::handlePlayerType()
@@ -304,6 +320,8 @@ SampleCoach::handlePlayerType()
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief substitution dispatcher: first-substitution then fatigue management
+  中文：换人总调度：开局首次换人 + 比赛中疲劳换人两条路径
 */
 void
 SampleCoach::doSubstitute()
@@ -333,6 +351,10 @@ SampleCoach::doSubstitute()
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief first substitution at cycle 0: assign hetero player types
+  中文：开局首次换人：为 11 名球员分配异构球员类型
+
+  候选类型打印到 stderr 供核对，边路球员优先选型。
 */
 void
 SampleCoach::doFirstSubstitute()
@@ -531,6 +553,8 @@ SampleCoach::doFirstSubstitute()
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief replace tired players during dead-ball windows
+  中文：在死球窗口期替换疲劳球员（受换人次数上限约束）
 */
 void
 SampleCoach::doSubstituteTiredPlayers()
@@ -660,7 +684,9 @@ SampleCoach::doSubstituteTiredPlayers()
 /*-------------------------------------------------------------------*/
 /*!
 
- */
+  \brief send a substitution command for one player to a type id
+  中文：向服务器发送单个球员换人指令（unum → type）
+*/
 void
 SampleCoach::substituteTo( const int unum,
                            const int type )
@@ -701,7 +727,9 @@ SampleCoach::substituteTo( const int unum,
 /*-------------------------------------------------------------------*/
 /*!
 
- */
+  \brief pick the fastest candidate player type
+  中文：从候选集中选出最大速度最高的球员类型 id
+*/
 int
 SampleCoach::getFastestType( PlayerTypePtrCont & candidates )
 {
@@ -948,6 +976,8 @@ SampleCoach::getBestTypeForPosition( const int unum,
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief broadcast player-type assignments via freeform message
+  中文：以 freeform 消息广播全队球员类型分配表
 */
 void
 SampleCoach::sayPlayerTypes()
@@ -1022,6 +1052,8 @@ SampleCoach::sayPlayerTypes()
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief send remaining team-graphic tiles (xpm) to the monitor
+  中文：向监视器分批发送尚未确认的队伍贴图瓦片
 */
 void
 SampleCoach::sendTeamGraphic()

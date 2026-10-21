@@ -31,8 +31,9 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief constructor: reset all 11 slots to invalid defaults
+  中文：构造函数：把全部 11 个槽位重置为无效默认值
+*/
 FormationCoordinator::FormationCoordinator()
     : M_current_cycle( 0 )
 {
@@ -50,8 +51,9 @@ FormationCoordinator::FormationCoordinator()
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief singleton accessor
+  中文：单例访问
+*/
 FormationCoordinator &
 FormationCoordinator::instance()
 {
@@ -61,8 +63,12 @@ FormationCoordinator::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief per-cycle refresh: formation baseline + comm status + local-perception fallback
+  中文：每周期刷新：阵型基准 + 通信角色状态 + 本地感知回退
 
- */
+  五步流水线：取阵型基准位 → 解码队友通信状态 → 写入自身实际位 →
+  对未通信槽位回退本地感知（不可见则偏差衰减回拉）→ 统一计算偏差。
+*/
 void
 FormationCoordinator::beginCycle( const WorldModel & wm )
 {
@@ -141,8 +147,12 @@ FormationCoordinator::beginCycle( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief record self slot and encode role state into a FreeMessage payload
+  中文：更新自身槽位，并把角色状态编码为 FreeMessage 荷载
 
- */
+  荷载 5 字节：[role(1)][dev_x_int16(2)][dev_y_int16(2)]，
+  偏差按 0.1m 分辨率取整，供 say 消息广播给队友。
+*/
 void
 FormationCoordinator::updateSelf( const WorldModel & wm,
                                    int self_unum,
@@ -178,8 +188,12 @@ FormationCoordinator::updateSelf( const WorldModel & wm,
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief decode teammates' role-state FreeMessages into slot table
+  中文：解码队友的 FreeMessage 角色状态并写入槽位表
 
- */
+  过滤非法长度/号码/自己的消息；由偏差反推队友实际位
+  （formation_pos + deviation），槽位立即视为有效。
+*/
 void
 FormationCoordinator::processReceivedStatus( const WorldModel & wm )
 {
@@ -220,8 +234,14 @@ FormationCoordinator::processReceivedStatus( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief detect a vacated formation slot and return the fill offset for self
+  中文：检测被腾空的阵型槽位，返回自身的填补偏移
 
- */
+  自身无效或自身偏差超阈值（正在执行追球/逼抢等大幅偏移任务）时
+  不填补。对每个偏差超阈值的空槽：附近 10m 内已有队友则跳过，
+  否则按 (1/dist) × (0.6 + 0.4×相邻性) 打分，取最优空槽朝其
+  阵型位方向产生填补向量，强度随距离衰减且上限 MAX_FILL_OFFSET。
+*/
 Vector2D
 FormationCoordinator::getCoordinationOffset( int self_unum,
                                               const WorldModel & wm ) const
@@ -329,8 +349,11 @@ FormationCoordinator::getCoordinationOffset( int self_unum,
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief formation integrity in [0,1]: 1 - avg deviation / 20m
+  中文：阵型完整度 [0,1]：1 - 平均偏差 / 20m
 
- */
+  对全部有效槽位的偏差取均值归一化；无有效样本时返回 1.0。
+*/
 double
 FormationCoordinator::formationIntegrity() const
 {
@@ -360,8 +383,9 @@ FormationCoordinator::formationIntegrity() const
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief query the tactical role currently assigned to a slot
+  中文：查询某槽位当前分配的战术角色
+*/
 TacticalRole
 FormationCoordinator::getPlayerRole( int unum ) const
 {
@@ -371,8 +395,9 @@ FormationCoordinator::getPlayerRole( int unum ) const
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief query the deviation vector of a slot (zero if invalid)
+  中文：查询某槽位的偏差向量（无效时返回零向量）
+*/
 Vector2D
 FormationCoordinator::getPlayerDeviation( int unum ) const
 {
@@ -383,8 +408,12 @@ FormationCoordinator::getPlayerDeviation( int unum ) const
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief estimate a teammate's deviation from local perception only
+  中文：仅凭本地感知估算队友的偏差
 
- */
+  无通信数据时的回退路径：在可见队友列表中找到该号码，
+  用其观测位置减去阵型基准位；不可见或基准无效时返回零向量。
+*/
 Vector2D
 FormationCoordinator::estimateTeammateDeviation( int unum,
                                                   const WorldModel & wm ) const
@@ -414,8 +443,9 @@ FormationCoordinator::estimateTeammateDeviation( int unum,
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief how long a player has held his current tactical role
+  中文：查询某球员当前战术角色已持续的周期数
+*/
 int
 FormationCoordinator::getRoleDuration( int unum ) const
 {
@@ -426,8 +456,9 @@ FormationCoordinator::getRoleDuration( int unum ) const
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief true when the slot's deviation exceeds the vacated threshold
+  中文：槽位偏差超过腾空阈值时返回 true（视为阵型位已被腾空）
+*/
 bool
 FormationCoordinator::isSlotVacated( int unum ) const
 {
@@ -438,8 +469,12 @@ FormationCoordinator::isSlotVacated( int unum ) const
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief position-group adjacency heuristic in [0.1, 1.0]
+  中文：位置组相邻性启发式，取值 [0.1, 1.0]
 
- */
+  同位组 1.0 / 邻组 0.7 / 隔一组 0.4 / 更远 0.1；
+  用于填补打分：相邻位置的球员填补彼此空位更自然。
+*/
 double
 FormationCoordinator::formationAdjacency( int unum_a, int unum_b )
 {
@@ -484,8 +519,12 @@ FormationCoordinator::formationAdjacency( int unum_a, int unum_b )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief pick the best filler unum for a vacated slot (internal)
+  中文：为被腾空的槽位挑选最佳填补者号码（内部方法）
 
- */
+  与 getCoordinationOffset 同一套打分（距离 × 相邻性），但排除
+  追球/逼抢/终结等关键角色与自身大幅偏移者，只返回号码。
+*/
 int
 FormationCoordinator::findBestFiller( int vacated_unum,
                                        const WorldModel & wm ) const

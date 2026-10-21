@@ -74,7 +74,8 @@
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  \brief singleton accessor of the role factory registry
+  中文：角色工厂注册表的全局单例访问
 */
 SoccerRole::Creators &
 SoccerRole::creators()
@@ -87,7 +88,10 @@ SoccerRole::creators()
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief create a role instance by name via the factory registry
+  中文：按角色名经工厂注册表创建角色实例
 
+  未注册的名字返回空指针；旧式手动分发已由注册表取代，仅留注释参考。
 */
 SoccerRole::Ptr
 SoccerRole::create( const std::string & name )
@@ -125,7 +129,10 @@ SoccerRole::create( const std::string & name )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief gate: role's own execute() only during PlayOn
+  中文：门控：仅比赛进行中（PlayOn）才用本角色 execute()
 
+  死球/定位球/开球等模式退回 HELIOS 默认行为处理。
 */
 bool
 SoccerRole::acceptExecution( const rcsc::WorldModel & wm )

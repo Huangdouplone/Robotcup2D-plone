@@ -1556,8 +1556,11 @@ TacticalContext::findClosestFieldPlayerToBall( const rcsc::WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief how many cycles a player has continuously held his current role
+  中文：查询某球员连续持有当前战术角色的周期数
 
- */
+  用于角色稳定度判断：频繁换岗会造成协调抖动，长持岗说明分配收敛。
+*/
 int
 TacticalContext::getRoleDuration( int unum ) const
 {
@@ -1567,8 +1570,12 @@ TacticalContext::getRoleDuration( int unum ) const
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief allowed maximum positional offset in X for each tactical role
+  中文：各战术角色允许的 X 方向最大偏移 (m)
 
- */
+  追球者几乎不受限，补位/守位几乎不动；角色偏移越界时
+  站位层会把它钳回。
+*/
 double
 TacticalContext::getRoleMaxOffsetX( TacticalRole role )
 {
@@ -1592,8 +1599,12 @@ TacticalContext::getRoleMaxOffsetX( TacticalRole role )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief allowed maximum positional offset in Y for each tactical role
+  中文：各战术角色允许的 Y 方向最大偏移 (m)
 
- */
+  与 getRoleMaxOffsetX 同一语义，横向（Y）幅度整体小于纵向，
+  防止全队横向扎堆。
+*/
 double
 TacticalContext::getRoleMaxOffsetY( TacticalRole role )
 {

@@ -138,8 +138,9 @@ const std::string Strategy::CORNERKICK_OPP_FORMATION_CONF = "corner-kick-opp-for
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief constructor: init role/formation factories and per-player tables
+  中文：构造函数：初始化角色/阵型工厂与全队号码表
+*/
 Strategy::Strategy()
     : M_goalie_unum( Unum_Unknown ),
       M_current_situation( Normal_Situation ),
@@ -187,8 +188,9 @@ Strategy::Strategy()
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief singleton accessor
+  中文：单例访问
+*/
 Strategy &
 Strategy::instance()
 {
@@ -198,8 +200,9 @@ Strategy::instance()
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief parse command line options into the HELIOS_base param map
+  中文：解析命令行选项到 HELIOS_base 参数表
+*/
 bool
 Strategy::init( CmdLineParser & cmd_parser )
 {
@@ -230,8 +233,12 @@ Strategy::init( CmdLineParser & cmd_parser )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief load ALL formation conf files (normal/defense/offense/set plays/...)
+  中文：加载全部阵型配置文件（普通/防守/进攻/各类定位球专用阵型）
 
- */
+  普通阵型加载失败则整体失败；专用阵型失败由 readOptionalFormation
+  兜底回退，不阻断启动。
+*/
 bool
 Strategy::read( const std::string & formation_dir )
 {
@@ -367,8 +374,12 @@ Strategy::read( const std::string & formation_dir )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief read one formation file: parse type, verify roles and goalie unum
+  中文：读取单个阵型文件：解析类型、校验角色名与门将号码
 
- */
+  逐号码校验角色名可实例化；Savior/Goalie 角色行用于确定并
+  校验 M_goalie_unum 的一致性，任何一项失败即放弃该阵型。
+*/
 Formation::Ptr
 Strategy::readFormation( const std::string & filepath )
 {
@@ -470,8 +481,9 @@ Strategy::readFormation( const std::string & filepath )
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief instantiate a formation object by its type name
+  中文：按类型名实例化阵型对象（Static/DT 等工厂分发）
+*/
 Formation::Ptr
 Strategy::createFormation( const std::string & type_name ) const
 {
@@ -528,8 +540,11 @@ Strategy::readOptionalFormation( rcsc::Formation::Ptr & holder,
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief per-cycle main update (once per cycle)
+  中文：每周期主更新（每周期一次）
 
- */
+  顺序：更新仿生体力状态 → 情境判定（磁滞）→ 全员基准位计算。
+*/
 void
 Strategy::update( const WorldModel & wm )
 {
@@ -551,8 +566,9 @@ Strategy::update( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief swap the formation role numbers of two players
+  中文：交换两名球员的阵型角色编号（号码互换的底层操作）
+*/
 void
 Strategy::exchangeRole( const int unum0,
                         const int unum1 )
@@ -597,6 +613,8 @@ Strategy::exchangeRole( const int unum0,
 /*-------------------------------------------------------------------*/
 /*!
 
+  \brief true when the role number is 2-5 (marker-type defenders)
+  中文：角色编号为 2-5（中卫/边卫等盯人型）时返回 true
 */
 bool
 Strategy::isMarkerType( const int unum ) const
@@ -616,8 +634,12 @@ Strategy::isMarkerType( const int unum ) const
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief create the role object for a player by formation role name
+  中文：按阵型角色名为球员创建角色对象
 
- */
+  角色名查工厂失败时按号码返回后备角色（1 门将、2/3 中卫、
+  4/5 边卫、6 后腰、7/8 前腰、9/10 边锋、11 中锋），避免球员掉线。
+*/
 SoccerRole::Ptr
 Strategy::createRole( const int unum,
                       const WorldModel & world ) const
@@ -720,8 +742,12 @@ Strategy::createRole( const int unum,
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief classify the situation each cycle with a 5-cycle hysteresis
+  中文：逐周期情境判定（攻/防/常规），5 周期磁滞防边界翻转
 
- */
+  死球直接覆盖为定位球情境；PlayOn 中基于双方最快到球周期
+  差值（±2 周期）产生新状态，连续 5 周期不一致才真正切换。
+*/
 void
 Strategy::updateSituation( const WorldModel & wm )
 {
@@ -803,8 +829,12 @@ Strategy::updateSituation( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief recompute all players' formation home positions
+  中文：重算全队 11 人的阵型基准位（home position）
 
- */
+  球位取双方最快到球周期的惯性预测点，并做场地钳位
+  （进球后球可能在场外，防止下游 NaN）。
+*/
 void
 Strategy::updatePosition( const WorldModel & wm )
 {
@@ -915,8 +945,9 @@ Strategy::updatePosition( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief query the positional type (GK/Side/Center) of a player
+  中文：查询球员的位置类型（门将/边路/中路），非法号码回退 Position_Center
+*/
 PositionType
 Strategy::getPositionType( const int unum ) const
 {
@@ -945,8 +976,9 @@ Strategy::getPositionType( const int unum ) const
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief query the formation home position of a player
+  中文：查询球员的阵型基准位，非法号码返回 INVALIDATED
+*/
 Vector2D
 Strategy::getPosition( const int unum ) const
 {
@@ -995,8 +1027,12 @@ Strategy::getTacticalRole( const int unum,
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief pick the formation for the current game mode / situation
+  中文：按当前比赛模式与攻防情境选择阵型
 
- */
+  PlayOn 按情境取防守/进攻/普通阵型；各类定位球优先专用阵型，
+  缺失时按预注册的回退链兜底（如对方界外球→setplay_opp）。
+*/
 Formation::Ptr
 Strategy::getFormation( const WorldModel & wm ) const
 {
@@ -1213,8 +1249,9 @@ Strategy::getFormation( const WorldModel & wm ) const
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief ball area classification from the predicted ball position
+  中文：基于球惯性预测点的场地区域判定
+*/
 Strategy::BallArea
 Strategy::get_ball_area( const WorldModel & wm )
 {
@@ -1228,8 +1265,9 @@ Strategy::get_ball_area( const WorldModel & wm )
 
 /*-------------------------------------------------------------------*/
 /*!
-
- */
+  \brief ball area classification from a raw coordinate
+  中文：按坐标把场地划分为区域（ own/opp 半场、边路、禁区带等）
+*/
 Strategy::BallArea
 Strategy::get_ball_area( const Vector2D & ball_pos )
 {

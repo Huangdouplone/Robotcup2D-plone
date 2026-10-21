@@ -62,12 +62,12 @@ using namespace rcsc;
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief tactical view main entry: dispatch by game mode
+  中文：战术视野主入口：按比赛模式分发
 
- */
-// 【Tactical view main entry】dispatches by match mode: dead ball -> WIDE, penalty -> SYNCH,
-// 中文：【战术视野主入口】按比赛模式分发：死球→WIDE、点球→SYNCH、
-// Our GK kick-off -> doOurGoalieFreeKick, others -> doDefault
-// 中文：我方门将开球→doOurGoalieFreeKick、其余→doDefault
+  死球→WIDE 广角、点球→SYNCH、我方门将开球→doOurGoalieFreeKick、
+  其余→doDefault。
+*/
 bool
 View_Tactical::execute( PlayerAgent * agent )
 {
@@ -117,12 +117,12 @@ View_Tactical::execute( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief default view decision
+  中文：默认视野决策
 
- */
-// 【Default view decision】ball lost / too far / GK's ball-tracking angle too large -> widen view;
-// 中文：【默认视野决策】球丢失/过远/门将盯球角度过大→放宽视野；
-// Rest -> SYNCH (synch follow ball)
-// 中文：其余→SYNCH 同步跟球
+  球丢失/过远/门将盯球角度过大→放宽视野重扫；球刚掉出视野锥
+  （posCount≥2 且 25m 内）立刻 WIDE 重新锁定；其余→SYNCH 同步跟球。
+*/
 bool
 View_Tactical::doDefault( PlayerAgent * agent )
 {
@@ -279,8 +279,11 @@ View_Tactical::doDefault( PlayerAgent * agent )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \brief view policy while our GK holds the ball for a free kick
+  中文：我方门将持球开球门球时的视野策略
 
- */
+  门将自己用 WIDE 广角观察全场组织出球；其余球员走 doDefault。
+*/
 bool
 View_Tactical::doOurGoalieFreeKick( PlayerAgent * agent )
 {
