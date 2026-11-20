@@ -424,9 +424,17 @@ Bhv_GoalieChaseBall::is_ball_chase_situation( const PlayerAgent  * agent )
     if ( my_int_pos.absY() > SP.penaltyAreaHalfWidth() - pen_thr
          || my_int_pos.x > SP.ourPenaltyAreaLineX() - pen_thr )
     {
+        // b65: only veto when the ball itself is outside our penalty area.
+        // 中文：b65 仅当球在我方禁区外才否决——球在禁区内时摘球是门将专属
+        // 好选择，拦截点投影稍出界不应放弃追球（预注册=球队知识库 40 号档 §6.2）
+        if ( ! SP.ourPenaltyArea().contains( wm.ball().pos() ) )
+        {
+            dlog.addText( Logger::TEAM,
+                          __FILE__": intercept point is out of penalty" );
+            return false;
+        }
         dlog.addText( Logger::TEAM,
-                      __FILE__": intercept point is out of penalty" );
-        return false;
+                      __FILE__": b65: ball in penalty. chase anyway" );
     }
 
     ////////////////////////////////////////////////////////////////////////
