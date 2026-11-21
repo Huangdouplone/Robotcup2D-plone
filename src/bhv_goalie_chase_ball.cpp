@@ -451,11 +451,21 @@ Bhv_GoalieChaseBall::is_ball_chase_situation( const PlayerAgent  * agent )
         return false;
     }
 
-    if ( opp_min <= self_min - 2 )
+    if ( opp_min <= self_min - 2
+         && ! SP.ourPenaltyArea().contains( wm.ball().pos() ) )
     {
         dlog.addText( Logger::TEAM,
                       __FILE__": opponent reach the ball faster than me" );
         return false;
+    }
+    if ( opp_min <= self_min - 2 )
+    {
+        // b65b: gateA relax — ball in our penalty area, opponent may be faster,
+        // but the keeper must contest the ball. Veto only applies outside the box.
+        // 中文：b65b 闸A放宽——球在我方禁区内时不因对手更快而放弃追球，
+        // 「对手更快」否决仅适用于禁区外（预注册=球队知识库 40 号档 §10.2）
+        dlog.addText( Logger::TEAM,
+                      __FILE__": b65b: ball in penalty. chase anyway (gateA)" );
     }
 
     const double my_dist_to_catch = wm.self().pos().dist( my_int_pos );
