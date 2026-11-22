@@ -733,6 +733,90 @@ RoleGoalie::doMove( PlayerAgent * agent )
     }
 
     // ============================================================
+    // State 1.5 (b67): goalward reachable ball — proactive intercept
+    // 中文：State 1.5 (批67): 朝门且几何可达的球 — 主动拦截
+    // ============================================================
+    // 66'/67' 观测（40号档 §14/§18）: 球速<=1.7 或 cos<=0.45 的朝门球在
+    // State 0/1/1b 全不接（触发缝），GK 57% 停 DynPos 看球滚进。
+    // 本分支补缝：几何可达才出击（防 v14 旧版宽触发「反复冲门线震荡」
+    // 翻车重演）；对手 2m 内/控球中不出击（铁律 14: 贴球追球必输, 65b' 定谳）。
+    // 预注册=球队知识库 40 号档 §19（参数锁定, 不得事后调整）
+    {
+        const Vector2D bvel = wm.ball().vel();
+        const double bspeed = bvel.r();
+        const Vector2D ball_to_goal_v = our_goal - ball_pos;
+        const double dist_bg = ball_to_goal_v.r();
+        const double cos_ag = ( bspeed > 0.4 && dist_bg > 0.1 )
+            ? bvel.innerProduct( ball_to_goal_v ) / ( bspeed * dist_bg )
+            : 0.0;
+
+        if ( bspeed > 0.4
+             && cos_ag > 0.30
+             && ! wm.existKickableOpponent() )
+        {
+            // 球位置: 比我方禁区线外扩 4m 更靠门（侧别自适应, ≈-32/+32）
+            const double front_x = SP.ourPenaltyAreaLineX() + 4.0;
+            const bool ball_in_front_zone =
+                ( SP.ourTeamGoalLineX() < 0.0 )
+                ? ( ball_pos.x < front_x )
+                : ( ball_pos.x > front_x );
+
+            double opp_ball_dist = 10000.0;
+            wm.getOpponentNearestTo( ball_pos, 30, &opp_ball_dist );
+
+            if ( ball_in_front_zone && opp_ball_dist > 2.0 )
+            {
+                const double spd_goal = std::max( bspeed * cos_ag, 0.5 );
+                const double t_goal = dist_bg / spd_goal;
+
+                if ( t_goal <= 30.0 )
+                {
+                    // 球→门线路径线段上离 GK 最近点（结构同 b66 补丁）
+                    const double cross_x = SP.ourTeamGoalLineX();
+                    const double t_cross = ( std::fabs( bvel.x ) > 0.3 )
+                        ? ( cross_x - ball_pos.x ) / bvel.x
+                        : 20.0;
+                    const bool x_toward_goal =
+                        ( std::fabs( bvel.x ) > 0.3 )
+                        ? ( bvel.x * ( cross_x - ball_pos.x ) > 0.0 )
+                        : true;
+                    const Vector2D path_end( cross_x,
+                                             ball_pos.y + bvel.y * t_cross );
+                    const Vector2D seg = path_end - ball_pos;
+                    const double seg2 = seg.r2();
+                    const double seg_len = std::sqrt( seg2 );
+                    double s = ( seg2 > 1e-6 )
+                        ? ( ( self_pos - ball_pos ).innerProduct( seg ) / seg2 )
+                        : 0.0;
+                    s = std::max( 0.0, std::min( 1.0, s ) );
+                    const Vector2D p_near = ball_pos + seg * s;
+                    // s>=0.02: 拦截点在球前方（球尚未越过 GK 投影）
+                    if ( x_toward_goal
+                         && s >= 0.02
+                         && field.contains( p_near )
+                         && field.contains( ball_pos ) )
+                    {
+                        const double t_ball_pn = ( s * seg_len ) / std::max( bspeed, 0.3 );
+                        const double t_gk_pn = self_pos.dist( p_near ) / 1.05; // GK 速度上限 m/cyc（批66' 定标）
+                        // 几何可达: GK 先于球抵达路径拦截点
+                        if ( t_gk_pn <= std::max( t_ball_pn, 1.0 ) )
+                        {
+                            dlog.addText( Logger::ROLE,
+                                          __FILE__": (doMove) b67: state1.5 intercept: pn=(%.1f,%.1f) t_gk=%.1f t_ball=%.1f tg=%.1f opp=%.1f",
+                                          p_near.x, p_near.y,
+                                          t_gk_pn, t_ball_pn, t_goal, opp_ball_dist );
+                            agent->debugClient().addMessage( "GK_B67Intercept" );
+                            Body_Intercept( false ).execute( agent );
+                            agent->setNeckAction( new Neck_TurnToBall() );
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ============================================================
     // State 1b: original condition for Bhv_GoalieChaseBall (fallback)
     // 中文：State 1b: Bhv_GoalieChaseBall 的原始条件 (后备)
     // ============================================================
