@@ -101,6 +101,7 @@
 #include <rcsc/action/body_intercept.h>
 #include <rcsc/action/body_kick_one_step.h>
 #include <rcsc/action/neck_scan_field.h>
+#include "neck_offensive_intercept_neck.h"
 #include <rcsc/action/neck_turn_to_ball_or_scan.h>
 #include <rcsc/action/view_synch.h>
 
@@ -447,6 +448,59 @@ SamplePlayer::actionImpl()
     //
     if ( world().gameMode().type() == GameMode::PlayOn )
     {
+        // =========================================================
+        // 批68: 接应激活——长传来球「人到」干预（预注册=球队知识库40号档§21）
+        // 诊断链(十场GT复算): 69% 控球段死于长传被截, 62% 有接应者但 98% 全程静止,
+        // 竞速模拟 68% 可赢——接应者被既有拦截闸门(self_min<=3~4)卡在站位分支。
+        // 供给型干预(铁律19): 让「去接传球」这个好选择更容易出现。
+        // 触发: PlayOn && 我不可踢 && 球速>1.0 && 无kickable对手/队友 &&
+        //       停球点距我<15m && 我是距停球点最近的我方球员(排除GK, 严格小于防双追)
+        // 动作: Body_Intercept + Neck_OffensiveInterceptNeck (与role拦截分支同款)
+        // =========================================================
+        if ( ! world().self().isKickable()
+             && ! world().self().goalie()
+             && world().ball().vel().r() > 1.0
+             && ! world().existKickableOpponent()
+             && ! world().existKickableTeammate() )
+        {
+            // 阻尼外推停球点(40拍, ballDecay≈0.94)
+            Vector2D stop_point = world().ball().pos();
+            Vector2D v = world().ball().vel();
+            for ( int i = 0; i < 40; ++i )
+            {
+                stop_point += v;
+                v *= ServerParam::i().ballDecay();
+            }
+
+            const double my_d = stop_point.dist( world().self().pos() );
+            if ( my_d < 15.0 )
+            {
+                // 我是距停球点最近的我方球员? (可见队友口径, 排除GK)
+                double mate_d = 100.0;
+                const PlayerPtrCont & mates = world().teammatesFromBall();
+                for ( PlayerPtrCont::const_iterator it = mates.begin(),
+                          end = mates.end();
+                      it != end;
+                      ++it )
+                {
+                    if ( (*it)->goalie() ) continue;
+                    const double d = (*it)->pos().dist( stop_point );
+                    if ( d < mate_d ) mate_d = d;
+                }
+
+                if ( my_d < mate_d )
+                {
+                    dlog.addText( Logger::TEAM,
+                                  "b68: passChase stop=(%.1f %.1f) my_d=%.1f mate_d=%.1f",
+                                  stop_point.x, stop_point.y, my_d, mate_d );
+                    this->debugClient().addMessage( "b68PassChase" );
+                    Body_Intercept().execute( this );
+                    this->setNeckAction( new Neck_OffensiveInterceptNeck() );
+                    return;
+                }
+            }
+        }
+
         role_ptr->execute( this );
         return;
     }
