@@ -617,33 +617,6 @@ RoleGoalie::doMove( PlayerAgent * agent )
                 save_point += ( goal_to_ball_dir / gtb_r ) * 2.5;
             }
 
-            // === b66 (A1): 就近截断点优先 ===
-            // 中文：球路径上离 GK 最近的点若在场内，优先作为扑救点。
-            //       原逻辑固定门前 2.5m 迎前——66' 观测（40号档§14.6/14.7）实证：
-            //       GK 常态距球路径 2~5m（87% 物理可达），但被派去 5~8m 外的门前点，
-            //       扑救窗口(2~8cyc)内不可达 → 失球。本刀只改扑救点选择，单变量。
-            {
-                const double cross_x = SP.ourTeamGoalLineX();
-                const double t_cross = ( std::fabs( ball_vel.x ) > 0.3 )
-                    ? ( cross_x - ball_pos.x ) / ball_vel.x
-                    : 20.0;
-                const Vector2D path_end( cross_x, ball_pos.y + ball_vel.y * t_cross );
-                const Vector2D seg = path_end - ball_pos;
-                const double seg2 = seg.r2();
-                const double s = ( seg2 > 1e-6 )
-                    ? std::max( 0.0, std::min( 1.0,
-                        ( self_pos - ball_pos ).innerProduct( seg ) / seg2 ) )
-                    : 0.0;
-                const Vector2D p_near = ball_pos + seg * s;
-                if ( field.contains( p_near ) )
-                {
-                    save_point = p_near;
-                    dlog.addText( Logger::ROLE,
-                                  __FILE__": (doMove) DIVE_SAVE near=(%.1f,%.1f)",
-                                  p_near.x, p_near.y );
-                }
-            }
-
             // FIX (v15): save_point 位于门线前 ~2.5m (x≈-50)。原 save_x_min = ourPenaltyAreaLineX()-3.0 = -39,
             //      用 'save_point.x > save_x_min' 比较, 因 -50 > -39 恒为假, 导致 save_reachable 永假、
             //      State 0 整体失效 —— 这正是"门将在线却从不扑救"的根因。
