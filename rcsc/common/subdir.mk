@@ -6,6 +6,7 @@
 
 Rcsc_Obj	+=	\
 	$(Dst_RcscObj)/common/audio_codec.o \
+	$(Dst_RcscObj)/common/file_codec.o \
 	$(Dst_RcscObj)/common/audio_memory.o \
 	$(Dst_RcscObj)/common/basic_client.o \
 	$(Dst_RcscObj)/common/logger.o \

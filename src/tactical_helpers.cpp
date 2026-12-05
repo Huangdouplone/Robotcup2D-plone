@@ -95,15 +95,15 @@ getDefensiveLineX( const WorldModel & wm,
 
     // v13 FIX-5: REMOVED offside trap logic. 23 through passes in 0-32 match prove
     // 中文：v13 FIX-5: 移除越位陷阱逻辑。0-32 比赛中 23 次直塞证明
-    // the trap is completely ineffective against YuShan's pace. CBs stay deep.
-    // 中文：越位陷阱对 YuShan 的速度完全无效。CB 保持深度。
+    // the trap is completely ineffective against 对手's pace. CBs stay deep.
+    // 中文：越位陷阱对 对手 的速度完全无效。CB 保持深度。
     // (was: ball_x>10 → +8.25m, ball_x>-5 → +4.125m — pushed CB to x=-17!)
     // 中文：（原：ball_x>10 → +8.25m，ball_x>-5 → +4.125m — 把 CB 推到 x=-17！）
 
     // v13 FIX-5: HARD CAP — defensive line never higher than x=-25
     // 中文：v13 FIX-5: 硬封顶 — 防线绝不超过 x=-25
     // P0-A (07-23): 封顶 -25→-27，防线整体压深 2m，闭合 CB-GK 真空（实测 27.9m）、
-    //               压缩身后可被 YuShan 直塞/速度利用的空间。丢球瞬间最近外场防守 12.1m，
+    //               压缩身后可被 对手 直塞/速度利用的空间。丢球瞬间最近外场防守 12.1m，
     //               本改动使 CB 静息位从 ~-20.6 沉向 ~-27，减小真空至 ~20m。
     if ( line_x > -27.0 )
     {
