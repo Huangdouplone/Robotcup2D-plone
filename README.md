@@ -9,6 +9,7 @@
 ## 目录
 
 - [球队简介](#球队简介)
+- [上手指南](#上手指南)
 - [从哪里来（技术谱系）](#从哪里来技术谱系)
 - [在场上怎么踢（战术体系）](#在场上怎么踢战术体系)
 - [支撑系统](#支撑系统)
@@ -36,6 +37,12 @@ Plone 是一支参加 RoboCup 2D 仿真联赛的学生球队。11 名球员智�
 4(SB) 2(CB)  3(CB)  5(SB)
           1(GK)
 ```
+
+---
+
+## 上手指南
+
+**第一次接触本项目、想亲手编译跑起来？** 直接看 **[LEARNING_GUIDE](LEARNING_GUIDE.md)**——一份从零开始的中文上手指南：几天内带你完成编译、跑比赛、读懂代码结构、按我们的"日志回归"方法动手改球队，文末附带完整速查手册。本文 README 是项目概览，那份指南才是动手手册。
 
 ---
 
@@ -111,7 +118,9 @@ make clean && make          # 默认构建（稳定版）
 
 产物输出至 `../Agent-EXE/`：`agent_Player`（×11）、`agent_Coach`、`agent_Trainer`。
 
-单场手动观赛（xterm 窗口，打完自动收尾）：见 `D:/下载/FM/start_match_auto.sh`（拷入虚拟机使用）。
+单场手动观赛（xterm 窗口，打完自动收尾）与回归脚本的使用：见 [LEARNING_GUIDE](LEARNING_GUIDE.md) 第二章与文末速查手册。
+
+**关于配置文件格式**：本仓库的比赛配置文件（`data/formations-dt/` 阵型配置、`player.conf` / `coach.conf`）以编码格式存储，程序运行时自动透明解码，**明文与编码格式双兼容**——不影响编译、运行与二次开发，详见 [OBFUSCATION_NOTICE](OBFUSCATION_NOTICE.md)。
 
 ---
 
@@ -177,7 +186,7 @@ Plone is a RoboCup 2D simulation team built on the agent2d/HELIOS framework with
 
 **Where we are honest about the gap:** the biggest current challenge is converting possession into genuine attacking threat — getting the ball into the opponent's box and finishing — and reducing goals against after possession improved. Compared with world-class teams (HELIOS, CYRUS, YuShan), the gap lies mainly in execution sharpness and information utilization. As a student team, our goal is straightforward: build these foundations solid first, then approach international competitiveness.
 
-Detailed technical planning and experiment logs live in the `任务报告/` (task reports) directory.
+A hands-on Chinese learning guide ([LEARNING_GUIDE.md](LEARNING_GUIDE.md)) walks newcomers from building the team to running matches and iterating on it with our log-driven regression method.
 
 Acknowledgments: Hidehisa AKIYAMA and the HELIOS team (agent2d/librcsc), and the RoboCup 2D community whose public work informs our roadmap.
 
