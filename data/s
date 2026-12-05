@@ -1,4 +1,3 @@
-#!/bin/sh
 
 SLEEP_TIME=0
 echo ">>>>>>>>>>>>>>>>>>>>>> Goalie: 1"

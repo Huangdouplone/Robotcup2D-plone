@@ -1,9 +1,3 @@
-#!/bin/bash
-#=======================================================
-# Agent2D-3.1.0 start script
-# RoboCup2D @ Anhui Unversity of Technology
-# Bugs or Suggestions please mail to guofeng1208@163.com
-#=======================================================
 
 DIR=$(dirname $0)
 
@@ -57,7 +51,7 @@ EOF
 }
 
 
-if [ $# -eq 1 -a "$1" = "-help" ]
+if [ $
 then
     usage
     exit 0
@@ -95,7 +89,6 @@ opt="${opt} -h ${host} -p ${port} -t ${teamname}"
 coachopt="${coachopt} -h ${host} -p ${coach_port} -t ${teamname}"
 
 
-# the limit of core dump file size 
 ulimit -f unlimited
 
 
