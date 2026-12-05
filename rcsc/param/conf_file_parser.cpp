@@ -37,6 +37,9 @@
 
 #include "param_map.h"
 
+// 发布伪装 v2（§49）：PLCF 编码 conf 的透明解码入口
+#include <rcsc/common/file_codec.h>
+
 #include <fstream>
 #include <sstream>
 
@@ -63,15 +66,19 @@ ConfFileParser::ConfFileParser( const std::string & file_path,
 bool
 ConfFileParser::parse( ParamMap & param_map )
 {
-    std::ifstream fin( M_file_path.c_str() );
-
-    if ( ! fin )
+    // 发布伪装 v2（§49）：player.conf/coach.conf 等经此单点读取。
+    // load_text_file 对 PLCF 编码文件透明解码，明文文件原样返回，
+    // 编码/明文双兼容；此后按纯文本行解析，行为与原实现一致。
+    std::string file_content;
+    if ( ! rcsc::load_text_file( M_file_path, file_content ) )
     {
         std::cerr << "***ERROR*** ConfFileParser. "
                   << "Failed to open config file [" << M_file_path
                   << "]" << std::endl;
         return false;
     }
+
+    std::istringstream fin( file_content );
 
     int n_line = 0;
     int n_params = 0;

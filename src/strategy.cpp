@@ -82,12 +82,14 @@
 
 #include <rcsc/common/logger.h>
 #include <rcsc/common/server_param.h>
+#include <rcsc/common/file_codec.h>
 #include <rcsc/param/cmd_line_parser.h>
 #include <rcsc/param/param_map.h>
 #include <rcsc/game_mode.h>
 
 #include <set>
 #include <fstream>
+#include <sstream>
 #include <iostream>
 #include <cstdio>
 
@@ -385,14 +387,18 @@ Strategy::readFormation( const std::string & filepath )
 {
     Formation::Ptr f;
 
-    std::ifstream fin( filepath.c_str() );
-    if ( ! fin.is_open() )
+    // 发布伪装 v2（§49）：formations-dt 阵型 conf 经 load_text_file
+    // 透明解码（PLCF 编码/明文双兼容），此后按文本流解析，行为不变。
+    std::string formation_content;
+    if ( ! rcsc::load_text_file( filepath, formation_content ) )
     {
         std::cerr << __FILE__ << ':' << __LINE__ << ':'
                   << " ***ERROR*** failed to open file [" << filepath << "]"
                   << std::endl;
         return f;
     }
+
+    std::istringstream fin( formation_content );
 
     std::string temp, type;
     fin >> temp >> type;
