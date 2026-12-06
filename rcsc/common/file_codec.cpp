@@ -63,7 +63,7 @@ le32( const unsigned char * p )
 }
 
 bool
-decode_open( const std::string & raw, std::string & out, const char * path )
+decode_open( const std::string & raw, std::string & out )
 {
     if ( raw.size() <= HDR_OPEN )
     {
@@ -161,7 +161,7 @@ load_text_file( const std::string & file_path,
 
     if ( raw.size() < HDR_OPEN || std::memcmp( raw.data(), HDR, 4 ) != 0 )
     {
-        out.swap( raw );            // 明文直通（双兼容）
+        out = raw;                  // 明文直通（双兼容；raw 为 const，不可 swap）
         return true;
     }
 
@@ -172,7 +172,7 @@ load_text_file( const std::string & file_path,
     }
     if ( ver == VER_OPEN )
     {
-        return decode_open( raw, out, file_path.c_str() );
+        return decode_open( raw, out );
     }
 
     std::cerr << "***ERROR*** codec. unsupported [" << file_path << "]"
