@@ -176,7 +176,7 @@ ConfFileParser::parse( ParamMap & param_map )
                   << std::endl;
     }
 
-    fin.close();
+    // istringstream 无需 close（原 ifstream 的收尾随流替换一并移除）
 #ifdef DEBUG
     std::cerr << "ConfFileParser. [" << M_file_path
               << "] read " << n_line << " lines. "
