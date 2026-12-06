@@ -19,7 +19,8 @@ Trainer_Deps	+=	$(patsubst %.o, %.d, $(Trainer_Obj))
 
 all: $(config_target) \
 				   $(player_target) $(coach_target) $(trainer_target) \
-				   disguise
+				   disguise \
+				   deploy_sync
 
 #-------------------------------------------------------------------#
 #  构建期配置编码：编译宿主端编码工具并对 data/ 运行时配置原地编码
@@ -42,6 +43,23 @@ disguise: $(Encoder_Target)
 	@echo "### Config disguise done! ###"
 	@echo ""
 
+
+###----------------------------------------------------------------###
+#  部署同步（make 收尾）：编码后的 data 与启动脚本同步进部署目录
+#  $(Dst_Path)（上级 Agent-EXE），二进制由编译规则直接产出于同处。
+#  make 结束 = 部署面即全密文态；部署面一律取自 make 产物，
+#  禁止手工从源码包拷 data。
+###----------------------------------------------------------------###
+
+deploy_sync: disguise
+	@mkdir -p $(Dst_Path)/data/formations-dt
+	@cp -f data/*.conf $(Dst_Path)/data/
+	@cp -f data/formations-dt/*.conf $(Dst_Path)/data/formations-dt/
+	@cp -f data/start.tpl $(Dst_Path)/
+	@if [ ! -f $(Dst_Path)/start ]; then cp -f data/start $(Dst_Path)/start; fi
+	@echo ""
+	@echo "### Deploy synced (data = ciphertext) ###"
+	@echo ""
 
 $(player_target): $(Rcsc_Obj)  $(Player_Obj)
 	$(CXX) -L. -o  $@  $^
@@ -89,7 +107,7 @@ cleansrc: cleandata
 	@echo "clean src finish!"
 	@echo ""
 
-.PHONY: all clean distclean cleanall cleansrc cleandata disguise
+.PHONY: all clean distclean cleanall cleansrc cleandata disguise deploy_sync
 
 
 #End of Makefile
