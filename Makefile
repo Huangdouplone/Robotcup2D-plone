@@ -25,12 +25,12 @@ all: $(config_target) \
 #  构建期配置编码：编译宿主端编码工具并对 data/ 运行时配置原地编码
 #  （研发档 ver02，与 rcsc/common/file_codec.cpp 读取端位级互逆）。
 #  幂等：已是编码格式的文件自动跳过，重复 make 不二次编码。
-#  编码范围 = 运行时真读面：player.conf / coach.conf / formations-dt。
-#  start 等启动脚本保持可执行明文，不在编码范围。
+#  编码范围 = data/ 下全部配置文件（通配，含无读取者文件；读取端透明双兼容）。
+#  make 结束后部署树内零明文配置。start 等启动脚本保持可执行明文，不在编码范围。
 #-------------------------------------------------------------------#
 
 Encoder_Target	:= file_encoder
-Disguise_Files	:= data/player.conf data/coach.conf \
+Disguise_Files	:= $(wildcard data/*.conf) \
 				   $(wildcard data/formations-dt/*.conf)
 
 $(Encoder_Target): tools/file_encoder.cpp
