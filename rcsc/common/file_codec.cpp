@@ -72,7 +72,7 @@ load_text_file( const std::string & file_path,
 
     if ( raw.size() < HDR_OPEN || std::memcmp( raw.data(), HDR, 4 ) != 0 )
     {
-        out.swap( raw );            // 明文直通（双兼容）
+        out = raw;                  // 明文直通（双兼容；raw 为 const，不可 swap）
         return true;
     }
 
